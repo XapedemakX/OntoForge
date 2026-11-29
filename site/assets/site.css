@@ -226,3 +226,12 @@ footer a:hover { color: var(--ink); text-decoration: underline; }
 @media (max-width: 600px) {
   .shot { max-width: 380px; margin-left: auto; margin-right: auto; border-radius: 18px; }
 }
+
+/* Business workshop block on the features page (L54b) */
+.workshop-block { margin-top: 128px; text-align: center; }
+.workshop-block h2 { max-width: 20ch; margin: 0 auto; }
+.workshop-block .lead { margin: 20px auto 0; }
+.small-note { margin-top: 12px; font-size: .875rem; color: var(--muted); }
+.preview-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; text-align: left; }
+@media (max-width: 960px) { .preview-pair { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .workshop-block { margin-top: 88px; } }

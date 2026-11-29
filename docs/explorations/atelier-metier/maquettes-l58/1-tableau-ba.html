@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette L58-1 · Tableau blanc, poste du BA · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<link rel="stylesheet" href="l58.css">
+<script src="../maquettes/atelier.js"></script>
+<script src="l58.js"></script>
+</head>
+<body>
+<main class="work2">
+  <section class="card wall" aria-labelledby="w-h">
+    <div class="wtools">
+      <h2 id="w-h" style="font-size:13.5px">Le mur</h2>
+      <span class="natures" id="natures" aria-label="Natures de post-it"></span>
+      <span class="sepv"></span>
+      <button class="btn sm tool" type="button" id="linkTool" aria-pressed="false" title="Cliquez un groupe puis un autre : le trait devient une relation candidate"><i class="fa-solid fa-link"></i>Tracer un lien</button>
+      <span class="grow"></span>
+      <span class="muted" style="font-size:12px" title="Chaque participant a 3 gommettes ; Krakie ne vote pas"><i class="fa-solid fa-circle" style="color:#0b6e6e;font-size:9px"></i> 3 gommettes par personne · <b id="dotsUsed">11</b> posées</span>
+    </div>
+    <div class="board" id="board" aria-label="Tableau blanc : glisser un post-it dans un groupe pour le regrouper"></div>
+  </section>
+
+  <div class="side">
+    <section class="card" aria-labelledby="pp-h">
+      <div class="hd"><h2 id="pp-h">Dans la salle</h2><span class="count">5 + 1</span><span class="grow"></span><span class="muted" style="font-size:11.5px">post-it · gommettes</span></div>
+      <ul class="people" id="people"></ul>
+    </section>
+
+    <section class="card fill" aria-labelledby="q-h">
+      <div class="hd"><h2 id="q-h">À décider</h2><span class="count hot" id="qCount">3</span><span class="grow"></span><span class="muted" style="font-size:11.5px">humains et Krakie, vous tranchez</span></div>
+      <div class="bd" style="padding:0">
+        <ul class="queue" id="queue" aria-live="polite"></ul>
+        <div class="decided" id="decided">
+          <span><i class="fa-solid fa-check" style="color:var(--auto)"></i> « Un véhicule de prêt… » (Krakie, avec IA) accepté par Camille, 10:41</span>
+          <span><i class="fa-solid fa-xmark" style="color:var(--lost)"></i> « Garantie étendue » (Léa) écarté : hors séance, 10:33</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="k-h">
+      <div class="kkctl">
+        <div class="top"><img src="../../../../frontend/public/krakie/reflechit.svg" alt=""><b id="k-h">Krakie</b><span class="muted" style="font-size:12px">collègue virtuel</span><span class="grow"></span>
+          <button class="btn sm ghost" type="button" id="openSettings" title="Réglages de Krakie pour cette séance"><i class="fa-solid fa-gear"></i>Réglages</button></div>
+        <div class="row"><span class="seg3" role="group" aria-label="Volume de Krakie" id="vol"></span><span class="grow"></span>
+          <button class="btn sm kkask" type="button" id="ask"><i class="fa-solid fa-comments"></i>Krakie, ton avis ?</button></div>
+        <div class="vdesc" id="vdesc"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="mocknav"><a class="btn sm" href="index.html">Sommaire</a><a class="btn sm" href="?panneau=krakie">Réglages de Krakie</a></div>
+
+<template id="drawerTpl">
+  <div class="backdrop" data-close></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d-h">
+    <div class="dh"><img src="../../../../frontend/public/krakie/accueil.svg" alt=""><div><h2 id="d-h">Krakie dans cette séance</h2><small class="muted">Collègue virtuel : il propose, vous décidez.</small></div><span class="grow"></span><button class="btn ghost sm" type="button" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="db">
+     <div>
+      <h3><i class="fa-solid fa-volume-low"></i>Volume</h3>
+      <div class="vopts" id="vopts"></div>
+      <h3><i class="fa-solid fa-person-chalkboard"></i>Animation · option de séance, éteinte par défaut</h3>
+      <ul class="caps">
+        <li><i class="fa-solid fa-user-clock"></i><span>Relancer un participant silencieux<small>sur votre poste, avec son prénom ; à l'écran, jamais de prénom</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Relance" type="button" id="togRelance"></button></li>
+        <li><i class="fa-solid fa-arrows-rotate"></i><span>Proposer un tour de table<small>quand trois personnes ou plus n'ont rien posé depuis 10 min</small></span><button class="tog" role="switch" aria-checked="false" aria-label="Tour de table" type="button"></button></li>
+        <li><i class="fa-solid fa-stopwatch"></i><span>Rythmer la séance<small>annonce la mi-temps et la fin de phase, propose de passer à la suite</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Rythme" type="button"></button></li>
+      </ul>
+
+      <div class="guard">
+        <span><i class="fa-solid fa-hand"></i>Il propose, vous décidez : rien de Krakie n'entre au mur ni au glossaire sans votre clic.</span>
+        <span><i class="fa-solid fa-route"></i>Provenance tracée : « proposé par Krakie, accepté par Camille », jusqu'au compte rendu.</span>
+        <span><i class="fa-solid fa-scale-balanced"></i>Il ne vote pas, ne compte pas dans les critères de succès et n'écrit jamais dans le modèle.</span>
+      </div>
+     </div>
+     <div>
+      <h3><span class="kb calc"><i class="fa-solid fa-calculator"></i>sans IA</span>Toujours possible, même sans modèle de langue</h3>
+      <ul class="caps">
+        <li><i class="fa-solid fa-equals"></i><span>Doublons<small>« OR », « Ordre de réparation » : accents, pluriels, même groupe</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Doublons" type="button"></button></li>
+        <li><i class="fa-solid fa-chart-simple"></i><span>Couverture<small>groupes sans terme, questions sans réponse dans le modèle</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Couverture" type="button"></button></li>
+        <li><i class="fa-solid fa-not-equal"></i><span>Désaccords<small>même mot, deux définitions ; deux mots, un même exemple</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Désaccords" type="button"></button></li>
+        <li><i class="fa-solid fa-hourglass-half"></i><span>Temps<small>rappel à 5 min de la fin de la phase</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Temps" type="button"></button></li>
+      </ul>
+
+      <h3><span class="kb ia"><i class="fa-solid fa-wand-magic-sparkles"></i>avec IA</span><span class="aiprov">Ollama local · <a href="#" style="color:inherit">changer</a></span></h3>
+      <ul class="caps">
+        <li><i class="fa-solid fa-book-open"></i><span>Définitions<small>propose une définition à partir des post-it du groupe</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Définitions" type="button"></button></li>
+        <li><i class="fa-solid fa-circle-question"></i><span>Questions « et si ? »<small>contre-exemples pour éprouver une définition</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Questions et si" type="button"></button></li>
+        <li><i class="fa-solid fa-note-sticky"></i><span>Post-it<small>un post-it de temps en temps, signé Krakie, en attente comme les autres</small></span><button class="tog" role="switch" aria-checked="true" aria-label="Post-it" type="button"></button></li>
+        <li><i class="fa-solid fa-file-lines"></i><span>Brouillon de synthèse<small>en fin de phase, à partir des objets enregistrés seulement</small></span><button class="tog" role="switch" aria-checked="false" aria-label="Brouillon de synthèse" type="button"></button></li>
+      </ul>
+
+     </div>
+    </div>
+    <div class="df"><button class="btn" type="button" data-close>Fermer</button></div>
+  </aside>
+</template>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  window.ME = 'Camille'
+  mountChrome({ role: 'ba', view: 'tableau', phase: 2 })
+  const board = $('#board')
+
+  function counts() {
+    const all = [...BOARD.groups.flatMap(g => g.notes), ...BOARD.loose]
+    $('#natures').innerHTML = Object.entries(NAT).map(([k, v]) => `<span class="nat" title="${v.help}"><span class="sw ${k}"><i class="fa-solid ${v.icon}"></i></span>${v.label}<b>${all.filter(n => n.nat === k).length}</b></span>`).join('')
+    $('#dotsUsed').textContent = all.reduce((s, n) => s + n.dots.length, 0)
+  }
+  function draw() { renderBoard(board, 'ba'); counts() }
+  draw()
+
+  /* Dans la salle : post-it et gommettes par personne ; Krakie a une ligne à lui, sans gommettes */
+  const P = [['Camille', 0, null], ['Sophie', 4, 3], ['Karim', 4, 3], ['Léa', 4, 3], ['Marc', 4, 2], ['Nadia', 0, 0]]
+  function people(relance) {
+    $('#people').innerHTML = P.map(([n, pi, used]) => `<li>${avatar(n)}<span class="nm"><b>${n}</b> <small>${PEOPLE[n].role}</small></span>
+      <span class="pc">${n === 'Camille' ? 'scribe' : pi + ' p.'}</span>
+      <span class="gm" title="${used === null ? '' : used + ' gommette(s) sur 3'}">${used === null ? '' : [0, 1, 2].map(i => `<i class="${i < used ? 'u' : ''}"></i>`).join('')}</span>
+      ${relance && n === 'Nadia' ? '<span class="hint"><i class="fa-solid fa-user-clock"></i>Rien posé depuis 18 min · Krakie propose de lui demander les irritants de la compta</span>' : ''}</li>`).join('') +
+      `<li class="kkrow">${avatar('Krakie')}<span class="nm"><b>Krakie</b> <small>collègue virtuel</small></span><span class="pc" id="kkState"><span class="vol-tag" id="kkVolTag">discret</span></span><span class="gm" title="Krakie ne vote pas"><small class="muted" style="font-size:10.5px">ne vote pas</small></span></li>`
+  }
+  people(q.get('panneau') === 'krakie')
+
+  /* File « à décider » */
+  const QUEUE = [
+    { id: 'q1', by: 'Krakie', ai: false, kind: 'doublon', when: '1 min', html: '« <b>OR</b> » et « <b>Ordre de réparation</b> » sont dans le même groupe. En faire un synonyme ?', det: 'Repéré sans IA : sigle des initiales, même groupe.', acts: ['En synonyme', 'Ignorer'] },
+    { id: 'q2', by: 'Krakie', ai: true, kind: 'post-it', nat: 'chose', when: '2 min', tx: 'Devis : le client l’accepte-t-il avant l’ordre ?', det: 'Personne n’a parlé de devis ; c’est souvent l’étape d’avant. Il attend dans le bac.', acts: ['Au mur', 'Rejeter'], note: 'p1' },
+    { id: 'q3', by: 'Léa', kind: 'définition de « Véhicule »', when: '3 min', tx: '« Tout véhicule couvert par un contrat d’entretien du parc. »', acts: ['Accepter', 'Corriger', 'Rejeter'] },
+  ]
+  const queue = $('#queue'), qCount = $('#qCount'), decided = $('#decided')
+  queue.innerHTML = QUEUE.map(queueItemHTML).join('')
+  function addQ(it) { QUEUE.unshift(it); queue.insertAdjacentHTML('afterbegin', queueItemHTML({ ...it, fresh: true })); bump(qCount, queue.children.length) }
+
+  queue.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return
+    const li = b.closest('.qi'), it = QUEUE.find(x => x.id === li.dataset.q); const ok = b.dataset.act === 'ok'
+    if (b.dataset.act === 'other') { toast('<i class="fa-solid fa-pen"></i><span>La proposition s’ouvre en édition avant d’être acceptée.</span>'); return }
+    li.classList.add('out'); setTimeout(() => { li.remove(); bump(qCount, queue.children.length) }, 400)
+    const who = it.by === 'Krakie' ? `Krakie, ${it.ai ? 'avec IA' : 'sans IA'}` : it.by
+    const s = document.createElement('span'); s.className = 'anim-in'
+    s.innerHTML = (ok ? '<i class="fa-solid fa-check" style="color:var(--auto)"></i> ' : '<i class="fa-solid fa-xmark" style="color:var(--lost)"></i> ') + esc(`« ${(it.tx || li.querySelector('.what').textContent).trim().slice(0, 38)}… » (${who}) ${ok ? 'accepté par Camille' : 'écarté'}, à l’instant`)
+    decided.prepend(s)
+    if (it.note) {
+      const f = findNote(it.note)
+      if (f) { const [n] = f.list.splice(f.i, 1); if (ok) { n.pending = false; n.ok = 'Camille'; n.x = 87.8; n.y = 21; BOARD.loose.push(n) } draw()
+        if (ok) { const el = board.querySelector(`[data-id="${n.id}"]`); el.classList.add('stick') } }
+    }
+    if (ok) toast('<i class="fa-solid fa-check"></i><span>Accepté. La provenance garde l’auteur et votre nom.</span>')
+  })
+
+  /* Glisser pour regrouper */
+  enableDrag(board, (id, gid, pos) => {
+    const n = moveNote(id, gid, pos); draw()
+    const el = board.querySelector(`[data-id="${id}"]`); el && el.classList.add('stick')
+    if (gid) { const g = BOARD.groups.find(x => x.id === gid); toast(`<i class="fa-solid fa-object-group"></i><span>« ${esc(n.tx)} » rejoint le groupe « ${esc(g.title)} »${g.term ? ' et devient une origine du terme' : ''}.</span>`) }
+  })
+
+  /* Groupe → terme du glossaire en un clic ; provenance */
+  board.addEventListener('click', e => {
+    const t = e.target.closest('[data-toterm]')
+    if (t) {
+      const g = BOARD.groups.find(x => x.id === t.dataset.toterm); g.term = { name: g.title, st: 'heard', at: 'à l’instant' }; draw()
+      const el = board.querySelector(`[data-g="${g.id}"]`); el.classList.add('fresh')
+      toast(`<i class="fa-solid fa-book-open"></i><span>« ${esc(g.title)} » ajouté au glossaire (entendu), avec ses ${g.notes.length} post-it comme origine.</span>`)
+      return
+    }
+    const p = e.target.closest('[data-prov]'); if (p) { showProv(p.dataset.prov); return }
+    if (linking) { const gEl = e.target.closest('.grp'); if (gEl) pickLink(gEl) }
+  })
+  function showProv(gid) {
+    board.querySelector('.prov')?.remove()
+    board.querySelectorAll('.grp').forEach(x => x.classList.toggle('sel', x.dataset.g === gid))
+    const g = BOARD.groups.find(x => x.id === gid)
+    const box = document.createElement('div'); box.className = 'prov anim-in'; box.style.right = '1.2%'; box.style.top = '41%'; box.style.width = '272px'
+    box.innerHTML = `<div class="hd"><i class="fa-solid fa-route" style="color:var(--accent)"></i><b>D'où vient « ${esc(g.term.name)} » ?</b><span class="grow"></span><button class="btn ghost sm" type="button" aria-label="Fermer" onclick="this.closest('.prov').remove();document.querySelectorAll('.grp.sel').forEach(x=>x.classList.remove('sel'))"><i class="fa-solid fa-xmark"></i></button></div>
+      <ul>${g.notes.map(n => `<li><span class="sw ${n.nat}"></span><span>« ${esc(n.tx)} »<small>${n.by === 'Krakie' ? `Krakie, ${n.ai ? 'avec IA' : 'sans IA'} · accepté par ${n.ok}` : n.by} · ${NAT[n.nat].label}</small></span></li>`).join('')}</ul>
+      <div class="ft"><i class="fa-solid fa-book-open"></i>Terme créé à ${g.term.at} par Camille, phase 2 · suivi jusqu’au compte rendu</div>`
+    board.appendChild(box)
+  }
+
+  /* Trait entre groupes → relation candidate */
+  let linking = false, first = null
+  $('#linkTool').onclick = e => { linking = !linking; first = null; e.currentTarget.setAttribute('aria-pressed', String(linking)); board.classList.toggle('linking', linking); board.querySelectorAll('.grp').forEach(g => g.classList.toggle('linkpick', linking)) }
+  function pickLink(gEl) {
+    if (!first) { first = gEl.dataset.g; gEl.classList.add('sel'); return }
+    if (first === gEl.dataset.g) return
+    BOARD.links.push({ a: first, b: gEl.dataset.g, label: 'à nommer', fresh: true }); first = null; $('#linkTool').click(); draw()
+    toast('<i class="fa-solid fa-link"></i><span>Relation candidate ajoutée. Nommez-la avec le groupe : « un … <i>verbe</i> … ».</span>')
+  }
+
+  /* Krakie : volume, « ton avis ? », réglages */
+  let vol = 'discret'
+  function setVol(v) {
+    vol = v
+    $('#vol').innerHTML = Object.entries(VOLUME).map(([k, o]) => `<button type="button" aria-pressed="${k === v}" data-v="${k}" title="${o.desc}"><i class="fa-solid ${o.icon}"></i>${o.label}</button>`).join('')
+    $('#vdesc').textContent = VOLUME[v].desc
+    const tag = $('#kkVolTag'); if (tag) tag.textContent = VOLUME[v].label.toLowerCase()
+    const vo = $('#vopts'); if (vo) vo.innerHTML = Object.entries(VOLUME).map(([k, o]) => `<button class="vopt" type="button" aria-pressed="${k === v}" data-v="${k}"><i class="fa-solid ${o.icon}"></i><b>${o.label}</b><span>${o.desc}</span></button>`).join('')
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setVol(b.dataset.v) })
+  setVol('discret')
+
+  $('#ask').onclick = () => {
+    const st = $('#kkState'); st.innerHTML = '<span class="kk-typing">écrit <span class="typing"><i></i><i></i><i></i></span></span>'
+    setTimeout(() => {
+      st.innerHTML = `<span class="vol-tag" id="kkVolTag">${VOLUME[vol].label.toLowerCase()}</span>`
+      addQ({ id: 'q' + Date.now(), by: 'Krakie', ai: true, kind: 'définition (à votre demande)', tx: '« Pièce » : élément physique posé sur un véhicule pendant un ordre, identifié par sa référence.', det: 'Tirée des 4 post-it du groupe « Pièce ». À relire avec le groupe.', acts: ['Proposer au groupe', 'Ignorer'] })
+    }, 1500)
+  }
+
+  function openDrawer() {
+    document.body.appendChild($('#drawerTpl').content.cloneNode(true)); setVol(vol)
+    document.querySelectorAll('[data-close]').forEach(x => x.onclick = () => { document.querySelector('.drawer').remove(); document.querySelector('.backdrop').remove() })
+    document.querySelectorAll('.drawer .tog').forEach(t => t.onclick = () => { t.setAttribute('aria-checked', String(t.getAttribute('aria-checked') !== 'true')); if (t.id === 'togRelance') people(t.getAttribute('aria-checked') === 'true') })
+  }
+  $('#openSettings').onclick = openDrawer
+  if (q.get('panneau') === 'krakie') openDrawer()
+
+  /* Le « direct » simulé : une gommette, Nadia pose son premier post-it, Krakie fait un rappel de temps (sans IA) */
+  scenario([
+    [700, () => { const n = findNote('n10'); n.list[n.i].dots.push('Marc'); draw(); P[4][2] = 3; people(q.get('panneau') === 'krakie'); const d = board.querySelector('[data-id="n10"] .dots'); d && bump(d) }],
+    [1300, () => {
+      BOARD.tray.push({ id: 'p2', nat: 'irritant', tx: 'Immobilisation longue : personne ne la mesure', by: 'Nadia', dots: [], pending: true }); draw()
+      board.querySelector('[data-id="p2"]').classList.add('stick')
+      addQ({ id: 'q4', by: 'Nadia', kind: 'post-it', nat: 'irritant', tx: 'Immobilisation longue : personne ne la mesure', acts: ['Au mur', 'Rejeter'], note: 'p2' })
+      P[5][1] = 1; people(q.get('panneau') === 'krakie')
+    }],
+    [2100, () => addQ({ id: 'q5', by: 'Krakie', ai: false, kind: 'temps et couverture', html: 'Plus que <b>5 min</b> sur le glossaire : « Véhicule » et « Pièce » n’ont pas encore de terme.', det: 'Repéré sans IA : minuteur et groupes sans terme.', acts: ['Compris', 'Ignorer'] })],
+    [2500, () => { if (!q.get('panneau')) showProv('g1') }],
+  ])
+</script>
+</body>
+</html>

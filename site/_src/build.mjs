@@ -1,7 +1,11 @@
-// Builds the static site from content.mjs: English at site/ (root), French at site/fr/. No dependency:
-//   node site/_src/build.mjs
+// Builds the static site from content.mjs: English at the root, French under fr/. No dependency.
+//   node site/_src/build.mjs                       → pages written into site/ (committed draft, relative links)
+//   SITE_URL=https://www.ajlx.fr/ontoforge node site/_src/build.mjs --out site-dist
+//                                                  → a folder ready to upload (no _src/), still a draft (noindex)
+//   ... --out site-dist --index                    → same, open to indexing (Jerem's decision only)
+// The site may live in a sub-folder: SITE_URL carries the path (canonical, hreflang, og:image, sitemap follow it).
 // The repository URL lives only in config.mjs. Generated HTML files are committed so site/ opens without a build.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { content, articles, LANGS } from './content.mjs'
@@ -9,6 +13,14 @@ import { REPO, doc, SITE_URL } from './config.mjs'
 
 const SRC = path.dirname(fileURLToPath(import.meta.url))
 const SITE = path.resolve(SRC, '..')
+const argv = process.argv.slice(2)
+const outArg = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : null
+const TARGET = outArg ? path.resolve(process.cwd(), outArg) : SITE
+const INDEX = argv.includes('--index')
+if (INDEX && !SITE_URL) { console.error('--index needs SITE_URL (the public address)'); process.exit(2) }
+if (outArg && TARGET === SITE) { console.error('--out must not be site/ itself'); process.exit(2) }
+// path part of SITE_URL, e.g. "/ontoforge/" (used by .htaccess and the 404 page, which can be served at any depth)
+const BASE_PATH = SITE_URL ? new URL(SITE_URL + '/').pathname : '/'
 const ROOT_LANG = LANGS[0]
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 // Typography: French no-break spaces before ? ! : ; » and after «; keep "À VÉRIFIER" on one line in both languages.
@@ -51,7 +63,7 @@ function layout({ lang, file, title, desc, body, current, otherFile, ogType = 'w
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${SITE_URL ? '' : '<meta name="robots" content="noindex, nofollow">\n'}<meta http-equiv="Content-Security-Policy" content="${CSP}">
+${INDEX ? '' : '<meta name="robots" content="noindex, nofollow">\n'}<meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="${ogType}">
@@ -116,18 +128,22 @@ ${body({ rel, here, A, lang })}
 
 // Product screenshot in a light/dark pair; the site theme decides which one shows. Under 600 px a cropped capture of
 // the app's own phone layout is served (legible text). All lazy: the hidden theme is never downloaded.
+// height of the 720 px phone variants (images.py): phone layout crops 1115, desktop crops of the workshop screens
+const M_H = { 'workshop-projected': 1111, 'workshop-ba': 481 }
 function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name } = {}) {
+  const dir = theme => `${A}img/app/${lang}/${theme}/`
   const pic = theme => {
-    const base = `${A}img/app/${lang}/${theme}/${name}`
+    const base = `${dir(theme)}${name}`
     return `<picture class="only-${theme === 'clair' ? 'light' : 'dark'}">
-          <source media="(max-width: 600px)" srcset="${A}img/app/${lang}/${theme}/${mobileName}-m.webp" width="720" height="1115">
+          <source media="(max-width: 600px)" srcset="${dir(theme)}${mobileName}-m.webp" width="720" height="${M_H[mobileName] || 1115}">
           <img src="${base}.webp" width="1440" height="900" loading="lazy"${eager ? ' fetchpriority="high"' : ''} decoding="async" alt="${esc(alt)}">
         </picture>`
   }
-  return `<figure class="shot${cls ? ' ' + cls : ''}">
+  const fig = `<figure class="shot${cls ? ' ' + cls : ''}">
         ${pic('clair')}
         ${pic('sombre')}
       </figure>`
+  return fig
 }
 const btn = ([label, href], cls, lang, here = '') => `<a class="btn ${cls}" href="${ext(href) ? href : here + href}"${extAttr(href)}>${nb(esc(label), lang)}</a>`
 const head = (title, intro, lang) => `  <section class="page-head">
@@ -198,6 +214,14 @@ ${H.caps.map(c => `      <div class="cap">
       <ul class="grid9">
 ${F.groups.map(([t, d]) => `        <li><h2>${nb(esc(t), lang)}</h2><p>${nb(esc(d), lang)}</p></li>`).join('\n')}
       </ul>
+    </div>
+    <div class="wrap workshop-block" id="workshop">
+      <h2>${nb(esc(F.workshop.title), lang)}</h2>
+      <p class="lead">${nb(esc(F.workshop.text), lang)}</p>
+      ${F.workshop.note ? `<p class="small-note">${nb(esc(F.workshop.note), lang)}</p>` : ''}
+      <div class="preview-pair">
+${F.workshop.shots.map(([n, alt]) => `        ${shot(A, lang, n, alt)}`).join('\n')}
+      </div>
       <p class="center mt-l">${btn(F.more, 'btn-link', lang)}</p>
     </div>
   </section>`
@@ -324,38 +348,144 @@ function articlePage(a) {
   </article>` })
 }
 
-// clean previous outputs (generated HTML only)
-for (const f of ['index.html', 'fonctionnalites.html', 'parcours.html', 'documentation.html', 'a-propos.html', ...PAGES.map(p => p.file)]) {
-  for (const dir of ['', 'en/', 'fr/']) if (existsSync(path.join(SITE, dir, f))) rmSync(path.join(SITE, dir, f))
+// output folder: for --out, a fresh copy of the static files (never _src/), then the generated pages
+if (outArg) {
+  rmSync(TARGET, { recursive: true, force: true })
+  mkdirSync(TARGET, { recursive: true })
+  cpSync(path.join(SITE, 'assets'), path.join(TARGET, 'assets'), { recursive: true })
+} else {
+  // clean previous outputs in site/ (generated HTML only)
+  for (const f of ['index.html', 'fonctionnalites.html', 'parcours.html', 'documentation.html', 'a-propos.html', '404.html', ...PAGES.map(p => p.file)]) {
+    for (const dir of ['', 'en/', 'fr/']) if (existsSync(path.join(SITE, dir, f))) rmSync(path.join(SITE, dir, f))
+  }
+  for (const dir of ['en', 'fr', '']) for (const a of articles) rmSync(path.join(SITE, dir, 'blog', a.slug + '.html'), { force: true })
+  rmSync(path.join(SITE, 'en'), { recursive: true, force: true })
 }
-for (const dir of ['en', 'fr']) for (const a of articles) rmSync(path.join(SITE, dir, 'blog', a.slug + '.html'), { force: true })
-rmSync(path.join(SITE, 'blog', articles[0].slug + '.html'), { force: true })
 
 let n = 0
 for (const lang of LANGS) {
   for (const p of PAGES) {
     const M = content[lang].meta[p.key]
     const html = layout({ lang, file: p.file, otherFile: p.file, title: M.title, desc: M.desc, current: p.key === 'home' ? null : p.key, body: bodies[p.key](lang) })
-    const out = path.join(SITE, prefix(lang), p.file)
+    const out = path.join(TARGET, prefix(lang), p.file)
     mkdirSync(path.dirname(out), { recursive: true }); writeFileSync(out, html); n++
   }
 }
 for (const a of articles) {
-  const out = path.join(SITE, prefix(a.lang), 'blog', a.slug + '.html')
+  const out = path.join(TARGET, prefix(a.lang), 'blog', a.slug + '.html')
   mkdirSync(path.dirname(out), { recursive: true }); writeFileSync(out, articlePage(a)); n++
 }
-for (const dir of ['en']) { try { rmSync(path.join(SITE, dir), { recursive: true }) } catch {} }
 
-// robots.txt and sitemap.xml follow the mode (draft without SITE_URL, published with it)
+// 404 page: served by the web server at any depth, so its links are absolute paths under BASE_PATH
+// (relative in the local draft, where it is opened from the site root).
+{
+  const B = outArg ? BASE_PATH : ''
+  writeFileSync(path.join(TARGET, '404.html'), `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | OntoForge</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="${B}assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${B}assets/site.css">
+<script src="${B}assets/theme.js"></script>
+</head>
+<body>
+<main id="main">
+  <section class="page-head">
+    <div class="wrap narrow center">
+      <img class="cta-krakie" src="${B}assets/krakie/loupe.svg" alt="" width="80" height="80">
+      <h1>Page not found.</h1>
+      <p class="lead center">This page does not exist, or has moved. <span lang="fr">Cette page n'existe pas, ou a changé d'adresse.</span></p>
+      <div class="actions"><a class="btn btn-primary" href="${B}index.html">Home</a><a class="btn btn-link" href="${B}fr/index.html" lang="fr" hreflang="fr">Accueil en français</a></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
+`); n++
+}
+
+// robots.txt and sitemap.xml. Note: crawlers only read robots.txt at the root of the host; under a sub-folder
+// (www.ajlx.fr/ontoforge/) this file is informative and the noindex meta + X-Robots-Tag carry the draft state.
 if (SITE_URL) {
   const urls = []
   for (const p of PAGES) urls.push(LANGS.map(l => [l, p.file]))
   for (const a of articles.filter(a => a.lang === ROOT_LANG)) urls.push([[a.lang, `blog/${a.slug}.html`], ...(a.pair ? [[articles.find(b => b.slug === a.pair).lang, `blog/${a.pair}.html`]] : [])])
   const entry = group => group.map(([l, f]) => `  <url>\n    <loc>${pageUrl(l, f)}</loc>\n${group.map(([l2, f2]) => `    <xhtml:link rel="alternate" hreflang="${l2}" href="${pageUrl(l2, f2)}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(...group[0])}"/>\n  </url>`).join('\n')
-  writeFileSync(path.join(SITE, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(entry).join('\n')}\n</urlset>\n`)
-  writeFileSync(path.join(SITE, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /_src/\nSitemap: ${SITE_URL}/sitemap.xml\n`)
-} else {
-  rmSync(path.join(SITE, 'sitemap.xml'), { force: true })
-  writeFileSync(path.join(SITE, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
+  writeFileSync(path.join(TARGET, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(entry).join('\n')}\n</urlset>\n`)
+} else rmSync(path.join(TARGET, 'sitemap.xml'), { force: true })
+writeFileSync(path.join(TARGET, 'robots.txt'), INDEX
+  ? `User-agent: *\nAllow: ${BASE_PATH}\nSitemap: ${SITE_URL}/sitemap.xml\n`
+  : 'User-agent: *\nDisallow: /\n')
+
+// .htaccess for Apache shared hosting (only in the upload folder; no credentials, nothing host-specific but BASE_PATH)
+if (outArg) writeFileSync(path.join(TARGET, '.htaccess'), htaccess())
+function htaccess() {
+  return `# OntoForge showcase site: Apache configuration for shared hosting (generated by site/_src/build.mjs).
+# Folder: ${BASE_PATH}  Mode: ${INDEX ? 'open to indexing' : 'draft (noindex)'}. Contains no credentials.
+# Every block is wrapped in <IfModule>: if the host lacks a module, the line is skipped instead of breaking the site.
+
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+ErrorDocument 404 ${BASE_PATH}404.html
+
+# MIME types some shared hosts do not know yet
+AddType font/woff2 .woff2
+AddType image/webp .webp
+AddType image/svg+xml .svg
+AddType application/xml .xml
+
+# Sources are never uploaded; refuse them anyway if someone copies site/ as is
+<IfModule mod_alias.c>
+  RedirectMatch 404 /_src(/|$)
+  RedirectMatch 404 /\\.(git|env)
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  # Pages already carry a CSP in a <meta>; frame-ancestors only works as a header (no framing of the site)
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+${INDEX ? '' : '  # Draft: ask search engines not to index anything here (remove by rebuilding with --index)\n  Header always set X-Robots-Tag "noindex, nofollow"\n'}
+  # HSTS is left commented on purpose: it applies to the whole host www.ajlx.fr (every site on it, not only
+  # ${BASE_PATH}) and browsers remember it for max-age. Enable it only once HTTPS works everywhere on the host,
+  # start with a short max-age (300), then raise it. Do not add includeSubDomains without checking every subdomain.
+  # Header always set Strict-Transport-Security "max-age=300"
+
+  # Pages: always revalidated (texts change); assets: cached
+  <FilesMatch "\\.(html|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\\.(webp|png|svg|woff2)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\\.(css|js)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 30 days"
+  ExpiresByType text/css "access plus 1 day"
+  ExpiresByType text/javascript "access plus 1 day"
+  ExpiresByType application/javascript "access plus 1 day"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/xml image/svg+xml
+</IfModule>
+`
 }
-console.log(`${n} pages, ${SITE_URL ? 'published mode: ' + SITE_URL : 'draft mode (no SITE_URL)'}`)
+console.log(`${n} pages → ${path.relative(process.cwd(), TARGET) || '.'}, ${SITE_URL ? 'SITE_URL ' + SITE_URL : 'no SITE_URL (relative links)'}, ${INDEX ? 'OPEN TO INDEXING' : 'draft (noindex)'}`)

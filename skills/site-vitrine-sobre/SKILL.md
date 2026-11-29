@@ -47,6 +47,14 @@ Présenter **tout l'atelier** avant la fonction phare : un site qui ne parle que
 - Hébergement : ne publier que `site/` **sans `_src/`** (sources, chemins internes) ; `robots.txt` l'exclut aussi. Demander à l'hébergeur les en-têtes HTTP que la balise meta ne peut pas porter : `frame-ancestors`, HSTS, `X-Content-Type-Options`.
 - CSP en meta sur chaque page : `default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'` (aucun style ni script en ligne ; le JSON de la mascotte n'est pas exécuté). Liens externes avec `rel="noopener noreferrer"`.
 
+## Mettre en ligne sur un hébergement mutualisé (sous-dossier)
+- Le site peut vivre dans un sous-dossier (`https://www.ajlx.fr/ontoforge/`) : tous les liens sont relatifs, et `SITE_URL` porte le chemin (canonical, hreflang, og:image, sitemap le suivent).
+- Dossier prêt à déposer, sans `_src/` : `SITE_URL=<adresse> node site/_src/build.mjs --out site-dist`. C'est un brouillon par défaut (`noindex`, `X-Robots-Tag`, `Disallow`) ; l'option explicite `--index` ouvre l'indexation, sur décision du propriétaire seulement. Le dossier `site-dist/` est ignoré par git.
+- `.htaccess` généré pour Apache mutualisé : `nosniff`, `Referrer-Policy`, `frame-ancestors` par l'en-tête CSP, `X-Frame-Options`, cache des images et polices, types MIME woff2 et webp, `ErrorDocument 404` vers une page 404 aux liens absolus sous le chemin de base, `_src` refusé, HSTS commenté avec l'explication (il vaut pour tout l'hôte). Chaque bloc est dans `<IfModule>`.
+- Sous un sous-dossier, `robots.txt` n'est pas lu par les moteurs (seul celui de la racine de l'hôte compte) : le brouillon repose sur `noindex` et `X-Robots-Tag`.
+- Recette sur le dossier produit : `SERVE_DIR=site-dist node journal/L54/site/capture.mjs` le sert sous `/ontoforge/` sur un port libre. Elle vérifie que les requêtes restent sur la même origine, que toute réponse est < 400, que la page 404 répond et que `_src` est refusé.
+- Script de dépôt lancé par le propriétaire (`tools/site/deposer-site.ps1`, `.sh`) : construit, contrôle le contenu, archive une version datée, demande confirmation, dépose, puis vérifie en HTTPS. **Aucun identifiant chez les agents** : SFTP avec OpenSSH (le mot de passe est demandé par `sftp`, avec `-oBatchMode=no` avant `-b`), ou FTPS avec curl (`--ssl-reqd`, mot de passe lu sans écho et passé par `curl --config -` sur l'entrée standard, jamais en argument ni sur disque). FTP en clair refusé sans option explicite. Retour arrière par `-FromArchive`. Test de garde : `bash tools/site/test_deposer.sh` (faux `curl` et `sftp` qui enregistrent leurs arguments).
+
 ## Captures lisibles sur téléphone
 - Jamais une capture de bureau de 1440 px réduite à 350 px : sous 600 px, `<picture><source media="(max-width: 600px)">` sert une capture de **la mise en page téléphone de l'appli** (400 px CSS, rendue à 2,26x), recadrée sur le haut utile. Une `<picture>` par thème ; toutes en `loading="lazy"` pour que le thème caché ne soit jamais téléchargé (vérifier les requêtes : seules les images du thème et de la taille actifs doivent partir).
 - Liste de contrôle : aucune image non référencée dans `assets/` ; pas de variante sombre chargée en clair.
@@ -54,6 +62,11 @@ Présenter **tout l'atelier** avant la fonction phare : un site qui ne parle que
 ## Visuels réseaux : zones sûres et lisibilité
 - Stories 1080×1920 : tout texte et le logo entre y=270 et y=1580 (l'interface couvre environ 250 px en haut et 340 px en bas). Fil 1080×1350 : marges de 8 %. Marges latérales 88 px des deux côtés.
 - Capture dans un visuel : un recadrage de la mise en page téléphone de l'appli à l'échelle 1, pour que le texte de l'appli fasse au moins 24 px sur 1080 ; jamais de texte coupé au bord ; la mascotte à côté du titre, jamais sur la capture.
+
+## Fonction en cours de développement (L54b, atelier métier)
+- Ne jamais la présenter comme disponible : badge « In development / En cours de développement », visuels tirés des maquettes avec la légende « Preview: mock-up, not the final screen » sous le cadre, phrase au présent sur ce que l'atelier fera, sans date.
+- Sur l'accueil : une rangée de plus dans le bloc des capacités, pas une nouvelle section. Dans Fonctionnalités : un bloc à part, sous la grille.
+- `site/_src/previews.py` tire les aperçus des captures de maquettes (avec un recadrage pour téléphone) ; `shot(..., { preview })` les sert depuis `assets/img/preview/`. À la livraison : capturer l'appli, retirer `preview`, le badge et la légende.
 
 ## Ergonomie
 - Cibles tactiles d'au moins 44 px (boutons d'en-tête, liens du pied de page en `inline-block` avec marge interne), textes d'au moins 14 px.

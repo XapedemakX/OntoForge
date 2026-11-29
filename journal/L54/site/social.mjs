@@ -19,10 +19,12 @@ const SIZES = [[1080, 1350], [1080, 1920]]
 // English first, French second. Texts: edito, textes-site(.en).md « Krakie explains » (lot/L54-voix eba14df).
 const L = {
   en: { series: 'Krakie explains', cap: 'OntoForge · app screenshot',
-    episodes: [{ n: 1, face: 'reflechit', q: 'What does OntoForge do?', lines: ['You design an OWL ontology.', 'It becomes a Curiosity or Neo4j model.', 'What gets lost is flagged. You decide.'] }],
+    episodes: [{ n: 1, face: 'reflechit', q: 'What does OntoForge do?', lines: ['You design an OWL ontology.', 'It becomes a Curiosity or Neo4j model.', 'What gets lost is flagged. You decide.'] },
+      { n: 2, face: 'loupe', q: 'Data Therapy', lines: ['Experts name their terms and questions.', 'Each term keeps its origin.', 'Nothing enters the model until you click Promote.'] }],
     shots: [{ name: 'ontologie', title: 'Draw the ontology' }, { name: 'carte-metier', title: 'Show it as a business map' }, { name: 'analyse', title: 'Decide what gets lost' }] },
   fr: { series: 'Krakie explique', cap: 'OntoForge · capture de l\'application',
-    episodes: [{ n: 1, face: 'reflechit', q: 'OntoForge, ça fait quoi ?', lines: ['Vous concevez une ontologie OWL.', 'Elle devient un modèle Curiosity ou Neo4j.', 'Ce qui se perd est signalé. Vous décidez.'] }],
+    episodes: [{ n: 1, face: 'reflechit', q: 'OntoForge, ça fait quoi ?', lines: ['Vous concevez une ontologie OWL.', 'Elle devient un modèle Curiosity ou Neo4j.', 'Ce qui se perd est signalé. Vous décidez.'] },
+      { n: 2, face: 'loupe', q: 'Data Therapy', lines: ['Les experts nomment leurs termes et leurs questions.', 'Chaque terme garde son origine.', 'Rien n\'entre dans le modèle avant votre clic sur Promouvoir.'] }],
     shots: [{ name: 'ontologie', title: 'Dessiner l\'ontologie' }, { name: 'carte-metier', title: 'La présenter en carte métier' }, { name: 'analyse', title: 'Décider de ce qui se perd' }] },
 }
 
@@ -79,7 +81,7 @@ async function render(html, w, h, file) {
   await p.screenshot({ path: path.join(OUT, file) }); await p.close(); console.log('  ' + file)
 }
 for (const lang of ['en', 'fr']) for (const [w, h] of SIZES) {
-  for (const ep of L[lang].episodes) await render(krakie(ep, w, h, lang), w, h, `${lang}-krakie-${String(ep.n).padStart(2, '0')}-${w}x${h}.png`)
-  for (const s of L[lang].shots) await render(shot(s, w, h, lang), w, h, `${lang}-capture-${s.name}-${w}x${h}.png`)
+  for (const ep of L[lang].episodes.filter(e => !process.env.EPISODE || String(e.n) === process.env.EPISODE)) await render(krakie(ep, w, h, lang), w, h, `${lang}-krakie-${String(ep.n).padStart(2, '0')}-${w}x${h}.png`)
+  if (!process.env.ONLY_KRAKIE) for (const s of L[lang].shots) await render(shot(s, w, h, lang), w, h, `${lang}-capture-${s.name}-${w}x${h}.png`)
 }
 await b.close()

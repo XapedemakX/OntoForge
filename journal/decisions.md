@@ -273,3 +273,12 @@ Les post-it des participants humains vont directement au mur ; seuls ceux de Kra
 
 ## D-L57-04 (29/11, Jerem) : réactions « pas d'accord », visibles au choix du BA
 Les totaux de réactions (dont « pas d'accord ») sont visibles du BA ; une option du BA, par séance, les rend visibles de tous (participants et écran projeté). Désactivée par défaut.
+
+## D-L58-03 (29/11, Jerem) : l'atelier s'appelle DATA THERAPY ; la Rule Capture Sheet est un livrable
+« J'aimerais que l'on appelle l'atelier DATA THERAPY. » La méthode s'appuie sur le Data Therapy Framework V1.1 et la Rule Capture Sheet V1.0, écrits par Jerem (copies de référence dans le projet claude.ai, dossier DataTherapy ; pas dans le dépôt public : exemples métier neutres dans l'appli et la doc). « Garder la partie rule capture sheet : c'est un vrai livrable qui a de la valeur. » Chaque règle capturée devient une fiche structurée (identifiant, domaine, BA, expert, résumé, énoncé « pour un nouveau venu », logique SI / ET SI / ALORS, sources de la condition et de l'action, impact, sévérité, classification des données, remarques), exportable seule ou en lot, et rattachée aux termes et aux sources.
+
+## D-L58-04 (29/11, Jerem) : déroulé Data Therapy et formats de la fiche de règle
+Déroulé de l'outil : Cadrage, puis les 4 phases du framework (1 Discovery & Glossary, 2 Draft modeling sur le tableau blanc, 3 Source-to-Concept mapping, 4 Business Rules Capture), puis Restitution ; les exemples, questions et priorités se rangent dans ces phases. Rule Capture Sheet exportée en Word et PDF au gabarit du framework, en JSON (RuleCard) et en brouillon SHACL / SPARQL à relire par l'architecte (pas Google Docs pour la fiche).
+
+## D-L54-04 (29/11, Jerem) : hébergement du site vitrine
+Le site sera hébergé sur l'hébergement mutualisé de Jerem (dépôt par FTP/SFTP, fait par Jerem), à l'adresse www.ajlx.fr/ontoforge ; la démo de l'appli reste sur ontoforge.ajlx.fr. Les agents préparent un dossier prêt à déposer (sans `_src/`) et un `.htaccess` ; ils ne manipulent aucun identifiant d'hébergement. La mise en ligne et l'ouverture à l'indexation restent une décision de Jerem.

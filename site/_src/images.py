@@ -6,7 +6,9 @@ from pathlib import Path
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 RAW, OUT = ROOT / 'journal/L54/site/app-raw', ROOT / 'site/assets/img/app'
-USED = {'ontologie', 'carte-metier', 'conformite', 'analyse', 'modele', 'exports'}
+USED = {'ontologie', 'carte-metier', 'conformite', 'analyse', 'modele', 'exports', 'workshop-ba', 'workshop-projected'}
+# Screens with no phone layout (business workshop, desktop and projector only): phone variant = crop of the desktop shot
+DESKTOP_CROP = {'workshop-projected': (958, 130, 1418, 840), 'workshop-ba': (410, 230, 1056, 662)}
 MOBILE_W, MOBILE_CROP_H = 720, 1400   # crop height in raw pixels (about 620 css px of the phone screen)
 total = 0
 for png in sorted(RAW.glob('*/*/*.png')):
@@ -24,4 +26,10 @@ for png in sorted(RAW.glob('*/*/*.png')):
     dst.parent.mkdir(parents=True, exist_ok=True)
     im.save(dst, 'WEBP', quality=80, method=6)
     total += dst.stat().st_size
+    if not mobile and name in DESKTOP_CROP:
+        m = im.crop(DESKTOP_CROP[name])
+        m = m.resize((MOBILE_W, round(m.height * MOBILE_W / m.width)), Image.LANCZOS)
+        mdst = dst.with_name(name + '-m.webp'); m.save(mdst, 'WEBP', quality=82, method=6)
+        total += mdst.stat().st_size
+        print(name, lang, theme, m.size)
 print(f'{total // 1024} KiB written')

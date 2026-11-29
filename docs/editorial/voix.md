@@ -47,6 +47,8 @@ Style reference: a sober product site with very little text.
 | the remedy | compensation: validation, detection query, materialization |
 | the state | verified, not verified, `À VÉRIFIER` |
 
+The name "Data Therapy" (Jerem's own method, the guided business workshop) is written like this, two capitalised words, and is never translated or shortened: same name in English and French. On first mention, add what it is ("a guided business workshop"); never explain the method beyond what the guide says.
+
 Product vocabulary: property graph (always this form), finding, arbitration, target (Curiosity, Neo4j), recommendation, justification file, transposition report. Krakie is capitalised and feminine ("she").
 
 ## Words and patterns to avoid
@@ -104,6 +106,7 @@ La traduction suit les mêmes règles. Points propres au français :
 - Simplicité : titres courts, une phrase par capacité, 12 mots au plus par ligne de visuel.
 - Ton : direct, neutre, concret ; phrases de 25 mots au plus (le français est plus long que l'anglais) ; voix active ; « vous » sur le site et les articles, « on » toléré sur les réseaux.
 - À employer : transpose, classe, signale, recommande, génère, vérifie ; arbitrer, décider ; automatique, perdu, sans équivalent natif ; compensation (validation, requête de détection, matérialisation) ; vérifié, non vérifié, `À VÉRIFIER`.
+- Nom « Data Therapy » (méthode de Jerem, l'atelier métier guidé) : deux mots capitalisés, jamais traduit ni abrégé ; à la première mention, dire ce que c'est (« un atelier métier guidé »).
 - Vocabulaire produit : property graph (jamais « graphe de propriétés »), constat (finding), arbitrage, cible, recommandation, dossier de justification, rapport de transposition. Krakie au féminin.
 - À éviter : révolutionnaire, puissant, innovant, performant, tout-en-un, sans effort, en un clic, magique, zéro perte ; crucial, essentiel (figuré), clé, robuste (figuré), paysage, écosystème, tirer parti de, exploiter, mettre en œuvre, holistique ; « Plongeons dans », « Il est important de noter que », « En conclusion », « En résumé » ; le contraste « ce n'est pas X, c'est Y » ; les triades décoratives ; tirets longs, gras en début de puce ; « open source » ; comparaisons avec un concurrent ; noms de clients, citations, chiffres sans source ; « bientôt » sans trace dans `docs/BACKLOG.md` ou `docs/PLAN.md`.
 - Exemple. Avant : OntoForge est la solution puissante et innovante qui révolutionne votre passage de l'ontologie au property graph. Après : Concevez et vérifiez une ontologie OWL, puis transformez-la en modèle Curiosity ou Neo4j.

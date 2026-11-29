@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette L58-5 · Vue projetée du mur · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<link rel="stylesheet" href="l58.css">
+<script src="../maquettes/atelier.js"></script>
+<script src="l58.js"></script>
+<style>
+  /* comme la vue projetée L57 : 1 rem suit la largeur (24 px sur 1920, 18 px sur 1440) */
+  html { font-size: clamp(16px, 1.25vw, 32px); }
+  body { font-size: 1rem; line-height: 1.35; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .phead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; padding: .7rem 1.6rem; background: var(--side-bg); color: #fff; }
+  .phead .t small { display: block; color: var(--side-muted); font-size: .75rem; }
+  .phead .t b { font-size: 1.1rem; font-weight: 600; }
+  .ph { text-align: center; } .ph .lbl { font-size: 1.25rem; font-weight: 600; } .ph .lbl span { color: var(--pieuvre); }
+  .segs { display: flex; gap: .3rem; justify-content: center; margin-top: .3rem; }
+  .segs i { width: 2.2rem; height: .3rem; border-radius: .2rem; background: var(--side-line); display: block; }
+  .segs i.d { background: var(--pieuvre); opacity: .55; } .segs i.c { background: var(--pieuvre); }
+  .ptimer { justify-self: end; display: flex; align-items: center; gap: .7rem; }
+  .ptimer .clock { font: 600 2.3rem/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .ptimer .ring { width: 2.2rem; height: 2.2rem; }
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 27%; gap: .9rem; padding: .9rem 1.1rem .5rem; }
+  .pwall { position: relative; min-height: 0; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; display: flex; }
+  .pwall .board { border-radius: 0; }
+  .board .pi { font-size: .72rem; width: 8.1em; cursor: default; }
+  .board .grp-notes { gap: .3rem; }
+  .board .grp { padding: .3rem .4rem .45rem; }
+  .board .grp-hd { min-height: 1.2rem; margin-bottom: .3rem; }
+  .board .grp-hd h3 { font-size: .78rem; } .board .grp-hd .n { font-size: .55rem; }
+  .board .termchip, .board .dischip { font-size: .58rem; }
+  .board .lnk { font-size: .62rem; padding: .05rem .5rem; }
+  .board .tray > b { font-size: .58rem; }
+  .board .pi .flag { font-size: .75em; }
+  .pcol { display: flex; flex-direction: column; gap: .8rem; min-height: 0; }
+  .pcard { background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; padding: .7rem .9rem; }
+  .pcard h2 { font-size: .95rem; display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+  .pcard h2 small { margin-left: auto; font-size: .6rem; color: var(--muted); font-weight: 400; }
+  .plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+  .plist li { display: flex; gap: .5rem; align-items: center; font-size: .78rem; }
+  .plist li .sw { width: .7rem; height: .7rem; border-radius: .12rem; flex: none; }
+  .plist li .n { margin-left: auto; font: 600 .68rem var(--mono); color: var(--muted); white-space: nowrap; }
+  .plist li .n i { font-size: .5rem; color: #0b6e6e; } :root[data-theme="dark"] .plist li .n i { color: var(--accent); }
+  .plist li .st { font-size: .6rem; }
+  .plist li.dis { color: var(--dis); }
+  .kkzone { margin-top: auto; display: flex; gap: .6rem; align-items: flex-end; }
+  .kkzone[hidden] { display: none; }
+  .kkzone .kkav { width: 3.2rem; height: 3.2rem; flex: none; border-radius: 50%; background: var(--kk-soft); box-shadow: inset 0 0 0 .12rem var(--kk); display: flex; align-items: center; justify-content: center; }
+  .kkzone .kkav img { width: 82%; height: 82%; image-rendering: pixelated; }
+  .kkzone .bubbles { flex: 1; min-width: 0; }
+  .kkzone .bubble { font-size: .74rem; }
+  .kkzone .bubble.old { font-size: .62rem; }
+  .kkname { font-size: .6rem; color: var(--kk); text-align: center; font-weight: 600; margin-top: .15rem; }
+  .pfoot { display: flex; align-items: center; gap: 1.2rem; padding: .35rem 1.6rem .6rem; font-size: .75rem; color: var(--muted); }
+  .pfoot b { color: var(--ink); }
+  .pfoot .live { color: var(--muted); font-size: .6rem; }
+</style>
+</head>
+<body>
+<header class="phead">
+  <div class="t"><small>Atelier · 2026-12-03</small><b>Les ordres de réparation</b></div>
+  <div class="ph"><div class="lbl">Phase 2 sur 8 · <span>Glossaire en post-it</span></div><div class="segs"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="ptimer timer" id="timer" role="timer"><svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg><div class="clock">--:--</div></div>
+</header>
+<main class="stage">
+  <section class="pwall" aria-label="Le mur"><div class="board" id="board"></div></section>
+  <aside class="pcol">
+    <section class="pcard"><h2><i class="fa-solid fa-book-open" style="color:var(--accent)"></i>Nés du mur<small>au glossaire</small></h2><ul class="plist" id="terms"></ul></section>
+    <section class="pcard"><h2><i class="fa-solid fa-circle" style="color:#0b6e6e;font-size:.6rem"></i>Le plus de gommettes<small>totaux, sans nom</small></h2><ul class="plist" id="top"></ul></section>
+    <section class="pcard"><h2><i class="fa-solid fa-flag" style="color:var(--review)"></i>À trancher<small>points ouverts</small></h2><ul class="plist" id="open"></ul></section>
+    <div class="kkzone" id="kkzone" hidden>
+      <div><div class="kkav"><img id="kkimg" src="../../../../frontend/public/krakie/accueil.svg" alt="Krakie"></div><div class="kkname">Krakie</div></div>
+      <div class="bubbles" id="bubbles" aria-live="polite"></div>
+    </div>
+  </aside>
+</main>
+<footer class="pfoot"><span id="totals"></span><span class="grow"></span><span class="live">En direct</span><span id="volnote"></span></footer>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  const vol = q.get('volume') || 'actif'
+  startTimer(document.getElementById('timer'), 5 * 60 + 12, 25 * 60)
+  if (vol !== 'actif') BOARD.tray = BOARD.tray.filter(n => n.by !== 'Krakie')   // en discret, les post-it de Krakie en attente restent sur le poste du BA
+  const board = $('#board')
+  function draw() {
+    renderBoard(board, 'projection')
+    const all = [...BOARD.groups.flatMap(g => g.notes), ...BOARD.loose]
+    $('#terms').innerHTML = BOARD.groups.filter(g => g.term).map(g => `<li><span class="sw chose"></span>${esc(g.term.name)}<span class="st ${g.term.st === 'heard' ? 'heard' : 'defined'}">${g.term.st === 'heard' ? 'entendu' : 'défini'}</span><span class="n">${g.notes.length} post-it</span></li>`).join('') || '<li class="muted">pas encore</li>'
+    $('#top').innerHTML = [...all].sort((a, b) => b.dots.length - a.dots.length).slice(0, 3).map(n => `<li><span class="sw ${n.nat}"></span>${esc(n.tx)}<span class="n"><i class="fa-solid fa-circle"></i> ${n.dots.length}</span></li>`).join('')
+    $('#totals').innerHTML = `<b>${all.length}</b> post-it · <b>${BOARD.groups.length}</b> groupes · <b>${BOARD.groups.filter(g => g.term).length}</b> au glossaire · <b>${all.reduce((s, n) => s + n.dots.length, 0)}</b> gommettes · <b>${BOARD.tray.length}</b> en attente`
+  }
+  $('#open').innerHTML = `<li class="dis"><i class="fa-solid fa-not-equal"></i>« Clôture » : fin des travaux ou facture réglée ?</li>
+    <li><i class="fa-solid fa-flag" style="color:var(--review)"></i>Immobilisation : jours ouvrés ou calendaires ?</li>
+    <li><i class="fa-solid fa-flag" style="color:var(--review)"></i>Un véhicule de prêt fait-il partie du parc ?</li>`
+  draw()
+
+  /* Krakie à l'écran : seulement en volume actif (D-L57-03). Jamais de prénom dans ses bulles projetées. */
+  const RED = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let talkT
+  function talk() {
+    if (RED) return
+    clearInterval(talkT); let i = 0, n = 0
+    talkT = setInterval(() => { $('#kkimg').src = `../../../../frontend/public/krakie/anim/accueil-${(i++ % 4) + 1}.svg`; if (++n > 10) { clearInterval(talkT); $('#kkimg').src = '../../../../frontend/public/krakie/accueil.svg' } }, 180)
+  }
+  function say(html, kind) {
+    const b = $('#bubbles'); [...b.children].forEach(c => c.classList.add('old'))
+    while (b.children.length > 1) b.firstChild.remove()
+    const el = document.createElement('div'); el.className = 'bubble in'
+    el.innerHTML = `<small>${kind === 'ia' ? '<i class="fa-solid fa-wand-magic-sparkles"></i>avec IA' : '<i class="fa-solid fa-calculator"></i>sans IA'}</small>${html}`
+    b.appendChild(el); talk()
+  }
+  if (vol === 'actif') {
+    $('#kkzone').hidden = false
+    $('#volnote').innerHTML = '<span class="vol-tag" style="font-size:.55rem">Krakie · actif</span>'
+    say('Deux post-it disent « clôture » avec deux sens. On en parle avant de le mettre au glossaire ?', 'calc')
+    scenario([
+      [1200, () => say('J’ai proposé un post-it « Devis ». Il attend la décision de Camille.', 'ia')],
+      [2600, () => say('Plus que 5 minutes sur le glossaire. Le groupe « Pièce » n’est pas encore au glossaire.', 'calc')],
+    ])
+  }
+  /* Le « direct » : une gommette tombe, un groupe devient terme */
+  scenario([
+    [800, () => { const f = findNote('n12'); f.list[f.i].dots.push('Marc'); draw(); const d = board.querySelector('[data-id="n12"] .dots'); d && bump(d) }],
+    [1900, () => { const g = BOARD.groups.find(x => x.id === 'g2'); g.term = { name: 'Véhicule', st: 'heard', at: '11:02' }; draw(); board.querySelector('[data-g="g2"]').classList.add('fresh') }],
+  ])
+</script>
+</body>
+</html>

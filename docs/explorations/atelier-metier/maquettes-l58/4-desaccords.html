@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette L58-4 · Désaccords · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<link rel="stylesheet" href="l58.css">
+<script src="../maquettes/atelier.js"></script>
+<script src="l58.js"></script>
+<style>
+  .dz { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; min-height: 0; }
+  .dlist { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .dlist li { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; cursor: pointer; background: var(--panel); }
+  .dlist li[aria-selected="true"] { border-color: var(--dis); box-shadow: inset 3px 0 0 var(--dis); }
+  .dlist .ty { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--dis); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .dlist .ti { font-size: 13.5px; font-weight: 600; margin: 3px 0 4px; }
+  .dlist .ft { display: flex; gap: 6px; align-items: center; font-size: 11.5px; color: var(--muted); }
+  .dlist .ft .po { margin-left: auto; color: var(--review); font-weight: 600; }
+  .det { display: flex; flex-direction: column; min-height: 0; }
+  .det .top { padding: 12px 16px 6px; display: flex; gap: 12px; align-items: flex-start; }
+  .det .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--dis); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .det h1 { font-size: 20px; letter-spacing: -0.01em; }
+  .det .why { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; margin-top: 3px; }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; padding: 8px 16px; align-items: stretch; }
+  .vs .mid { align-self: center; color: var(--dis); font-size: 20px; }
+  .def { border-radius: 3px 3px 4px 14px; padding: 10px 12px; color: var(--pi-ink); box-shadow: var(--pi-shadow); display: flex; flex-direction: column; gap: 6px; }
+  .def .nt { font-size: 11px; color: var(--pi-muted); display: flex; gap: 6px; align-items: center; }
+  .def .w { font-size: 15px; font-weight: 600; }
+  .def .d { font-size: 13.5px; }
+  .def .by { font-size: 11.5px; color: var(--pi-muted); display: flex; gap: 6px; align-items: center; margin-top: auto; }
+  .def .sup { font-size: 11.5px; color: var(--pi-ink); background: rgba(255, 255, 255, .45); border-radius: 4px; padding: 3px 7px; }
+  .where { padding: 4px 16px 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .where .muted { margin-right: 4px; }
+  .where a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 1px 9px; display: inline-flex; gap: 5px; align-items: center; }
+  .where a i { color: var(--muted); font-size: 11px; }
+  .impact { margin: 0 16px 8px; border-left: 3px solid var(--review-edge); background: var(--review-soft); padding: 6px 10px; font-size: 12.5px; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+  .choices { padding: 4px 16px 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .choice { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .choice b { font-size: 13px; display: flex; gap: 7px; align-items: center; }
+  .choice b i { color: var(--muted); }
+  .choice span { font-size: 12px; color: var(--muted); }
+  .choice .kb { align-self: flex-start; }
+  .choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .choice[aria-pressed="true"] b i { color: var(--accent); }
+  .act { padding: 10px 16px 14px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line); margin-top: auto; flex-wrap: wrap; }
+  .act label { font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .act select { padding: 3px 6px; }
+  .pos { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .pos li { border: 1px solid var(--line); border-radius: var(--r-md); padding: 7px 10px; font-size: 12.5px; }
+  .pos li .h { display: flex; gap: 7px; align-items: center; font-size: 11.5px; color: var(--muted); }
+  .pos li .h b { font: 600 11px var(--mono); color: var(--review); }
+  .pos li p { margin: 3px 0 2px; }
+  .pos li .src { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .stamp { display: inline-flex; gap: 6px; align-items: center; color: var(--review); font-weight: 600; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main class="work2">
+  <div class="dz">
+    <section class="card fill" aria-labelledby="l-h">
+      <div class="hd"><h2 id="l-h">Désaccords</h2><span class="count hot">3</span><span class="grow"></span><span class="muted" style="font-size:11.5px">repérés pendant la séance</span></div>
+      <div class="bd" style="padding:0"><ul class="dlist" id="dlist" role="listbox" aria-label="Désaccords"></ul>
+        <p class="muted" style="font-size:11.5px;padding:0 12px 10px;margin:0"><i class="fa-solid fa-display"></i> À l'écran : un <b style="color:var(--dis)">≠</b> sur les post-it concernés, sans prénom.</p></div>
+    </section>
+    <section class="card det" id="det" aria-live="polite"></section>
+  </div>
+  <div class="side">
+    <section class="card fill" aria-labelledby="p-h">
+      <div class="hd"><h2 id="p-h">Points ouverts</h2><span class="count hot" id="pc">3</span><span class="grow"></span><span class="muted" style="font-size:11.5px">suivis jusqu'au compte rendu</span></div>
+      <div class="bd" style="padding:0"><ul class="pos" id="pos"></ul></div>
+    </section>
+  </div>
+</main>
+<div class="mocknav"><a class="btn sm" href="index.html">Sommaire</a><a class="btn sm" href="?cas=1">Même mot</a><a class="btn sm" href="?cas=2">Deux mots</a></div>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  mountChrome({ role: 'ba', view: 'desaccords', phase: 2 })
+  const D = [
+    { id: 1, ty: 'mot', icon: 'fa-not-equal', tyl: 'Même mot, deux sens', title: '« Clôture »', ai: false,
+      why: 'Le mot « clôture » est sur deux post-it de deux personnes, avec deux définitions.',
+      a: { nat: 'evenement', w: 'Ordre clôturé', d: 'Le mécano a fini ; le véhicule peut sortir.', by: 'Sophie', sup: ['Karim', 'Marc'] },
+      b: { nat: 'evenement', w: 'Clôture', d: 'La facture est réglée ; avant, l’ordre reste ouvert en compta.', by: 'Léa', sup: ['Nadia'] },
+      where: [['fa-note-sticky', 'Tableau · groupe « Clôture »'], ['fa-timeline', 'Frise · événements 7 et 9'], ['fa-circle-question', 'Question « Qui valide la clôture ? »']],
+      impact: 'La question « Qui valide la clôture ? » n’a pas la même réponse selon le sens retenu.',
+      choices: [
+        { icon: 'fa-code-branch', b: 'Ce sont deux choses', s: '« Fin des travaux » (atelier) et « Clôture comptable » (compta).', ai: true },
+        { icon: 'fa-check', b: 'Garder un seul sens', s: 'L’autre devient « pas à confondre avec » dans la fiche du terme.' },
+        { icon: 'fa-flag', b: 'Ne pas trancher maintenant', s: 'Point ouvert, avec un responsable ; le terme reste « entendu ».' },
+      ], pick: 2, owner: 'Sophie' },
+    { id: 2, ty: 'deux', icon: 'fa-equals', tyl: 'Deux mots, une chose ?', title: '« Bon de travaux » et « Ordre de réparation »', ai: false,
+      why: 'Placés dans le même groupe, et cités avec le même exemple : « l’ordre 2026-114 ».',
+      a: { nat: 'chose', w: 'Ordre de réparation', d: 'Document ouvert par le garage à l’arrivée d’un véhicule.', by: 'Sophie', sup: ['Marc', 'Léa'] },
+      b: { nat: 'chose', w: 'Bon de travaux', d: 'Ce qu’on imprime pour le mécano, avec la liste des opérations.', by: 'Karim', sup: [] },
+      where: [['fa-note-sticky', 'Tableau · groupe « Ordre de réparation »'], ['fa-book-open', 'Glossaire · terme défini']],
+      impact: 'Si ce sont deux choses, le bon est l’impression de l’ordre : un lien « imprime » à nommer.',
+      choices: [
+        { icon: 'fa-equals', b: 'Synonymes', s: 'Un seul terme, « Ordre de réparation » ; « bon de travaux » en synonyme.' },
+        { icon: 'fa-code-branch', b: 'Deux choses liées', s: 'Le bon de travaux est l’impression d’un ordre de réparation.' },
+        { icon: 'fa-flag', b: 'Ne pas trancher maintenant', s: 'Point ouvert, avec un responsable.' },
+      ], pick: 0, owner: 'Karim' },
+    { id: 3, ty: 'mot', icon: 'fa-not-equal', tyl: 'Même mot, deux sens', title: '« Immobilisation »', ai: true, po: 'PO-3',
+      why: 'Les deux définitions ne comptent pas la même chose : jours ouvrés ou jours calendaires.' },
+  ]
+  let cur = Number(q.get('cas') || 1)
+  function list() {
+    $('#dlist').innerHTML = D.map(d => `<li role="option" aria-selected="${d.id === cur}" data-d="${d.id}">
+      <div class="ty"><i class="fa-solid ${d.icon}"></i>${d.tyl}</div><div class="ti">${esc(d.title)}</div>
+      <div class="ft">${avatar('Krakie')}${kbadge({ by: 'Krakie', ai: d.ai })}<span>repéré</span>${d.po ? `<span class="po"><i class="fa-solid fa-flag"></i> ${d.po}</span>` : ''}</div></li>`).join('')
+  }
+  const defHTML = x => `<div class="def ${x.nat}" style="background:var(--pi-${x.nat})"><span class="nt"><i class="fa-solid ${NAT[x.nat].icon}"></i>${NAT[x.nat].label}</span>
+    <span class="w">${esc(x.w)}</span><span class="d">${esc(x.d)}</span>
+    <span class="by">${avatar(x.by)}${x.by} l’a écrit</span>
+    <span class="sup">${x.sup.length ? 'Du même avis : ' + x.sup.join(', ') : 'Personne d’autre pour l’instant'}</span></div>`
+  function detail() {
+    const d = D.find(x => x.id === cur)
+    if (!d.a) { $('#det').innerHTML = `<div class="top"><span class="mark"><i class="fa-solid ${d.icon}"></i></span><div><h1>${esc(d.title)}</h1><div class="why">${kbadge({ by: 'Krakie', ai: d.ai })}${esc(d.why)}</div></div></div><p class="impact">Déjà un point ouvert : ${d.po}, responsable Nadia, pour l’atelier 2.</p>`; return }
+    $('#det').innerHTML = `<div class="top"><span class="mark"><i class="fa-solid ${d.icon}"></i></span>
+        <div class="grow"><h1>${d.ty === 'mot' ? 'Même mot, deux définitions : ' : 'Deux mots pour la même chose ? '}${esc(d.title)}</h1>
+        <div class="why">${avatar('Krakie')}${kbadge({ by: 'Krakie', ai: d.ai })}<span>${esc(d.why)}</span></div></div></div>
+      <div class="vs">${defHTML(d.a)}<span class="mid"><i class="fa-solid ${d.icon}"></i></span>${defHTML(d.b)}</div>
+      <div class="where"><span class="muted">On le voit :</span>${d.where.map(([i, t]) => `<a href="${i === 'fa-timeline' ? '3-frise.html' : '1-tableau-ba.html'}"><i class="fa-solid ${i}"></i>${t}</a>`).join('')}</div>
+      <div class="impact"><i class="fa-solid fa-triangle-exclamation" style="color:var(--review)"></i> ${esc(d.impact)}</div>
+      <div class="choices" role="group" aria-label="Que décide le groupe ?">${d.choices.map((c, i) => `<button class="choice" type="button" aria-pressed="${i === d.pick}" data-c="${i}"><b><i class="fa-solid ${c.icon}"></i>${c.b}</b><span>${esc(c.s)}</span>${c.ai ? `<span class="kb ia"><i class="fa-solid fa-wand-magic-sparkles"></i>noms : Krakie, avec IA</span>` : ''}</button>`).join('')}</div>
+      <div class="act" id="act">${actHTML(d)}</div>`
+  }
+  function actHTML(d) {
+    if (d.done) return `<span class="stamp anim-in"><i class="fa-solid fa-flag"></i>Point ouvert ${d.done} créé · le terme reste « entendu »</span><span class="grow"></span><span class="muted" style="font-size:11.5px">Repéré par Krakie (sans IA), ouvert par Camille, 11:12</span>`
+    const c = d.choices[d.pick]
+    if (c.icon === 'fa-flag') return `<label>Responsable <select>${['Sophie', 'Léa', 'Karim', 'Marc', 'Nadia'].map(n => `<option ${n === d.owner ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Pour <select><option>l’atelier 2</option><option>la fin de séance</option></select></label><span class="grow"></span>
+      <button class="btn" type="button">Demander au groupe</button><button class="btn primary" type="button" id="go"><i class="fa-solid fa-flag"></i>Ouvrir un point ouvert</button>`
+    return `<span class="muted" style="font-size:12px;flex:1;min-width:0">${d.ty === 'deux' ? 'Le synonyme s’ajoute à la fiche du terme ; les post-it gardent leur auteur.' : 'Le glossaire est mis à jour ; les post-it gardent leur auteur.'}</span>
+      <button class="btn" type="button">Demander au groupe</button><button class="btn primary" type="button" id="go"><i class="fa-solid fa-check"></i>Appliquer</button>`
+  }
+  const PO = [
+    { id: 'PO-3', tx: 'Immobilisation : jours ouvrés ou jours calendaires ?', owner: 'Nadia', src: 'Désaccord repéré par Krakie (avec IA), ouvert par Camille' },
+    { id: 'PO-2', tx: 'Un véhicule de prêt fait-il partie du parc ?', owner: 'Sophie', src: 'Post-it de Krakie (avec IA), accepté par Camille' },
+    { id: 'PO-1', tx: 'Qui paie une pièce remplacée pendant une rupture ?', owner: 'Karim', src: 'Irritant de Karim' },
+  ]
+  function pos() { $('#pos').innerHTML = PO.map(p => `<li class="${p.fresh ? 'anim-in fresh' : ''}"><div class="h"><b>${p.id}</b>${avatar(p.owner)}<span>${p.owner}</span><span class="grow"></span><span>atelier 2</span></div><p>${esc(p.tx)}</p><div class="src"><i class="fa-solid fa-route"></i>${esc(p.src)}</div></li>`).join(''); bump($('#pc'), PO.length) }
+  function all() { list(); detail(); pos() }
+  all()
+  document.addEventListener('click', e => {
+    const li = e.target.closest('[data-d]'); if (li) { cur = Number(li.dataset.d); list(); detail(); return }
+    const c = e.target.closest('[data-c]'); if (c) { D.find(x => x.id === cur).pick = Number(c.dataset.c); detail(); return }
+    if (e.target.closest('#go')) openPO()
+  })
+  function openPO() {
+    const d = D.find(x => x.id === cur)
+    if (d.choices[d.pick].icon !== 'fa-flag') { toast('<i class="fa-solid fa-check"></i><span>Appliqué. Le désaccord est résolu ; sa trace reste dans le compte rendu.</span>'); return }
+    d.done = 'PO-4'; d.po = 'PO-4'
+    PO.unshift({ id: 'PO-4', tx: d.id === 1 ? '« Clôture » : fin des travaux ou facture réglée ?' : 'Bon de travaux et ordre de réparation : une seule chose ?', owner: d.owner, src: 'Désaccord repéré par Krakie (sans IA), ouvert par Camille', fresh: true })
+    all()
+  }
+  /* Le « direct » simulé : Camille ouvre le point ouvert sur « Clôture » */
+  if (cur === 1) scenario([[1300, openPO]])
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette L58-2 · Tableau blanc, vue participant · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<link rel="stylesheet" href="l58.css">
+<script src="../maquettes/atelier.js"></script>
+<script src="l58.js"></script>
+<style>
+  .natpick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .natpick button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); padding: 6px 2px 5px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; min-height: 52px; }
+  .natpick button .sw { width: 24px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--pi-ink); }
+  .natpick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .form { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+  .form textarea { font-size: 16px; min-height: 64px; resize: vertical; }
+  .form .help { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; }
+  .mydots { display: flex; gap: 10px; align-items: center; padding: 10px 12px; font-size: 12.5px; }
+  .mydots .d { display: inline-flex; gap: 5px; }
+  .mydots .d i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #b42318; display: inline-block; }
+  .mydots .d i.u { background: #b42318; }
+  .mine { list-style: none; margin: 0; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 5px; }
+  .mine li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 12.5px; }
+  .mine li .sw { width: 13px; height: 13px; border-radius: 2px; }
+  .mine .s { font-size: 11.5px; white-space: nowrap; display: inline-flex; gap: 5px; align-items: center; }
+  .mine .s.ok { color: var(--auto); } .mine .s.wait { color: var(--muted); } .mine .s.dis { color: var(--dis); }
+  .pi.voteable .dots i.me { background: #b42318; }
+</style>
+</head>
+<body>
+<main class="work2">
+  <section class="card wall" aria-labelledby="w-h">
+    <div class="wtools">
+      <h2 id="w-h" style="font-size:13.5px">Le mur</h2>
+      <span class="natures" id="natures"></span>
+      <span class="grow"></span>
+      <span class="muted" style="font-size:12px"><i class="fa-solid fa-hand-pointer"></i> Cliquez un post-it pour y coller une gommette</span>
+    </div>
+    <div class="board" id="board" aria-label="Tableau blanc, lecture : cliquez un post-it pour voter"></div>
+  </section>
+
+  <div class="side">
+    <section class="card" aria-labelledby="f-h">
+      <div class="hd"><h2 id="f-h">Écrire un post-it</h2><span class="grow"></span><span class="muted" style="font-size:11.5px">le scribe le place au mur</span></div>
+      <form class="form" onsubmit="return false">
+        <div class="natpick" role="group" aria-label="Nature du post-it" id="natpick"></div>
+        <textarea id="txt" maxlength="140" aria-label="Texte du post-it" placeholder="Un mot, une phrase courte…"></textarea>
+        <div class="help"><span id="nathelp"></span><span class="grow"></span><span class="mono"><span id="cc">0</span> / 140</span></div>
+        <div class="row"><button class="btn primary" type="submit" id="send"><i class="fa-solid fa-paper-plane"></i>Envoyer au scribe</button><span class="grow"></span><span class="muted" style="font-size:11.5px">Pas de donnée client réelle.</span></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="d-h">
+      <div class="hd"><h2 id="d-h">Mes gommettes</h2><span class="grow"></span><span class="muted" style="font-size:11.5px">anonymes à l'écran</span></div>
+      <div class="mydots"><span class="d" id="myd"></span><span id="mydtxt"></span></div>
+    </section>
+
+    <section class="card fill" aria-labelledby="m-h">
+      <div class="hd"><h2 id="m-h">Mes post-it</h2><span class="count" id="mc">5</span></div>
+      <div class="bd" style="padding:0"><ul class="mine" id="mine" aria-live="polite"></ul></div>
+    </section>
+  </div>
+</main>
+<div class="mocknav"><a class="btn sm" href="index.html">Sommaire</a></div>
+
+<script>
+  window.ME = 'Léa'
+  mountChrome({ role: 'participant', phase: 2, who: 'Léa' })
+  // Léa a posé 2 gommettes sur 3 (Véhicule, Rupture) ; sa gommette sur « On ressaisit tout » n'est pas encore posée
+  BOARD.loose[0].dots = []
+  BOARD.tray.push({ id: 'p3', nat: 'chose', tx: 'Délai de garantie', by: 'Léa', dots: [], pending: true })
+  const board = $('#board')
+  const MAX = 3
+  const used = () => [...BOARD.groups.flatMap(g => g.notes), ...BOARD.loose].reduce((s, n) => s + n.dots.filter(d => d === ME).length, 0)
+  function draw() {
+    renderBoard(board, 'participant')
+    board.querySelectorAll('.pi:not(.pending)').forEach(p => p.classList.add('voteable'))
+    const all = [...BOARD.groups.flatMap(g => g.notes), ...BOARD.loose]
+    $('#natures').innerHTML = Object.entries(NAT).map(([k, v]) => `<span class="nat"><span class="sw ${k}"><i class="fa-solid ${v.icon}"></i></span>${v.label}<b>${all.filter(n => n.nat === k).length}</b></span>`).join('')
+    const u = used()
+    $('#myd').innerHTML = [0, 1, 2].map(i => `<i class="${i < u ? 'u' : ''}"></i>`).join('')
+    $('#mydtxt').innerHTML = u < MAX ? `Il vous en reste <b>${MAX - u}</b> sur ${MAX}.` : 'Les 3 sont posées. Cliquez une des vôtres pour la reprendre.'
+  }
+  draw()
+
+  board.addEventListener('click', e => {
+    const p = e.target.closest('.pi.voteable'); if (!p) return
+    const f = findNote(p.dataset.id), n = f.list[f.i]
+    if (n.dots.includes(ME)) n.dots.splice(n.dots.indexOf(ME), 1)
+    else if (used() < MAX) n.dots.push(ME)
+    else { toast('<i class="fa-solid fa-circle-info"></i><span>Plus de gommette : reprenez-en une avant d’en coller une autre.</span>'); return }
+    draw(); const d = board.querySelector(`[data-id="${n.id}"] .dots`); d && bump(d)
+  })
+
+  /* Écrire un post-it */
+  let nat = 'irritant'
+  function natpick() {
+    $('#natpick').innerHTML = Object.entries(NAT).map(([k, v]) => `<button type="button" aria-pressed="${k === nat}" data-n="${k}"><span class="sw ${k}"><i class="fa-solid ${v.icon}"></i></span>${v.label}</button>`).join('')
+    $('#nathelp').textContent = NAT[nat].help.charAt(0).toUpperCase() + NAT[nat].help.slice(1)
+  }
+  natpick()
+  $('#natpick').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { nat = b.dataset.n; natpick() } }
+  $('#txt').oninput = e => { $('#cc').textContent = e.target.value.length }
+
+  const MINE = [
+    { id: 'p3', nat: 'chose', tx: 'Délai de garantie', s: 'wait' },
+    { id: 'n15', nat: 'evenement', tx: 'Clôture = facture réglée', s: 'dis' },
+    { id: 'n7', nat: 'chose', tx: 'VIN', s: 'ok' },
+    { id: 'n11', nat: 'chose', tx: 'Référence de pièce', s: 'ok' },
+    { id: 'n13', nat: 'regle', tx: 'Pièce sous garantie : jamais facturée', s: 'ok' },
+  ]
+  const S = { ok: '<span class="s ok"><i class="fa-solid fa-check"></i>au mur</span>', wait: '<span class="s wait"><i class="fa-solid fa-hourglass-half"></i>en attente</span>', dis: '<span class="s dis" title="Un autre post-it dit « clôture » dans un autre sens : on en parle"><i class="fa-solid fa-not-equal"></i>deux sens</span>' }
+  function mine() { $('#mine').innerHTML = MINE.map(m => `<li class="${m.fresh ? 'anim-in fresh' : ''}"><span class="sw ${m.nat}"></span><span>${esc(m.tx)}</span>${S[m.s]}</li>`).join(''); $('#mc').textContent = MINE.length }
+  mine()
+  $('#send').onclick = () => {
+    const t = $('#txt').value.trim(); if (!t) { $('#txt').focus(); return }
+    MINE.unshift({ id: 'x' + Date.now(), nat, tx: t, s: 'wait', fresh: true }); mine()
+    BOARD.tray.push({ id: 'x' + Date.now(), nat, tx: t, by: ME, dots: [], pending: true }); draw()
+    $('#txt').value = ''; $('#cc').textContent = 0
+    toast('<i class="fa-solid fa-paper-plane"></i><span>Envoyé : il apparaît « en attente » jusqu’à ce que Camille le place.</span>')
+  }
+
+  /* Le « direct » simulé : Léa tape un irritant, le scribe place « Délai de garantie », Léa colle sa dernière gommette */
+  scenario([
+    [300, () => { $('#txt').value = 'On découvre la garantie après la réparation'; $('#cc').textContent = 43 }],
+    [1000, () => {
+      const f = findNote('p3'); const [n] = f.list.splice(f.i, 1); n.pending = false; n.x = 87.8; n.y = 21; BOARD.loose.push(n); draw()
+      board.querySelector('[data-id="p3"]').classList.add('stick')
+      MINE[0].s = 'ok'; MINE[0].fresh = true; mine()
+      toast('<i class="fa-solid fa-check"></i><span>Camille a placé votre post-it « Délai de garantie » au mur.</span>')
+    }],
+    [1800, () => board.querySelector('[data-id="n16"]').click()],
+  ])
+</script>
+</body>
+</html>

@@ -35,6 +35,7 @@ export const content = {
         { title: 'Model', text: 'Draw an OWL 2 ontology, or import RDF, SQL, CSV or JSON Schema.', shot: ['carte-metier', 'Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relations.'] },
         { title: 'Validate', text: 'Check OWL 2 profiles, best practices and SHACL shapes.', shot: ['conformite', 'OWL 2 conformance screen: profiles, record completeness and ontology header.'] },
         { title: 'Version', text: 'Keep records, versions and the reason behind every decision.', shot: ['exports', 'Exports screen: justification file to download and generated files with a code preview.'] },
+        { title: 'Data Therapy', text: 'A guided business workshop: experts name their terms and questions, and you promote them into the ontology.', shot: ['workshop-projected', 'Projected view of a Data Therapy workshop on the AutoMaint sample: phase 4 of 8, a map of the things promoted so far, the term under discussion with its definition, a must-have question the model can answer, and participants\' suggestions marked pending.'] },
       ],
       transpose: {
         title: 'Transpose, no silent loss.',
@@ -59,6 +60,8 @@ export const content = {
         ['Share', 'Accounts, reader and editor roles, French and English, light and dark.'],
       ],
       more: ['Read the docs', doc('en', 'utilisateur')],
+      workshop: { title: 'Data Therapy', text: 'A guided session for a business analyst and experts: glossary, questions, votes, a projected view. Nothing enters the model before you click Promote.', note: 'Report export (Word, PDF, Google Docs) is not available yet.',
+        shots: [['workshop-ba', 'Facilitator desk: phases and timer, glossary with statuses, the term card, what it is in the model, competency questions and participants\' proposals to accept or reject.'], ['workshop-projected', 'Projected view: map of the things promoted so far, the term under discussion, questions with their coverage and pending suggestions.']] },
     },
     how: {
       title: 'Three steps, one decision point.',
@@ -130,6 +133,7 @@ export const content = {
         { title: 'Modéliser', text: 'Dessinez une ontologie OWL 2, ou importez du RDF, du SQL, du CSV ou du JSON Schema.', shot: ['carte-metier', 'Carte métier de l\'exemple AutoMaint : types regroupés en zones teintées, reliés par des relations nommées.'] },
         { title: 'Valider', text: 'Vérifiez les profils OWL 2, les bonnes pratiques et les formes SHACL.', shot: ['conformite', 'Écran Conformité OWL 2 : profils, complétude des fiches et en-tête de l\'ontologie.'] },
         { title: 'Versionner', text: 'Gardez les fiches, les versions et la raison de chaque décision.', shot: ['exports', 'Écran Exports : dossier de justification à télécharger et fichiers générés avec aperçu du code.'] },
+        { title: 'Data Therapy', text: 'Un atelier métier guidé : les experts nomment leurs termes et leurs questions, et vous les promouvez dans l\'ontologie.', shot: ['workshop-projected', 'Vue projetée d\'un atelier Data Therapy sur l\'exemple AutoMaint : phase 4 sur 8, carte des choses promues, terme en discussion avec sa définition, question indispensable à laquelle le modèle sait répondre, propositions des participants en attente.'] },
       ],
       transpose: {
         title: 'Transposer, sans perte silencieuse.',
@@ -154,6 +158,8 @@ export const content = {
         ['Partager', 'Comptes, rôles lecteur et éditeur, français et anglais, thème clair et sombre.'],
       ],
       more: ['Lire la doc', doc('fr', 'utilisateur')],
+      workshop: { title: 'Data Therapy', text: 'Une séance guidée pour un business analyst et des experts : glossaire, questions, votes, vue projetée. Rien n\'entre dans le modèle avant votre clic sur Promouvoir.', note: 'L\'export du compte rendu (Word, PDF, Google Docs) n\'est pas encore disponible.',
+        shots: [['workshop-ba', 'Poste de l\'animateur : phases et minuteur, glossaire avec statuts, fiche du terme, ce qu\'il est dans le modèle, questions de compétence et propositions des participants à accepter ou rejeter.'], ['workshop-projected', 'Vue projetée : carte des choses promues, terme en discussion, questions avec leur couverture et propositions en attente.']] },
     },
     how: {
       title: 'Trois étapes, un point de décision.',

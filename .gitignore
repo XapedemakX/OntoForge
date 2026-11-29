@@ -22,3 +22,8 @@ journal/L45/recette/
 
 # Captures d'échec des recettes (L47)
 journal/L47/screens/ko-*
+
+# Site: upload folder built by site/_src/build.mjs --out, local deploy archives and settings (never committed)
+site-dist/
+tools/site/archives/
+tools/site/*.local.*

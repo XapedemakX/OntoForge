@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes L58 : tableau blanc et Krakie collègue · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<script src="../maquettes/atelier.js"></script>
+<style>
+  body { padding: 40px; max-width: 1000px; margin: 0 auto; font-size: 15px; }
+  h1 { font-size: 26px; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  a.tile { display: block; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; }
+  a.tile:hover { border-color: var(--accent); }
+  a.tile b { font-size: 17px; display: block; margin-bottom: 4px; }
+  a.tile span { color: var(--muted); }
+</style>
+</head>
+<body>
+  <h1>Atelier métier : maquettes L58</h1>
+  <p class="muted">Tableau blanc à post-it, frise d'événements, Krakie collègue virtuel, désaccords. Pages statiques, données fictives automaint, prénoms seulement ; le « direct » est simulé dans la page. Paramètre <code>?theme=dark</code> ou bouton en bas à droite.</p>
+  <div class="grid">
+    <a class="tile" href="1-tableau-ba.html"><b>1. Tableau blanc, poste du BA</b><span>Post-it par nature, glisser pour regrouper, gommettes, groupe → terme, trait → relation candidate, provenance, file commune humains + Krakie, volume.</span></a>
+    <a class="tile" href="1-tableau-ba.html?panneau=krakie"><b>1 bis. Réglages de Krakie</b><span>Volume, ce qu'il fait sans IA et avec IA, options d'animation, garde-fous.</span></a>
+    <a class="tile" href="2-tableau-participant.html"><b>2. Tableau blanc, participant</b><span>Écrire un post-it, coller ses 3 gommettes, suivre ses post-it.</span></a>
+    <a class="tile" href="3-frise.html"><b>3. Frise d'événements</b><span>Événements dans le temps ; les choses manipulées en ressortent.</span></a>
+    <a class="tile" href="4-desaccords.html"><b>4. Désaccords</b><span>Même mot, deux sens ; deux mots, une chose (<a href="4-desaccords.html?cas=2">cas 2</a>) → marqueur et point ouvert.</span></a>
+    <a class="tile" href="5-projection.html"><b>5. Écran projeté</b><span>Le mur en grand ; Krakie et ses bulles en volume actif (<a href="5-projection.html?volume=discret">discret</a> : rien de Krakie).</span></a>
+  </div>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette L58-3 · Frise d'événements · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="../maquettes/atelier.css">
+<link rel="stylesheet" href="l58.css">
+<script src="../maquettes/atelier.js"></script>
+<script src="l58.js"></script>
+<style>
+  .frise { flex: 1; min-height: 0; overflow: auto; background-color: var(--board-bg); background-image: radial-gradient(var(--board-dot) 1px, transparent 1.2px); background-size: 18px 18px; padding: 12px 12px 10px; border-radius: 0 0 var(--r-md) var(--r-md); }
+  .fg { --c: 86px; display: grid; grid-template-columns: 142px repeat(9, var(--c)); column-gap: 6px; row-gap: 8px; width: max-content; }
+  .stage { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 2px solid var(--line-strong); padding-bottom: 3px; display: flex; gap: 6px; align-items: center; }
+  .stage i { font-size: 10px; }
+  .rowlab { font-size: 11.5px; color: var(--muted); align-self: center; display: flex; flex-direction: column; gap: 2px; }
+  .rowlab b { color: var(--ink); font-size: 12px; font-weight: 600; }
+  .axis { grid-column: 2 / -1; position: relative; height: 14px; }
+  .axis::before { content: ""; position: absolute; left: 0; right: 8px; top: 6px; border-top: 2px solid var(--muted); }
+  .axis::after { content: ""; position: absolute; right: 0; top: 1px; border: 6px solid transparent; border-left: 9px solid var(--muted); border-right: 0; }
+  .axis span { position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--board-bg); border: 2px solid var(--muted); transform: translateX(-50%); }
+  .fg .pi { width: var(--c); font-size: 11.5px; min-height: 5.2em; }
+  .fg .pi.small { min-height: 4.4em; }
+  .att { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .discard { width: var(--c); border: 1.5px solid var(--dis); background: var(--dis-soft); color: var(--dis); border-radius: var(--r-md); padding: 5px 6px; font-size: 11px; line-height: 1.3; text-decoration: none; display: block; }
+  .discard b { display: flex; gap: 5px; align-items: center; font-size: 11.5px; white-space: nowrap; }
+  .gap { width: var(--c); border: 1.5px dashed var(--line-strong); border-radius: var(--r-md); padding: 5px 6px; font-size: 11px; color: var(--muted); }
+  .things-h { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; font-size: 12.5px; }
+  .things-h b { font-weight: 600; }
+  .tl { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+  .tl .sw { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+  .tl span.nm { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .life { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(9, var(--c)); column-gap: 6px; height: 26px; align-items: center; }
+  .life .bar { grid-row: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--pi-chose) 70%, var(--line)); margin: 0 calc(var(--c) / 2); }
+  .life .pt { grid-row: 1; justify-self: center; width: 14px; height: 14px; border-radius: 50%; background: var(--pi-chose); border: 2px solid #8a6d00; z-index: 1; }
+  :root[data-theme="dark"] .life .pt { border-color: #f2d46b; }
+  .life.missing .bar { background: repeating-linear-gradient(90deg, var(--dis) 0 6px, transparent 6px 10px); }
+  .life.missing .pt { border-color: var(--dis); }
+  .tag { font-size: 10.5px; padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+  .tag.v { background: var(--validated-soft); color: var(--validated); } .tag.d { background: var(--defined-soft); color: var(--defined); }
+  .tag.h { background: var(--heard-soft); color: var(--heard); } .tag.no { background: var(--dis-soft); color: var(--dis); font-weight: 600; }
+  .rowhl { outline: 2px solid var(--fresh); outline-offset: 2px; border-radius: 4px; }
+  .out-list { list-style: none; margin: 0; padding: 4px 8px 8px; }
+  .out-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 4px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .out-list li:last-child { border-bottom: 0; }
+  .out-list .sw { width: 12px; height: 12px; border-radius: 2px; }
+  .out-list small { color: var(--muted); font: 500 11px var(--mono); }
+</style>
+</head>
+<body>
+<main class="work2">
+  <section class="card wall" aria-labelledby="w-h">
+    <div class="wtools">
+      <h2 id="w-h" style="font-size:13.5px">Frise : la vie d'un ordre de réparation</h2>
+      <span class="muted" style="font-size:12px">événements au passé, de gauche à droite</span>
+      <span class="grow"></span>
+      <span class="natures" id="natures"></span>
+      <button class="btn sm" type="button"><i class="fa-solid fa-plus"></i>Événement</button>
+    </div>
+    <div class="frise"><div class="fg" id="fg" role="table" aria-label="Frise des événements et choses manipulées"></div></div>
+  </section>
+
+  <div class="side">
+    <section class="card" aria-labelledby="o-h">
+      <div class="hd"><h2 id="o-h">Ce qui en ressort</h2><span class="grow"></span><span class="muted" style="font-size:11.5px">choses manipulées · événements</span></div>
+      <ul class="out-list" id="outl"></ul>
+    </section>
+    <section class="card fill" aria-labelledby="q-h">
+      <div class="hd"><h2 id="q-h">À décider</h2><span class="count hot" id="qCount">1</span><span class="grow"></span><button class="btn sm kkask" type="button" id="ask"><i class="fa-solid fa-comments"></i>Krakie, ton avis ?</button></div>
+      <div class="bd" style="padding:0"><ul class="queue" id="queue" aria-live="polite"></ul></div>
+    </section>
+  </div>
+</main>
+<div class="mocknav"><a class="btn sm" href="index.html">Sommaire</a></div>
+
+<script>
+  window.ME = 'Camille'
+  mountChrome({ role: 'ba', view: 'frise', phase: 3, timer: [21 * 60 + 5, 30 * 60] })
+  const E = [
+    ['Véhicule déposé au garage', 'Sophie'], ['Ordre de réparation ouvert', 'Sophie'], ['Diagnostic posé', 'Karim'],
+    ['Devis accepté par le client', 'Krakie', { ai: true, ok: 'Camille' }], ['Pièce commandée', 'Marc'], ['Pièce posée', 'Karim'],
+    ['Ordre clôturé', 'Sophie', { flag: true }], ['Véhicule restitué', 'Sophie'], ['Facture réglée', 'Léa', { flag: true }],
+  ]
+  const ATT = {
+    1: [{ nat: 'question', tx: 'Un véhicule de prêt passe-t-il par là ?', by: 'Marc' }],
+    5: [{ nat: 'irritant', tx: 'Rupture : personne ne relance', by: 'Karim', dots: ['Sophie', 'Léa'] }],
+    6: [{ nat: 'regle', tx: 'Sous garantie : jamais facturée', by: 'Léa' }],
+    7: [{ dis: true }],
+    9: [{ nat: 'irritant', tx: 'Relance des impayés à la main', by: 'Nadia' }],
+  }
+  const THINGS = [
+    ['Ordre de réparation', [2, 3, 4, 6, 7], 'd'], ['Véhicule', [1, 2, 8], 'v'], ['Technicien', [3, 6, 7], 'v'],
+    ['Pièce', [5, 6], 'd'], ['Référence de pièce', [5], 'd'], ['Code défaut', [3], 'h'], ['Devis', [4], 'no'], ['Facture', [7, 9], 'no'],
+  ]
+  const TAG = { v: 'validé', d: 'défini', h: 'entendu', no: 'pas au glossaire' }
+  let n = 0
+  const note = (o, extra = '') => noteHTML({ id: 'f' + (n++), dots: [], ...o }, 'ba').replace('class="pi ', `class="pi ${extra} `)
+  function draw(hl) {
+    let h = `<div></div><div class="stage" style="grid-column:2/4"><i class="fa-solid fa-right-to-bracket"></i>Arrivée</div><div class="stage" style="grid-column:4/9"><i class="fa-solid fa-screwdriver-wrench"></i>En atelier</div><div class="stage" style="grid-column:9/11"><i class="fa-solid fa-right-from-bracket"></i>Sortie</div>`
+    h += `<div class="rowlab"><b>Événements</b>ce qui s'est passé</div>` + E.map(([tx, by, o = {}]) => `<div role="cell">${note({ nat: 'evenement', tx, by, ...o })}</div>`).join('')
+    h += `<div></div><div class="axis">${E.map((_, i) => `<span style="left:calc(${i} * (var(--c) + 6px) + var(--c) / 2)"></span>`).join('')}</div>`
+    h += `<div class="rowlab"><b>Autour</b>règles, irritants, questions</div>`
+    for (let c = 1; c <= 9; c++) {
+      const a = (ATT[c] || []).map(x => x.dis
+        ? `<a class="discard" href="4-desaccords.html"><b><i class="fa-solid fa-not-equal"></i>deux sens</b>« clôture » : fin des travaux (Sophie) ou facture réglée (Léa) ?</a>`
+        : x.gap ? `<div class="gap">${x.tx}</div>` : note(x, 'small' + (x.fresh ? ' stick' : ''))).join('')
+      h += `<div class="att" role="cell">${a}</div>`
+    }
+    h += `<div class="things-h"><span class="sw chose" style="width:14px;height:14px;border-radius:3px"></span><b>Choses manipulées</b><span class="muted">elles ressortent de la frise : un point par événement qui les touche</span></div>`
+    for (const [nm, ev, st] of THINGS) {
+      h += `<div class="tl ${hl === nm ? 'rowhl' : ''}"><span class="sw chose"></span><span class="nm" title="${nm}">${nm}</span></div>
+        <div class="life ${st === 'no' ? 'missing' : ''} ${hl === nm ? 'rowhl' : ''}" title="${nm} : ${ev.length} événement(s) · ${TAG[st]}"><span class="bar" style="grid-column:${ev[0]}/${ev[ev.length - 1] + 1}"></span>${ev.map(e => `<span class="pt" style="grid-column:${e}"></span>`).join('')}</div>`
+    }
+    $('#fg').innerHTML = h
+    $('#outl').innerHTML = [...THINGS].sort((a, b) => b[1].length - a[1].length).map(([nm, ev, st]) =>
+      `<li class="${hl === nm ? 'anim-in fresh' : ''}"><span class="sw chose"></span><span>${nm}</span><small>${ev.length} év.</small>${st === 'no' ? `<button class="btn sm" type="button" data-add="${nm}"><i class="fa-solid fa-book-open"></i>Au glossaire</button>` : `<span class="tag ${st}">${TAG[st]}</span>`}</li>`).join('')
+  }
+  $('#natures').innerHTML = ['evenement', 'chose', 'regle', 'irritant', 'question'].map(k => `<span class="nat"><span class="sw ${k}"><i class="fa-solid ${NAT[k].icon}"></i></span>${NAT[k].label}</span>`).join('')
+  draw()
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-add]'); if (!b) return
+    THINGS.find(t => t[0] === b.dataset.add)[2] = 'h'; draw(b.dataset.add)
+    toast(`<i class="fa-solid fa-book-open"></i><span>« ${esc(b.dataset.add)} » ajouté au glossaire (entendu), avec ses événements comme origine.</span>`)
+  })
+
+  const QUEUE = [{ id: 'q1', by: 'Krakie', ai: false, kind: 'couverture', html: '« <b>Facture</b> » est touchée par 2 événements mais n’est pas au glossaire.', det: 'Repéré sans IA : choses de la frise comparées au glossaire.', acts: ['Au glossaire', 'Ignorer'] }]
+  const queue = $('#queue'), qCount = $('#qCount')
+  queue.innerHTML = QUEUE.map(queueItemHTML).join('')
+  queue.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const li = b.closest('.qi'); li.classList.add('out'); setTimeout(() => { li.remove(); bump(qCount, queue.children.length) }, 400) })
+  $('#ask').onclick = () => queue.insertAdjacentHTML('afterbegin', queueItemHTML({ id: 'qa', by: 'Krakie', ai: true, kind: '« et si ? »', tx: 'Et si le client refuse le devis ? Aucun événement ne le dit.', acts: ['Poser au groupe', 'Ignorer'], fresh: true }))
+
+  /* Le « direct » simulé : Krakie (avec IA) pose une question « et si ? » sous le diagnostic ; la ligne « Facture » s'allume */
+  scenario([
+    [800, () => { ATT[3] = [{ nat: 'question', tx: 'Et si le diagnostic change en cours ?', by: 'Krakie', ai: true, pending: true, fresh: true }]; draw()
+      queue.insertAdjacentHTML('afterbegin', queueItemHTML({ id: 'q2', by: 'Krakie', ai: true, kind: 'post-it « et si ? »', nat: 'question', tx: 'Et si le diagnostic change en cours de réparation ? Nouvel ordre, ou le même ?', det: 'Posé sous « Diagnostic posé », en attente.', acts: ['Au mur', 'Rejeter'], fresh: true })); bump(qCount, 2) }],
+    [1700, () => draw('Facture')],
+  ])
+</script>
+</body>
+</html>
