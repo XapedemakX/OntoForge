@@ -29,14 +29,16 @@ export function PresenceDots({ presence }: { presence: PresenceView | null }) {
 }
 
 /** Barre de collaboration de l'en-tête du projet : présence, « lecture seule », bouton Partager. */
-export function CollabBar({ pid, collab }: { pid: string; collab: CollabState }) {
+export function CollabBar({ pid, collab, workshop = false }: { pid: string; collab: CollabState; workshop?: boolean }) {
   const { t } = useI18n()
   const auth = useAuth()
   const [open, setOpen] = useState(false)
   return (
     <>
       {auth.enabled && <PresenceDots presence={collab.presence} />}
-      {collab.readOnly && <span className="badge collab-ro collab-keep" data-testid="readonly-chip" title={t('collab.ro.hint')}><Icon name="lock" /> {t('collab.ro')}</span>}
+      {collab.readOnly && (workshop   // L57 : pendant un atelier, le lecteur participe (propositions, votes) : on ne lui dit pas « lecture seule »
+        ? <span className="badge info collab-keep" data-testid="readonly-chip" title={t('ws.participatingHint')}><Icon name="users" /> {t('ws.participating')}</span>
+        : <span className="badge collab-ro collab-keep" data-testid="readonly-chip" title={t('collab.ro.hint')}><Icon name="lock" /> {t('collab.ro')}</span>)}
       <button type="button" className="btn sm collab-keep" data-testid="share-btn" data-tour="share" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Icon name="user-group" /><span>{t('collab.share')}</span></button>
       {open && <SharePanel pid={pid} onClose={() => { setOpen(false); collab.beat() }} />}

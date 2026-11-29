@@ -138,7 +138,7 @@ def update_session(pid: str, sid: str, body: Any = Body(...), x_workshop_seat: O
         _pub(pid, "timer.changed", {"timer": timer}, sid)
     if s.focus != before.focus:
         _pub(pid, "focus.changed", {"focus": s.focus.model_dump() if s.focus else None}, sid)
-    if any(getattr(s, f) != getattr(before, f) for f in ("title", "objective", "scope", "out_of_scope", "date", "participants")):
+    if any(getattr(s, f) != getattr(before, f) for f in ("title", "objective", "scope", "out_of_scope", "date", "participants", "show_reactions")):
         _pub(pid, "session.updated", {"id": sid, "title": s.title}, sid)
     return _session_out(s)
 
@@ -239,10 +239,18 @@ def promote(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Opti
 
 # ---- contributions des participants (file d'attente, jamais dans le modèle) -------------------------------------------
 
+def _vote_event(pid: str, x: dict) -> dict:
+    """Événement diffusé à tous : le total des +1 seulement ; les réactions se relisent par GET, selon le rôle (D-L57-04)."""
+    t = inbox.votes_for(pid, names=False).get(x["target"]["id"]) or {}
+    return {"target": x["target"], "tally": {"votes": t.get("votes", 0)}}
+
+
 @router.get(W + "/inbox")
-def get_inbox(pid: str) -> dict:
-    load_project(pid)
-    return inbox.view(pid)
+def get_inbox(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = load_project(pid)
+    # SEC-L57-01 : prénoms des votants pour le scribe seulement (lecture du bail, sans renouvellement) ; D-L57-04 : réactions de même
+    scribe = ws_svc.holds_pen(pid, x_workshop_seat)
+    return inbox.view(pid, names=scribe, reactions=scribe or ws_svc.reactions_public(ws_svc.state(p) if p.workshop else ws_svc.WorkshopState()))
 
 
 @router.post(W + "/inbox", status_code=201)
@@ -251,7 +259,7 @@ def contribute(pid: str, body: Any = Body(...)) -> dict:
     p = load_project(pid)
     x = inbox.contribute(pid, ws_svc.state(p) if p.workshop else ws_svc.WorkshopState(), body)
     if x["kind"] in ("vote", "reaction"):
-        _pub(pid, "votes.changed", {"target": x["target"], "tally": inbox.votes_for(pid).get(x["target"]["id"])}, x.get("session_id"))
+        _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
     else:
         _pub(pid, "contribution.added", {"id": x["id"], "kind": x["kind"], "text": x["text"], "name": x["name"]}, x.get("session_id"))
     return x
@@ -263,7 +271,7 @@ def withdraw(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(Non
     # SEC-L56-05 : lecture seule du bail (pas de renouvellement hors du verrou des écritures du projet)
     x = inbox.withdraw(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
     if x["kind"] in ("vote", "reaction"):
-        _pub(pid, "votes.changed", {"target": x["target"], "tally": inbox.votes_for(pid).get(x["target"]["id"])}, x.get("session_id"))
+        _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
     else:
         _pub(pid, "contribution.withdrawn", {"id": item_id}, x.get("session_id"))
     return {"deleted": item_id}

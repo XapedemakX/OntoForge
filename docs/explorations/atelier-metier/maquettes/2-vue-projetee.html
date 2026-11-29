@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette 2 · Vue projetée · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
+<style>
+  /* Tout est en rem, et 1 rem suit la largeur de l'écran : 24 px sur un écran 1920, 18 px sur 1440.
+     Texte courant ≥ 1 rem, titres ≥ 1,5 rem : lisible à 3 ou 4 m d'un écran de salle. */
+  html { font-size: clamp(16px, 1.25vw, 32px); }
+  body { font-size: 1rem; line-height: 1.35; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .phead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; padding: .8rem 1.6rem; background: var(--side-bg); color: #fff; }
+  .phead .t small { display: block; color: var(--side-muted); font-size: .8rem; }
+  .phead .t b { font-size: 1.15rem; font-weight: 600; }
+  .ph { text-align: center; }
+  .ph .lbl { font-size: 1.3rem; font-weight: 600; }
+  .ph .lbl span { color: var(--pieuvre); }
+  .segs { display: flex; gap: .3rem; justify-content: center; margin-top: .35rem; }
+  .segs i { width: 2.2rem; height: .32rem; border-radius: .2rem; background: var(--side-line); display: block; }
+  .segs i.d { background: var(--pieuvre); opacity: .55; } .segs i.c { background: var(--pieuvre); }
+  .ptimer { justify-self: end; display: flex; align-items: center; gap: .7rem; }
+  .ptimer .clock { font: 600 2.6rem/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .ptimer .ring { width: 2.4rem; height: 2.4rem; }
+  .ptimer .ring circle { stroke-width: 4; }
+
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 33%; gap: 1rem; padding: 1rem 1.2rem .6rem; }
+  .map { position: relative; background: var(--map-bg); border: 1px solid var(--line); border-radius: .5rem; min-height: 0; overflow: hidden; }
+  .map svg { width: 100%; height: 100%; display: block; }
+  .map h2 { position: absolute; left: 1rem; top: .7rem; font-size: 1.05rem; color: var(--muted); font-weight: 600; }
+  .zone rect { stroke: none; }
+  .zone text { font: 600 15px var(--sans); fill: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .node rect { fill: var(--panel); stroke: var(--ink); stroke-width: 2.2; }
+  .node.todo rect { stroke-dasharray: 7 5; stroke: var(--muted); }
+  .node text { font: 600 20px var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
+  .node.focus rect { stroke: var(--fresh); stroke-width: 4; }
+  .edge path { fill: none; stroke: var(--muted); stroke-width: 2; }
+  .edge text { font: 500 16px var(--sans); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--map-bg); stroke-width: 6px; stroke-linejoin: round; }
+  .edge text tspan.c { fill: var(--muted); font-weight: 400; }
+  .halo { fill: none; stroke: var(--fresh); stroke-width: 3; opacity: 0; }
+  .newnode { opacity: 0; }
+  .newnode.on { opacity: 1; }
+  .newedge { opacity: 0; } .newedge.on { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .newnode.on { animation: nodein .6s cubic-bezier(.2, .9, .3, 1.3) both; transform-box: fill-box; transform-origin: center; }
+    @keyframes nodein { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+    .newnode.on .halo { animation: halo 1.4s ease-out 2; transform-box: fill-box; transform-origin: center; }
+    @keyframes halo { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+    .newedge.on path { stroke-dasharray: 400; animation: draw .9s ease-out both; }
+    @keyframes draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+  }
+  .mlegend { position: absolute; left: 1rem; bottom: .7rem; display: flex; gap: 1.2rem; font-size: .75rem; color: var(--muted); align-items: center; }
+  .mlegend .sw { display: inline-block; width: 1.6rem; height: .9rem; border: 2px solid var(--ink); border-radius: .2rem; vertical-align: -0.15rem; margin-right: .35rem; background: var(--panel); }
+  .mlegend .sw.todo { border-style: dashed; border-color: var(--muted); }
+  .mlegend .sw.focus { border-color: var(--fresh); border-width: 3px; }
+
+  .side { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .focus-card { background: var(--panel); border: 1px solid var(--line); border-left: .35rem solid var(--fresh); border-radius: .5rem; padding: .9rem 1.1rem; }
+  .eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--review); }
+  .focus-card h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: .15rem 0 .4rem; line-height: 1.1; }
+  .focus-card p { margin: 0; font-size: 1rem; }
+  .focus-card .syn { margin-top: .5rem; color: var(--muted); font-size: .85rem; }
+  .rx { display: flex; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+  .rx span { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .65rem; border-radius: 1rem; background: var(--panel2); font-size: .85rem; position: relative; }
+  .rx b { font-family: var(--mono); font-weight: 600; }
+  .plus1 { position: absolute; right: -.2rem; top: -.4rem; font: 600 .8rem var(--mono); color: var(--review); pointer-events: none; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) { .plus1.go { animation: floatup 1.4s ease-out both; } }
+
+  .qs { background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; padding: .8rem 1.1rem; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .qs h2 { font-size: 1.05rem; display: flex; align-items: baseline; gap: .6rem; }
+  .qs h2 small { font-weight: 400; color: var(--muted); font-size: .8rem; margin-left: auto; }
+  .qs ol { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; overflow: hidden; }
+  .qs li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: .55rem; align-items: start; font-size: .92rem; line-height: 1.3; }
+  .qs li .ic { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: .18rem solid currentColor; margin-top: .1rem; transition: background .6s; }
+  .qs li.full { } .qs li.full .ic { color: var(--auto); background: var(--auto); }
+  .qs li.partial .ic { color: var(--review); background: linear-gradient(90deg, var(--review) 50%, transparent 50%); }
+  .qs li.none .ic { color: var(--muted); border-style: dashed; }
+  .qs li .w { font-size: .72rem; font-weight: 600; display: block; margin-top: .1rem; }
+  .qs li.full .w { color: var(--auto); } .qs li.partial .w { color: var(--review); } .qs li.none .w { color: var(--muted); }
+  .qs li .must { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; background: var(--ink); color: var(--bg); border-radius: .2rem; padding: 0 .3rem; margin-right: .35rem; vertical-align: .08rem; }
+  .qs li .vt { font: 600 .85rem var(--mono); color: var(--muted); white-space: nowrap; position: relative; }
+  .qs .sum { margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); display: flex; gap: 1rem; }
+  .qs .sum b { color: var(--ink); }
+
+  .ticker { display: flex; align-items: center; gap: 1rem; padding: .5rem 1.6rem .7rem; font-size: .85rem; color: var(--muted); min-height: 2.4rem; }
+  .ticker .feed { display: flex; gap: 1.4rem; overflow: hidden; white-space: nowrap; }
+  .ticker .feed span { display: inline-flex; align-items: center; gap: .4rem; }
+  .ticker .feed span:first-child { color: var(--ink); font-weight: 500; }
+  .ticker .feed i { color: var(--accent); }
+  .ticker .pts { margin-left: auto; display: inline-flex; gap: .4rem; align-items: center; white-space: nowrap; }
+  .ticker .pts b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="phead">
+  <div class="t"><small>Atelier · Maintenance parc · jeudi 3 décembre</small><b>Les ordres de réparation</b></div>
+  <div class="ph">
+    <div class="lbl">Phase 4 sur 8 · <span>les choses et leurs liens</span></div>
+    <div class="segs" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="ptimer timer" id="timer" role="timer">
+    <svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg>
+    <span class="clock">22:14</span>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="map" aria-label="Carte des concepts">
+    <h2>Notre carte</h2>
+    <svg viewBox="0 0 1000 640" role="img" aria-labelledby="map-desc">
+      <desc id="map-desc">Un ordre de réparation concerne toujours un seul véhicule et comprend une ou plusieurs opérations de service ; il est ouvert par un garage et affecté à un technicien. Un véhicule appartient à un client et a pour modèle un modèle de véhicule. Une pièce est posée sur un véhicule. Nouveau : un rappel constructeur concerne un modèle de véhicule.</desc>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker></defs>
+      <g class="zone"><rect x="18" y="60" width="430" height="560" rx="16" fill="var(--zone-a)"/><text x="40" y="92">Atelier</text></g>
+      <g class="zone"><rect x="470" y="60" width="512" height="300" rx="16" fill="var(--zone-b)"/><text x="492" y="92">Parc</text></g>
+      <g class="zone"><rect x="470" y="378" width="512" height="242" rx="16" fill="var(--zone-c)"/><text x="492" y="410">Constructeur</text></g>
+
+      <!-- liens -->
+      <g class="edge"><path d="M330 190 L560 190" marker-end="url(#ar)"/><text x="445" y="178">concerne <tspan class="c">· toujours 1</tspan></text></g>
+      <g class="edge"><path d="M215 222 L215 478" marker-end="url(#ar)"/><text x="215" y="432">comprend <tspan class="c">· 1 ou plus</tspan></text></g>
+      <g class="edge"><path d="M110 222 L105 328" marker-end="url(#ar)"/><text x="100" y="282">ouvert par</text></g>
+      <g class="edge"><path d="M310 222 L335 328" marker-end="url(#ar)"/><text x="348" y="282">affecté à</text></g>
+      <g class="edge"><path d="M700 190 L790 190 L790 268" marker-end="url(#ar)"/><text x="845" y="232">appartient à</text></g>
+      <g class="edge"><path d="M640 222 L640 470" marker-end="url(#ar)"/><text x="640" y="380">a pour modèle</text></g>
+      <g class="edge"><path d="M560 272 L586 225" marker-end="url(#ar)"/><text x="528" y="250">posée sur</text></g>
+      <g class="edge newedge" id="e-new"><path d="M842 540 L728 510" marker-end="url(#ar)"/><text x="792" y="560">concerne</text></g>
+
+      <!-- choses -->
+      <g class="node focus" id="n-or"><rect x="70" y="158" width="260" height="64" rx="12"/><text x="200" y="190">Ordre de réparation</text></g>
+      <g class="node"><rect x="560" y="158" width="140" height="64" rx="12"/><text x="630" y="190">Véhicule</text></g>
+      <g class="node"><rect x="95" y="480" width="240" height="60" rx="12"/><text x="215" y="510">Opération de service</text></g>
+      <g class="node"><rect x="40" y="330" width="135" height="58" rx="12"/><text x="107" y="359">Garage</text></g>
+      <g class="node"><rect x="262" y="330" width="160" height="58" rx="12"/><text x="342" y="359">Technicien</text></g>
+      <g class="node todo"><rect x="490" y="272" width="120" height="58" rx="12"/><text x="550" y="301">Pièce</text></g>
+      <g class="node todo"><rect x="725" y="270" width="140" height="58" rx="12"/><text x="795" y="299">Client</text></g>
+      <g class="node"><rect x="530" y="472" width="200" height="58" rx="12"/><text x="630" y="501">Modèle de véhicule</text></g>
+      <g class="node newnode" id="n-new"><rect class="halo" x="842" y="500" width="130" height="80" rx="14"/><rect x="842" y="500" width="130" height="80" rx="12"/><text x="907" y="526">Rappel</text><text x="907" y="554">constructeur</text></g>
+    </svg>
+    <div class="mlegend" aria-hidden="true"><span><span class="sw"></span>validé par le groupe</span><span><span class="sw todo"></span>à valider</span><span><span class="sw focus"></span>en discussion</span></div>
+  </section>
+
+  <aside class="side">
+    <section class="focus-card" aria-live="polite">
+      <div class="eyebrow"><i class="fa-solid fa-comments"></i> En discussion</div>
+      <h1>Ordre de réparation</h1>
+      <p>Document ouvert par un garage à l'arrivée d'un véhicule ; il décrit les opérations réalisées et se clôt quand toutes les pièces sont posées.</p>
+      <div class="syn">Aussi appelé : OR · pas à confondre avec : devis</div>
+      <div class="rx" aria-label="Réactions">
+        <span><i class="fa-solid fa-thumbs-up"></i><b id="r-up">4</b><em class="plus1" id="p-up">+1</em></span>
+        <span><i class="fa-solid fa-check"></i>d'accord <b id="r-ok">3</b><em class="plus1" id="p-ok">+1</em></span>
+        <span><i class="fa-solid fa-circle-question"></i>pas clair <b>1</b></span>
+      </div>
+    </section>
+
+    <section class="qs" aria-labelledby="qs-h">
+      <h2 id="qs-h">Nos questions <small>le modèle sait-il y répondre ?</small></h2>
+      <ol aria-live="polite">
+        <li class="full"><span class="ic"></span><span><span class="must">indisp.</span>Quels véhicules ont eu plus de deux ordres ce mois-ci ?<span class="w">oui</span></span><span class="vt"><i class="fa-solid fa-thumbs-up"></i> 5</span></li>
+        <li class="full"><span class="ic"></span><span><span class="must">indisp.</span>Quelles pièces ont été posées sur un véhicule donné ?<span class="w">oui</span></span><span class="vt"><i class="fa-solid fa-thumbs-up"></i> 4</span></li>
+        <li class="partial" id="q3"><span class="ic"></span><span><span class="must">indisp.</span>Qui a validé la clôture d'un ordre ?<span class="w" id="q3w">en partie</span></span><span class="vt"><i class="fa-solid fa-thumbs-up"></i> <b id="v-q3">3</b><em class="plus1" id="p-q3">+1</em></span></li>
+        <li class="partial"><span class="ic"></span><span>Quels véhicules sont concernés par un rappel encore ouvert ?<span class="w">en partie</span></span><span class="vt"><i class="fa-solid fa-thumbs-up"></i> 2</span></li>
+        <li class="none"><span class="ic"></span><span>Quelle garantie couvre une réparation ?<span class="w">pas encore</span></span><span class="vt"><i class="fa-solid fa-thumbs-up"></i> 1</span></li>
+      </ol>
+      <div class="sum"><span>Indispensables couvertes : <b id="must">2 sur 3</b></span></div>
+    </section>
+  </aside>
+</main>
+
+<footer class="ticker">
+  <div class="feed" id="feed" aria-live="polite">
+    <span><i class="fa-solid fa-check"></i>Nouveau lien : « un ordre comprend des opérations »</span>
+    <span><i class="fa-solid fa-check"></i>Terme validé : Technicien</span>
+    <span><i class="fa-solid fa-thumbs-up"></i>12 votes pendant cette phase</span>
+  </div>
+  <span class="pts"><i class="fa-solid fa-flag"></i>Points ouverts : <b>3</b></span>
+</footer>
+
+<script>
+  startTimer(document.getElementById('timer'), 22 * 60 + 14, 40 * 60)
+  const feed = document.getElementById('feed')
+  const say = (icon, text) => { const s = document.createElement('span'); s.className = 'anim-in'; s.innerHTML = `<i class="fa-solid ${icon}"></i>`; s.append(text); feed.prepend(s); while (feed.children.length > 3) feed.lastElementChild.remove() }
+  const plus = (id, cnt, val) => { const p = document.getElementById(id); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); if (cnt) bump(document.getElementById(cnt), val) }
+  scenario([
+    [700, () => { plus('p-up', 'r-up', 5) }],
+    [1200, () => { document.getElementById('n-new').classList.add('on'); say('fa-plus', 'Nouvelle chose : Rappel constructeur') }],
+    [1700, () => { document.getElementById('e-new').classList.add('on') }],
+    [2100, () => { plus('p-q3', 'v-q3', 4) }],
+    [2500, () => { const q = document.getElementById('q3'); q.className = 'full'; document.getElementById('q3w').textContent = 'oui, depuis à l’instant'; bump(document.getElementById('must'), '3 sur 3'); say('fa-circle-check', 'Question couverte : « Qui a validé la clôture d’un ordre ? »') }],
+    [3100, () => { plus('p-ok', 'r-ok', 4) }],
+  ])
+</script>
+</body>
+</html>

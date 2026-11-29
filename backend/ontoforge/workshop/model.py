@@ -53,6 +53,7 @@ class Session(BaseModel):
     timers: dict[str, PhaseTimer] = Field(default_factory=dict)  # phase -> timer
     participants: list[Participant] = Field(default_factory=list)
     focus: Optional[Focus] = None
+    show_reactions: bool = False  # D-L57-04 : totaux des réactions visibles de tous (participants, écran projeté) ; sinon scribe seul
     created_at: str
     updated_at: str
     created_by: Optional[str] = None
@@ -81,6 +82,7 @@ class GlossaryTerm(BaseModel):
     definition: str = ""
     synonyms: list[str] = Field(default_factory=list)
     example: str = ""
+    counter_example: str = ""  # L57 : contre-exemple (phase « Exemples »)
     not_confused_with: str = ""
     status: TermStatus = "heard"
     origin: Origin = Field(default_factory=Origin)
@@ -114,11 +116,18 @@ class OpenPoint(BaseModel):
     created_by: Optional[str] = None
 
 
+class RuleAbout(BaseModel):
+    """L57: the term or question a rule is about (rule, example, question trio of Example Mapping)."""
+    kind: Literal["term", "question"]
+    id: str
+
+
 class BusinessRule(BaseModel):
     """Rule in plain words (translation into SHACL comes later)."""
     id: str
     text: str
     category: Optional[RuleCategory] = None
+    about: Optional[RuleAbout] = None
     origin: Origin = Field(default_factory=Origin)
     created_at: str
     updated_at: str

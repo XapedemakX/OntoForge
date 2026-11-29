@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette 4 · Restitution de fin de séance · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 14px; padding: 12px 14px; }
+  .left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi .l { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .kpi .v { font: 600 26px/1.1 var(--sans); letter-spacing: -0.02em; }
+  .kpi .v small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .kpi .d { font-size: 12px; color: var(--muted); }
+  .kpi.ok { border-top: 3px solid var(--auto); } .kpi.warn { border-top: 3px solid var(--review-edge); }
+  .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--panel2); margin-top: 2px; }
+  .stack .v { background: var(--validated); } .stack .dd { background: var(--defined); } .stack .h { background: var(--line-strong); }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
+  .card.fill { display: flex; flex-direction: column; min-height: 0; }
+  .card.fill > .bd { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px; }
+  .ol { list-style: none; margin: 0; padding: 0; }
+  .ol li { padding: 7px 2px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .ol li:last-child { border-bottom: 0; }
+  .ol .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tagk { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 0 5px; border-radius: 3px; }
+  .tagk.m { background: var(--info-soft); color: var(--info); } .tagk.t { background: var(--review-soft); color: var(--review); }
+  .gl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .gl td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .gl td:first-child { font-weight: 600; white-space: nowrap; }
+  .gl td:last-child { text-align: right; white-space: nowrap; }
+  .hand { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pieuvre); border-radius: var(--r-md); }
+  .hand img { width: 44px; height: 44px; }
+  .hand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .hand b { color: var(--ink); }
+
+  /* compte rendu */
+  .cr { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); }
+  .cr .hd { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .cr .hd .row { flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); padding: 4px 12px; cursor: pointer; font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .gnote { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .desk { flex: 1; min-height: 0; background: var(--panel2); padding: 14px; overflow: hidden; display: flex; justify-content: center; border-radius: 0 0 var(--r-md) var(--r-md); }
+  /* la page reste blanche dans les deux thèmes : c'est un aperçu du document imprimé */
+  .page { width: 470px; background: #fff; color: #1d2433; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); padding: 26px 30px; font-size: 9.5px; line-height: 1.45; position: relative; }
+  .page .top { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #0b6e6e; padding-bottom: 8px; }
+  .page .lg { width: 86px; height: 34px; border: 1.5px dashed #b9c4d1; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #57657a; font-size: 9px; gap: 4px; }
+  .page .lg.of { border: 0; justify-content: flex-start; gap: 5px; color: #14213d; font: 600 13px var(--sans); }
+  .page .lg.of img { width: 22px; height: 22px; image-rendering: pixelated; }
+  .page .lg.of b { color: #12a39a; font-weight: 600; }
+  .page .top .ti { margin-left: auto; text-align: right; color: #57657a; font-size: 8.5px; }
+  .page h1 { font-size: 16px; color: #14213d; margin: 12px 0 2px; letter-spacing: -0.01em; }
+  .page .sub { color: #57657a; margin-bottom: 8px; }
+  .page h2 { font-size: 10.5px; color: #0b6e6e; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
+  .page p { margin: 0 0 4px; }
+  .page table { width: 100%; border-collapse: collapse; font-size: 8.8px; }
+  .page th { text-align: left; background: #eaeef3; color: #57657a; font-weight: 600; padding: 3px 5px; }
+  .page td { padding: 3px 5px; border-bottom: 1px solid #e3e8ee; vertical-align: top; }
+  .page .c-full { color: #0b6e6e; font-weight: 600; } .page .c-part { color: #8a5a00; font-weight: 600; } .page .c-none { color: #57657a; }
+  .page .mini { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+  .page .mini span { border: 1.2px solid #14213d; border-radius: 4px; padding: 1px 6px; font-weight: 600; }
+  .page .mini em { font-style: normal; color: #57657a; }
+  .page .foot { position: absolute; bottom: 10px; left: 30px; right: 30px; display: flex; color: #8fa0ba; font-size: 8px; border-top: 1px solid #e3e8ee; padding-top: 4px; }
+  .page .foot span:last-child { margin-left: auto; }
+  .krk { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--info); background: var(--info-soft); border-radius: 3px; padding: 2px 8px; }
+  .krk img { width: 18px; height: 18px; }
+  .exp { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <a class="logo" href="index.html" aria-label="OntoForge, retour au sommaire des maquettes"><img src="../../../../frontend/public/krakie/accueil.svg" alt=""><span class="w">Onto<b>Forge</b></span></a>
+  <div class="sess"><small>Maintenance parc · mode atelier</small><b>Atelier 1 · Ordres de réparation · jeu. 3 déc.</b></div>
+  <span class="live">En direct · 5 participants</span>
+  <div class="grow"></div>
+  <div class="timer" id="timer" role="timer">
+    <svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg>
+    <div><div class="clock">11:40</div><small style="color:var(--side-muted);font-size:11px">phase 8 · 20 min prévues</small></div>
+  </div>
+  <span class="seat"><i class="fa-solid fa-pen"></i>Vous tenez la saisie</span>
+  <button class="btn primary" type="button"><i class="fa-solid fa-flag-checkered"></i>Clore la séance</button>
+</header>
+<nav class="phases" aria-label="Phases de l'atelier">
+  <button class="done" type="button"><span class="n"><span>1</span></span>Cadrage</button>
+  <button class="done" type="button"><span class="n"><span>2</span></span>Glossaire</button>
+  <button class="done" type="button"><span class="n"><span>3</span></span>Cas d'usage et questions</button>
+  <button class="done" type="button"><span class="n"><span>4</span></span>Choses, liens</button>
+  <button class="done" type="button"><span class="n"><span>5</span></span>Exemples</button>
+  <button class="done" type="button"><span class="n"><span>6</span></span>Règles</button>
+  <button class="done" type="button"><span class="n"><span>7</span></span>Priorités</button>
+  <button type="button" aria-current="step"><span class="n">8</span>Restitution</button>
+</nav>
+
+<main class="work">
+  <div class="left">
+    <div class="kpis">
+      <div class="kpi ok"><span class="l"><i class="fa-solid fa-book"></i>Glossaire</span><span class="v">23 <small>termes</small></span>
+        <div class="stack" aria-hidden="true"><span class="v" style="width:74%"></span><span class="dd" style="width:17%"></span><span class="h" style="width:9%"></span></div>
+        <span class="d">17 validés · 4 définis · 2 entendus</span></div>
+      <div class="kpi ok"><span class="l"><i class="fa-solid fa-circle-question"></i>Questions</span><span class="v">9 <small>dont 3 indisp.</small></span>
+        <span class="d"><span class="cov full" style="white-space:normal"><span class="dot"></span>indispensables : 3 / 3 couvertes</span></span></div>
+      <div class="kpi warn"><span class="l"><i class="fa-solid fa-flag"></i>Points ouverts</span><span class="v">5 <small>avec responsable</small></span>
+        <span class="d">3 métier · 2 pour l'architecte</span></div>
+      <div class="kpi ok"><span class="l"><i class="fa-solid fa-diagram-project"></i>Première ontologie</span><span class="v">11 <small>choses</small></span>
+        <span class="d">14 liens · 22 caractéristiques · v0.1.0</span></div>
+    </div>
+
+    <div class="two">
+      <section class="card fill" aria-labelledby="po-h">
+        <div class="hd"><h2 id="po-h">Points ouverts</h2><span class="count hot">5</span><div class="grow"></div><button class="btn sm ghost" type="button"><i class="fa-solid fa-plus"></i>Point</button></div>
+        <div class="bd"><ul class="ol">
+          <li>Un devis accepté devient-il un ordre de réparation ?<span class="meta"><span class="tagk m">métier</span>Sophie · avant le 10 déc.</span></li>
+          <li>« Immobilisation » : compte-t-on les jours ouvrés ou calendaires ?<span class="meta"><span class="tagk m">métier</span>Marc · avant le 10 déc.</span></li>
+          <li>Une garantie peut-elle couvrir une partie seulement d'une réparation ?<span class="meta"><span class="tagk m">métier</span>Léa · avant le 17 déc.</span></li>
+          <li>Technicien : une chose à part ou le rôle d'une personne ?<span class="meta"><span class="tagk t">architecte</span>à la reprise</span></li>
+          <li>Rappel constructeur : lien vers le modèle ou vers chaque véhicule ?<span class="meta"><span class="tagk t">architecte</span>à la reprise</span></li>
+        </ul></div>
+      </section>
+      <section class="card fill" aria-labelledby="gk-h">
+        <div class="hd"><h2 id="gk-h">Termes clés et questions</h2><div class="grow"></div><button class="btn sm ghost" type="button"><i class="fa-solid fa-download"></i>CSV</button></div>
+        <div class="bd">
+          <table class="gl">
+            <tr><td>Ordre de réparation</td><td>document ouvert par un garage pour un véhicule</td><td><span class="st validated">validé</span></td></tr>
+            <tr><td>Véhicule</td><td>identifié par son VIN, suivi en atelier</td><td><span class="st validated">validé</span></td></tr>
+            <tr><td>Opération de service</td><td>vidange, remplacement de plaquettes…</td><td><span class="st validated">validé</span></td></tr>
+            <tr><td>Rappel constructeur</td><td>campagne pour un ou plusieurs modèles</td><td><span class="st defined">défini</span></td></tr>
+          </table>
+          <ul class="ol" style="margin-top:6px">
+            <li><span><span class="prio must">indisp.</span> Quels véhicules ont eu plus de deux ordres ce mois-ci ?</span><span class="meta"><span class="cov full"><span class="dot"></span>couverte</span>· 5 votes</span></li>
+            <li><span><span class="prio must">indisp.</span> Quelles pièces ont été posées sur un véhicule donné ?</span><span class="meta"><span class="cov full"><span class="dot"></span>couverte</span>· 4 votes</span></li>
+            <li><span><span class="prio must">indisp.</span> Qui a validé la clôture d'un ordre ?</span><span class="meta"><span class="cov full"><span class="dot"></span>couverte</span>· 4 votes</span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="hand">
+      <img class="krakie-img" src="../../../../frontend/public/krakie/trophee.svg" alt="">
+      <div class="grow"><b>Pour l'architecte</b><p>11 fiches à compléter (anglais, auteur, statut) · 2 choix techniques ouverts · cible Curiosity ou Neo4j choisie à la reprise.</p></div>
+      <button class="btn" type="button"><i class="fa-solid fa-tag"></i>Enregistrer la version 0.1.0</button>
+      <button class="btn" type="button">Ouvrir la conformité <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <section class="cr" aria-labelledby="cr-h">
+    <div class="hd">
+      <div class="row"><h2 id="cr-h" style="font-size:13.5px">Compte rendu</h2><span class="krk"><img class="krakie-img" src="../../../../frontend/public/krakie/lit.svg" alt="">brouillon tiré des éléments de la séance · à relire</span></div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Format" id="fmt"><button type="button" aria-pressed="true" data-f="Word"><i class="fa-solid fa-file-word"></i>Word</button><button type="button" aria-pressed="false" data-f="PDF"><i class="fa-solid fa-file-pdf"></i>PDF</button><button type="button" aria-pressed="false" data-f="Google Docs"><i class="fa-solid fa-file-lines"></i>Google Docs</button></div>
+        <div class="grow"></div>
+        <div class="seg" role="group" aria-label="En-tête" id="logo"><button type="button" aria-pressed="false" data-l="of">Gabarit OntoForge</button><button type="button" aria-pressed="true" data-l="own"><i class="fa-solid fa-image"></i>Votre logo</button></div>
+      </div>
+    </div>
+    <div class="desk">
+      <article class="page" aria-label="Aperçu de la première page du compte rendu">
+        <div class="top"><div class="lg" id="lg"><i class="fa-solid fa-image"></i>votre logo</div><div class="ti">Compte rendu d'atelier<br>3 décembre 2026 · v0.1.0</div></div>
+        <h1>Atelier « Les ordres de réparation »</h1>
+        <div class="sub">Projet Maintenance parc · 9 h 30 – 13 h 00 · 5 participants : responsable atelier, chef d'équipe, gestionnaire garanties, planificateur, service client</div>
+        <h2>1. Objectif</h2>
+        <p>Suivre les interventions du parc pour planifier les immobilisations et vérifier les garanties.</p>
+        <h2>2. Glossaire (23 termes, 17 validés)</h2>
+        <table><tr><th>Terme</th><th>Définition</th><th>Statut</th></tr>
+          <tr><td><b>Ordre de réparation</b></td><td>Document ouvert par un garage à l'arrivée d'un véhicule ; se clôt quand toutes les pièces sont posées. Aussi : OR, bon de travaux.</td><td>validé</td></tr>
+          <tr><td><b>Véhicule</b></td><td>Véhicule routier identifié par son VIN, suivi en atelier.</td><td>validé</td></tr>
+          <tr><td><b>Opération de service</b></td><td>Opération élémentaire d'entretien ou de réparation.</td><td>validé</td></tr>
+          <tr><td colspan="3" style="color:#8fa0ba">… 20 autres termes en annexe</td></tr></table>
+        <h2>3. Questions de compétence</h2>
+        <table><tr><th>Priorité</th><th>Question</th><th>Le modèle y répond</th></tr>
+          <tr><td>indispensable</td><td>Quels véhicules ont eu plus de deux ordres ce mois-ci ?</td><td class="c-full">oui</td></tr>
+          <tr><td>indispensable</td><td>Qui a validé la clôture d'un ordre ?</td><td class="c-full">oui</td></tr>
+          <tr><td>utile</td><td>Quels véhicules sont concernés par un rappel encore ouvert ?</td><td class="c-part">en partie</td></tr>
+          <tr><td>plus tard</td><td>Combien coûte l'immobilisation d'un véhicule ?</td><td class="c-none">pas encore</td></tr></table>
+        <h2>4. Points ouverts</h2>
+        <p>Un devis accepté devient-il un ordre de réparation ? <i style="color:#57657a">(responsable atelier, 10 déc.)</i> · 4 autres en section 6.</p>
+        <h2>5. Première ontologie</h2>
+        <div class="mini"><span>Ordre de réparation</span><em>concerne →</em><span>Véhicule</span><em>a pour modèle →</em><span>Modèle de véhicule</span><em>← concerne</em><span>Rappel constructeur</span></div>
+        <div class="foot"><span>Généré par OntoForge · gabarit par défaut, personnalisé</span><span>1 / 6</span></div>
+      </article>
+    </div>
+    <div class="exp">
+      <span class="gnote" id="gnote"><i class="fa-solid fa-lock"></i>Logo chargé pour cet export, jamais enregistré dans le dépôt.</span>
+      <div class="grow"></div>
+      <button class="btn" type="button">Aperçu complet</button>
+      <button class="btn primary" type="button" id="exp"><i class="fa-solid fa-download"></i>Exporter en Word</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  startTimer(document.getElementById('timer'), 11 * 60 + 40, 20 * 60)
+  const exp = document.getElementById('exp'), gnote = document.getElementById('gnote')
+  document.getElementById('fmt').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+    const f = b.dataset.f
+    exp.innerHTML = f === 'Google Docs' ? '<i class="fa-brands fa-google"></i>Envoyer vers Google Docs…' : '<i class="fa-solid fa-download"></i>Exporter en ' + f
+    gnote.innerHTML = f === 'Google Docs' ? '<i class="fa-solid fa-shield-halved"></i>Connexion à votre compte Google demandée ; rien n’est envoyé sans votre accord.' : '<i class="fa-solid fa-lock"></i>Logo chargé pour cet export, jamais enregistré dans le dépôt.'
+  })
+  document.getElementById('logo').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+    const lg = document.getElementById('lg')
+    if (b.dataset.l === 'of') { lg.className = 'lg of'; lg.innerHTML = '<img src="../../../../frontend/public/krakie/accueil.svg" alt="">Onto<b>Forge</b>' }
+    else { lg.className = 'lg'; lg.innerHTML = '<i class="fa-solid fa-image"></i>votre logo' }
+  })
+</script>
+</body>
+</html>

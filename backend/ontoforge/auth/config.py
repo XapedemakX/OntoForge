@@ -66,6 +66,8 @@ def parse_users(raw: str) -> dict[str, str]:
             continue
         name, sep, h = item.partition(":")
         name = name.strip().lower()
+        if name in ("local", "krakie", "agent"):   # SEC-L57-02 : identifiants réservés (voir accounts.RESERVED)
+            raise AuthConfigError(f"ONTOFORGE_AUTH_USERS : l'identifiant « {name} » est réservé.")
         if not sep or not name or not (h.startswith("$argon2") or h.startswith("$2")):
             raise AuthConfigError("ONTOFORGE_AUTH_USERS : format attendu « utilisateur:hachage » (hachage argon2 ou bcrypt, "
                                   "voir `python -m ontoforge.auth hash`).")

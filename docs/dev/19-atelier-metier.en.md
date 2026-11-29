@@ -1,6 +1,6 @@
 # 19. Business workshop: model, single scribe, promotion, live stream {#atelier-metier}
 
-This chapter describes the backend of the guided business workshop (work package L56): how a session, a glossary, competency questions, open points and rules are kept in the project; how a single scribe writes while everyone reads; how a term becomes an OWL element without writing OWL outside the operation engine; how screens are kept up to date live; how participants propose and vote without touching the model. Screens come in L57.
+This chapter describes the backend of the guided business workshop (work package L56): how a session, a glossary, competency questions, open points and rules are kept in the project; how a single scribe writes while everyone reads; how a term becomes an OWL element without writing OWL outside the operation engine; how screens are kept up to date live; how participants propose and vote without touching the model. The L57 screens are described in the "Screens" section.
 
 Sources read: `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
 
@@ -102,10 +102,50 @@ Access without an account (invitation link for a desktop browser, optional QR co
 
 No dependency added (D-L21-02).
 
+## Screens (L57) {#ecrans}
+
+Code: `frontend/src/screens/workshop/`. Screen `atelier` in the registry (`frontend/src/shell/registry.tsx`, Design step); the projected view is a page outside the shell, served by `frontend/src/App.tsx` at `#/projection/<project>/<session>`. Tests: `frontend/tests/workshop_logic.test.mjs`; two-browser recipe: `tools/recette/l57_atelier.mjs`.
+
+| File | Responsibility |
+|---|---|
+| `frontend/src/screens/workshop/logic.ts` | pure logic, loaded by `node --test`: timer (`clockOffset`, `remainingNow`, `fmtClock`), stream decisions (`onStreamError`, `byeAction`, `streamUrl`, `scribeNeedsReload`, `batcher`), seat (`shouldRenewSeat`), code → i18n key table (`ERROR_CODES`, `errorKey`, `errorParams`), Krakie suggestions (`glossaryHints`), ticker (`tickerLine`), label wrapping (`wrapLabel`) |
+| `frontend/src/screens/workshop/wapi.ts` | API client on `request()` from `lib/http.ts`, §21 types, `WorkshopError` translated by code, per-tab seat in `sessionStorage` (`of.ws.seat.<project>`) sent as `X-Workshop-Seat` |
+| `frontend/src/screens/workshop/live.ts` | `useLive`: one stream per screen, EventSource then polling, clock offset; `useNow` |
+| `frontend/src/screens/workshop/Workshop.tsx` | entry screen: role (editor → facilitator desk, reader → participant), session, bar, phases, seat and its renewal, `act()` (write, errors, reload) |
+| `frontend/src/screens/workshop/BaDesk.tsx` | facilitator desk: glossary, card, promotion, questions, open points, rules, proposals, Krakie |
+| `frontend/src/screens/workshop/Participant.tsx` | participant view: reactions, toggling +1, suggest, follow one's suggestions |
+| `frontend/src/screens/workshop/Wrapup.tsx` | wrap-up: summary and report preview (export in L59) |
+| `frontend/src/screens/workshop/Projection.tsx` | projected view: map (dagre), term on screen, questions, pending suggestions, ticker |
+| `frontend/src/screens/workshop/common.tsx`, `workshop.css` | small components (status, coverage, timer, `useFresh`), styles of the four views |
+
+Live updates follow the 14 points of `journal/L56/review-devfront-it1.md`:
+- first connection with `?after=<last_event_id>`, then the browser's `Last-Event-ID`; one listener per type (the `event:` field is the type);
+- `onerror` with `readyState === CLOSED` (any non-200 status: 401, 404, 429) → polling `?poll=1` through `request()` every `poll_ms`, new stream attempt every 3 min; 403 or 404 while polling → "access withdrawn";
+- `reset` → reload everything; `bye` with `access_lost` → close and say so; `max_duration` → native reconnection;
+- reloads are batched (400 ms, `batcher`); the scribe reloads only what comes from others (contributions, votes, pen taken, `reset`), since only the scribe writes the content; participant and projected view reload everything;
+- the timer is recomputed at each render from `remaining_s`, `server_time` and the clock offset, never accumulated;
+- the seat is renewed only after 10 minutes without a write, after a silent project reload (`X-OntoForge-Load`), so the conflict dialog does not open;
+- the workshop loads with `X-OntoForge-Load` (known version, otherwise 428 on a shared project); after a promotion the screen reloads the shell's project (`setP`), so a later project `PUT` does not bring the old ontology back; leaving the screen fires `RELOAD`, which reloads the project.
+
+API additions made in L57 for the screens (D-L57-01, CONTRACTS §21): `votes[…].names` (voters' first names, only for the tab holding the pen, SEC-L57-01) in `GET …/workshop` and `GET …/inbox`; `counter_example` on terms, `about` on rules; totals only in the projection and in `votes.changed`; `pending` (text of pending suggestions, no author), `map` (things and links born from the workshop, opaque ids, no IRI) and `focus.votes` / `focus.reactions` in the projection; `mine_votes` and `my_proposals` in `GET …/inbox`.
+
+Fix iteration 1 (scout, devfront, secu reviews):
+- per-phase guidance (`ws.guide.<phase>.goal|ask|out|short`, static fr/en content): collapsible band under the phase strip (`PhaseGuide`, `Workshop.tsx`), short version under the phase name on the projected view;
+- per-phase panels in `BaDesk.tsx`: `FramingPanel` (goal, scope, out of scope), `ExamplesPanel` (example and counter-example per term), Rules tab opened in phase 6 with "about", `PriorityPanel` (sorted must-haves then votes, list of must-haves);
+- recovery: `useResilientLoad` (`live.ts`) retries the first load after 2 s, 5 s then every 10 s, with "Retry" (`LoadState`), and flags a failed reload after a success ("data may be stale" band); the live badge turns to "Connecting…" during a network cut (`readyState === CONNECTING`); a poll finishing after unmount no longer calls anything;
+- projected view ticker: `pushTicker` (groups votes, no duplicate, three lines, no cut line); controls in the header, hidden in full screen except on hover;
+- D-L57-04: `Session.show_reactions`; `visible_votes` and `reactions_public` (`service.py`) drop reactions for a non-scribe while the option is off; on screen, the participant's and projection's reaction counters show only when `reactions` is present;
+- `useNow` only inside `Timer` (the rest of the screen no longer re-renders every second); clock offset set at load.
+
+On the `atelier` screen the shell hides: the target choice (neutral workshop, D-L55-01), the "changed the project" banner (live updates do the job), the guided tour offer and the global assistant's aquarium (the facilitator desk has its own Krakie panel).
+
 ## Decisions {#decisions}
 
 - D-L55-01: single scribe, workshop neutral about the target, optional assistant.
 - D-L56-01: workshop in `Project`, scribe lease per account and per tab, promotion through `apply_ops` with `add_enum_value`, Server-Sent Events with polling fallback, contribution queue behind sharing, account-less access pending.
+- D-L57-01: anonymous votes on the projected screen (totals), first names visible to the BA; pending suggestions projected, marked "pending"; "business (technical)" labels.
+- D-L57-02: Krakie will become a workshop participant, a virtual colleague (L58). L57 leaves room for it: generic proposal author (`isKrakie`, `authorName` in `logic.ts`, `Avatar` and `ParticipantsStrip` in `common.tsx`), optional `Participant.kind` and `Contribution.agent` fields on the front end, no behaviour coded.
+- D-L57-04: reaction totals go to the scribe only, unless the BA turns on the session option `show_reactions` (off by default, "Reactions for all" switch); +1 votes stay public.
 
 ## Pitfalls and limits {#pieges}
 
@@ -115,6 +155,7 @@ No dependency added (D-L21-02).
 - Deleting a session keeps the items it produced (their origin keeps the id).
 - Votes on a deleted term stay in the queue, with no effect.
 - Texts (terms, definitions, first names, roles) are returned as is and may contain `<`, `"` or tags. L57: render as text only, never `dangerouslySetInnerHTML`, a recipe with an `<img onerror>` term. L59: escaping in the Word document and in any HTML rendering.
+- Krakie in the workshop (L57) calls no model: deterministic suggestions on the facilitator desk, turned on by a switch kept in the browser (`of.ws.ai.<project>`), not yet a project setting (L58).
 
 ## How to add… {#comment-ajouter}
 
@@ -122,3 +163,4 @@ No dependency added (D-L21-02).
 - **an event type**: add it to `TYPES` in `backend/ontoforge/workshop/events.py`, publish it in `backend/ontoforge/api/workshop.py` after the successful write, with business data only, and describe it in §21 of `docs/CONTRACTS.md`.
 - **an error message**: an fr / en entry in `backend/ontoforge/workshop/messages.py::MESSAGES` (same parameters; the parity test checks it).
 - **a kind of promotion**: a branch in `promote`, and if needed a validated operation in `backend/ontoforge/editing/ops.py` (never a direct write to the ontology).
+- **a workshop API call on the front end**: a function in `frontend/src/screens/workshop/wapi.ts` built on `call()` (never a direct `fetch`), the response type, and for a new error code its entry in `ERROR_CODES` in `logic.ts` and the `ws.err.<code>` key in fr and en (the `workshop_logic.test.mjs` test compares with `messages.py`).

@@ -2,6 +2,29 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L57: business workshop, screens (29 Nov 2026) {#l57-atelier-metier-ecrans-29-nov-2026}
+
+Second lot of the business workshop: the screens, built on the L56 API and on the mock-ups Jerem approved (`docs/explorations/atelier-metier/maquettes/`). Jerem's choices: D-L57-01 to D-L57-04. Guide: "Running a business workshop". No dependency added.
+
+- New Business workshop screen (Design step). Facilitator desk: strip of eight phases, timer kept by the server, taking the pen (one scribe), glossary heard, defined, validated, term card, promotion with business labels followed by the technical term ("Tracked thing (class)"), question coverage (covered, partly, not yet) with the term to promote or link, open points, rules, participants' proposals to accept or reject, with their author's first name and, on a term's card, the voters' first names.
+- Projected view, to open on the second screen: business words only, a map of things and links that builds up, the term or question on screen, questions and coverage, anonymous votes (totals), pending suggestions marked "pending", a ticker of recent events, full screen. Animations are short and turned off when the system asks for reduced motion.
+- Participant view on a laptop, with a reader account: the live session, reactions and +1 votes (can be withdrawn), suggesting a term or a question, following one's suggestions and the reason for a refusal.
+- Wrap-up: end-of-session summary and a preview of the report in the OntoForge format; Word, PDF and Google Docs export comes in L59 (button disabled).
+- Live: updates in under a second locally (event stream), a check every 2 seconds if the stream is cut.
+- Fixes after review:
+  - per-phase guidance (goal, question to ask the group, expected outcome) on the facilitator desk and, short, on the projected screen;
+  - per-phase panels: framing editable during the session, example and counter-example per term, rule linked to a term or a question, sorted priorities with the list of must-haves;
+  - "Must have" written in full;
+  - automatic retry when the server does not answer, stale data flagged;
+  - "Release the pen" separate from the "You hold the pen" state;
+  - voters' first names for the scribe only;
+  - "Krakie" reserved as a first name and as a login.
+- Reactions (D-L57-04): their totals are visible to the BA; "Reactions for all" also shows them to participants and on the projected screen, for the session (off by default).
+- Krakie on the facilitator desk, when turned on: probable duplicates, circular definitions, terms without a definition, with no language model; she suggests, the BA decides.
+- During the workshop the bar no longer shows the Curiosity or Neo4j choice (neutral workshop) nor the guided tour offer.
+- API, added fields: voters' first names for the scribe, pending suggestions and map on the projection, the account's votes and suggestions in the queue (CONTRACTS §21).
+- Tests: `backend/tests/test_l57_workshop_screens.py`, `frontend/tests/workshop_logic.test.mjs`; two-browser recipe `tools/recette/l57_atelier.mjs` (a term suggested by a participant reaches the BA and the projected screen in under 2 s, is accepted then promoted, and the coverage changes).
+
 ## L54: showcase site, editorial line, calendar and voice (29 Nov 2026) {#l54-site-vitrine-ligne-editoriale-29-nov-2026}
 
 Nothing changes in the application or its guide: the work package adds a static site, communication texts and three agents. Nothing is put online or published. Jerem's decisions: `journal/decisions.md` (D-L54-01 to D-L54-03). Contract: `lots/L54.md`. Exchanges between agents: `journal/L54/echanges-site.md`.

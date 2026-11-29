@@ -15,6 +15,7 @@ const Dashboard = lazy(() => import('../screens/Dashboard').then(m => ({ default
 const Files = lazy(() => import('../screens/files').then(m => ({ default: m.Files })))
 const Documentation = lazy(() => import('../screens/documentation/Documentation').then(m => ({ default: m.Documentation })))
 const More = lazy(() => import('../screens/More').then(m => ({ default: m.More })))
+const Workshop = lazy(() => import('../screens/workshop/Workshop').then(m => ({ default: m.Workshop })))
 const AssistantScreen = lazy(() => import('../screens/assistant').then(m => ({ default: m.AssistantScreen })))
 
 export type StepKey = 'concevoir' | 'verifier' | 'transposer' | 'generer'
@@ -33,6 +34,7 @@ export interface ScreenDef {
 }
 export const SCREENS: ScreenDef[] = [
   { key: 'tableau', labelKey: 'nav.tableau', icon: 'gauge-high', render: p => <Dashboard {...p} /> },
+  { key: 'atelier', collapseAuto: true, labelKey: 'nav.atelier', icon: 'people-group', step: 'concevoir', fullBleed: true, desktop: 'full', render: p => <Workshop {...p} /> },
   { key: 'ontologie', collapseAuto: true, labelKey: 'nav.ontologie', icon: 'sitemap', step: 'concevoir', editing: true, fullBleed: true, render: p => <Editor {...p} /> },
   { key: 'ontologie-liste', collapseAuto: true, labelKey: 'nav.liste', icon: 'list-ul', step: 'concevoir', editing: true, fullBleed: true, render: p => <Ontology {...p} /> },
   { key: 'carte-metier', collapseAuto: true, labelKey: 'nav.cartemetier', icon: 'map', step: 'concevoir', editing: true, desktop: 'read', fullBleed: true, render: p => <BusinessMap {...p} /> },

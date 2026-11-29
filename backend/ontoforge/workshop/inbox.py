@@ -71,27 +71,43 @@ def _target_exists(ws: WorkshopState, t: dict) -> bool:
     return any(x.id == t["id"] for x in items)
 
 
-def tallies(items: list[dict]) -> dict[str, dict]:
+def tallies(items: list[dict], names: bool = True) -> dict[str, dict]:
+    """Totals per term or question. ``names`` (L57, D-L57-01): first names of the voters, shown on the scribe's desk only;
+    the projected screen gets the totals alone (``names=False``)."""
     out: dict[str, dict] = {}
     for x in items:
         if x["kind"] not in ("vote", "reaction"):
             continue
-        t = out.setdefault(x["target"]["id"], {"votes": 0, "reactions": {r: 0 for r in REACTIONS}})
+        t = out.setdefault(x["target"]["id"], {"votes": 0, "reactions": {r: 0 for r in REACTIONS},
+                                              **({"names": {"votes": [], **{r: [] for r in REACTIONS}}} if names else {})})
+        key = "votes" if x["kind"] == "vote" else x["reaction"]
         if x["kind"] == "vote":
             t["votes"] += 1
         else:
             t["reactions"][x["reaction"]] += 1
+        if names:   # SEC-L57-03 : le compte qui a voté figure toujours, le prénom saisi n'est qu'une indication
+            nm, au = (x.get("name") or "").strip(), x.get("author") or "?"
+            t["names"][key].append(f"{nm} ({au})" if nm and nm.casefold() != au.casefold() else au if not nm else nm)
     return out
 
 
-def view(pid: str, recent: int = 100) -> dict:
+def view(pid: str, recent: int = 100, names: bool = False, reactions: bool = True) -> dict:
     items = _load(pid)
     props = [x for x in items if x["kind"] in ("term", "question")]
     pending = [x for x in props if x["status"] == "pending"]
     decided = [x for x in props if x["status"] != "pending"][-recent:]
     me = user()
     mine = [x["id"] for x in items if x.get("author") == me and (x["kind"] in ("vote", "reaction") or x["status"] == "pending")]
-    return {"pending": pending, "decided": decided, "tallies": tallies(items), "mine": mine, "limits": LIMITS}
+    # L57 : les votes et réactions du compte, avec leur cible, pour que l'écran puisse les retirer (bouton +1 à bascule)
+    mine_votes = [{"id": x["id"], "kind": x["kind"], "target": x["target"], **({"reaction": x["reaction"]} if x["kind"] == "reaction" else {})}
+                  for x in items if x.get("author") == me and x["kind"] in ("vote", "reaction")]
+    # L57 : les propositions du compte, traitées comprises, pour le suivi « Mes propositions » du participant
+    my_props = [x for x in props if x.get("author") == me][-recent:]
+    tl = tallies(items, names)
+    if not reactions:   # D-L57-04 : totaux de réactions réservés au scribe tant que l'option de la séance est éteinte
+        tl = {k: {kk: vv for kk, vv in t.items() if kk != "reactions"} for k, t in tl.items()}
+    return {"pending": pending, "decided": decided, "tallies": tl, "mine": mine, "mine_votes": mine_votes,
+            "my_proposals": my_props, "limits": LIMITS}
 
 
 def contribute(pid: str, ws: WorkshopState, body: Any) -> dict:
@@ -105,7 +121,7 @@ def contribute(pid: str, ws: WorkshopState, body: Any) -> dict:
     if sid is not None:
         find(ws.sessions, sid, "session_not_found")
     name = clean(body.get("name"), "name", "first_name")
-    if "@" in name or re.search(r"\d{3,}", name):   # SEC-L56-06 : mêmes contrôles que les participants d'une séance
+    if name and not service.first_name_ok(name):   # SEC-L56-06, SEC-L57-03 : mêmes contrôles que les participants d'une séance
         raise WorkshopError(422, "bad_first_name")
     item: dict[str, Any] = {"id": new_id("c"), "kind": kind, "session_id": sid, "author": me, "name": name, "created_at": iso()}
     with _lock:
@@ -191,5 +207,11 @@ def decide(pid: str, p, cid: str, accept: bool, body: Any) -> tuple[dict, Option
     return x, created
 
 
-def votes_for(pid: str) -> dict[str, dict]:
-    return tallies(_load(pid))
+def votes_for(pid: str, names: bool = True) -> dict[str, dict]:
+    return tallies(_load(pid), names)
+
+
+def pending_brief(pid: str, limit: int = 12) -> list[dict]:
+    """Pending proposals for the projected screen (D-L57-01): text only, marked « pending » by the screen; no author."""
+    items = [x for x in _load(pid) if x["kind"] in ("term", "question") and x["status"] == "pending"]
+    return [{"id": x["id"], "kind": x["kind"], "text": x["text"]} for x in items[-limit:]]

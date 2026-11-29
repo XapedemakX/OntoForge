@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette 1 · Poste du BA (animateur et scribe) · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .work { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr) 372px; gap: 12px; padding: 12px; }
+  .colx { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .card.fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .card.fill > .bd { flex: 1; min-height: 0; overflow: auto; }
+
+  /* glossaire */
+  .add { display: flex; gap: 6px; padding: 10px 12px 6px; }
+  .add input { flex: 1; }
+  .filt { display: flex; gap: 4px; padding: 0 12px 8px; flex-wrap: wrap; }
+  .filt button { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 1px 9px; font-size: 12px; cursor: pointer; color: var(--muted); }
+  .filt button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .terms { list-style: none; margin: 0; padding: 0 6px 6px; overflow: auto; flex: 1; min-height: 0; }
+  .terms li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); cursor: pointer; border: 1px solid transparent; }
+  .terms li:hover { background: var(--panel2); }
+  .terms li[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .terms .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .terms .t small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+  .kind { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+  .kind i { margin-right: 3px; color: var(--accent); }
+  .votes { font: 500 11.5px var(--mono); color: var(--muted); min-width: 30px; text-align: right; }
+  .votes i { font-size: 10px; margin-right: 2px; }
+  .gfoot { border-top: 1px solid var(--line); padding: 9px 12px; }
+  .stack { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel2); }
+  .stack span { transition: width .6s ease; }
+  .stack .v { background: var(--validated); } .stack .d { background: var(--defined); } .stack .h { background: var(--line-strong); }
+  .legend { display: flex; gap: 10px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+
+  /* fiche du terme */
+  .fiche .top { display: flex; align-items: center; gap: 12px; padding: 12px 16px 8px; }
+  .fiche h1 { font-size: 22px; letter-spacing: -0.015em; }
+  .fiche .origin { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .projected { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 10px; border-radius: 14px; background: var(--review-soft); color: var(--review); font-weight: 600; }
+  .stepper { display: inline-flex; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .stepper button { border: 0; background: var(--panel); padding: 4px 12px 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .stepper button + button { border-left: 1px solid var(--line); }
+  .stepper button[aria-pressed="true"] { background: var(--validated-soft); color: var(--validated); font-weight: 600; }
+  .fields { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 3px 14px; padding: 0 16px 10px; font-size: 13px; }
+  .fields dt { color: var(--muted); font-size: 12px; padding-top: 1px; }
+  .fields dd { margin: 0; }
+  .syn { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .syn span { background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; font-size: 12px; }
+  .syn span.q { border-style: dashed; color: var(--muted); }
+  .reacts { display: flex; gap: 6px; align-items: center; padding: 6px 16px; border-top: 1px solid var(--line); background: var(--panel2); font-size: 12px; color: var(--muted); border-radius: 0 0 var(--r-md) var(--r-md); }
+  .reacts .r { display: inline-flex; gap: 5px; align-items: center; padding: 1px 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
+  .reacts .r b { font: 600 11.5px var(--mono); }
+
+  /* promotion */
+  .promo .bd { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; }
+  .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .kinds button { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); padding: 6px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .kinds button b { font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .kinds button b i { color: var(--muted); width: 14px; }
+  .kinds button span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .kinds button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .kinds button[aria-pressed="true"] b i { color: var(--accent); }
+  .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .links li { display: flex; align-items: center; gap: 8px; padding: 3px 8px; min-height: 34px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .links li .ph { flex: 1; }
+  .links li .ph b { font-weight: 600; } .links li .ph em { font-style: normal; color: var(--accent); font-weight: 600; }
+  .done-tag { font-size: 11.5px; color: var(--auto); display: inline-flex; gap: 4px; align-items: center; }
+  .promo-foot { display: flex; align-items: center; gap: 10px; }
+  .promo-foot small { color: var(--muted); }
+
+  /* questions */
+  .qtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .qtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; cursor: pointer; color: var(--muted); margin-bottom: -1px; font-size: 13px; }
+  .qtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .qlist { list-style: none; margin: 0; padding: 4px 8px; }
+  .qlist li { display: grid; grid-template-columns: 62px minmax(0, 1fr) 96px 40px; gap: 8px; align-items: center; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+  .qlist li:last-child { border-bottom: 0; }
+  .qlist .hint { grid-column: 2 / -1; font-size: 11.5px; color: var(--review); margin-top: -2px; display: flex; gap: 6px; align-items: center; }
+  .qlist .hint button { font-size: 11.5px; }
+  .qsum { padding: 7px 12px; border-top: 1px solid var(--line); font-size: 12px; display: flex; gap: 14px; color: var(--muted); }
+  .qsum b { color: var(--ink); }
+
+  /* contributions */
+  .inbox { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .contrib { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; background: var(--panel); }
+  .contrib .who { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .av { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 11px var(--sans); color: #fff; flex: none; }
+  .contrib .what { margin: 4px 0 2px; font-size: 14px; }
+  .contrib .what b { font-weight: 600; }
+  .contrib .det { font-size: 12px; color: var(--muted); }
+  .contrib .warn { font-size: 11.5px; color: var(--review); margin-top: 4px; display: flex; gap: 5px; align-items: center; }
+  .contrib .acts { display: flex; gap: 6px; margin-top: 8px; }
+  .contrib.out { animation: fadeout .4s ease-in forwards; }
+  .decided { font-size: 12px; color: var(--muted); padding: 2px 10px 10px; display: flex; flex-direction: column; gap: 3px; }
+  .decided i { width: 14px; }
+
+  /* Krakie */
+  .kk .hd img { width: 28px; height: 28px; }
+  .ai-sw { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); margin-left: auto; }
+  .tog { width: 30px; height: 17px; border-radius: 9px; background: var(--accent); position: relative; border: 0; cursor: pointer; }
+  .tog::after { content: ""; position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: right .15s; }
+  .tog[aria-checked="false"] { background: var(--line-strong); } .tog[aria-checked="false"]::after { right: 15px; }
+  .sugg { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .sugg li { border-left: 3px solid var(--info); background: var(--info-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 7px 10px; font-size: 12.5px; }
+  .sugg li p { margin: 2px 0 6px; color: var(--ink); }
+  .sugg li .acts { display: flex; gap: 6px; }
+  .sugg li .why { font-size: 11.5px; color: var(--muted); }
+  .kk-foot { font-size: 11.5px; color: var(--muted); padding: 0 12px 10px; display: flex; gap: 6px; }
+  .kk.off .sugg { display: none; }
+  .kk .offmsg { display: none; padding: 10px 12px; font-size: 12.5px; color: var(--muted); }
+  .kk.off .offmsg { display: block; }
+</style>
+</head>
+<body>
+
+<header class="wbar">
+  <a class="logo" href="index.html" aria-label="OntoForge, retour au sommaire des maquettes"><img src="../../../../frontend/public/krakie/accueil.svg" alt=""><span class="w">Onto<b>Forge</b></span></a>
+  <div class="sess"><small>Maintenance parc · mode atelier</small><b>Atelier 1 · Ordres de réparation · jeu. 3 déc.</b></div>
+  <span class="live" title="Flux de séance connecté">En direct · 5 participants</span>
+  <div class="grow"></div>
+  <div class="timer" id="timer" role="timer">
+    <svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg>
+    <div><div class="clock">22:14</div><small style="color:var(--side-muted);font-size:11px">phase 4 · 40 min prévues</small></div>
+  </div>
+  <button class="btn sm" type="button" id="pause"><i class="fa-solid fa-pause"></i>Pause</button>
+  <span class="seat" title="Vous êtes le seul à pouvoir écrire dans l'atelier"><i class="fa-solid fa-pen"></i>Vous tenez la saisie</span>
+  <button class="btn primary" type="button"><i class="fa-solid fa-display"></i>Ouvrir la vue projetée</button>
+</header>
+
+<nav class="phases" aria-label="Phases de l'atelier">
+  <button class="done" type="button"><span class="n"><span>1</span></span>Cadrage</button>
+  <button class="done" type="button"><span class="n"><span>2</span></span>Glossaire</button>
+  <button class="done" type="button"><span class="n"><span>3</span></span>Cas d'usage et questions</button>
+  <button type="button" aria-current="step"><span class="n">4</span>Choses, liens, caractéristiques</button>
+  <button type="button"><span class="n">5</span>Exemples</button>
+  <button type="button"><span class="n">6</span>Règles</button>
+  <button type="button"><span class="n">7</span>Priorités</button>
+  <button type="button"><span class="n">8</span>Restitution</button>
+  <div class="grow"></div>
+  <button type="button" style="color:var(--muted)"><i class="fa-solid fa-flag"></i>&nbsp;Points ouverts <span class="count hot">3</span></button>
+</nav>
+
+<main class="work">
+  <!-- Colonne 1 : glossaire -->
+  <section class="card fill" aria-labelledby="g-h">
+    <div class="hd"><h2 id="g-h">Glossaire</h2><span class="count" id="g-count">19</span><div class="grow"></div><button class="btn ghost sm" type="button" title="Exporter en CSV"><i class="fa-solid fa-download"></i></button></div>
+    <form class="add" onsubmit="return false"><input type="text" placeholder="Mot entendu… puis Entrée" aria-label="Ajouter un terme"><button class="btn" type="submit"><i class="fa-solid fa-plus"></i></button></form>
+    <div class="filt" role="group" aria-label="Filtrer par statut">
+      <button type="button" aria-pressed="true">Tous 19</button><button type="button" aria-pressed="false">Entendus 5</button><button type="button" aria-pressed="false">Définis 6</button><button type="button" aria-pressed="false">Validés 8</button>
+    </div>
+    <ul class="terms" id="terms" role="listbox" aria-label="Termes">
+      <li role="option" aria-selected="true"><span class="t">Ordre de réparation<small>Document ouvert par un garage pour un véhicule</small></span><span class="kind"><i class="fa-solid fa-cube"></i>chose</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i><b id="v-or">4</b></span></li>
+      <li role="option"><span class="t">Véhicule<small>Identifié par son VIN, suivi en atelier</small></span><span class="kind"><i class="fa-solid fa-cube"></i>chose</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>5</span></li>
+      <li role="option"><span class="t">Opération de service<small>Vidange, remplacement de plaquettes…</small></span><span class="kind"><i class="fa-solid fa-cube"></i>chose</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>3</span></li>
+      <li role="option"><span class="t">concerne<small>Un ordre concerne un véhicule</small></span><span class="kind"><i class="fa-solid fa-arrow-right-long"></i>lien</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>2</span></li>
+      <li role="option"><span class="t">Immatriculation<small>Plaque du véhicule</small></span><span class="kind"><i class="fa-solid fa-tag"></i>caract.</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>2</span></li>
+      <li role="option"><span class="t">Technicien<small>Mécanicien affecté à un ordre</small></span><span class="st validated">validé</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>3</span></li>
+      <li role="option"><span class="t">Garage<small>Lieu où l'ordre est ouvert</small></span><span class="st validated">validé</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>2</span></li>
+      <li role="option"><span class="t">Pièce<small>Pièce physique posée sur un véhicule</small></span><span class="st defined">défini</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>3</span></li>
+      <li role="option"><span class="t">Référence de pièce<small>Référence catalogue d'une pièce</small></span><span class="st defined">défini</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>1</span></li>
+      <li role="option"><span class="t">Rappel constructeur<small>Campagne émise pour un ou plusieurs modèles</small></span><span class="st defined">défini</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>2</span></li>
+      <li role="option"><span class="t">Garantie<small>Limitée en durée et en kilométrage</small></span><span class="st defined">défini</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>1</span></li>
+      <li role="option"><span class="t">Client<small>Propriétaire ou gestionnaire du véhicule</small></span><span class="st defined">défini</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>1</span></li>
+      <li role="option"><span class="t">Relevé kilométrique<small>— pas encore de définition</small></span><span class="st heard">entendu</span><span class="votes">·</span></li>
+      <li role="option"><span class="t">Immobilisation<small>— pas encore de définition</small></span><span class="st heard">entendu</span><span class="votes">·</span></li>
+      <li role="option"><span class="t">Code défaut<small>— pas encore de définition</small></span><span class="st heard">entendu</span><span class="votes">·</span></li>
+    </ul>
+    <div class="gfoot">
+      <div class="stack" aria-hidden="true"><span class="v" id="sv" style="width:42%"></span><span class="d" style="width:32%"></span><span class="h" id="sh" style="width:26%"></span></div>
+      <div class="legend"><span><span class="st validated">8 validés</span></span><span class="st defined">6 définis</span><span class="st heard" id="lh">5 entendus</span></div>
+    </div>
+  </section>
+
+  <!-- Colonne 2 : terme en cours, promotion, questions -->
+  <div class="colx">
+    <section class="card fiche" aria-labelledby="f-h">
+      <div class="top">
+        <div class="grow">
+          <h1 id="f-h">Ordre de réparation</h1>
+          <div class="origin">Dit par Sophie (responsable atelier) · phase 2 · 10:22</div>
+        </div>
+        <div class="stepper" role="group" aria-label="Statut du terme"><button type="button" aria-pressed="false">Entendu</button><button type="button" aria-pressed="false">Défini</button><button type="button" aria-pressed="true"><i class="fa-solid fa-check"></i>Validé</button></div>
+        <span class="projected"><i class="fa-solid fa-display"></i>À l'écran</span>
+      </div>
+      <dl class="fields">
+        <dt>Définition</dt>
+        <dd>Document ouvert par un garage à l'arrivée d'un véhicule ; il décrit les opérations réalisées et se clôt quand toutes les pièces sont posées.</dd>
+        <dt>Synonymes</dt>
+        <dd class="syn"><span>OR</span><span class="q" title="Proposé par Karim, en attente">bon de travaux ?</span></dd>
+        <dt>Pas à confondre avec</dt>
+        <dd>Devis (le devis n'engage rien tant qu'il n'est pas accepté)</dd>
+        <dt>Exemple</dt>
+        <dd>« l'ordre 2026-114 sur le véhicule AB-123-CD »</dd>
+      </dl>
+      <div class="reacts" aria-label="Réactions des participants">
+        <span>Réactions :</span>
+        <span class="r"><i class="fa-solid fa-thumbs-up"></i><b id="r-up">4</b></span>
+        <span class="r"><i class="fa-solid fa-check"></i>D'accord <b>3</b></span>
+        <span class="r"><i class="fa-solid fa-circle-question"></i>Pas clair <b id="r-unc">1</b></span>
+        <span class="grow"></span>
+        <button class="btn sm" type="button"><i class="fa-solid fa-flag"></i>En faire un point ouvert</button>
+      </div>
+    </section>
+
+    <section class="card promo" aria-labelledby="p-h">
+      <div class="hd"><h2 id="p-h">Que représente « Ordre de réparation » ?</h2><span class="muted" style="font-size:12px">rien n'est créé sans votre clic</span></div>
+      <div class="bd">
+        <div class="kinds" role="group" aria-label="Type d'élément">
+          <button type="button" aria-pressed="true"><b><i class="fa-solid fa-cube"></i>Chose suivie</b><span>on la compte (classe)</span></button>
+          <button type="button" aria-pressed="false"><b><i class="fa-solid fa-tag"></i>Caractéristique</b><span>d'une chose (attribut)</span></button>
+          <button type="button" aria-pressed="false"><b><i class="fa-solid fa-arrow-right-long"></i>Lien</b><span>entre deux choses (relation)</span></button>
+          <button type="button" aria-pressed="false"><b><i class="fa-solid fa-list"></i>Valeur de liste</b><span>un choix parmi d'autres</span></button>
+        </div>
+        <ul class="links" aria-label="Liens dits en séance">
+          <li><span class="ph">un <b>Ordre de réparation</b> <em>concerne</em> un <b>Véhicule</b> · toujours un seul</span><span class="done-tag"><i class="fa-solid fa-check"></i>dans le modèle</span></li>
+          <li><span class="ph">un <b>Ordre de réparation</b> <em>comprend</em> des <b>Opérations de service</b> · une ou plusieurs</span><button class="btn sm primary" type="button" id="promote-link">Créer le lien</button></li>
+          <li><span class="ph">un <b>Ordre de réparation</b> est <em>affecté à</em> un <b>Technicien</b> · <span class="muted">combien ?</span></span><button class="btn sm" type="button">Demander au groupe</button></li>
+        </ul>
+        <div class="promo-foot"><span class="done-tag"><i class="fa-solid fa-circle-check"></i>Chose suivie créée à 11:04, origine notée</span><small>· annulable depuis l'éditeur</small><div class="grow"></div><button class="btn sm ghost" type="button">Voir dans la carte métier <i class="fa-solid fa-arrow-up-right-from-square"></i></button></div>
+      </div>
+    </section>
+
+    <section class="card fill" aria-label="Questions, points ouverts et règles">
+      <div class="qtabs" role="tablist">
+        <button role="tab" aria-selected="true" type="button">Questions de compétence <span class="count">6</span></button>
+        <button role="tab" aria-selected="false" type="button">Points ouverts <span class="count hot">3</span></button>
+        <button role="tab" aria-selected="false" type="button">Règles <span class="count">2</span></button>
+      </div>
+      <div class="bd" style="padding:0">
+        <ul class="qlist">
+          <li><span class="prio must">indisp.</span><span>Quels véhicules ont eu plus de deux ordres de réparation ce mois-ci ?</span><span class="cov full"><span class="dot"></span>couverte</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>5</span></li>
+          <li><span class="prio must">indisp.</span><span>Quelles pièces ont été posées sur un véhicule donné ?</span><span class="cov full"><span class="dot"></span>couverte</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>4</span></li>
+          <li><span class="prio must">indisp.</span><span>Qui a validé la clôture d'un ordre ?</span><span class="cov partial" id="q3cov"><span class="dot"></span>en partie</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i><b id="v-q3">3</b></span>
+            <span class="hint" id="q3hint"><i class="fa-solid fa-lightbulb"></i>« clôture » est au glossaire mais pas encore dans le modèle <button class="btn sm" type="button">Promouvoir</button></span></li>
+          <li><span class="prio should">utile</span><span>Quels véhicules sont concernés par un rappel constructeur encore ouvert ?</span><span class="cov partial"><span class="dot"></span>en partie</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>2</span></li>
+          <li><span class="prio should">utile</span><span>Quelle garantie couvre une réparation ?</span><span class="cov none"><span class="dot"></span>pas encore</span><span class="votes"><i class="fa-solid fa-thumbs-up"></i>1</span></li>
+          <li><span class="prio later">plus tard</span><span>Combien coûte l'immobilisation d'un véhicule ?</span><span class="cov none"><span class="dot"></span>pas encore</span><span class="votes">·</span></li>
+        </ul>
+      </div>
+      <div class="qsum"><span>Indispensables couvertes : <b id="mustsum">2 / 3</b></span><span>Toutes : <b>2</b> couvertes · <b>2</b> en partie · <b>2</b> pas encore</span><span class="grow"></span><span>Termes sans question : <b>1</b></span></div>
+    </section>
+  </div>
+
+  <!-- Colonne 3 : contributions, Krakie -->
+  <div class="colx">
+    <section class="card fill" aria-labelledby="i-h">
+      <div class="hd"><h2 id="i-h">Propositions des participants</h2><span class="count hot" id="i-count">2</span><div class="grow"></div><span class="muted" style="font-size:12px">vous décidez</span></div>
+      <div class="bd" style="padding:0">
+        <ul class="inbox" id="inbox" aria-live="polite">
+          <li class="contrib">
+            <div class="who"><span class="av" style="background:#2c4f8f">L</span>Léa · gestionnaire garanties · question · il y a 1 min</div>
+            <div class="what">« Quelle garantie couvre une réparation ? »</div>
+            <div class="det">Réponse d'exemple : « la garantie constructeur de 24 mois »</div>
+            <div class="warn" style="color:var(--muted)"><i class="fa-solid fa-circle-info"></i>Déjà acceptée tout à l'heure sous une autre forme : fusionner ?</div>
+            <div class="acts"><button class="btn sm ok" type="button" data-act="ok"><i class="fa-solid fa-check"></i>Accepter</button><button class="btn sm" type="button">Corriger</button><button class="btn sm no" type="button" data-act="no"><i class="fa-solid fa-xmark"></i>Rejeter</button></div>
+          </li>
+          <li class="contrib">
+            <div class="who"><span class="av" style="background:#8a5a00">M</span>Marc · planificateur · terme · il y a 3 min</div>
+            <div class="what"><b>Créneau d'atelier</b></div>
+            <div class="det">« la demi-journée où un pont est réservé pour un véhicule »</div>
+            <div class="acts"><button class="btn sm ok" type="button" data-act="ok"><i class="fa-solid fa-check"></i>Accepter</button><button class="btn sm" type="button">Corriger</button><button class="btn sm no" type="button" data-act="no"><i class="fa-solid fa-xmark"></i>Rejeter</button></div>
+          </li>
+        </ul>
+        <div class="decided" id="decided">
+          <span><i class="fa-solid fa-check" style="color:var(--auto)"></i>« Relevé kilométrique » (Sophie) accepté, 10:58</span>
+          <span><i class="fa-solid fa-xmark" style="color:var(--lost)"></i>« Facture » (Nadia) écarté : hors périmètre, 10:51</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card kk" id="kk" aria-labelledby="k-h">
+      <div class="hd"><img class="krakie-img" src="../../../../frontend/public/krakie/reflechit.svg" alt=""><h2 id="k-h">Krakie</h2><span class="proposed">propose</span>
+        <span class="ai-sw">IA · Ollama local <button class="tog" id="tog" role="switch" aria-checked="true" aria-label="Assistant IA pour ce projet" type="button"></button></span></div>
+      <ul class="sugg" id="sugg" aria-live="polite">
+        <li><span class="why">Doublon probable</span><p>« Bon de travaux » ressemble à « Ordre de réparation ». En faire un synonyme ?</p><div class="acts"><button class="btn sm primary" type="button">Appliquer</button><button class="btn sm ghost" type="button">Ignorer</button></div></li>
+        <li><span class="why">Identifiant métier</span><p>Comment reconnaît-on un ordre de réparation ? Proposition : la caractéristique « numéro d'ordre », qui l'identifie.</p><div class="acts"><button class="btn sm" type="button">Poser la question au groupe</button><button class="btn sm ghost" type="button">Ignorer</button></div></li>
+      </ul>
+      <div class="offmsg">Assistant désactivé pour ce projet : l'atelier reste complet sans IA.</div>
+      <div class="kk-foot"><i class="fa-solid fa-eye-slash"></i>Visible sur votre poste seulement, jamais projeté.</div>
+    </section>
+  </div>
+</main>
+
+<script>
+  startTimer(document.getElementById('timer'), 22 * 60 + 14, 40 * 60)
+
+  // Interactions locales : accepter / rejeter, statut, type de promotion, IA
+  const inbox = document.getElementById('inbox'), icount = document.getElementById('i-count'), decided = document.getElementById('decided')
+  inbox.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return
+    const li = b.closest('.contrib'), what = li.querySelector('.what').textContent.trim()
+    const ok = b.dataset.act === 'ok'
+    li.classList.add('out'); setTimeout(() => li.remove(), 400)
+    const s = document.createElement('span'); s.className = 'anim-in'
+    s.innerHTML = ok ? '<i class="fa-solid fa-check" style="color:var(--auto)"></i>' : '<i class="fa-solid fa-xmark" style="color:var(--lost)"></i>'
+    s.append(' ' + what + (ok ? ' accepté, à l’instant' : ' écarté, à l’instant'))
+    decided.prepend(s)
+    bump(icount, Math.max(0, Number(icount.textContent) - 1))
+    if (ok) toast('<i class="fa-solid fa-check"></i><span>Ajouté ; la vue projetée et les participants le voient.</span>')
+  })
+  document.querySelectorAll('.stepper, .kinds, .filt').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+  }))
+  document.getElementById('tog').onclick = e => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', String(on)); document.getElementById('kk').classList.toggle('off', !on) }
+  document.getElementById('promote-link').onclick = e => { const li = e.target.closest('li'); e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'done-tag anim-in', innerHTML: '<i class="fa-solid fa-check"></i>dans le modèle' })); li.classList.add('fresh') }
+
+  // Le « direct » simulé : une proposition arrive, des votes tombent, Krakie remarque quelque chose
+  scenario([
+    [900, () => {
+      const li = document.createElement('li'); li.className = 'contrib anim-in fresh'
+      li.innerHTML = `<div class="who"><span class="av" style="background:#0b6e6e">K</span>Karim · chef d'équipe · terme · à l'instant</div>
+        <div class="what"><b>Bon de travaux</b></div>
+        <div class="det">« c'est ce qu'on imprime pour le mécano, avec la liste des opérations »</div>
+        <div class="warn"><i class="fa-solid fa-triangle-exclamation"></i>Ressemble à « Ordre de réparation » (synonyme ?)</div>
+        <div class="acts"><button class="btn sm ok" type="button" data-act="ok"><i class="fa-solid fa-check"></i>Accepter</button><button class="btn sm" type="button">En synonyme</button><button class="btn sm no" type="button" data-act="no"><i class="fa-solid fa-xmark"></i>Rejeter</button></div>`
+      inbox.prepend(li); bump(icount, 3)
+    }],
+    [1800, () => bump(document.getElementById('v-or'), 5)],
+    [1900, () => bump(document.getElementById('r-up'), 5)],
+    [2600, () => bump(document.getElementById('v-q3'), 4)],
+    [7000, () => bump(document.getElementById('r-unc'), 2)],
+  ])
+</script>
+</body>
+</html>

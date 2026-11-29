@@ -1,6 +1,6 @@
 # Exploration : conduite d'atelier métier dans OntoForge
 
-Auteur : éclaireur produit (agent `scout`), lot L55, 28 nov. 2026. Statut : proposition ; le modèle et l'API sont réalisés en L56 (voir « Réalisé en L56 » en fin de document), les écrans ne sont pas codés.
+Auteur : éclaireur produit (agent `scout`), lot L55, 28 nov. 2026. Statut : proposition ; le modèle et l'API sont réalisés en L56 (voir « Réalisé en L56 » en fin de document), les écrans sont réalisés en L57 (voir « Réalisé en L57 »).
 Demande de Jerem : un atelier guidé pour recueillir le besoin et faire la première modélisation, mené par un business analyst (BA) qui n'est pas ontologue, en s'appuyant sur les outils d'OntoForge.
 
 Règle de lecture : ce que fait OntoForge aujourd'hui est vérifié dans le dépôt (section du guide ou de `docs/CONTRACTS.md` citée entre parenthèses). Ce qui est proposé est marqué **[à créer]**. Les affirmations sur les méthodes et les outils tiers renvoient aux sources de la section 9 ; ce qui n'a pas été confirmé par une page lue est marqué « à revérifier ».
@@ -417,8 +417,32 @@ Fait en L56 :
 - file de contributions des participants (propositions, votes +1, réactions), jamais écrite dans le modèle, derrière le partage existant (comptes lecteurs).
 
 Reste à faire :
-- L57 : écrans (poste du BA, vue projetée, mode atelier) ; L58 : Krakie en atelier ;
+- L58 : Krakie en atelier ;
 - L59 : compte rendu Word au format OntoForge ; L60 : exemples et individus ; L61 : commentaires asynchrones ;
 - les règles en texte libre ne sont pas encore traduites en SHACL ;
 - accès participant sans compte (lien d'invitation, jeton de séance) : conçu et validé sur conception par `secu` sous dix conditions, non codé, lot à venir ; question Q2 à Jerem encore ouverte ;
 - à confirmer par une recette sur la démo : le passage du flux sans retard à travers le frontal de Cloud Run.
+
+## Réalisé en L57 (29/11) {#realise-l57}
+
+Le lot L57 (écrans) est livré sur la branche `lot/L57-maquettes`. Maquettes : `docs/explorations/atelier-metier/maquettes/` ; décisions D-L57-01, D-L57-02 et D-L57-04 ; contrat : `docs/CONTRACTS.md` §21 ; manuel : `docs/dev/19-atelier-metier.md` (section « Écrans ») ; guide : « Conduire un atelier métier ».
+
+Fait en L57 :
+- poste du BA : huit phases, minuteur serveur, prise de la saisie, glossaire, fiche du terme, promotion avec libellés « métier (technique) », couverture des questions, points ouverts, règles, file des propositions ;
+- consignes par phase et un panneau par phase (cadrage, exemples et contre-exemples, règles rattachées, priorités) ;
+- vue projetée : vocabulaire métier seul, carte qui se construit, votes anonymes (totaux), propositions en attente marquées « en attente », bandeau d'événements ;
+- vue participant sur PC portable avec un compte lecteur : réagir, voter +1, proposer, suivre ses propositions ;
+- prénoms des votants visibles du scribe seulement ; totaux de réactions réservés au scribe, sauf si le BA active « Réactions pour tous » (D-L57-04) ;
+- restitution à l'écran, export désactivé jusqu'à L59 ;
+- direct : EventSource, repli en sondage, reprise du chargement, données périmées signalées ;
+- Krakie sur le poste du BA : indices déterministes, interrupteur local au navigateur.
+
+Reste à faire :
+- L58 : Krakie collègue virtuelle de l'atelier (D-L57-02) : propositions signées par le serveur, réglage « IA » par projet, modèle de langue ; tableau blanc à post-it ;
+- L59 : compte rendu Word, PDF et Google Docs (bouton désactivé en L57) ;
+- L60 : exemples et individus (`add_individual`) ; L61 : commentaires asynchrones ;
+- accès participant sans compte (lien d'invitation) : conçu, non codé, question Q2 à Jerem ouverte ;
+- les règles en texte libre ne sont pas encore traduites en SHACL ;
+- à vérifier en démo : flux sans retard derrière Cloud Run, et les 6 connexions par origine en HTTP/1.1 ;
+- téléphone : vue empilée seulement, non visé.
+

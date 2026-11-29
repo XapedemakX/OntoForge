@@ -25,7 +25,7 @@ from ..core.onto_model import OntologyMeta, OntoModel, XSD
 from ..core.project import Project
 from . import messages
 from .model import (PHASE_MINUTES, PHASES, BusinessRule, CompetencyQuestion, Focus, GlossaryTerm, OpenPoint, Origin, Participant,
-                    PhaseTimer, Promotion, Session, WorkshopState)
+                    PhaseTimer, Promotion, RuleAbout, Session, WorkshopState)
 
 SEAT_FILE = "workshop-seat.json"
 SEAT_HEADER = "X-Workshop-Seat"
@@ -35,7 +35,7 @@ LIMITS = {"sessions": 50, "glossary": 2000, "questions": 500, "open_points": 500
 TEXT = {
     "title": (200, False), "objective": (2000, True), "scope": (4000, True), "out_of_scope": (4000, True),
     "first_name": (60, False), "role": (80, False), "author": (80, False),
-    "term": (120, False), "definition": (2000, True), "synonym": (120, False), "example": (1000, True), "not_confused_with": (300, False),
+    "term": (120, False), "definition": (2000, True), "synonym": (120, False), "example": (1000, True), "counter_example": (1000, True), "not_confused_with": (300, False),
     "text": (1000, True), "question": (500, True), "sample_answer": (1000, True), "use_case": (200, False),
     "owner": (80, False), "resolution": (1000, True), "rule": (1000, True), "name": (80, False), "value": (200, False),
 }
@@ -149,6 +149,14 @@ def check_date(v: Any) -> Optional[str]:
     except ValueError:
         raise WorkshopError(422, "bad_date", value=v) from None
     return v
+
+
+RESERVED_NAMES = {"krakie"}   # SEC-L57-03 : la collègue virtuelle de l'atelier (D-L57-02) ne s'usurpe pas par un prénom saisi
+
+
+def first_name_ok(name: str) -> bool:
+    """Un prénom seulement : pas d'adresse, pas de suite de chiffres, pas un nom réservé (« Krakie »)."""
+    return not ("@" in name or re.search(r"\d{3,}", name) or name.strip().casefold() in RESERVED_NAMES)
 
 
 def origin(ws: WorkshopState, raw: Any, default_session: Optional[str] = None) -> Origin:
@@ -285,7 +293,7 @@ def release(pid: str, seat: Optional[str]) -> None:
 
 # ---- sessions -----------------------------------------------------------------------------------------------------------
 
-SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus"}
+SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus", "show_reactions"}
 
 
 def _participants(raw: Any) -> list[Participant]:
@@ -297,7 +305,7 @@ def _participants(raw: Any) -> list[Participant]:
     for x in raw:
         x = body_dict(x, {"id", "first_name", "role"})
         name = clean(x.get("first_name"), "participants.first_name", "first_name", required=True)
-        if "@" in name or re.search(r"\d{3,}", name):
+        if not first_name_ok(name):
             raise WorkshopError(422, "bad_first_name")
         pid = x.get("id") if isinstance(x.get("id"), str) and re.fullmatch(r"p-[0-9a-f]{8}", x.get("id") or "") else new_id("p")
         out.append(Participant(id=pid, first_name=name, role=clean(x.get("role"), "participants.role", "role")))
@@ -365,6 +373,10 @@ def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
             s.timers.setdefault(s.phase, PhaseTimer(planned_min=PHASE_MINUTES[s.phase])).elapsed_s = 0
     if "focus" in body:
         s.focus = _focus(ws, body["focus"])
+    if "show_reactions" in body:
+        if not isinstance(body["show_reactions"], bool):
+            raise WorkshopError(422, "bad_type", field="show_reactions", expected="booléen" if lang() == "fr" else "boolean")
+        s.show_reactions = body["show_reactions"]
     s.updated_at = iso(t)
 
 
@@ -419,7 +431,7 @@ def _synonyms(raw: Any) -> list[str]:
     return list(dict.fromkeys(x for x in (clean(v, "synonyms", "synonym") for v in raw) if x))
 
 
-TERM_FIELDS = {"term", "definition", "synonyms", "example", "not_confused_with", "status", "origin"}
+TERM_FIELDS = {"term", "definition", "synonyms", "example", "counter_example", "not_confused_with", "status", "origin"}
 
 
 def _apply_term(ws: WorkshopState, x: GlossaryTerm, body: dict, creating: bool) -> None:
@@ -428,7 +440,7 @@ def _apply_term(ws: WorkshopState, x: GlossaryTerm, body: dict, creating: bool) 
         if any(o.id != x.id and _norm(o.term) == _norm(term) for o in ws.glossary):
             raise WorkshopError(409, "duplicate_term", term=term)
         x.term = term
-    for f in ("definition", "example", "not_confused_with"):
+    for f in ("definition", "example", "counter_example", "not_confused_with"):
         if f in body:
             setattr(x, f, clean(body[f], f))
     if "synonyms" in body:
@@ -522,7 +534,7 @@ def update_open_point(ws: WorkshopState, oid: str, body: Any) -> OpenPoint:
     return x
 
 
-RULE_FIELDS = {"text", "category", "origin"}
+RULE_FIELDS = {"text", "category", "about", "origin"}
 
 
 def _apply_rule(ws: WorkshopState, x: BusinessRule, body: dict, creating: bool) -> None:
@@ -530,6 +542,15 @@ def _apply_rule(ws: WorkshopState, x: BusinessRule, body: dict, creating: bool) 
         x.text = clean(body.get("text"), "text", "rule", required=True)
     if "category" in body:
         x.category = choice(body["category"], "category", RULE_CATEGORIES, nullable=True)   # type: ignore[assignment]
+    if "about" in body:   # L57 : la règle porte sur un terme ou une question (trio règle, exemple, question)
+        raw = body["about"]
+        if raw is None:
+            x.about = None
+        else:
+            a = body_dict(raw, {"kind", "id"})
+            kind = choice(a.get("kind"), "about.kind", ("term", "question"))
+            find(ws.glossary if kind == "term" else ws.questions, a.get("id"), "term_not_found" if kind == "term" else "question_not_found")
+            x.about = RuleAbout(kind=kind, id=a["id"])
     if "origin" in body:
         x.origin = origin(ws, body["origin"])
 
@@ -855,10 +876,25 @@ def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
         "rules": [r.model_dump(mode="json") for r in ws.rules],
         "scribe": scribe_view(pid, seat),
         "last_event_id": _events().last_id(pid),   # point de départ du flux d'événements (GET …/workshop/events)
-        "votes": _inbox().votes_for(pid),
+        "votes": visible_votes(pid, ws, holds_pen(pid, seat)),   # SEC-L57-01 (prénoms), D-L57-04 (réactions) : selon le rôle
         "phases": [{"id": ph, "label": messages.PHASE_LABELS[ph][1 if lang() == "en" else 0], "planned_min": PHASE_MINUTES[ph]} for ph in PHASES],
         "limits": {**LIMITS, "text": {k: v[0] for k, v in TEXT.items()}},
     }
+
+
+def reactions_public(ws: WorkshopState) -> bool:
+    """D-L57-04 : les totaux de réactions sont publics si la séance en cours (la plus récente) a l'option activée."""
+    cur = max(ws.sessions, key=lambda x: x.created_at, default=None)
+    return bool(cur and cur.show_reactions)
+
+
+def visible_votes(pid: str, ws: WorkshopState, scribe: bool) -> dict:
+    """Totaux selon le rôle : le scribe a tout (prénoms compris) ; les autres ont les +1, et les réactions seulement si l'option
+    de la séance en cours est activée (D-L57-04)."""
+    v = _inbox().votes_for(pid, names=scribe)
+    if scribe or reactions_public(ws):
+        return v
+    return {k: {kk: vv for kk, vv in t.items() if kk != "reactions"} for k, t in v.items()}
 
 
 def _events():
@@ -885,7 +921,12 @@ def projection(p: Project, sid: str) -> dict:
                      **({"definition": it.definition} if s.focus.kind == "term" else {})}
     en = lang() == "en"
     tv = timer_view(s)
-    votes = _inbox().votes_for(p.id)
+    votes = _inbox().votes_for(p.id, names=False)   # D-L57-01 : totaux seulement sur l'écran projeté
+    if focus is not None:
+        tl = votes.get(focus["id"], {})
+        focus["votes"] = tl.get("votes", 0)
+        if s.show_reactions:   # D-L57-04 : réactions projetées seulement si le BA l'a choisi pour cette séance
+            focus["reactions"] = tl.get("reactions", {})
     return {
         "title": s.title, "objective": s.objective, "date": s.date,
         "phase": {"id": s.phase, "label": messages.PHASE_LABELS[s.phase][1 if en else 0], "index": tv["index"], "count": tv["count"],
@@ -899,7 +940,52 @@ def projection(p: Project, sid: str) -> dict:
                        "votes": votes.get(q.id, {}).get("votes", 0)} for q in ws.questions],
         "open_points": [{"id": o.id, "text": o.text, "owner": o.owner} for o in ws.open_points if o.status == "open"],
         "rules": [{"id": r.id, "text": r.text} for r in ws.rules],
+        "map": concept_map(p, s),
+        "pending": _inbox().pending_brief(p.id),
         "last_event_id": _events().last_id(p.id), "server_time": iso(),
         "counts": {"terms": len(ws.glossary), "validated": sum(t.status == "validated" for t in ws.glossary), "questions": len(ws.questions),
                    "open_points": sum(o.status == "open" for o in ws.open_points), "rules": len(ws.rules)},
     }
+
+
+def concept_map(p: Project, s: Optional[Session] = None) -> dict:
+    """Map of the things and their links born from the workshop (L57, projected screen): business words only, no IRI.
+
+    Nodes: glossary terms promoted as a class (or linked to a class), plus the classes at both ends of a relation promoted in
+    the workshop. Edges: relations promoted in the workshop, and any object property of the model whose domain and range are
+    both on the map. Node ids are opaque (term id, or ``n<k>`` for a class that is not a workshop term)."""
+    from ..core.onto_model import local_name
+    ws = p.workshop or WorkshopState()
+    onto = p.onto
+    by_iri: dict[str, dict] = {}
+    focus_id = s.focus.id if s and s.focus and s.focus.kind == "term" else None
+
+    def label(iri: str, e) -> str:
+        lab = (e.labels.get(WORKSHOP_LANG) or e.labels.get("en") or next(iter(e.labels.values()), None)) if e else None
+        if lab:
+            return lab
+        ln = local_name(iri)
+        # SEC-L57-04 : jamais de quasi-IRI sur l'écran projeté (nom local vide ou qui garde « : » ou « / »)
+        return ln if ln and re.fullmatch(r"[\w .\-]+", ln) else ("unlabelled element" if lang() == "en" else "élément sans libellé")
+
+    for t in ws.glossary:
+        if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.classes:
+            by_iri.setdefault(t.promoted.iri, {"id": t.id, "label": t.term, "status": t.status, "focus": t.id == focus_id})
+    rel_terms = [t for t in ws.glossary if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.object_properties]
+    for t in rel_terms:
+        op = onto.object_properties[t.promoted.iri]
+        for c in (*op.domain, *op.range):
+            if c in onto.classes and c not in by_iri:
+                by_iri[c] = {"id": f"n{len(by_iri) + 1}", "label": label(c, onto.classes[c]), "status": "model", "focus": False}
+    term_of_prop = {t.promoted.iri: t for t in rel_terms}
+    edges = []
+    for iri, op in onto.object_properties.items():
+        t = term_of_prop.get(iri)
+        if t is None and not by_iri:
+            continue
+        for d in op.domain:
+            for r in op.range:
+                if d in by_iri and r in by_iri:
+                    edges.append({"id": f"e{len(edges) + 1}", "from": by_iri[d]["id"], "to": by_iri[r]["id"],
+                                  "label": t.term if t else label(iri, op), "status": t.status if t else "model"})
+    return {"nodes": list(by_iri.values())[:60], "edges": edges[:120]}

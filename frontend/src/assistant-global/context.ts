@@ -6,6 +6,7 @@ export const ROUTE_SCREEN: Record<string, { name: string; aliases: string[] }> =
   ontologie: { name: 'editor', aliases: ['editor', 'ontology'] },
   'ontologie-liste': { name: 'ontology-list', aliases: ['ontology-list', 'list'] },
   'carte-metier': { name: 'business-map', aliases: ['business-map'] },
+  atelier: { name: 'workshop', aliases: ['workshop'] },
   shapes: { name: 'shapes', aliases: ['shapes'] },
   fichiers: { name: 'files', aliases: ['files'] },
   conformite: { name: 'conformance', aliases: ['conformance'] },

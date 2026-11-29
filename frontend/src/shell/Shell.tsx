@@ -188,13 +188,13 @@ export function Shell() {
           <Logo variant="mark" className="logo-top" />
           <div className="crumb">{p && pid ? <><b title={p.name}>{p.name}</b>{def && <span className="muted"> / {t(def.labelKey)}</span>}</> : <b>{route.kind === 'settings' ? t('nav.parametres') : route.kind === 'admin' ? t('nav.admin') : route.kind === 'help' ? t('nav.documentation') : t('common.projects')}</b>}</div>
           <span className="grow" />
-          {p && <>
+          {p && screen !== 'atelier' && <>{/* L57 : l'atelier est neutre vis-à-vis de la cible (D-L55-01) */}
             <span className="tour-wrap" data-tour="target" data-ro-write><Segmented label={t('head.target')} value={target} onChange={setTarget} items={[['curiosity', 'Curiosity'], ['neo4j', 'Neo4j']]} /></span>
             <label className="peri" title={t('head.perimeter')}><Icon name="crop-simple" /><span className="sr">{t('head.perimeter')}</span>
               <select value={activePeri} onChange={e => pickPeri(e.target.value)} disabled={!peris}>
                 <option value="">{t('head.perimeterAll')}</option>{(peris ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           </>}
-          {p && pid && <CollabBar pid={pid} collab={collab} />}
+          {p && pid && <CollabBar pid={pid} collab={collab} workshop={screen === 'atelier'} />}
           <a className={'endpoint' + (endpoint ? ' on' : '')} href="#/parametres" title={endpoint?.url ?? t('head.sparqlNone')}>
             <Icon name="database" /><span>{endpoint ? (endpoint.name || endpoint.url.replace(/^https?:\/\//, '')) : t('head.sparqlNone')}</span></a>
           {p && pid && <IconButton icon="circle-question" label={t('docs.helpBtn')} data-testid="help-btn" onClick={() => { const h = helpFor(ROUTE_SCREEN[screen]?.name ?? screen); openDoc(pid, h.page, h.anchor) }} />}
@@ -207,7 +207,7 @@ export function Shell() {
           {auth.enabled && <AccountMenu />}
           {auth.enabled && <button type="button" className="btn sm ghost logout" data-testid="logout" title={auth.user ?? ''} onClick={() => void auth.logout()}><Icon name="right-from-bracket" /><span>{t('auth.logout')}</span></button>}
         </header>}
-        {p && pid && <StaleBanner collab={collab} />}
+        {p && pid && screen !== 'atelier' && <StaleBanner collab={collab} />}{/* L57 : l'atelier se met à jour en direct */}
         <main className={'content' + (def?.fullBleed || route.kind === 'help' ? ' bleed' : '')}>
           {route.kind === 'projects' && <Projects />}
           {route.kind === 'settings' && <Settings />}
@@ -223,7 +223,7 @@ export function Shell() {
       <ConflictDialog reload={reload} />
       <TourHost />
       {p && pid && <VersionsNudge p={p} setP={setP} screen={screen} />}
-      {p && pid && <AssistantDock p={p} setP={setP} target={target} screen={screen} perimeter={activePeri || null} />}
+      {p && pid && screen !== 'atelier' && <AssistantDock p={p} setP={setP} target={target} screen={screen} perimeter={activePeri || null} />}{/* L57 : l'atelier a son propre panneau Krakie (poste du BA) */}
       {route.kind === 'settings' && <AssistantDock key="settings" p={null} setP={setP} target={target} screen="parametres" perimeter={null} />}
     </div>
   )

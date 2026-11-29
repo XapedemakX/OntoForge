@@ -2,6 +2,29 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L57 : atelier métier, écrans (29 nov. 2026) {#l57-atelier-metier-ecrans-29-nov-2026}
+
+Deuxième lot de l'atelier métier : les écrans, construits sur l'API de L56 et sur les maquettes validées par Jerem (`docs/explorations/atelier-metier/maquettes/`). Choix de Jerem : D-L57-01 à D-L57-04. Guide : « Conduire un atelier métier ». Aucune dépendance ajoutée.
+
+- Nouvel écran Atelier métier (étape Concevoir). Poste du BA : fil des huit phases, minuteur tenu par le serveur, prise de la saisie (un seul scribe), glossaire entendu, défini, validé, fiche du terme, promotion avec des libellés métier suivis du terme technique (« Chose suivie (classe) »), couverture des questions (couverte, en partie, pas encore) avec le terme à promouvoir ou à relier, points ouverts, règles, propositions des participants à accepter ou rejeter, avec le prénom de leur auteur et, sur la fiche d'un terme, les prénoms des votants.
+- Vue projetée, à ouvrir sur le second écran : vocabulaire métier seulement, carte des choses et des liens qui se construit, terme ou question à l'écran, questions et couverture, votes anonymes (totaux), propositions en attente marquées « en attente », bandeau des derniers événements, plein écran. Les animations sont courtes et coupées si le système demande de réduire les mouvements.
+- Vue participant sur PC portable, avec un compte lecteur : la séance en direct, réactions et votes +1 (retirables), proposer un terme ou une question, suivre ses propositions et la raison d'un refus.
+- Restitution : synthèse de fin de séance et aperçu du compte rendu au format OntoForge ; l'export Word, PDF et Google Docs viendra en L59 (bouton désactivé).
+- Direct : mises à jour en moins d'une seconde en local (flux d'événements), relevé toutes les 2 secondes si le flux est coupé.
+- Correction après relecture :
+  - consignes par phase (objectif, question à poser au groupe, sortie attendue) sur le poste du BA et, en version courte, sur l'écran projeté ;
+  - panneaux par phase : cadrage modifiable en séance, exemple et contre-exemple par terme, règle rattachée à un terme ou à une question, priorités triées avec la liste des indispensables ;
+  - « Indispensable » en entier ;
+  - reprise automatique quand le serveur ne répond pas, données périmées signalées ;
+  - « Rendre la main » séparé de l'état « Vous tenez la saisie » ;
+  - prénoms des votants réservés au scribe ;
+  - « Krakie » réservé comme prénom et comme identifiant.
+- Réactions (D-L57-04) : leurs totaux sont visibles du BA ; « Réactions pour tous » les montre aussi aux participants et sur l'écran projeté, pour la séance (éteint par défaut).
+- Krakie sur le poste du BA, si on l'active : doublons probables, définitions circulaires, termes sans définition, sans modèle de langue ; elle propose, le BA décide.
+- Pendant l'atelier, la barre n'affiche plus le choix Curiosity ou Neo4j (atelier neutre), ni la proposition de visite guidée.
+- API, champs ajoutés : prénoms des votants pour le scribe, propositions en attente et carte sur la projection, votes et propositions du compte dans la file (CONTRACTS §21).
+- Tests : `backend/tests/test_l57_workshop_screens.py`, `frontend/tests/workshop_logic.test.mjs` ; recette à deux navigateurs `tools/recette/l57_atelier.mjs` (un terme proposé par un participant arrive chez le BA et sur l'écran projeté en moins de 2 s, est accepté puis promu, et la couverture change).
+
 ## L54 : site vitrine, ligne éditoriale, calendrier et voix (29 nov. 2026) {#l54-site-vitrine-ligne-editoriale-29-nov-2026}
 
 Rien ne change dans l'application ni dans son guide : le lot ajoute un site statique, des textes de communication et trois agents. Rien n'est mis en ligne ni publié. Décisions de Jerem : `journal/decisions.md` (D-L54-01 à D-L54-03). Contrat : `lots/L54.md`. Échanges entre agents : `journal/L54/echanges-site.md`.

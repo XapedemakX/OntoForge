@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes de l'atelier métier · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
+<style>
+  body { padding: 40px; max-width: 980px; margin: 0 auto; font-size: 15px; }
+  h1 { font-size: 26px; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  a.tile { display: block; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; }
+  a.tile:hover { border-color: var(--accent); }
+  a.tile b { font-size: 17px; display: block; margin-bottom: 4px; }
+  a.tile span { color: var(--muted); }
+</style>
+</head>
+<body>
+  <h1>Atelier métier : maquettes (L57)</h1>
+  <p class="muted">Pages statiques, données fictives de l'exemple automaint. Le « direct » est simulé dans la page ; les boutons réagissent. Paramètre <code>?theme=dark</code> ou bouton en bas à droite.</p>
+  <div class="grid">
+    <a class="tile" href="1-poste-ba.html"><b>1. Poste du BA</b><span>Animateur et scribe : phase, minuteur, glossaire, propositions, promotion, couverture, Krakie.</span></a>
+    <a class="tile" href="2-vue-projetee.html"><b>2. Vue projetée</b><span>Grand écran : vocabulaire métier seulement, carte qui se construit, questions et couverture.</span></a>
+    <a class="tile" href="3-participant.html"><b>3. Participant sur PC portable</b><span>Suivre la séance, proposer, voter +1, réagir, voir ce que le scribe a retenu.</span></a>
+    <a class="tile" href="4-restitution.html"><b>4. Restitution</b><span>Synthèse de fin de séance et aperçu du compte rendu (Word, PDF, Google Docs, logo).</span></a>
+  </div>
+</body>
+</html>

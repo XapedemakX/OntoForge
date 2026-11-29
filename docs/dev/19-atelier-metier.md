@@ -1,6 +1,6 @@
 # 19. Atelier métier : modèle, scribe unique, promotion, flux en direct {#atelier-metier}
 
-Backend de l'atelier métier guidé (lot L56). Le chapitre explique où sont rangés les séances, le glossaire, les questions de compétence, les points ouverts et les règles ; comment un seul scribe écrit pendant que tout le monde lit ; comment un terme devient un élément OWL sans écrire d'OWL hors du moteur d'opérations ; comment les écrans restent à jour en direct ; comment les participants proposent et votent sans toucher au modèle. Les écrans viennent en L57.
+Backend de l'atelier métier guidé (lot L56). Le chapitre explique où sont rangés les séances, le glossaire, les questions de compétence, les points ouverts et les règles ; comment un seul scribe écrit pendant que tout le monde lit ; comment un terme devient un élément OWL sans écrire d'OWL hors du moteur d'opérations ; comment les écrans restent à jour en direct ; comment les participants proposent et votent sans toucher au modèle. Les écrans (L57) sont décrits dans la section « Écrans ».
 
 Sources lues : `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
 
@@ -102,10 +102,50 @@ L'accès sans compte (lien d'invitation pour un navigateur de bureau, QR code en
 
 Aucune dépendance ajoutée (D-L21-02).
 
+## Écrans (L57) {#ecrans}
+
+Code : `frontend/src/screens/workshop/`. Écran `atelier` du registre (`frontend/src/shell/registry.tsx`, étape Concevoir) ; la vue projetée est une page hors du shell, servie par `frontend/src/App.tsx` sur `#/projection/<projet>/<séance>`. Tests : `frontend/tests/workshop_logic.test.mjs` ; recette à deux navigateurs : `tools/recette/l57_atelier.mjs`.
+
+| Fichier | Responsabilité |
+|---|---|
+| `frontend/src/screens/workshop/logic.ts` | logique pure, chargée par `node --test` : minuteur (`clockOffset`, `remainingNow`, `fmtClock`), décisions du flux (`onStreamError`, `byeAction`, `streamUrl`, `scribeNeedsReload`, `batcher`), siège (`shouldRenewSeat`), table code → clé i18n (`ERROR_CODES`, `errorKey`, `errorParams`), propositions de Krakie (`glossaryHints`), bandeau (`tickerLine`), coupe des libellés (`wrapLabel`) |
+| `frontend/src/screens/workshop/wapi.ts` | client de l'API sur `request()` de `lib/http.ts`, types du §21, `WorkshopError` traduit par code, siège par onglet dans `sessionStorage` (`of.ws.seat.<projet>`) envoyé en `X-Workshop-Seat` |
+| `frontend/src/screens/workshop/live.ts` | `useLive` : un flux par écran, EventSource puis sondage, écart d'horloge ; `useNow` |
+| `frontend/src/screens/workshop/Workshop.tsx` | écran d'entrée : rôle (éditeur → poste du BA, lecteur → participant), séance, barre, phases, siège et son renouvellement, `act()` (écriture, erreurs, rechargement) |
+| `frontend/src/screens/workshop/BaDesk.tsx` | poste du BA : glossaire, fiche, promotion, questions, points ouverts, règles, propositions, Krakie |
+| `frontend/src/screens/workshop/Participant.tsx` | vue participant : réactions, +1 à bascule, proposer, suivi de ses propositions |
+| `frontend/src/screens/workshop/Wrapup.tsx` | restitution : synthèse et aperçu du compte rendu (export en L59) |
+| `frontend/src/screens/workshop/Projection.tsx` | vue projetée : carte (dagre), terme à l'écran, questions, propositions en attente, bandeau |
+| `frontend/src/screens/workshop/common.tsx`, `workshop.css` | petits composants (statut, couverture, minuteur, `useFresh`), styles des quatre vues |
+
+Le direct suit les 14 points de `journal/L56/review-devfront-it1.md` :
+- première connexion `?after=<last_event_id>`, puis `Last-Event-ID` du navigateur ; un écouteur par type (le champ `event:` est le type) ;
+- `onerror` avec `readyState === CLOSED` (tout statut non 200 : 401, 404, 429) → sondage `?poll=1` par `request()` toutes les `poll_ms`, nouvel essai de flux toutes les 3 min ; 403 ou 404 en sondage → « accès retiré » ;
+- `reset` → tout recharger ; `bye` avec `access_lost` → fermer et le dire ; `max_duration` → reconnexion native ;
+- rechargements regroupés (400 ms, `batcher`) ; le scribe ne recharge que ce qui vient des autres (contributions, votes, main reprise, `reset`), car il est seul à écrire le contenu ; participant et vue projetée rechargent tout ;
+- minuteur recalculé à chaque rendu depuis `remaining_s`, `server_time` et l'écart d'horloge, jamais cumulé ;
+- siège renouvelé seulement après 10 minutes sans écriture, après un rechargement silencieux du projet (`X-OntoForge-Load`), pour ne pas ouvrir la fenêtre de conflit ;
+- l'atelier se charge avec `X-OntoForge-Load` (version connue, sinon 428 sur un projet partagé) ; après une promotion, l'écran recharge le projet du shell (`setP`) : un `PUT` ultérieur du projet ne ramène pas l'ancienne ontologie ; en quittant l'écran, l'événement `RELOAD` recharge le projet.
+
+Ajouts d'API faits en L57 pour les écrans (D-L57-01, CONTRACTS §21) : `votes[…].names` (prénoms des votants, seulement pour l'onglet qui tient la saisie, SEC-L57-01) dans `GET …/workshop` et `GET …/inbox` ; `counter_example` des termes, `about` des règles ; totaux seuls dans la projection et dans `votes.changed` ; `pending` (texte des propositions en attente, sans auteur), `map` (choses et liens nés de l'atelier, identifiants opaques, sans IRI) et `focus.votes` / `focus.reactions` dans la projection ; `mine_votes` et `my_proposals` dans `GET …/inbox`.
+
+Correction it1 (revues scout, devfront, secu) :
+- consignes par phase (`ws.guide.<phase>.goal|ask|out|short`, contenu statique fr/en) : bandeau repliable sous le fil des phases (`PhaseGuide`, `Workshop.tsx`), version courte sous le nom de la phase sur la vue projetée ;
+- panneaux par phase dans `BaDesk.tsx` : `FramingPanel` (objectif, périmètre, hors périmètre), `ExamplesPanel` (exemple et contre-exemple par terme), onglet Règles ouvert en phase 6 avec « porte sur », `PriorityPanel` (tri indispensables puis votes, liste des indispensables) ;
+- reprise : `useResilientLoad` (`live.ts`) réessaie le premier chargement après 2 s, 5 s puis toutes les 10 s, avec « Réessayer » (`LoadState`), et signale un rechargement en échec après un succès (bandeau « données peut-être périmées ») ; la pastille du direct passe à « Connexion… » pendant une coupure réseau (`readyState === CONNECTING`) ; un sondage terminé après le démontage n'appelle plus rien ;
+- bandeau de la vue projetée : `pushTicker` (regroupe les votes, pas de doublon, trois lignes, aucune ligne coupée) ; contrôles dans l'en-tête, masqués en plein écran sauf au survol ;
+- D-L57-04 : `Session.show_reactions` ; `visible_votes` et `reactions_public` (`service.py`) retirent les réactions pour un non-scribe tant que l'option est éteinte ; à l'écran, les compteurs de réactions du participant et de la projection n'apparaissent que si `reactions` est présent ;
+- `useNow` seulement dans `Timer` (le reste de l'écran ne se redessine plus chaque seconde) ; écart d'horloge posé dès le chargement.
+
+Le shell masque, sur l'écran `atelier` : le choix de cible (atelier neutre, D-L55-01), le bandeau « a modifié le projet » (le direct met à jour), la proposition de visite guidée et l'aquarium de l'assistant global (le poste du BA a son propre panneau Krakie).
+
 ## Décisions {#decisions}
 
 - D-L55-01 : un seul scribe, atelier neutre vis-à-vis de la cible, assistant facultatif.
 - D-L56-01 : atelier dans `Project`, bail du scribe par compte et par onglet, promotion par `apply_ops` avec `add_enum_value`, Server-Sent Events avec repli en sondage, file de contributions derrière le partage, accès sans compte en attente.
+- D-L57-01 : votes anonymes sur l'écran projeté (totaux), prénoms visibles pour le BA ; propositions en attente projetées, marquées « en attente » ; libellés « métier (technique) ».
+- D-L57-02 : Krakie deviendra une participante de l'atelier, collègue virtuelle (L58). L57 garde le terrain libre : auteur générique des propositions (`isKrakie`, `authorName` de `logic.ts`, `Avatar` et `ParticipantsStrip` de `common.tsx`), champs facultatifs `Participant.kind` et `Contribution.agent` côté front, aucun comportement codé.
+- D-L57-04 : les totaux de réactions ne vont qu'au scribe, sauf si le BA active l'option de séance `show_reactions` (éteinte par défaut, interrupteur « Réactions pour tous ») ; les +1 restent publics.
 
 ## Pièges et limites {#pieges}
 
@@ -115,6 +155,7 @@ Aucune dépendance ajoutée (D-L21-02).
 - Supprimer une séance garde les éléments qu'elle a produits (leur origine garde l'identifiant).
 - Les votes visant un terme supprimé restent dans la file, sans effet.
 - Les textes (termes, définitions, prénoms, rôles) sont renvoyés tels quels et peuvent contenir `<`, `"` ou des balises. L57 : rendu en texte seulement, jamais `dangerouslySetInnerHTML`, une recette avec un terme `<img onerror>`. L59 : échappement dans le document Word et dans tout rendu HTML.
+- Krakie en atelier (L57) n'appelle aucun modèle : propositions déterministes du poste du BA, activées par un interrupteur gardé dans le navigateur (`of.ws.ai.<projet>`), pas encore un réglage du projet (L58).
 
 ## Comment ajouter… {#comment-ajouter}
 
@@ -122,3 +163,4 @@ Aucune dépendance ajoutée (D-L21-02).
 - **un type d'événement** : l'ajouter à `TYPES` de `backend/ontoforge/workshop/events.py`, le publier dans `backend/ontoforge/api/workshop.py` après l'écriture réussie, avec des données métier seulement, et le décrire au §21 de `docs/CONTRACTS.md`.
 - **un message d'erreur** : une entrée fr / en dans `backend/ontoforge/workshop/messages.py::MESSAGES` (mêmes paramètres ; le test de parité le vérifie).
 - **un genre de promotion** : une branche dans `promote`, et si besoin une opération validée dans `backend/ontoforge/editing/ops.py` (jamais d'écriture directe de l'ontologie).
+- **un appel d'API d'atelier côté front** : une fonction dans `frontend/src/screens/workshop/wapi.ts` sur `call()` (jamais `fetch` direct), le type de la réponse, et pour un nouveau code d'erreur son entrée dans `ERROR_CODES` de `logic.ts` et la clé `ws.err.<code>` en fr et en en (le test `workshop_logic.test.mjs` compare avec `messages.py`).

@@ -313,6 +313,18 @@
     "en": "The business map draws the schema in tinted business zones. Hover a type to see its relationships, drag it to pin it, then export to SVG or PNG."
    }
   },
+  "workshop": {
+   "page": "utilisateur",
+   "anchor": "conduire-un-atelier-metier",
+   "title": {
+    "fr": "Conduire un atelier métier",
+    "en": "Running a business workshop"
+   },
+   "summary": {
+    "fr": "L'atelier métier recueille le besoin avec des experts : glossaire, questions auxquelles le modèle doit répondre, promotion d'un terme dans le modèle sur clic du BA, vue projetée et participants en direct.",
+    "en": "The business workshop gathers requirements with experts: glossary, questions the model must answer, promoting a term into the model when the BA clicks, projected view and participants live."
+   }
+  },
   "admin": {
    "page": "utilisateur",
    "anchor": "administration-des-comptes",

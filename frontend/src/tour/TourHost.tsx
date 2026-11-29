@@ -34,16 +34,18 @@ export function TourHost() {
 }
 
 let proposed = false
+/** L57 : pas de proposition de visite pendant un atelier (elle masquerait la file des propositions) ; elle viendra sur un autre écran. */
+const onWorkshop = () => /^#\/projet\/[^/]+\/atelier\b/.test(location.hash)
 function Proposal() {
   const { t } = useI18n()
   const st = useSyncExternalStore(subscribe, getState)
   const [show, setShow] = useState(false)
   useEffect(() => {
-    const check = () => { if (!proposed && currentProjectId() && !isDone() && !isMobileNow()) { proposed = true; setTimeout(() => { if (!getState().active && !isDone()) setShow(true) }, 2500) } }
+    const check = () => { if (onWorkshop()) { setShow(false); return } if (!proposed && currentProjectId() && !isDone() && !isMobileNow()) { proposed = true; setTimeout(() => { if (!getState().active && !isDone() && !onWorkshop()) setShow(true) }, 2500) } }
     check(); addEventListener('hashchange', check); return () => removeEventListener('hashchange', check)
   }, [])
   useEffect(() => { if (!show) return; const h = setTimeout(() => setShow(false), 25000); return () => clearTimeout(h) }, [show])
-  if (!show || st.active) return null
+  if (!show || st.active || onWorkshop()) return null
   return (
     <aside className="tour-prop" aria-label={t('tour.prop.t')}>
       <Krakie pose="accueil" size={48} />

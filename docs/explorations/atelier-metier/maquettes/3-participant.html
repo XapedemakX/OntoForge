@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette 3 · Participant sur PC portable · OntoForge</title>
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-400.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-sans/latin-600.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fontsource/ibm-plex-mono/latin-500.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/fontawesome.min.css">
+<link rel="stylesheet" href="../../../../frontend/node_modules/@fortawesome/fontawesome-free/css/solid.min.css">
+<link rel="stylesheet" href="atelier.css">
+<script src="atelier.js"></script>
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-size: 14px; }
+  .wbar .ph { display: flex; flex-direction: column; line-height: 1.2; }
+  .wbar .ph small { color: var(--side-muted); font-size: 11.5px; }
+  .wbar .ph b { color: #fff; font-weight: 600; }
+  .me { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+  .av { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 12px var(--sans); color: #fff; flex: none; }
+  .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; padding: 14px; }
+  .main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; min-height: 0; }
+  .lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; min-height: 0; }
+  .card.fill { display: flex; flex-direction: column; min-height: 0; }
+  .card.fill > .bd { flex: 1; min-height: 0; overflow: auto; padding: 4px 6px; }
+
+  .now { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0; border-left: 4px solid var(--fresh); }
+  .now .txt { padding: 14px 18px; }
+  .eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--review); }
+  .now h1 { font-size: 26px; letter-spacing: -0.02em; margin: 2px 0 6px; }
+  .now p { margin: 0; max-width: 64ch; }
+  .now .syn { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .react { border-left: 1px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border-radius: 0 var(--r-md) var(--r-md) 0; }
+  .react h2 { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .rbtn { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); cursor: pointer; font-weight: 500; text-align: left; }
+  .rbtn i { width: 16px; color: var(--muted); }
+  .rbtn b { margin-left: auto; font: 500 12px var(--mono); color: var(--muted); }
+  .rbtn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .rbtn[aria-pressed="true"] i, .rbtn[aria-pressed="true"] b { color: var(--accent); }
+  .rbtn.plus { grid-column: 1 / -1; justify-content: center; font-weight: 600; }
+
+  .items { list-style: none; margin: 0; padding: 0; }
+  .items li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 8px; border-bottom: 1px solid var(--line); border-radius: var(--r-sm); }
+  .items li:last-child { border-bottom: 0; }
+  .items .t b { font-weight: 600; display: block; }
+  .items .t small { color: var(--muted); font-size: 12.5px; display: block; }
+  .vote { display: inline-flex; align-items: center; gap: 6px; min-width: 58px; justify-content: center; height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font: 500 12.5px var(--mono); }
+  .vote[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .qi { grid-template-columns: auto minmax(0, 1fr) auto !important; }
+  .new-tag { font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--review); margin-left: 6px; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .prop .bd { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; align-self: flex-start; }
+  .seg button { border: 0; background: var(--panel); padding: 5px 14px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  label.f input, label.f textarea { font-size: 16px; color: var(--ink); }
+  label.f textarea { resize: none; height: 64px; font-family: var(--sans); }
+  .cnt { align-self: flex-end; font: 11.5px var(--mono); color: var(--muted); margin-top: -6px; }
+  .note { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
+  .mine { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .mine li { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+  .mine .s { font-size: 12px; display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
+  .mine .s.wait { color: var(--muted); } .mine .s.ok { color: var(--auto); } .mine .s.no { color: var(--lost); }
+  .mine .why { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <a class="logo" href="index.html" aria-label="OntoForge, retour au sommaire des maquettes"><img src="../../../../frontend/public/krakie/accueil.svg" alt=""><span class="w">Onto<b>Forge</b></span></a>
+  <div class="sess"><small>Atelier · Maintenance parc</small><b>Les ordres de réparation</b></div>
+  <span class="live">En direct</span>
+  <div class="grow"></div>
+  <div class="ph"><small>Phase 4 sur 8</small><b>Les choses et leurs liens</b></div>
+  <div class="timer" id="timer" role="timer">
+    <svg class="ring" viewBox="0 0 30 30" aria-hidden="true"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12"/></svg>
+    <span class="clock">22:14</span>
+  </div>
+  <span class="me"><span class="av" style="background:#0b6e6e">K</span>Karim · chef d'équipe</span>
+</header>
+
+<main class="work">
+  <div class="main">
+    <section class="card now" aria-live="polite">
+      <div class="txt">
+        <div class="eyebrow"><i class="fa-solid fa-comments"></i> En discussion</div>
+        <h1>Ordre de réparation</h1>
+        <p>Document ouvert par un garage à l'arrivée d'un véhicule ; il décrit les opérations réalisées et se clôt quand toutes les pièces sont posées.</p>
+        <div class="syn">Aussi appelé : OR, <span id="syn-new">bon de travaux</span> · pas à confondre avec : devis</div>
+      </div>
+      <div class="react">
+        <h2>Votre avis · le groupe voit les totaux, pas les noms</h2>
+        <div class="rgrid" id="rgrid">
+          <button class="rbtn plus" type="button" aria-pressed="true"><i class="fa-solid fa-thumbs-up"></i>+1, c'est important<b id="c-up">5</b></button>
+          <button class="rbtn" type="button" aria-pressed="false"><i class="fa-solid fa-check"></i>D'accord<b>3</b></button>
+          <button class="rbtn" type="button" aria-pressed="false"><i class="fa-solid fa-xmark"></i>Pas d'accord<b>0</b></button>
+          <button class="rbtn" type="button" aria-pressed="false"><i class="fa-solid fa-circle-question"></i>Pas clair<b>1</b></button>
+          <button class="rbtn" type="button" aria-pressed="false"><i class="fa-solid fa-star"></i>Important<b>2</b></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="lists">
+      <section class="card fill" aria-labelledby="g-h">
+        <div class="hd"><h2 id="g-h">Le glossaire de la séance</h2><span class="count" id="gc">19</span><div class="grow"></div><span class="muted" style="font-size:12px">ce que le scribe a retenu</span></div>
+        <div class="bd">
+          <ul class="items" id="gl">
+            <li><span class="t"><b>Ordre de réparation</b><small>Document ouvert par un garage pour un véhicule</small></span><span class="st validated">validé</span><button class="vote" type="button" aria-pressed="true" aria-label="Voter +1 pour Ordre de réparation"><i class="fa-solid fa-thumbs-up"></i>5</button></li>
+            <li><span class="t"><b>Véhicule</b><small>Identifié par son VIN, suivi en atelier</small></span><span class="st validated">validé</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>5</button></li>
+            <li><span class="t"><b>Opération de service</b><small>Vidange, remplacement de plaquettes…</small></span><span class="st validated">validé</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>3</button></li>
+            <li><span class="t"><b>Technicien</b><small>Mécanicien affecté à un ordre</small></span><span class="st validated">validé</span><button class="vote" type="button" aria-pressed="true"><i class="fa-solid fa-thumbs-up"></i>3</button></li>
+            <li><span class="t"><b>Pièce</b><small>Pièce physique posée sur un véhicule</small></span><span class="st defined">défini</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>3</button></li>
+            <li><span class="t"><b>Rappel constructeur</b><small>Campagne émise pour un ou plusieurs modèles</small></span><span class="st defined">défini</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>2</button></li>
+            <li><span class="t"><b>Immobilisation</b><small>pas encore de définition</small></span><span class="st heard">entendu</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>0</button></li>
+          </ul>
+        </div>
+      </section>
+      <section class="card fill" aria-labelledby="q-h">
+        <div class="hd"><h2 id="q-h">Les questions</h2><span class="count">6</span><div class="grow"></div><span class="muted" style="font-size:12px">votez pour celles qui comptent</span></div>
+        <div class="bd">
+          <ul class="items">
+            <li class="qi"><span class="cov full"><span class="dot"></span></span><span class="t"><b>Quels véhicules ont eu plus de deux ordres ce mois-ci ?</b><small>le modèle sait y répondre</small></span><button class="vote" type="button" aria-pressed="true"><i class="fa-solid fa-thumbs-up"></i>5</button></li>
+            <li class="qi"><span class="cov full"><span class="dot"></span></span><span class="t"><b>Quelles pièces ont été posées sur un véhicule donné ?</b><small>le modèle sait y répondre</small></span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>4</button></li>
+            <li class="qi"><span class="cov partial"><span class="dot"></span></span><span class="t"><b>Qui a validé la clôture d'un ordre ?</b><small>en partie</small></span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>4</button></li>
+            <li class="qi"><span class="cov partial"><span class="dot"></span></span><span class="t"><b>Quels véhicules sont concernés par un rappel encore ouvert ?</b><small>en partie</small></span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>2</button></li>
+            <li class="qi"><span class="cov none"><span class="dot"></span></span><span class="t"><b>Quelle garantie couvre une réparation ?</b><small>pas encore</small></span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>1</button></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <aside class="side">
+    <section class="card prop" aria-labelledby="p-h">
+      <div class="hd"><h2 id="p-h">Proposer</h2><div class="grow"></div><span class="muted" style="font-size:12px">le scribe décide</span></div>
+      <form class="bd" id="form" onsubmit="return false">
+        <div class="seg" role="group" aria-label="Type de proposition"><button type="button" aria-pressed="true">Un terme</button><button type="button" aria-pressed="false">Une question</button></div>
+        <label class="f">Le mot que vous utilisez<input type="text" id="term" maxlength="120" value="Pont élévateur"></label>
+        <label class="f">Ce qu'il veut dire pour vous (facultatif)<textarea id="def" maxlength="1000">Poste de travail où l'on lève le véhicule ; un ordre en réserve un pour un créneau.</textarea></label>
+        <span class="cnt" id="cnt">84 / 1000</span>
+        <div class="row"><button class="btn primary" type="submit"><i class="fa-solid fa-paper-plane"></i>Envoyer au scribe</button><span class="note"><i class="fa-solid fa-circle-info"></i>Prénom seulement ; pas de donnée client réelle.</span></div>
+      </form>
+    </section>
+    <section class="card fill" aria-labelledby="m-h">
+      <div class="hd"><h2 id="m-h">Mes propositions</h2></div>
+      <div class="bd">
+        <ul class="mine" id="mine" aria-live="polite">
+          <li id="m-bt"><b>Bon de travaux</b><span class="s wait"><span class="typing"><i></i><i></i><i></i></span>en attente du scribe</span></li>
+          <li><b>Facture</b><span class="s no"><i class="fa-solid fa-xmark"></i>non retenu</span><span class="why">« hors du périmètre de cet atelier, noté pour le prochain »</span></li>
+          <li><b>Qui a fait la dernière vidange d'un véhicule ?</b><span class="s ok"><i class="fa-solid fa-check"></i>ajoutée aux questions</span></li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script>
+  startTimer(document.getElementById('timer'), 22 * 60 + 14, 40 * 60)
+  // votes +1 : un par personne et par élément, retirable
+  document.querySelectorAll('.vote').forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on))
+    const n = Number(b.textContent.trim()) + (on ? 1 : -1); b.lastChild.textContent = n; bump(b)
+  }))
+  document.getElementById('rgrid').addEventListener('click', e => {
+    const b = e.target.closest('.rbtn'); if (!b) return
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on))
+    const c = b.querySelector('b'); bump(c, Number(c.textContent) + (on ? 1 : -1))
+  })
+  document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))) })
+  const def = document.getElementById('def'), cnt = document.getElementById('cnt')
+  def.addEventListener('input', () => { cnt.textContent = def.value.length + ' / 1000' })
+  const mine = document.getElementById('mine')
+  const accept = (li, label) => { li.querySelector('.s').outerHTML = `<span class="s ok anim-in"><i class="fa-solid fa-check"></i>${label}</span>`; li.classList.add('fresh') }
+  document.getElementById('form').addEventListener('submit', () => {
+    const t = document.getElementById('term').value.trim(); if (!t) return
+    const li = document.createElement('li'); li.className = 'anim-in'
+    li.innerHTML = '<b></b><span class="s wait"><span class="typing"><i></i><i></i><i></i></span>en attente du scribe</span>'
+    li.querySelector('b').textContent = t; mine.prepend(li)
+    document.getElementById('term').value = ''; def.value = ''; cnt.textContent = '0 / 1000'
+    setTimeout(() => { accept(li, 'ajouté au glossaire'); toast('<i class="fa-solid fa-check"></i><span>Le scribe a accepté votre proposition.</span>') }, 2600)
+  })
+  scenario([
+    [1100, () => {
+      accept(document.getElementById('m-bt'), 'retenu comme synonyme de « Ordre de réparation »')
+      const s = document.getElementById('syn-new'); s.style.background = 'var(--review-soft)'; s.style.borderRadius = '3px'; s.style.padding = '0 4px'
+      toast('<i class="fa-solid fa-check"></i><span>Le scribe a retenu « Bon de travaux » comme synonyme.</span>', 6000)
+    }],
+    [1600, () => {
+      const li = document.createElement('li'); li.className = 'anim-in fresh'
+      li.innerHTML = '<span class="t"><b>Créneau d’atelier<span class="new-tag">nouveau</span></b><small>Demi-journée où un pont est réservé pour un véhicule</small></span><span class="st heard">entendu</span><button class="vote" type="button" aria-pressed="false"><i class="fa-solid fa-thumbs-up"></i>0</button>'
+      const gl = document.getElementById('gl'); gl.insertBefore(li, gl.children[4]); bump(document.getElementById('gc'), 20)
+    }],
+  ])
+</script>
+</body>
+</html>
