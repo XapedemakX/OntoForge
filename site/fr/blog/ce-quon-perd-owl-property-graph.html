@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ce qu'on perd entre OWL et property graph | OntoForge</title>
+<meta name="description" content="Vous avez une ontologie OWL qui décrit un domaine avec soin. Vous devez en faire un modèle pour une base graphe. Une partie du travail est mécanique.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Ce qu'on perd entre OWL et property graph | OntoForge">
+<meta property="og:description" content="Vous avez une ontologie OWL qui décrit un domaine avec soin. Vous devez en faire un modèle pour une base graphe. Une partie du travail est mécanique.">
+<meta property="og:image" content="../../assets/og-fr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge : capture de l'éditeur et Krakie, la mascotte.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="../../fr/blog/ce-quon-perd-owl-property-graph.html">
+<link rel="alternate" hreflang="en" href="../../blog/what-you-lose-owl-to-property-graph.html">
+<link rel="alternate" hreflang="x-default" href="../../blog/what-you-lose-owl-to-property-graph.html">
+<link rel="icon" href="../../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../fr/index.html" aria-label="OntoForge, accueil">
+      <img src="../../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html" aria-current="page">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../../blog/what-you-lose-owl-to-property-graph.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Basculer le thème clair ou sombre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <article class="post">
+    <div class="wrap narrow">
+      <p class="post-meta"><span class="badge">Brouillon, non publié</span> Pilier P3 · Transposer et arbitrer</p>
+      <h1>Ce qu'on perd en passant d'OWL à un property graph, et comment l'arbitrer</h1>
+      <p class="post-meta">Équipe OntoForge · 5 min de lecture</p>
+      <div class="prose">
+        <p>Vous avez une ontologie OWL qui décrit un domaine avec soin. Vous devez en faire un modèle pour une base graphe. Une partie du travail est mécanique. Une autre partie ne l'est pas, et c'est celle qu'on oublie.</p>
+        <p>Cet article suit un exemple&nbsp;: un petit domaine de maintenance automobile, celui de l'exemple <em>automaint</em> livré avec OntoForge. Les règles citées (<code>C03</code>, <code>C06</code>, <code>C07</code>, <code>O06</code>) sont celles du catalogue de transposition, expliquées une par une dans <code>docs/guide/regles.md</code>.</p>
+        <h2>Deux modèles, deux questions</h2>
+        <p>Une ontologie OWL dit ce qui est vrai ou possible. Elle permet à un raisonneur de déduire des faits qu'on n'a pas écrits. Elle n'interdit presque rien&nbsp;: ce qu'elle n'affirme pas reste simplement inconnu (c'est l'hypothèse du monde ouvert).</p>
+        <p>Un property graph stocke des nœuds, des arêtes et des propriétés. Il ne déduit rien. Ce qui n'est pas dans la base n'existe pas, et deux noms différents désignent deux choses différentes (monde clos).</p>
+        <p>Passer de l'un à l'autre n'est donc pas une conversion de format. Un axiome qui exprimait une déduction doit devenir un contrôle, un calcul, ou disparaître.</p>
+        <h2>Ce qui passe tout seul</h2>
+        <p>Trois correspondances sont directes, et OntoForge les applique sans rien demander&nbsp;:</p>
+        <ul><li>une classe devient un type de nœud (Curiosity) ou un label (Neo4j), règle <code>C01</code>&nbsp;;</li><li>une propriété de données devient une propriété du nœud, règle <code>D01</code>&nbsp;;</li><li>une propriété objet devient une arête, règle <code>O01</code>.</li></ul>
+        <p>Si vous n'avez que ça, vous avez fini. Cela arrive rarement.</p>
+        <h2>Ce qui demande un choix</h2>
+        <p>Prenons un véhicule hybride, à la fois à essence et électrique.</p>
+        <pre><code>ex:Petrol   a owl:Class .
+ex:Electric a owl:Class .
+ex:Hybrid   a owl:Class ; rdfs:subClassOf ex:Petrol, ex:Electric .</code></pre>
+        <p>En OWL, un hybride est un véhicule à essence et un véhicule électrique. Dans Neo4j, un nœud peut porter plusieurs labels&nbsp;: la recommandation de la règle <code>C03</code> est <code>multi_label</code>. Côté Curiosity, un nœud a un seul type. La recommandation est alors un parent principal, et les autres appartenances deviennent des booléens <code>isPetrol</code> ou <code>isElectric</code>. L'appartenance aux parents secondaires est conservée, mais l'inférence d'appartenance disparaît.</p>
+        <p>Aucune des deux options n'est fausse. Laquelle convient dépend de la façon dont vous interrogerez les données. C'est un constat «&nbsp;à arbitrer&nbsp;»&nbsp;: l'outil recommande, vous décidez.</p>
+        <h2>Ce qui se perd</h2>
+        <p>Certains axiomes n'ont pas d'équivalent natif. OntoForge les classe «&nbsp;perdus&nbsp;»&nbsp;: sans compensation, la perte est certaine.</p>
+        <h3>Une disjonction de classes (<code>C07</code>)</h3>
+        <pre><code>ex:Customer owl:disjointWith ex:Garage .</code></pre>
+        <p>En OWL&nbsp;: un individu ne peut pas être à la fois client et garage. Aucune base graphe n'empêchera un nœud de porter les deux types. La disjonction devient un contrôle à l'ingestion ou une requête qui détecte les nœuds portant les deux labels.</p>
+        <h3>Une classe définie par ses propriétés (<code>C06</code>)</h3>
+        <pre><code>ex:OverdueVehicle owl:equivalentClass [ owl:intersectionOf ( ex:Vehicle
+    [ a owl:Restriction ; owl:onProperty ex:hasDefect ; owl:someValuesFrom ex:Defect ] ) ] .</code></pre>
+        <p>Un raisonneur range de lui-même dans <code>OverdueVehicle</code> tout véhicule qui a un défaut. Il n'y a pas de raisonneur côté property graph. L'appartenance doit être calculée et stockée, ou perdue. Pour Curiosity, la recommandation est un booléen <code>isOverdueVehicle</code> calculé par le connecteur à l'ingestion. Pour Neo4j, c'est un label calculé par une requête de classification rejouée après chaque ingestion.</p>
+        <h3>Une propriété transitive (<code>O06</code>)</h3>
+        <pre><code>ex:isComponentOf a owl:ObjectProperty, owl:TransitiveProperty .</code></pre>
+        <p>Si un boulon est composant d'un moteur, et le moteur d'un véhicule, un raisonneur déduit que le boulon est composant du véhicule. Neo4j sait suivre un chemin de longueur variable à la lecture (<code>-[:IS_COMPONENT_OF*1..]-&gt;</code>), sans rien stocker. Pour Curiosity, le guide recommande de matérialiser la fermeture&nbsp;: une arête dérivée recalculée après l'ingestion.</p>
+        <h2>Trois compensations</h2>
+        <p>Les trois exemples reviennent à trois gestes&nbsp;:</p>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Compensation</th><th scope="col">Ce que ça fait</th><th scope="col">Ce que ça coûte</th></tr></thead><tbody><tr><td>Validation</td><td>un contrôle à l'ingestion ou une requête de détection signale la violation</td><td>rien n'est bloqué par la base elle-même</td></tr><tr><td>Requête</td><td>le résultat est recalculé à la lecture</td><td>coût à chaque lecture, rien n'est stocké</td></tr><tr><td>Matérialisation</td><td>le résultat est calculé après l'ingestion et stocké</td><td>il faut le recalculer quand les données changent</td></tr></tbody></table></div>
+        <p>La validation mérite une remarque&nbsp;: transformer un axiome OWL en contrainte est un renforcement. En OWL, «&nbsp;un ordre de réparation a au moins un technicien&nbsp;» ne signifie pas que la donnée doit être présente, seulement qu'elle existe quelque part, connue ou non. Une validation qui refuse l'ordre sans technicien dit autre chose. Le rapport de transposition le rappelle à chaque fois.</p>
+        <h2>Arbitrer sans se perdre</h2>
+        <p>Une ontologie réelle produit vite des dizaines de constats. Sur l'exemple <em>automaint</em>, le guide indique 48 constats à arbitrer pour Neo4j avant de retirer ceux qui n'ont pas de vrai choix, et 19 après. Ces chiffres évoluent avec le moteur&nbsp;: le guide fait foi.</p>
+        <p>OntoForge réduit la charge de trois façons.</p>
+        <ul><li>Les constats sans vrai choix (l'autre option revient seulement à abandonner la contrainte) sont reclassés en automatiques, avec le motif affiché.</li><li>Les décisions peuvent se prendre par règle, ou par branche d'une hiérarchie&nbsp;: une décision par racine évite d'aplatir une branche et d'en garder une autre.</li><li>Chaque décision accepte une raison en une ligne. Le compte et la date sont enregistrés.</li></ul>
+        <p>Les pertes (<code>lost</code>) ne sont jamais reclassées d'office&nbsp;: une personne les arbitre toujours. Tant que vous n'avez pas décidé, la recommandation s'applique. Le modèle et les exports restent complets, et le rapport signale ce qui reste ouvert.</p>
+        <p>À la fin, le dossier de justification (HTML autonome ou Markdown) rassemble le modèle retenu, ce qui est perdu, ce qui est compensé, les décisions humaines avec leur auteur, leur date et leur raison, les recommandations non suivies et ce qui reste à arbitrer.</p>
+        <h2>Ce que l'outil ne garantit pas encore</h2>
+        <p>Le code C# généré pour Curiosity n'a pas été compilé&nbsp;: l'environnement de construction n'avait pas de SDK .NET. Les appels incertains portent la mention <code>À&nbsp;VÉRIFIER</code>. Le Cypher Neo4j n'a pas été exécuté sur une base réelle. L'assistant IA n'a été éprouvé sur aucun vrai modèle. La liste complète est dans <code>docs/guide/limites.md</code>.</p>
+        <p>Si vous essayez l'outil, le parcours de démonstration du README dure environ dix minutes et part de l'exemple <em>automaint</em>. L'ontologie «&nbsp;piège&nbsp;» (<em>trap</em>) exerce les 66 règles.</p>
+      </div>
+      <aside class="post-foot">
+        <h2 class="h3">Pour aller plus loin</h2>
+        <p><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md" rel="noopener noreferrer">Les règles de transposition</a></p>
+        <p><a href="../../fr/blog/index.html">← Tous les articles</a></p>
+      </aside>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge · sans traceur ni cookie.</p>
+    <nav aria-label="Pied de page">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+      <a href="../../fr/limits.html">Limites connues</a>
+      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Code source consultable sur GitHub</a>
+      <a href="../../blog/what-you-lose-owl-to-property-graph.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Guide utilisateur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md"},{"q":"Puis-je y modéliser une ontologie&nbsp;?","a":"Oui. Dessinez-la, ou importez du RDF, du SQL, du CSV ou du JSON Schema, puis vérifiez la conformité et les formes SHACL.","label":"L'éditeur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#5-ontologie--léditeur-graphique-ontologie-l-editeur-graphique"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une disjonction de classes, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une validation, une requête ou une matérialisation.","label":"Les 66 règles","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md"},{"q":"Comment l'essayer&nbsp;?","a":"Lancez «&nbsp;docker compose up --build&nbsp;», puis ouvrez http://localhost:8088. L'interface n'écoute que sur votre machine.","label":"Essayer en local","href":"https://github.com/XapedemakX/ontoforge#démarrer-docker"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md"}],"img":"../../assets/krakie/"}</script>
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/krakie.js" defer></script>
+</body>
+</html>

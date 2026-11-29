@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works: OWL ontology to property graph | OntoForge</title>
+<meta name="description" content="Draw or import an OWL ontology, review what the 66 transposition rules found, then decide and generate the code for Curiosity or Neo4j.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="How it works: OWL ontology to property graph | OntoForge">
+<meta property="og:description" content="Draw or import an OWL ontology, review what the 66 transposition rules found, then decide and generate the code for Curiosity or Neo4j.">
+<meta property="og:image" content="assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="how-it-works.html">
+<link rel="alternate" hreflang="fr" href="fr/how-it-works.html">
+<link rel="alternate" hreflang="x-default" href="how-it-works.html">
+<link rel="icon" href="assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="OntoForge, home">
+      <img src="assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a href="docs.html">Docs</a>
+      <a href="blog/index.html">Blog</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="fr/how-it-works.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1>Three steps, one decision point.</h1>
+      
+    </div>
+  </section>
+  <section class="page-body">
+    <div class="wrap">
+      <div class="cap">
+        <div class="cap-text">
+          <p class="step-num">01</p>
+          <h2 class="h3">Draw or import</h2>
+          <p>Draw or import an OWL ontology.</p>
+        </div>
+        <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="OWL 2 conformance screen.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="OWL 2 conformance screen.">
+        </picture>
+      </figure>
+      </div>
+      <div class="cap">
+        <div class="cap-text">
+          <p class="step-num">02</p>
+          <h2 class="h3">Review the findings</h2>
+          <p>Review what the 66 rules found: automatic, to arbitrate, lost.</p>
+        </div>
+        <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/analyse-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Analysis and decisions screen.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/analyse-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Analysis and decisions screen.">
+        </picture>
+      </figure>
+      </div>
+      <div class="cap">
+        <div class="cap-text">
+          <p class="step-num">03</p>
+          <h2 class="h3">Decide and generate</h2>
+          <p>Decide, then generate the code for Curiosity or Neo4j.</p>
+        </div>
+        <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/modele-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/modele.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Target model screen: property graph diagram and node types.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/modele-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/modele.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Target model screen: property graph diagram and node types.">
+        </picture>
+      </figure>
+      </div>
+      <p class="center mt-l"><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md" rel="noopener noreferrer">Read the docs</a></p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge · no tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="features.html">Features</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="docs.html">Docs</a>
+      <a href="blog/index.html">Blog</a>
+      <a href="about.html">About</a>
+      <a href="limits.html">Known limits</a>
+      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a>
+      <a href="fr/how-it-works.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"User guide","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md"},{"q":"Can I model an ontology in it?","a":"Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.","label":"The editor","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md#5-ontology-the-graphical-editor-ontologie-l-editeur-graphique"},{"q":"What gets lost from OWL to a property graph?","a":"Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.","label":"The 66 rules","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md"},{"q":"How do I try it?","a":"Run &quot;docker compose up --build&quot;, then open http://localhost:8088. It listens on your machine only.","label":"Try it locally","href":"https://github.com/XapedemakX/ontoforge/blob/main/README.en.md"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.en.md"}],"img":"assets/krakie/"}</script>
+<script src="assets/site.js" defer></script>
+<script src="assets/krakie.js" defer></script>
+</body>
+</html>

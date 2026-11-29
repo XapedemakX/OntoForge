@@ -226,3 +226,27 @@ Jerem : « corrige les défauts ». Lot L53 : DF-B12 (traduction de EXISTS / NOT
 
 ## D-L53-02 (24/11, Jerem) : borner le disque du triplestore local par un plafond total et une purge
 Sur Cloud Run, le disque du conteneur est en mémoire et compte dans les 2 Gio de l'instance ; les bases du triplestore local n'étaient jamais vidées. Question posée avec quatre options (plafond total, purge des bases inactives, les deux, instance de 4 Gio). Jerem : « Les deux ». Plafond d'espace total (refus 413 au-delà) et purge des bases inactives, les deux réglables ; le budget disque entre dans la somme du README, d'env.yaml et du test.
+
+## D-L54-01 (28/11, Jerem) : site vitrine, ligne éditoriale, nouveaux agents
+Jerem : ajouter un webmaster (site sobre et épuré dans le style de curiosity.ai, Krakie très limitée, visuels partagés tôt), un community manager (codes du web, ligne éditoriale et calendrier, « stockons cela pour plus tard ») et un éditorialiste, avec des skills. Modèles : webmaster Opus (travail visuel), community manager et éditorialiste Sonnet. Rien n'est mis en ligne ni publié dans ce lot.
+
+## D-L54-02 (28/11, Jerem) : positionnement, dépôt et licence du site vitrine
+Retours sur l'accueil it1 : bouton principal « Essayer en local » ; le site met en avant tout l'aspect modélisation (conception, validation, versions, imports), la transposition vers Curiosity / Neo4j restant un point fort ; ligne éditoriale centrée sur LinkedIn et Instagram. Dépôt GitHub : un compte dédié OntoForge sera créé plus tard (adresse du dépôt en un seul endroit, `{REPO}` dans le calendrier). Licence : aucune pour l'instant (« code source consultable », jamais « open source »). Hébergement : plus tard.
+
+## D-L55-01 (28/11, Jerem) : atelier métier guidé, premiers choix
+Un seul scribe ; assistant IA au choix du BA, par projet (l'atelier marche sans IA) ; atelier neutre vis-à-vis de la cible ; compte rendu en Word au format OntoForge (gabarit OntoForge par défaut, personnalisable, par exemple avec un logo, en gardant le format ; logo ou charte chargés à l'exécution, jamais versionnés). Détail : `docs/explorations/atelier-metier.md#reponses-jerem`.
+
+## D-L55-02 (28/11, Jerem) : licence dans l'appli, avec essai gratuit limité
+Ajouter au backlog (US-60) un endroit dans l'appli pour saisir une licence, et un mode gratuit d'essai à durée limitée sans licence. À cadrer avant tout lot (durée, fin d'essai, périmètre, vérification hors ligne).
+
+## D-L55-03 (28/11, Jerem) : compte rendu d'atelier en trois formats
+Le compte rendu de l'atelier (L59) s'exporte en Word, PDF et Google Docs, au format OntoForge personnalisable (D-L55-01). Google Docs : à cadrer en L59 (envoi vers Google Drive avec conversion, qui demande une connexion au compte Google de l'utilisateur, ou simple .docx à importer) ; rien n'est envoyé sans action explicite de l'utilisateur.
+
+## D-L54-03 (28/11, Jerem) : simplicité à la curiosity.ai, anglais d'abord
+« Base-toi sur curiosity.ai, j'aime cette simplicité » : accueil réduit (peu de sections, peu de texte, grands visuels produit), sans rien copier. « Pars sur l'anglais en langue de base pour le site et tout le reste » : site en anglais à la racine et français sous /fr/ ; textes, articles, posts et visuels écrits d'abord en anglais. Interprétation retenue : communication (site, ligne éditoriale, contenus) ; l'appli et sa documentation restent bilingues comme aujourd'hui (confirmé, D-L55-04).
+
+## D-L55-04 (28/11, Jerem) : atelier interactif et vivant ; anglais d'abord pour la communication seulement
+« Pour la partie atelier métier, il faut que ce soit interactif et vivant. » L56 ajoute un flux d'événements de séance (mise à jour quasi instantanée de la vue projetée), un minuteur serveur et une file de contributions des participants (propositions, votes, réactions) que le scribe accepte ou rejette ; le modèle n'a toujours qu'un seul scribe. Confirmé aussi : l'anglais d'abord concerne la communication (site, contenus) ; l'appli reste bilingue comme aujourd'hui.
+
+## D-L55-05 (28/11, Jerem) : participants de l'atelier sur leur PC portable
+Les experts métier participent depuis leur PC portable (navigateur) : lien d'invitation de séance, prénom seulement, propositions, votes et réactions que le scribe accepte ou rejette. Le téléphone (QR code) reste une option intéressante pour plus tard.

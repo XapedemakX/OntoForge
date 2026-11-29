@@ -297,6 +297,19 @@ Remarque sur P-29 : au 7/11/2026, SHACL 1.2 Core est un brouillon du 02/11/2026 
 
 ---
 
+## Exploration 28/11 : conduite d'atelier métier
+
+Auteur : éclaireur produit (agent `scout`), lot L55. Détail, état de l'art sourcé, maquettes et questions à Jerem : [`docs/explorations/atelier-metier.md`](explorations/atelier-metier.md).
+
+### P-35 — Atelier métier guidé, mené par un business analyst
+- **Problème** : le recueil du besoin se fait hors de l'outil (post-it, tableau blanc, compte rendu en prose). Entre l'atelier et l'ontologie, définitions, contre-exemples et désaccords se perdent, et l'architecte ressaisit tout. OntoForge n'a ni glossaire distinct de l'ontologie, ni questions de compétence saisies et conservées, ni lieu pour les points ouverts.
+- **Proposition** : un mode atelier en huit phases (cadrage, glossaire, cas d'usage et CQ, entités et relations, exemples, règles, priorisation, restitution). Le BA manipule des termes, des questions et des phrases, jamais d'OWL ; une vue projetée en vocabulaire métier pour les participants ; Krakie propose sur le poste du BA, rien n'est appliqué sans clic ; chaque élément garde son origine (`dcterms:source`). Sorties : ontologie 0.1.0 (version L49), CQ testables, glossaire, carte métier (L36b), points ouverts, compte rendu, puis analyse property graph habituelle. Maquette : à gauche le glossaire de la séance, à droite la fiche du terme en cours, en bas les propositions de Krakie et les points ouverts, avec le minuteur de la phase en en-tête.
+- **Valeur** 5 — **Effort** L (MVP : M + M + S-M) — **Risque** moyen (qualité des définitions, dérive de l'IA, données sensibles du client, un seul scribe à la fois).
+- **Lot** L56 (modèle et API), L57 (écrans), L58 (Krakie atelier), L59 (restitution) pour le MVP ; L60 (exemples et tests des CQ), L61 (suite asynchrone, rejoint P-18) plus tard.
+- **Inspiration** : ORSD de NeOn et METHONTOLOGY (CQ, pré-glossaire, représentations intermédiaires), EventStorming (points chauds), Domain Storytelling (récits concrets), Example Mapping (règle, exemple, question), OntoChat ; outils Miro, WebProtégé, TopBraid EDG, metaphactory, Hackolade, Gra.fo. Rejoint P-12, P-13, P-18, P-32.
+
+---
+
 ## 7. Sources
 
 1. Neo4j, « Discover AuraDB Free: week 16 – the CSV data importer tool » — https://neo4j.com/developer-blog/discover-auradb-free-week-16-the-csv-data-importer-tool

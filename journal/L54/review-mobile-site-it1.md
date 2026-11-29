@@ -1,0 +1,16 @@
+# L54 : revue mobile du site vitrine (it1)
+
+verdict: KO
+bloquants:
+  - [site/assets/site.css:`.nav` / `.top .wrap`, de 761 à environ 900 px] en français, la navigation passe sur 2 à 3 lignes (« Comment ça marche » sur trois lignes, « À propos » coupé, éléments de 73 px de haut à 768 px, 49 px à 820 px ; propre à 960 px) et le logo se comprime (100 px) ; l'en-tête est déséquilibré sur tablette portrait → `white-space: nowrap` + réduire l'écart (`gap`) ou basculer sur le menu à bouton dès 900 px (`@media (max-width: 900px)`), puis re-vérifier fr et en à 768 et 820 px.
+  - [journal/L54/site/social/*-1080x1920.png] visuels « stories » : le texte (accroche à y~160 et logo à y~1740 sur 1920) tombe dans les zones recouvertes par l'interface des réseaux (environ 250 px en haut, 340 px en bas) → garder tout texte entre y=270 et y=1580, et mettre le logo dans cette zone.
+  - [journal/L54/site/social/*-capture-*-1080x1350.png et 1080x1920.png] lisibilité sur téléphone : la capture de l'application est coupée à droite (aucune marge : « Accep », « Appliquer la reco… »), son texte fait environ 11 px sur 1080, soit moins de 5 px à l'écran d'un téléphone, et la mascotte masque un bouton (analyse 1350) → recadrer sur une zone de l'écran (zoom sur le compteur et un constat, ou le graphe), avec marge droite égale à la marge gauche (88 px), texte de l'application >= 24 px sur 1080, mascotte hors de la capture.
+non-bloquants:
+  - [site/assets/site.css:`.icon-btn`] boutons d'en-tête (langue, thème, menu) à 40 x 40 px, fermeture de Krakie à 40 px, questions de Krakie à 43 px → passer à 44 px (`min-width/height: 44px`).
+  - [site/assets/site.css:`footer nav a`, `.small-links a`, `.btn-link` en ligne] liens du pied de page à 24 px de haut et liens dans les paragraphes à 19 px (« Known limits », « ← All articles ») → `padding: 10px 0` et `display: inline-block` pour atteindre 44 px de zone tactile.
+  - [site/assets/site.css] petits textes : étiquettes FR/EN et « × » à 13,6 px, `.kk-note` à 12,5 px, `.specs` 13,6 px → porter à 14 px minimum.
+  - [site/assets/site.css:`.kk-panel`] à 360 px la bulle ouverte (606 px de haut) recouvre les boutons de l'en-tête (haut du panneau à 54 px en en, 31 px en fr) ; acceptable car la fermeture reste accessible, mais limiter `max-height` à `calc(100dvh - 140px)` et utiliser `dvh` (barre d'adresse mobile).
+  - [site/assets/img/app/*/*/mobile-analyse.webp] la capture mobile de l'application est produite mais n'est utilisée nulle part : l'accueil ne montre que des captures de bureau (texte illisible à 400 px) → ajouter une capture mobile ou recadrer en 4:3 pour les petits écrans via `<picture>`.
+  - [site/assets/site.js] le menu ne se referme pas au clic hors du menu ni au changement de focus ; fonctionnel, à améliorer.
+Mesures (Playwright, écran tactile, deviceScaleFactor 2) : aucun débordement horizontal à 360, 400 et 768 px sur accueil fr/en, fonctionnalités, article, comment ça marche ; menu à 400 px lisible (lignes de 52 px) ; bulle Krakie : bouton rond de 52 px, panneau dans l'écran à 360, 400 et 768 px, réponse visible sans défilement ; accueil 534 Ko.
+skill: skills/audit-mobile-refonte : ajouter les zones sûres des stories (haut 250 px, bas 340 px), le contrôle « texte de la capture >= 24 px sur 1080 » et le test de l'en-tête fr à 768/820 px.

@@ -2,6 +2,18 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L54: showcase site, editorial line, calendar and voice (29 Nov 2026) {#l54-site-vitrine-ligne-editoriale-29-nov-2026}
+
+Nothing changes in the application or its guide: the work package adds a static site, communication texts and three agents. Nothing is put online or published. Jerem's decisions: `journal/decisions.md` (D-L54-01 to D-L54-03). Contract: `lots/L54.md`. Exchanges between agents: `journal/L54/echanges-site.md`.
+
+- Showcase site in `site/`: 16 generated HTML pages (home, features, how it works, documentation, about, known limits, one blog article), in English at the root and in French under `site/fr/`. It opens without a server, in light or dark, with no tracker and no cookie. The Krakie bubble offers five questions with pre-written answers, with no free input and no model.
+- Regeneration: `node site/_src/build.mjs`. The texts are in `site/_src/content.mjs` (same keys in English and French); the repository address is written in one place, `site/_src/config.mjs`. Without a public address (`SITE_URL`), the site is in draft mode: relative links, `noindex`, no sitemap.
+- Acceptance run: `node journal/L54/site/capture.mjs it4` opens every page over `file://`, at 1440 and 400 px, light and dark, and fails on a JavaScript error, a request to anything other than a local file, or a horizontal overflow. The captures are in `journal/L54/site/`.
+- Texts: `docs/editorial/` holds the voice (`voix.md`), the manifesto, the site texts with their evidence table, the web conventions, a first in-depth article with its outlines, the editorial line and a 39-line calendar over 9 weeks (7 Dec 2026 to 8 Feb 2027, `calendrier.md` and `calendrier.csv`). Status of every line: to be written.
+- Jerem's choices: a reduced home page in the manner of curiosity.ai, copying nothing; English first for communication (the application and its guide stay bilingual); LinkedIn and Instagram as main channels; no licence for now, so "source code viewable on GitHub" and never "open source".
+- Agents and skills: `web` (webmaster), `cm` (community manager) and `edito` (editorialist), sheets in `.claude/agents/`; skills `skills/site-vitrine-sobre` and `skills/ligne-editoriale-calendrier`. Protocol: `docs/TEAM.md`.
+- No dependency added to the application.
+
 ## L53: fixing defects DF-B12 to DF-B18, Cloud Run caps and CI (24 Nov 2026) {#l53-corrections-24-nov-2026}
 
 Defects DF-B12, DF-B13, DF-B14, DF-B15, DF-B17 and DF-B18 from `journal/L51/defauts.md`, plus the CI anomaly noted in L52; DF-B16 remains open. Problem / fix / result detail in `journal/L53/corrections-b12.md` (queries) and `journal/L53/corrections-b13.md` (caps, CI), summary for Jerem in `journal/L53/corrections.md`. No dependency added, no version bump.

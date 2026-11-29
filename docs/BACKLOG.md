@@ -87,3 +87,9 @@ Suite backend : 186 verts / 3 rouges (2 W06/W07 en cours chez w3c, 1 `samples` :
 | US-52 | Alignement avec des ontologies de référence (schema.org, gist, BFO) | v0.3 |
 | US-53 | Cibles Neptune openCypher, Memgraph, GQL / PG-Schema | v0.3 |
 | US-54 | Multi-utilisateur, authentification | v0.3+ |
+
+## À prioriser (ajouts après la v0.1)
+
+| ID | En tant que… je veux… | Notes |
+|---|---|---|
+| US-60 | En tant qu'utilisateur, je veux saisir une licence dans l'appli (écran Paramètres ou Administration), et sans licence utiliser un **mode gratuit d'essai à durée limitée** | Demande de Jerem, 28/11 (D-L55-02). À cadrer avant tout lot : durée de l'essai et ce qui se passe à la fin (lecture seule, exports bloqués, rappel) ; ce que débloque la licence (tout, ou des modules) ; licence par poste, par utilisateur ou par organisation ; vérification hors ligne (clé signée, l'appli tournant chez le client sans réseau) ou en ligne ; renouvellement et expiration ; démo Cloud Run toujours en essai. Lié mais distinct de la licence du code source (aucune pour l'instant, D-L54-02) : avec un code consultable publiquement, un contrôle de licence peut être retiré par qui le veut ; il protège surtout l'usage honnête, à décider avec le choix de licence du code. |

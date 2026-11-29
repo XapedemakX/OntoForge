@@ -16,6 +16,8 @@ OntoForge est construit par une équipe d'agents Claude qui s'auto-valident, sou
 | `doc` | Documentaliste (itération 2) : tout le guide ; aucune clôture de lot sans son passage | `.claude/agents/documentaliste.md` | `skills/technical-documentation` |
 | `scout` | Éclaireur produit (itération 2) : carnet d'idées, priorisé ; ne code pas | `.claude/agents/eclaireur-produit.md` | `skills/product-discovery` |
 
+La liste complète des agents, dont `web` (webmaster), `cm` (community manager) et `edito` (éditorialiste) du lot L54, est dans `docs/TEAM.md`. Le site vitrine (`site/`) et les textes de communication (`docs/editorial/`) sont décrits dans `lots/L54.md`.
+
 Modèles : Sonnet par défaut, Opus pour le design et les revues sémantiques, Haiku pour exécuter la recette. Quatre agents en parallèle au maximum (`docs/PLAN-IT2.md`).
 
 ## 2. Le cycle d'un lot {#le-cycle-d-un-lot}

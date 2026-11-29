@@ -16,6 +16,8 @@ OntoForge is built by a team of Claude agents who validate each other's work, un
 | `doc` | Documentation writer (iteration 2): the whole guide; no work package closes without their pass | `.claude/agents/documentaliste.md` | `skills/technical-documentation` |
 | `scout` | Product scout (iteration 2): idea notebook, prioritised; does not code | `.claude/agents/eclaireur-produit.md` | `skills/product-discovery` |
 
+The full list of agents, including `web` (webmaster), `cm` (community manager) and `edito` (editorialist) from work package L54, is in `docs/TEAM.md`. The showcase site (`site/`) and the communication texts (`docs/editorial/`) are described in `lots/L54.md`.
+
 Models: Sonnet by default, Opus for design and semantic reviews, Haiku to run the acceptance tests. At most four agents in parallel (`docs/PLAN-IT2.md`).
 
 ## 2. The life cycle of a work package {#le-cycle-d-un-lot}

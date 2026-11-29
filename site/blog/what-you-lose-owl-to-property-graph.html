@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What you lose from OWL to a property graph | OntoForge</title>
+<meta name="description" content="You have an OWL ontology that describes a domain with care. You need a model for a graph database. Part of the work is mechanical.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="What you lose from OWL to a property graph | OntoForge">
+<meta property="og:description" content="You have an OWL ontology that describes a domain with care. You need a model for a graph database. Part of the work is mechanical.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../blog/what-you-lose-owl-to-property-graph.html">
+<link rel="alternate" hreflang="fr" href="../fr/blog/ce-quon-perd-owl-property-graph.html">
+<link rel="alternate" hreflang="x-default" href="../blog/what-you-lose-owl-to-property-graph.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html" aria-current="page">Blog</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/blog/ce-quon-perd-owl-property-graph.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <article class="post">
+    <div class="wrap narrow">
+      <p class="post-meta"><span class="badge">Draft, not published</span> Pillar P3 · Transpose and arbitrate</p>
+      <h1>What you lose going from OWL to a property graph, and how to arbitrate it</h1>
+      <p class="post-meta">OntoForge team · 5 min read</p>
+      <div class="prose">
+        <p>You have an OWL ontology that describes a domain with care. You need a model for a graph database. Part of the work is mechanical. The other part is not, and it is the one people forget.</p>
+        <p>This article follows one example: a small car-maintenance domain, the <em>automaint</em> sample shipped with OntoForge. The rules cited (<code>C03</code>, <code>C06</code>, <code>C07</code>, <code>O06</code>) come from the transposition catalogue, explained one by one in <code>docs/guide/regles.en.md</code>.</p>
+        <h2>Two models, two questions</h2>
+        <p>An OWL ontology says what is true or possible. A reasoner can derive facts nobody wrote. It forbids almost nothing: what it does not state stays unknown (the open-world assumption).</p>
+        <p>A property graph stores nodes, edges and properties. It derives nothing. What is not in the database does not exist, and two different names mean two different things (closed world).</p>
+        <p>So going from one to the other is not a format conversion. An axiom that expressed a deduction must become a check, a computation, or disappear.</p>
+        <h2>What passes on its own</h2>
+        <p>Three mappings are direct, and OntoForge applies them without asking:</p>
+        <ul><li>a class becomes a node type (Curiosity) or a label (Neo4j), rule <code>C01</code>;</li><li>a data property becomes a node property, rule <code>D01</code>;</li><li>an object property becomes an edge, rule <code>O01</code>.</li></ul>
+        <p>If that is all you have, you are done. It rarely is.</p>
+        <h2>What needs a choice</h2>
+        <p>Take a hybrid vehicle, both petrol and electric.</p>
+        <pre><code>ex:Petrol   a owl:Class .
+ex:Electric a owl:Class .
+ex:Hybrid   a owl:Class ; rdfs:subClassOf ex:Petrol, ex:Electric .</code></pre>
+        <p>In OWL, a hybrid is a petrol vehicle and an electric vehicle. In Neo4j a node can carry several labels, and rule <code>C03</code> recommends <code>multi_label</code>. In Curiosity a node has a single type. The recommendation is then one main parent, and the other memberships become booleans such as <code>isPetrol</code> or <code>isElectric</code>. Membership in the secondary parents is kept, but the inference of membership is gone.</p>
+        <p>Neither option is wrong. Which one fits depends on how you will query the data. This is a finding &quot;to arbitrate&quot;: the tool recommends, you decide.</p>
+        <h2>What gets lost</h2>
+        <p>Some axioms have no native equivalent. OntoForge classes them as &quot;lost&quot;: without a compensation, the loss is certain.</p>
+        <h3>Class disjointness (<code>C07</code>)</h3>
+        <pre><code>ex:Customer owl:disjointWith ex:Garage .</code></pre>
+        <p>In OWL, nothing can be both a customer and a garage. No graph database will stop a node from carrying both types. The disjointness becomes a check at ingestion, or a query that finds nodes carrying both labels.</p>
+        <h3>A class defined by its properties (<code>C06</code>)</h3>
+        <pre><code>ex:OverdueVehicle owl:equivalentClass [ owl:intersectionOf ( ex:Vehicle
+    [ a owl:Restriction ; owl:onProperty ex:hasDefect ; owl:someValuesFrom ex:Defect ] ) ] .</code></pre>
+        <p>A reasoner files every vehicle that has a defect under <code>OverdueVehicle</code> by itself. A property graph has no reasoner. Membership must be computed and stored, or lost. For Curiosity, the recommendation is a boolean <code>isOverdueVehicle</code> computed by the connector at ingestion. For Neo4j, it is a label computed by a classification query rerun after each ingestion.</p>
+        <h3>A transitive property (<code>O06</code>)</h3>
+        <pre><code>ex:isComponentOf a owl:ObjectProperty, owl:TransitiveProperty .</code></pre>
+        <p>If a bolt is part of an engine and the engine is part of a vehicle, a reasoner derives that the bolt is part of the vehicle. Neo4j can follow a variable-length path at read time (<code>-[:IS_COMPONENT_OF*1..]-&gt;</code>) and store nothing. For Curiosity, the guide recommends materializing the closure: a derived edge recomputed after ingestion.</p>
+        <h2>Three compensations</h2>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Compensation</th><th scope="col">What it does</th><th scope="col">What it costs</th></tr></thead><tbody><tr><td>Validation</td><td>a check at ingestion, or a detection query, reports the violation</td><td>the database itself blocks nothing</td></tr><tr><td>Query</td><td>the result is recomputed at read time</td><td>a cost on every read, nothing stored</td></tr><tr><td>Materialization</td><td>the result is computed after ingestion and stored</td><td>it must be recomputed when the data changes</td></tr></tbody></table></div>
+        <p>Validation deserves a remark. Turning an OWL axiom into a constraint is a strengthening. In OWL, &quot;a repair order has at least one technician&quot; does not mean the data must be present, only that such a technician exists somewhere, known or not. A validation that rejects an order without a technician says something else. The transposition report reminds you each time.</p>
+        <h2>Arbitrating without getting lost</h2>
+        <p>A real ontology quickly produces dozens of findings. On <em>automaint</em>, the guide reports 48 findings to arbitrate for Neo4j, then 19 once the ones with no real choice are set aside. These figures move with the engine, and the guide is the reference.</p>
+        <p>OntoForge lightens the load in three ways.</p>
+        <ul><li>Findings with no real choice (the other option only means dropping the constraint) are reclassified as automatic, with the reason shown.</li><li>Decisions can be taken per rule, or per hierarchy branch: one decision per root avoids flattening one branch and keeping another.</li><li>Each decision takes a one-line reason. The account and the date are recorded.</li></ul>
+        <p>Losses are never reclassified on their own: a person always arbitrates them. Until you decide, the recommendation applies. The model and the exports stay complete, and the report flags what is still open.</p>
+        <p>At the end, the justification file (standalone HTML or Markdown) gathers the chosen model, what is lost, what is compensated, the human decisions with author, date and reason, the recommendations not followed and what remains to arbitrate.</p>
+        <h2>What the tool does not guarantee yet</h2>
+        <p>The generated Curiosity C# has not been compiled: the build environment had no .NET SDK. Uncertain calls carry the <code>À&nbsp;VÉRIFIER</code> marker. The Neo4j Cypher has not been run on a real database. The AI assistant has not been tried on any real model. The full list is in <code>docs/guide/limites.en.md</code>.</p>
+        <p>To try the tool, the demo walkthrough in the README takes about ten minutes and starts from the <em>automaint</em> sample. The &quot;trap&quot; ontology exercises all 66 rules.</p>
+      </div>
+      <aside class="post-foot">
+        <h2 class="h3">Further reading</h2>
+        <p><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md" rel="noopener noreferrer">Transposition rules</a></p>
+        <p><a href="../blog/index.html">← All articles</a></p>
+      </aside>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge · no tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a>
+      <a href="../fr/blog/ce-quon-perd-owl-property-graph.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"User guide","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md"},{"q":"Can I model an ontology in it?","a":"Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.","label":"The editor","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md#5-ontology-the-graphical-editor-ontologie-l-editeur-graphique"},{"q":"What gets lost from OWL to a property graph?","a":"Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.","label":"The 66 rules","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md"},{"q":"How do I try it?","a":"Run &quot;docker compose up --build&quot;, then open http://localhost:8088. It listens on your machine only.","label":"Try it locally","href":"https://github.com/XapedemakX/ontoforge/blob/main/README.en.md"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.en.md"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

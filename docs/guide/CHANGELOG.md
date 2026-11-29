@@ -2,6 +2,18 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L54 : site vitrine, ligne éditoriale, calendrier et voix (29 nov. 2026) {#l54-site-vitrine-ligne-editoriale-29-nov-2026}
+
+Rien ne change dans l'application ni dans son guide : le lot ajoute un site statique, des textes de communication et trois agents. Rien n'est mis en ligne ni publié. Décisions de Jerem : `journal/decisions.md` (D-L54-01 à D-L54-03). Contrat : `lots/L54.md`. Échanges entre agents : `journal/L54/echanges-site.md`.
+
+- Site vitrine dans `site/` : 16 pages HTML générées (accueil, fonctionnalités, comment ça marche, documentation, à propos, limites connues, un article de blog), en anglais à la racine et en français sous `site/fr/`. Il s'ouvre sans serveur, clair ou sombre, sans traceur ni cookie. La bulle de Krakie propose cinq questions aux réponses écrites à l'avance, sans saisie libre ni modèle.
+- Régénération : `node site/_src/build.mjs`. Les textes sont dans `site/_src/content.mjs` (mêmes clés en anglais et en français) ; l'adresse du dépôt n'est écrite qu'à un endroit, `site/_src/config.mjs`. Sans adresse publique (`SITE_URL`), le site est en mode brouillon : liens relatifs, `noindex`, pas de plan de site.
+- Recette : `node journal/L54/site/capture.mjs it4` ouvre chaque page en `file://`, à 1440 et 400 px, en clair et en sombre, et échoue sur une erreur JavaScript, une requête hors fichier local ou un débordement horizontal. Les captures sont dans `journal/L54/site/`.
+- Textes : `docs/editorial/` contient la voix (`voix.md`), le manifeste, les textes du site avec la table des preuves, les codes du web, un premier article de fond avec ses plans, la ligne éditoriale et un calendrier de 39 lignes sur 9 semaines (du 7 déc. 2026 au 8 fév. 2027, `calendrier.md` et `calendrier.csv`). Statut de toutes les lignes : à rédiger.
+- Choix de Jerem : accueil réduit à la manière de curiosity.ai, sans rien copier ; anglais d'abord pour la communication (l'application et son guide restent bilingues) ; LinkedIn et Instagram comme canaux principaux ; aucune licence pour l'instant, donc « code source consultable sur GitHub » et jamais « open source ».
+- Agents et skills : `web` (webmaster), `cm` (community manager) et `edito` (éditorialiste), fiches dans `.claude/agents/` ; skills `skills/site-vitrine-sobre` et `skills/ligne-editoriale-calendrier`. Protocole : `docs/TEAM.md`.
+- Aucune dépendance ajoutée à l'application.
+
 ## L53 : correction des défauts DF-B12 à DF-B18, plafonds Cloud Run et CI (24 nov. 2026) {#l53-corrections-24-nov-2026}
 
 Défauts DF-B12, DF-B13, DF-B14, DF-B15, DF-B17 et DF-B18 de `journal/L51/defauts.md`, plus l'anomalie de la CI relevée en L52 ; DF-B16 reste ouvert. Détail problème / correction / résultat dans `journal/L53/corrections-b12.md` (requêtes) et `journal/L53/corrections-b13.md` (plafonds, CI), synthèse pour Jerem dans `journal/L53/corrections.md`. Aucune dépendance ajoutée, aucune montée de version.
