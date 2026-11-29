@@ -14,6 +14,22 @@ Rien ne change dans l'application ni dans son guide : le lot ajoute un site stat
 - Agents et skills : `web` (webmaster), `cm` (community manager) et `edito` (éditorialiste), fiches dans `.claude/agents/` ; skills `skills/site-vitrine-sobre` et `skills/ligne-editoriale-calendrier`. Protocole : `docs/TEAM.md`.
 - Aucune dépendance ajoutée à l'application.
 
+## L56 : atelier métier, modèle et API (28 nov. 2026) {#l56-atelier-metier-28-nov-2026}
+
+Premier lot de l'atelier métier guidé (exploration `docs/explorations/atelier-metier.md`, choix D-L55-01, décision D-L56-01, contrat `docs/CONTRACTS.md` §21). Côté serveur seulement : les écrans arrivent en L57. Aucune dépendance ajoutée, aucune montée de version.
+
+- Un projet peut contenir un atelier : séances (titre, objectif, périmètre, date, phase parmi huit, minuteur par phase, participants par prénom et rôle), glossaire (terme, définition, synonymes, exemple, statut entendu, défini, validé, origine), questions de compétence (réponse d'exemple, priorité indispensable, utile, plus tard), points ouverts (propriétaire, statut) et règles en texte libre. Un projet créé avant L56 se recharge à l'identique.
+- Un seul scribe à la fois : il prend la main ; toute autre saisie reçoit un refus clair (409) qui dit qui tient la main. Une main inactive depuis 15 minutes se reprend ; le propriétaire peut la reprendre à tout moment. Tout le monde lit.
+- Promotion d'un terme en classe, attribut, relation ou valeur d'énumération, ou lien vers un élément existant, toujours sur action explicite : par les opérations validées de l'éditeur (contrôles OWL 2, annuler / rétablir), avec `dcterms:source` (séance, phase, terme), la définition et un statut de revue. Nouvelle opération `add_enum_value`.
+- Couverture des questions par le modèle courant (règle de l'amorçage L25), termes du glossaire à promouvoir pour couvrir une question, termes promus qui ne servent aucune question.
+- Vue projetée sans IRI ni vocabulaire OWL.
+- Atelier vivant (consigne du 28/11) : flux d'événements en direct (Server-Sent Events) avec reprise après coupure et repli en rafraîchissement court. Le minuteur est tenu par le serveur et diffusé. Les participants envoient des propositions de terme ou de question, des votes +1 et des réactions ; cette file n'écrit jamais dans le modèle, le scribe accepte ou rejette. Les participants ont un compte lecteur ; l'accès par lien d'invitation sans compte attend la relecture sécurité.
+- Entrées contrôlées : longueurs, caractères de contrôle et d'inversion de sens d'écriture refusés, champs inconnus refusés, débit des contributions limité ; messages d'erreur en français et en anglais.
+- Relectures it1 : les termes, définitions et synonymes promus gardent leur langue (français) ; les synonymes deviennent des `skos:altLabel` ; fermer la liste d'une propriété existante avertit, et un individu contraire fait refuser l'ajout ; « mois », « dans », « plus »… ne couvrent plus une question ; chaque question indique une couverture complète, partielle ou nulle ; plafond de 4 flux en direct par compte, plafond de la file appliqué aux votes et réactions.
+- Relectures it2 : le terme reste en `skos:altLabel` quand un libellé français différent est fourni ; un libellé donné pour un lien est signalé comme ignoré ; quand un terme porte déjà le libellé d'un élément du modèle, la couverture propose de le relier au lieu de le promouvoir, sans baisser le niveau de couverture.
+- Cloud Run : chaque flux en direct occupe une requête simultanée ; prévoir `--concurrency` à 120 au moins (À VÉRIFIER sur la démo, scripts et `env.yaml` inchangés).
+- Développeurs : manuel `docs/dev` chapitre 19 (fr, en), tests `backend/tests/test_l56_workshop.py` (dont le parcours de bout en bout sur automaint : 20 termes, 8 questions, 10 promotions, couverture, 3 points ouverts, ontologie OWL 2 DL et `dcterms:source` sur 100 % des éléments promus).
+
 ## L53 : correction des défauts DF-B12 à DF-B18, plafonds Cloud Run et CI (24 nov. 2026) {#l53-corrections-24-nov-2026}
 
 Défauts DF-B12, DF-B13, DF-B14, DF-B15, DF-B17 et DF-B18 de `journal/L51/defauts.md`, plus l'anomalie de la CI relevée en L52 ; DF-B16 reste ouvert. Détail problème / correction / résultat dans `journal/L53/corrections-b12.md` (requêtes) et `journal/L53/corrections-b13.md` (plafonds, CI), synthèse pour Jerem dans `journal/L53/corrections.md`. Aucune dépendance ajoutée, aucune montée de version.

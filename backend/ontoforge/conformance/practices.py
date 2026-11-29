@@ -67,7 +67,7 @@ HEADER_EXPECTED = ("title", "description", "creators", "license", "created", "mo
 
 # Annotations qu'un éditeur peut écrire par l'opération set_annotations (liste fermée : pas d'écriture de vocabulaire réservé).
 WRITABLE = {SKOS_DEFINITION, SKOS_PREFLABEL, SKOS_NOTE, SKOS_EDITORIAL, SKOS + "scopeNote", SKOS + "changeNote",
-            SKOS + "historyNote", SKOS + "example", VS_STATUS, IS_REPLACED_BY, DCT + "replaces"} | {
+            SKOS + "historyNote", SKOS + "example", SKOS + "altLabel", VS_STATUS, IS_REPLACED_BY, DCT + "replaces"} | {
     v[0] for v in HEADER_FIELDS.values()}
 # Propriétés à valeur IRI parmi les écrivables (les autres : littéraux, avec langue pour les textes).
 IRI_VALUED = {IS_REPLACED_BY, DCT + "replaces", DCT + "references", DCT + "license", PRIOR_VERSION}

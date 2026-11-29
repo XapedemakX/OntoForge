@@ -6,6 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from ..businessmap.model import BusinessMapState
+from ..workshop.model import WorkshopState
 from .onto_model import OntoModel, OntologyMeta
 from .pg_model import DecisionNote, Target
 from .shapes_model import ShapesModel
@@ -67,3 +68,6 @@ class Project(BaseModel):
     # L47 (D-L47-02) : trace des décisions humaines {cible: {id de constat: DecisionNote}}. Rétrocompatible : un ancien projet n'en a pas
     # (les décisions existantes valent « choix sans raison »). N'influe jamais sur analyze : seul `decisions` pilote le moteur.
     decision_notes: dict[str, dict[str, DecisionNote]] = Field(default_factory=dict)
+    # L56 (D-L56-01) : atelier métier (séances, glossaire, questions de compétence, points ouverts, règles). Rétrocompatible : absent
+    # (None) pour un projet antérieur, créé à la première écriture. Écrit seulement par les routes /workshop (le PUT du projet le conserve).
+    workshop: Optional[WorkshopState] = None

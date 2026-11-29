@@ -142,6 +142,7 @@ Le protocole d'équipe veut que seul l'agent `git` pousse, après tests verts, v
 - Avant L53, `services update --image` ne reprenait pas `env.yaml` ; les scripts de mise à jour l'appliquent maintenant (test de garde). Un autre chemin de déploiement doit faire de même.
 - La CI utilise Python 3.12, le venv des agents 3.13 : un écart de comportement éventuel est `À CONFIRMER`.
 - `/api` : nginx masque les en-têtes de sécurité du backend (`proxy_hide_header`) pour ne pas les doubler, puis pose les siens.
+- Flux en direct de l'atelier (L56, Server-Sent Events, chapitre [19](19-atelier-metier.md#flux-direct)) : chaque flux ouvert occupe une requête simultanée de l'instance. Avec 60 flux au plus sur 80 requêtes simultanées par défaut, régler `--concurrency` à 120 au moins (`À VÉRIFIER` sur la démo ; ni les scripts ni `deploy/cloudrun/env.yaml` ne sont modifiés), ou abaisser `ONTOFORGE_WORKSHOP_STREAMS_TOTAL`. La durée d'un flux (240 s) reste sous `--timeout 300`. Derrière nginx (Docker local), la réponse porte `X-Accel-Buffering: no` pour éviter la mise en mémoire tampon ; le battement de 15 s reste sous le délai de lecture du mandataire.
 
 ## 10. Comment ajouter… {#comment-ajouter}
 

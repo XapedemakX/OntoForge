@@ -9,6 +9,7 @@ from __future__ import annotations
 
 P = "/api/projects/{pid}"
 R, W, O = "read", "write", "owner"
+C = "contribute"   # L56 : lecture du projet + écriture dans la seule file de contributions de l'atelier (fichier annexe, jamais project.json)
 
 ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P): (R, ""), ("PUT", P): (W, "project"), ("DELETE", P): (O, "delete"),
@@ -51,6 +52,19 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     # L40 : partage, présence, activité
     ("GET", P + "/access"): (R, ""), ("POST", P + "/access/members"): (O, ""), ("DELETE", P + "/access/members/{login}"): (R, ""),
     ("POST", P + "/access/transfer"): (O, ""), ("POST", P + "/presence"): (R, ""), ("GET", P + "/activity"): (R, ""),
+    # L56 : atelier métier ; lecture pour tout membre (vue projetée), écriture éditeur / propriétaire, et en plus le scribe (409 sinon).
+    # La prise de la main n'écrit qu'un fichier annexe : pas d'entrée au journal d'activité (le battement la renouvelle souvent).
+    ("GET", P + "/workshop"): (R, ""), ("GET", P + "/workshop/coverage"): (R, ""), ("GET", P + "/workshop/sessions/{sid}/projection"): (R, ""),
+    ("POST", P + "/workshop/scribe"): (W, ""), ("DELETE", P + "/workshop/scribe"): (W, ""),
+    ("POST", P + "/workshop/sessions"): (W, "workshop"), ("PUT", P + "/workshop/sessions/{sid}"): (W, "workshop"),
+    ("DELETE", P + "/workshop/sessions/{sid}"): (W, "workshop"),
+    **{(m, P + "/workshop/" + seg + suffix): (W, "workshop") for seg in ("glossary", "questions", "open-points", "rules")
+       for m, suffix in (("POST", ""), ("PUT", "/{item_id}"), ("DELETE", "/{item_id}"))},
+    ("POST", P + "/workshop/glossary/{item_id}/promote"): (W, "ontology"),
+    ("GET", P + "/workshop/events"): (R, ""),   # flux SSE ou sondage court ; aucune écriture
+    # file de contributions : tout membre (lecteur compris) propose, vote, réagit, retire la sienne ; le scribe accepte ou rejette
+    ("GET", P + "/workshop/inbox"): (R, ""), ("POST", P + "/workshop/inbox"): (C, ""), ("DELETE", P + "/workshop/inbox/{item_id}"): (C, ""),
+    ("POST", P + "/workshop/inbox/{item_id}/accept"): (W, "workshop"), ("POST", P + "/workshop/inbox/{item_id}/reject"): (W, "workshop"),
 }
 
 # Routes dont l'identifiant de projet est dans le corps JSON (assistant) : le handler appelle ``access.enforce`` / ``load_project``.

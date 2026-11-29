@@ -5,7 +5,7 @@ Contrôles :
 - tout symbole cité sous la forme `chemin::symbole` (ou `chemin::Classe.membre`) existe dans le fichier ;
 - parité fr / en : mêmes ancres `{#id}`, mêmes titres (niveau et ancre, dans le même ordre) ;
 - liens Markdown internes valides (fichier et fragment) ; un chapitre anglais ne renvoie qu'à des pages anglaises ;
-- les 18 chapitres et le sommaire existent en fr et en (sauf ceux listés dans EXPECTED_MISSING) ;
+- les 19 chapitres et le sommaire existent en fr et en (sauf ceux listés dans EXPECTED_MISSING) ;
 - rien de sensible : aucun renvoi à un fichier de journal/securite (le dossier peut être nommé), aucun motif de secret.
 
 Convention d'exemple (documentée dans docs/dev/README.md) : un chemin ou symbole précédé de `exemple:` n'est pas vérifié
@@ -217,7 +217,7 @@ def test_internal_links(path: Path):
 
 
 def _chapters() -> dict[str, set[str]]:
-    found: dict[str, set[str]] = {f"{i:02d}": set() for i in range(1, 19)}
+    found: dict[str, set[str]] = {f"{i:02d}": set() for i in range(1, 20)}
     for p in FILES:
         m = re.match(r"^(\d\d)-.+?(\.en)?\.md$", p.name)
         if m and m.group(1) in found:

@@ -56,6 +56,7 @@ class Work:
     shapes: ShapesModel
     decisions: dict[str, dict[str, str]]
     warnings: list[str] = field(default_factory=list)
+    existed: set[str] = field(default_factory=set)  # L56 : propriétés de données présentes avant le lot d'opérations
 
     def warn(self, msg: str) -> None:
         if msg not in self.warnings:
@@ -974,6 +975,53 @@ def _op_set_version_iri(w: Work, op: dict) -> None:
     w.onto.meta.version_iri = v
 
 
+def _op_add_enum_value(w: Work, op: dict) -> None:
+    """L56 : ajoute une valeur à la liste fermée d'une propriété de données (portée DataOneOf, OWL 2 SS §7.4), forme de L48.
+
+    La portée nommée (``range``, xsd:string par défaut) reste déclarée ; la liste va dans ``range_expr`` (base + ``one_of``).
+    Refus : propriété inconnue, valeur vide ou trop longue, doublon, portée déjà restreinte par des facettes ou une union,
+    base rdf:langString (un littéral avec langue n'a pas sa place dans une liste fermée), forme lexicale invalide pour la base."""
+    from ..core.onto_model import DataRange
+    iri = _iri(_need(op, "iri"))
+    p = w.onto.datatype_properties.get(iri)
+    if p is None:
+        raise OpError(f"Propriété de données inconnue : {iri}")
+    value = op.get("value")
+    if not isinstance(value, str) or not value.strip():
+        raise OpError("Champ « value » obligatoire")
+    value = value.strip()
+    if len(value) > 500:
+        raise OpError("Valeur trop longue (500 caractères au plus)")
+    dr = p.range_expr
+    if dr is not None and (dr.facets or dr.union_of):
+        raise OpError(f"La portée de {iri} est déjà restreinte (facettes ou union) : liste fermée impossible")
+    base = (dr.base if dr is not None else None) or (p.range[0] if len(p.range) == 1 else XSD + "string")
+    if base in (LANGSTRING, RDF + "PlainLiteral"):
+        raise OpError("Une liste fermée de textes avec langue n'est pas prise en charge : choisissez xsd:string")
+    if base == RDFS + "Literal":
+        base = XSD + "string"
+    if not base.startswith(XSD):
+        raise OpError(f"Liste fermée impossible sur le datatype {base} : seule une portée xsd:* est prise en charge")
+    check_literal(value, base, None)
+    dt = None if base == XSD + "string" else base   # xsd:string = littéral simple en RDF 1.1, comme l'import L48
+    if dr is None:
+        # Fermer une portée ouverte change le sens (OWL 2 SS §7.4, §9.3.5) : toute autre valeur devient incohérente.
+        # Un fait existant hors de la liste rendrait l'ontologie incohérente : refus ; sinon, avertissement si la propriété existait.
+        bad = sorted({f.value for ind in w.onto.individuals.values() for f in ind.facts
+                      if f.property == iri and not f.is_iri and not f.negative and f.value != value})
+        if bad:
+            shown = ", ".join(f"« {v} »" for v in bad[:5])
+            raise OpError(f"Des individus portent déjà {iri} avec une valeur hors de la liste ({shown}) : fermer la portée rendrait l'ontologie incohérente")
+        if iri in w.existed:
+            w.warn(f"La portée ouverte {base.replace(XSD, 'xsd:')} de {iri} devient une liste fermée : toute autre valeur sera hors modèle")
+        dr = p.range_expr = DataRange(base=base, one_of=[])
+    if any(x.value == value for x in dr.one_of):
+        raise OpError(f"La valeur « {value} » est déjà dans la liste de {iri}")
+    dr.one_of.append(LiteralValue(value=value, datatype=dt))
+    if not p.range:
+        p.range = [base]
+
+
 HANDLERS: dict[str, Callable[[Work, dict], None]] = {
     "add_class": _op_add_class,
     "rename_entity": _op_rename_entity,
@@ -998,6 +1046,7 @@ HANDLERS: dict[str, Callable[[Work, dict], None]] = {
     "set_deprecated": _op_set_deprecated,
     "set_annotations": _op_set_annotations,
     "set_version_iri": _op_set_version_iri,
+    "add_enum_value": _op_add_enum_value,   # L56 : promotion d'un terme d'atelier en valeur d'énumération
 }
 
 TRACKED = ("onto", "view", "perimeters", "shapes", "decisions")
@@ -1040,7 +1089,7 @@ def apply_ops(p: Project, ops: list[Any]) -> OpsResult:
     before = snapshot(p)
     w = Work(onto=p.onto.model_copy(deep=True), view=p.view.model_copy(deep=True),
              perimeters=[x.model_copy(deep=True) for x in p.perimeters], shapes=p.shapes.model_copy(deep=True),
-             decisions=json.loads(json.dumps(p.decisions)))
+             decisions=json.loads(json.dumps(p.decisions)), existed=set(p.onto.datatype_properties))
     before_integrity = set(integrity_errors(w.onto))
     applied = 0
     for i, op in enumerate(ops):

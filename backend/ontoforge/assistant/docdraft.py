@@ -453,6 +453,7 @@ ce cet cette ces se sa son ses leur leurs il elle ils elles on nous vous je tu y
 par pour sur sous dans avec sans entre vers chez depuis jusqu selon cours ci mois an ans fois peut peuvent doit doivent faut
 the a an of to in on at by for with from and or is are was were be been has have had do does did what which who whom whose when where how why many much each every all any some
 this that these those it its their there then than as per about over under between into onto""".split())
+STOP_Q |= {docheur.nkey(w) for w in STOP_Q}   # L56 (revue query it1) : comparer après la même normalisation que les mots (mois → moi, dans → dan)
 
 
 def _words(s: str) -> list[str]:

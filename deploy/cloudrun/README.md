@@ -6,6 +6,8 @@ la page de connexion Krakie activée. Région : `europe-west1` (Belgique), qui a
 
 > Contraintes connues : **une seule instance** (`--max-instances 1` : présence, verrous et limiteur sont en mémoire), démarrage à froid
 > d'environ 20 à 40 s après une période sans visite (`--min-instances 0`, le moins cher), raisonneur HermiT inclus dans l'image.
+>
+> Atelier métier en direct (L56) : chaque flux d'événements ouvert (Server-Sent Events) occupe une requête simultanée ; jusqu'à 60 flux pour 80 requêtes simultanées par défaut. Prévoir `--concurrency 120` au moins lors du prochain déploiement (**À VÉRIFIER** ; ni les scripts ni `env.yaml` ne sont modifiés par L56). Un onglet d'atelier ouvert garde l'instance éveillée (reconnexion toutes les 240 s, sous `--timeout 300`).
 
 ## 0. Variables de la session PowerShell
 

@@ -26,6 +26,7 @@ Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles
 | 16 | [Sécurité transverse](16-securite.md) | netguard, CSP, durcissement, sous-processus (sans détail exploitable) |
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.md) | de la source à la production |
 | 18 | [Tests](18-tests.md) | pytest, oracle, recettes Playwright, captures |
+| 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions |
 
 Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
@@ -51,7 +52,7 @@ Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
 - Plan de chaque chapitre : rôle ; fichiers et responsabilités ; flux (schéma Mermaid) ; librairies avec version exacte et raison ; structures clés ; décisions (D-xxx) ; pièges ; « comment ajouter… ».
 - Citer le code : un chemin depuis la racine du dépôt entre backquotes, par exemple `backend/ontoforge/ratelimit.py`. Un symbole se cite `chemin::symbole` (fonction, classe ou constante de module ; `chemin::Classe.méthode` pour un membre ; `chemin::objet.membre` en TypeScript). Pas de numéros de ligne (ils bougent).
-- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 18 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
+- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 19 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
 - Exemples : un chemin ou symbole qui n'existe pas encore (fichier à créer, nom hypothétique) se préfixe par `exemple:` dans les backquotes (`exemple:frontend/src/screens/Nouveau.tsx`) ; les motifs contenant `<n>`, `*`, `…`, `{x}` ou une espace ne sont pas contrôlés non plus.
 - Ancres : chaque titre de niveau 1 ou 2 porte une ancre `{#id}` ; l'ancre ne se traduit pas. Les liens internes visent ces ancres (`02-communication-front-back.md#if-match`).
 - Ce qui n'est pas vérifié est marqué `À CONFIRMER` et listé au §5 [Points ouverts](#points-ouverts) ; une API externe non confirmée dans le code est marquée `À VÉRIFIER`.

@@ -1,6 +1,6 @@
 # Exploration : conduite d'atelier métier dans OntoForge
 
-Auteur : éclaireur produit (agent `scout`), lot L55, 28 nov. 2026. Statut : proposition, rien n'est codé.
+Auteur : éclaireur produit (agent `scout`), lot L55, 28 nov. 2026. Statut : proposition ; le modèle et l'API sont réalisés en L56 (voir « Réalisé en L56 » en fin de document), les écrans ne sont pas codés.
 Demande de Jerem : un atelier guidé pour recueillir le besoin et faire la première modélisation, mené par un business analyst (BA) qui n'est pas ontologue, en s'appuyant sur les outils d'OntoForge.
 
 Règle de lecture : ce que fait OntoForge aujourd'hui est vérifié dans le dépôt (section du guide ou de `docs/CONTRACTS.md` citée entre parenthèses). Ce qui est proposé est marqué **[à créer]**. Les affirmations sur les méthodes et les outils tiers renvoient aux sources de la section 9 ; ce qui n'a pas été confirmé par une page lue est marqué « à revérifier ».
@@ -403,3 +403,22 @@ Celles qui changent le design ; en attendant, l'hypothèse retenue est entre cro
 - Compte rendu (précisé le 28/11) : document Word au format OntoForge, avec un gabarit OntoForge par défaut. L'utilisateur peut le personnaliser (par exemple son logo) en gardant la structure et la mise en forme ; un logo ou une charte d'entreprise est chargé à l'exécution et n'est jamais versionné dans le dépôt.
 - Formats du compte rendu (28/11) : Word, PDF et Google Docs (D-L55-03).
 - Encore ouvertes (hypothèses gardées) : comptes lecteurs des experts métier (écran projeté et compte rendu, comptes en option) ; glossaire en français seul.
+
+## Réalisé en L56 (29/11) {#realise-l56}
+
+Le lot L56 (modèle et API, sans écran) est livré sur la branche `lot/L56-atelier-api`. Contrat : `docs/CONTRACTS.md` §21 ; décision D-L56-01 ; manuel : `docs/dev/19-atelier-metier.md`.
+
+Fait en L56 :
+- séances, glossaire, questions de compétence, points ouverts et règles en texte libre dans le projet, avec l'origine de chaque élément ;
+- promotion d'un terme en classe, attribut, relation, valeur d'énumération ou lien, par les opérations validées, avec `dcterms:source` ;
+- couverture des questions par le modèle courant (règle L25, plus un niveau `full`, `partial` ou `none`) ;
+- un seul scribe, avec refus 409 clair pour les autres saisies ;
+- flux d'événements en direct (Server-Sent Events, repli en sondage), minuteur de phase tenu par le serveur ;
+- file de contributions des participants (propositions, votes +1, réactions), jamais écrite dans le modèle, derrière le partage existant (comptes lecteurs).
+
+Reste à faire :
+- L57 : écrans (poste du BA, vue projetée, mode atelier) ; L58 : Krakie en atelier ;
+- L59 : compte rendu Word au format OntoForge ; L60 : exemples et individus ; L61 : commentaires asynchrones ;
+- les règles en texte libre ne sont pas encore traduites en SHACL ;
+- accès participant sans compte (lien d'invitation, jeton de séance) : conçu et validé sur conception par `secu` sous dix conditions, non codé, lot à venir ; question Q2 à Jerem encore ouverte ;
+- à confirmer par une recette sur la démo : le passage du flux sans retard à travers le frontal de Cloud Run.

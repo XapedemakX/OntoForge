@@ -26,6 +26,7 @@ State verified on 23 November 2026 (lot L51, decision D-L51-01). The manual is p
 | 16 | [Cross-cutting security](16-securite.en.md) | netguard, CSP, hardening, subprocesses (no exploitable detail) |
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.en.md) | from source to production |
 | 18 | [Tests](18-tests.en.md) | pytest, oracle, Playwright recipes, screenshots |
+| 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions |
 
 Each chapter also exists in French (`NN-subject.md`, same anchors).
 
@@ -51,7 +52,7 @@ Each chapter also exists in French (`NN-subject.md`, same anchors).
 
 - Plan of every chapter: role; files and responsibilities; flow (Mermaid diagram); libraries with exact version and reason; key structures; decisions (D-xxx); pitfalls; "how to add…".
 - Citing code: a path from the repository root in backquotes, for example `backend/ontoforge/ratelimit.py`. A symbol is cited `path::symbol` (function, class or module-level constant; `path::Class.method` for a member; `path::object.member` in TypeScript). No line numbers (they move).
-- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 18 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
+- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 19 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
 - Examples: a path or symbol that does not exist yet (file to create, hypothetical name) is prefixed with `exemple:` inside the backquotes (`exemple:frontend/src/screens/Nouveau.tsx`); patterns containing `<n>`, `*`, `…`, `{x}` or a space are not checked either.
 - Anchors: every level-1 or level-2 heading carries a `{#id}` anchor; the anchor is not translated. Internal links point to these anchors (`02-communication-front-back.en.md#if-match`).
 - What is not verified is marked `À CONFIRMER` (to be confirmed) and listed in §5 [Open points](#points-ouverts); an external API not confirmed in the code is marked `À VÉRIFIER`.

@@ -14,6 +14,22 @@ Nothing changes in the application or its guide: the work package adds a static 
 - Agents and skills: `web` (webmaster), `cm` (community manager) and `edito` (editorialist), sheets in `.claude/agents/`; skills `skills/site-vitrine-sobre` and `skills/ligne-editoriale-calendrier`. Protocol: `docs/TEAM.md`.
 - No dependency added to the application.
 
+## L56: business workshop, model and API (28 Nov 2026) {#l56-atelier-metier-28-nov-2026}
+
+First work package of the guided business workshop (exploration `docs/explorations/atelier-metier.md`, choices D-L55-01, decision D-L56-01, contract `docs/CONTRACTS.md` §21). Server side only: screens come in L57. No dependency added, no version bump.
+
+- A project can hold a workshop: sessions (title, goal, scope, date, phase among eight, timer per phase, participants by first name and role), glossary (term, definition, synonyms, example, status heard, defined, validated, origin), competency questions (sample answer, priority must, should, later), open points (owner, status) and free-text rules. A project created before L56 reloads unchanged.
+- One scribe at a time: they take the pen; any other entry gets a clear refusal (409) saying who holds the pen. A pen idle for 15 minutes can be taken; the owner can take it at any time. Everyone reads.
+- Promotion of a term to a class, attribute, relation or enumeration value, or a link to an existing element, always on explicit action: through the editor's validated operations (OWL 2 checks, undo / redo), with `dcterms:source` (session, phase, term), the definition and a review status. New `add_enum_value` operation.
+- Coverage of the questions by the current model (L25 bootstrap rule), glossary terms to promote to cover a question, promoted terms that serve no question.
+- Projected view without IRIs or OWL vocabulary.
+- Live workshop (request of 28 Nov): live event stream (Server-Sent Events) with resume after a cut and short-refresh fallback; timer kept by the server and broadcast; participant contribution queue (proposed terms or questions, +1 votes, reactions) that never writes the model: the scribe accepts or rejects. Participants have a reader account; access through an invitation link without an account waits for the security review.
+- Checked input: lengths, control and bidirectional override characters refused, unknown fields refused, contribution rate limited; error messages in French and English.
+- it1 reviews: promoted terms, definitions and synonyms keep their language (French); synonyms become `skos:altLabel`; closing the list of an existing property warns, and a contradicting individual makes the addition fail; "mois", "dans", "plus"… no longer cover a question; each question shows full, partial or no coverage; cap of 4 live streams per account, queue cap applied to votes and reactions.
+- it2 reviews: the term stays as a `skos:altLabel` when a different French label is given; a label given for a link is reported as ignored; when a term already carries the label of a model element, coverage offers to link it instead of promoting it, without lowering the coverage level.
+- Cloud Run: each live stream takes one concurrent request; set `--concurrency` to at least 120 (À VÉRIFIER on the demo, scripts and `env.yaml` unchanged).
+- Developers: `docs/dev` manual chapter 19 (fr, en), tests `backend/tests/test_l56_workshop.py` (including the end-to-end run on automaint: 20 terms, 8 questions, 10 promotions, coverage, 3 open points, OWL 2 DL ontology and `dcterms:source` on 100% of promoted elements).
+
 ## L53: fixing defects DF-B12 to DF-B18, Cloud Run caps and CI (24 Nov 2026) {#l53-corrections-24-nov-2026}
 
 Defects DF-B12, DF-B13, DF-B14, DF-B15, DF-B17 and DF-B18 from `journal/L51/defauts.md`, plus the CI anomaly noted in L52; DF-B16 remains open. Problem / fix / result detail in `journal/L53/corrections-b12.md` (queries) and `journal/L53/corrections-b13.md` (caps, CI), summary for Jerem in `journal/L53/corrections.md`. No dependency added, no version bump.

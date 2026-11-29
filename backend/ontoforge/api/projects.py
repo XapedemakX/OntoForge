@@ -147,6 +147,7 @@ def put_project(pid: str, body: Project) -> Project:
     body.id = old.id
     body.created_at = old.created_at
     body.generations = old.generations  # l'historique est tenu côté serveur
+    body.workshop = old.workshop  # L56 : l'atelier ne s'écrit que par ses routes (un seul scribe), jamais par un PUT du projet complet
     return store.save(body)
 
 
@@ -157,6 +158,8 @@ def delete_project(pid: str) -> Project:
     if c is not None and access.admin_override(pid, c.identity) and access.admin_audit:   # l'activité du projet disparaît avec lui : la trace va au journal d'administration
         access.admin_audit(c.identity.user, "project_delete", pid, owner=access.owner_of(pid, c.identity), as_admin=True)
     access.forget(pid)
+    from ..workshop import events as workshop_events
+    workshop_events.forget(pid)   # SEC-L56-04 : tampon d'événements de l'atelier vidé avec le projet
     from ..localstore import store as local_store
     local_store.drop(pid)  # verrou d'écriture du triplestore local : attend les requêtes en cours, évite le rmtree sous leurs pieds
     return store.delete(pid)
