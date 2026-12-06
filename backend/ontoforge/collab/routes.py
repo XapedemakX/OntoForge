@@ -58,13 +58,37 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("POST", P + "/workshop/scribe"): (W, ""), ("DELETE", P + "/workshop/scribe"): (W, ""),
     ("POST", P + "/workshop/sessions"): (W, "workshop"), ("PUT", P + "/workshop/sessions/{sid}"): (W, "workshop"),
     ("DELETE", P + "/workshop/sessions/{sid}"): (W, "workshop"),
-    **{(m, P + "/workshop/" + seg + suffix): (W, "workshop") for seg in ("glossary", "questions", "open-points", "rules")
+    **{(m, P + "/workshop/" + seg + suffix): (W, "workshop") for seg in ("glossary", "questions", "open-points", "rules", "data-sources")
        for m, suffix in (("POST", ""), ("PUT", "/{item_id}"), ("DELETE", "/{item_id}"))},
     ("POST", P + "/workshop/glossary/{item_id}/promote"): (W, "ontology"),
     ("GET", P + "/workshop/events"): (R, ""),   # flux SSE ou sondage court ; aucune écriture
     # file de contributions : tout membre (lecteur compris) propose, vote, réagit, retire la sienne ; le scribe accepte ou rejette
     ("GET", P + "/workshop/inbox"): (R, ""), ("POST", P + "/workshop/inbox"): (C, ""), ("DELETE", P + "/workshop/inbox/{item_id}"): (C, ""),
     ("POST", P + "/workshop/inbox/{item_id}/accept"): (W, "workshop"), ("POST", P + "/workshop/inbox/{item_id}/reject"): (W, "workshop"),
+    # L58 : tableau blanc (fichier annexe workshop-board.json). Post-it et gommettes : tout membre (niveau contribute) ;
+    # groupes, traits et décision sur les post-it de Krakie : éditeur ou propriétaire tenant la main.
+    ("GET", P + "/workshop/board"): (R, ""), ("GET", P + "/workshop/board/timeline"): (R, ""),
+    ("POST", P + "/workshop/board/notes"): (C, ""), ("PUT", P + "/workshop/board/notes/{item_id}"): (C, ""),
+    ("DELETE", P + "/workshop/board/notes/{item_id}"): (C, ""),
+    ("POST", P + "/workshop/board/notes/{item_id}/accept"): (W, "workshop"), ("POST", P + "/workshop/board/notes/{item_id}/reject"): (W, "workshop"),
+    ("POST", P + "/workshop/board/groups"): (W, "workshop"), ("PUT", P + "/workshop/board/groups/{item_id}"): (W, "workshop"),
+    ("DELETE", P + "/workshop/board/groups/{item_id}"): (W, "workshop"),
+    ("POST", P + "/workshop/board/links"): (W, "workshop"), ("PUT", P + "/workshop/board/links/{item_id}"): (W, "workshop"),
+    ("DELETE", P + "/workshop/board/links/{item_id}"): (W, "workshop"),
+    # passage au modèle : éléments de l'atelier ; la promotion d'une relation candidate écrit l'ontologie (apply_ops)
+    ("POST", P + "/workshop/board/groups/{item_id}/to-term"): (W, "workshop"),
+    ("POST", P + "/workshop/board/links/{item_id}/to-relation"): (W, "ontology"),
+    ("POST", P + "/workshop/board/notes/{item_id}/to-item"): (W, "workshop"),
+    ("POST", P + "/workshop/glossary/{item_id}/promote-candidate"): (W, "ontology"),
+    # Krakie (D-L57-02/03) : « ton avis ? » depuis le poste du BA ; réglage IA par projet
+    ("POST", P + "/workshop/krakie/opinion"): (W, "workshop"), ("PUT", P + "/workshop/settings"): (W, "workshop"),
+    # L58 : fiche de règle ; contrôle sans enregistrement ouvert à tout membre (lecture seule)
+    ("POST", P + "/workshop/rules/validate"): (R, ""),
+    ("GET", P + "/workshop/data-sources/matrix"): (R, ""), ("POST", P + "/workshop/glossary/{item_id}/disagreement"): (W, "workshop"),
+    ("GET", P + "/workshop/rules/rulecards"): (R, ""), ("GET", P + "/workshop/rules/drafts"): (R, ""),
+    ("GET", P + "/workshop/rules/{item_id}/rulecard"): (R, ""), ("GET", P + "/workshop/rules/{item_id}/draft"): (R, ""),
+    ("POST", P + "/workshop/rules/{item_id}/terms"): (W, "workshop"), ("DELETE", P + "/workshop/rules/{item_id}/terms/{term_id}"): (W, "workshop"),
+    ("POST", P + "/workshop/board/dots"): (C, ""), ("DELETE", P + "/workshop/board/dots/{item_id}"): (C, ""),
 }
 
 # Routes dont l'identifiant de projet est dans le corps JSON (assistant) : le handler appelle ``access.enforce`` / ``load_project``.

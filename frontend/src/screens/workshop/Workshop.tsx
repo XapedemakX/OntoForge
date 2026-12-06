@@ -7,17 +7,25 @@ import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { useReadOnly } from '../../collab/readonly'
 import { RELOAD } from '../../collab/Banners'
-import { BaDesk } from './BaDesk'
+import { BaDesk, BaSide } from './BaDesk'
+import { BaBoard, ParticipantBoard } from './Board'
+import { TimelineView } from './Timeline'
+import { RuleCards } from './RuleCards'
+import { SourceMatrix } from './Sources'
 import { Participant } from './Participant'
 import { Wrapup } from './Wrapup'
 import { errText, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
 import { useLive, useResilientLoad } from './live'
-import { batcher, clockOffset, PHASES, scribeNeedsReload, shouldRenewSeat, type LiveEvent } from './logic'
+import { batcher, clockOffset, normPhase, phaseOrder, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
 import { lastWriteAt, seat, wapi, WorkshopError, type InboxView, type Session, type WorkshopView } from './wapi'
 import './workshop.css'
 
 const sidKey = (pid: string) => 'of.ws.sid.' + pid
-const aiKey = (pid: string) => 'of.ws.ai.' + pid
+/** Vues du poste du BA (L58) et vue par défaut de chaque phase Data Therapy. */
+type DeskView = 'board' | 'timeline' | 'glossary' | 'sources' | 'rules'
+const DESK_VIEWS: DeskView[] = ['board', 'timeline', 'glossary', 'sources', 'rules']
+const VIEW_ICON: Record<DeskView, string> = { board: 'note-sticky', timeline: 'timeline', glossary: 'book', sources: 'database', rules: 'scale-balanced' }
+const DEFAULT_VIEW: Record<Phase, DeskView> = { framing: 'glossary', discovery: 'board', draft_modeling: 'board', source_mapping: 'sources', rules_capture: 'rules', wrap_up: 'glossary' }
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* indisponible */ } },
@@ -34,15 +42,17 @@ export function Workshop({ p, setP }: ScreenProps) {
   const [inbox, setInbox] = useState<InboxView | null>(null)
   const [sid, setSid] = useState<string | null>(() => store.get(sidKey(pid)))
   const [selected, setSelected] = useState<string | null>(null)
-  const [ai, setAi] = useState(() => store.get(aiKey(pid)) === '1')
   const fresh = useFresh()
   const [lastErr, setLastErr] = useState<string | null>(null)
+  const [rev, setRev] = useState(0)   // L58 : change à chaque rechargement ; le tableau et la frise se rechargent avec
+  const [deskView, setDeskView] = useState<DeskView | null>(null)   // null : vue par défaut de la phase
+  const [pView, setPView] = useState<'board' | 'glossary'>('board')
 
   /** Chargement de l'atelier et de la file ; lève en cas d'échec (reprise par useResilientLoad). */
   const loadAll = useCallback(async () => {
     try {
       const [v, b] = await Promise.all([wapi.get(pid), wapi.inbox(pid)])
-      setView(v); setInbox(b); setLastErr(null)
+      setView(v); setInbox(b); setLastErr(null); setRev(r => r + 1)
     } catch (e) { setLastErr(errText(e)); throw e }
   }, [pid])
   const res = useResilientLoad(loadAll, pid)
@@ -52,6 +62,7 @@ export function Workshop({ p, setP }: ScreenProps) {
   useEffect(() => () => { dispatchEvent(new Event(RELOAD)) }, [])
 
   const holds = !!view?.scribe?.you
+  const ai = !!view?.settings?.ai_enabled   // L58 : réglage par projet côté serveur (tiroir de Krakie)
   const holdsRef = useRef(holds); holdsRef.current = holds
   const batch = useMemo(() => batcher(() => { void reload() }, 400), [reload])
   useEffect(() => () => batch.cancel(), [batch])
@@ -100,9 +111,12 @@ export function Workshop({ p, setP }: ScreenProps) {
 
   if (!session) return <Setup pid={pid} holds={holds} ro={ro} scribeLogin={view.scribe?.active ? view.scribe.login : null} take={take} act={act} onCreated={pickSession} />
 
-  const phaseIdx = PHASES.indexOf(session.phase)
+  const phases = phaseOrder(view.phases)
+  const curPhase = normPhase(session.phase)
+  const phaseIdx = Math.max(0, phases.indexOf(curPhase))
+  const dv: DeskView = deskView ?? DEFAULT_VIEW[curPhase]
   const projUrl = `#/projection/${encodeURIComponent(pid)}/${encodeURIComponent(session.id)}`
-  const setPhase = (ph: string) => act(() => wapi.updateSession(pid, session.id, { phase: ph }))
+  const setPhase = async (ph: string) => { if (await act(() => wapi.updateSession(pid, session.id, { phase: ph }))) setDeskView(null) }
   const timer = (a: 'start' | 'pause' | 'reset') => act(() => wapi.updateSession(pid, session.id, { timer: a }))
   const participants = session.participants.length
   const viewSwitch = !ro && <div className="seg ws-viewsw" role="group" aria-label={t('ws.viewAs')}>
@@ -122,7 +136,7 @@ export function Workshop({ p, setP }: ScreenProps) {
         <LiveBadge mode={live.mode} extra={participants ? t('ws.nParticipants', { n: participants }) : undefined} />
         <ParticipantsStrip people={session.participants} />
         <span className="grow" />
-        <Timer timer={session.timer} phase={session.phase} offset={live.offset} sub={t('ws.phaseSub', { n: phaseIdx + 1, min: session.timer.phases[session.phase]?.planned_min ?? 0 })} />
+        <Timer timer={session.timer} phase={session.phase} offset={live.offset} sub={t('ws.phaseSub', { n: phaseIdx + 1, of: phases.length, min: session.timer.phases[session.phase]?.planned_min ?? 0 })} />
         {mode === 'ba' && holds && <>
           {session.timer.running
             ? <button className="btn sm" type="button" onClick={() => void timer('pause')} data-testid="ws-pause"><Icon name="pause" />{t('ws.pause')}</button>
@@ -142,28 +156,46 @@ export function Workshop({ p, setP }: ScreenProps) {
         {mode === 'participant' && !ro && viewSwitch}
       </header>
       {mode === 'ba' && <nav className="ws-phases" aria-label={t('ws.phases')}>
-        {PHASES.map((ph, i) => (
-          <button key={ph} type="button" className={i < phaseIdx ? 'done' : undefined} aria-current={ph === session.phase ? 'step' : undefined} disabled={!holds}
-            onClick={() => { if (ph !== session.phase) void setPhase(ph) }} data-testid={'ws-phase-' + ph}>
+        {phases.map((ph, i) => (
+          <button key={ph} type="button" className={i < phaseIdx ? 'done' : undefined} aria-current={ph === curPhase ? 'step' : undefined} disabled={!holds}
+            title={t('ws.phaseLong.' + ph)} onClick={() => { if (ph !== curPhase) void setPhase(ph) }} data-testid={'ws-phase-' + ph}>
             <span className="n">{i < phaseIdx ? <Icon name="check" /> : i + 1}</span>{t('ws.phase.' + ph)}</button>))}
         <span className="grow" />
-        <label className="ws-aisw" title={t('ws.aiTitle')}>
-          <span>{t('ws.ai')}</span><button type="button" className="ws-tog" role="switch" aria-checked={ai} aria-label={t('ws.aiTitle')} data-testid="ws-ai"
-            onClick={() => { const v = !ai; setAi(v); store.set(aiKey(pid), v ? '1' : null) }} /></label>
         <label className="ws-aisw" title={t('ws.showReactionsTitle')}>
           <span>{t('ws.showReactions')}</span><button type="button" className="ws-tog" role="switch" aria-checked={!!session.show_reactions} aria-label={t('ws.showReactionsTitle')} disabled={!holds} data-testid="ws-show-reactions"
             onClick={() => void act(() => wapi.updateSession(pid, session.id, { show_reactions: !session.show_reactions }))} /></label>
         {viewSwitch}
+        {curPhase !== 'wrap_up' && <div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
+          {DESK_VIEWS.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span></button>)}
+        </div>}
       </nav>}
-      {mode === 'ba' && <PhaseGuide phase={session.phase} planned={session.timer.phases[session.phase]?.planned_min ?? 0} />}
+      {mode === 'ba' && <PhaseGuide phase={curPhase} planned={session.timer.phases[session.phase]?.planned_min ?? 0} />}
+      {mode === 'ba' && session.timer.break?.due && <div className="notice soon ws-break" role="status" data-testid="ws-break"><Icon name="mug-hot" />{t('ws.breakDue', { min: session.timer.break.minutes, every: session.timer.break.every_min })}</div>}
       {mode === 'ba' && !holds && !ro && <div className="notice soon" style={{ margin: '10px 12px 0' }} role="status"><Icon name="circle-info" />{view.scribe?.active ? t('ws.watching', { who: view.scribe.login }) : t('ws.takeHint')}</div>}
       {res.failing && <div className="notice warn" style={{ margin: '10px 12px 0' }} role="status" data-testid="ws-stale"><Icon name="triangle-exclamation" /><span className="grow">{t('ws.stale')}</span><button className="btn sm" type="button" onClick={() => void res.retryNow()}>{t('ws.retry')}</button></div>}
       {live.mode === 'stopped' && <div className="notice error" style={{ margin: '10px 12px 0' }} role="alert">{t('ws.accessLost')}</div>}
-      {mode === 'ba' && session.phase === 'wrap_up'
+      {mode === 'ba' && curPhase === 'wrap_up'
         ? <Wrapup pid={pid} p={p} view={view} session={session} />
+        : mode === 'ba' && dv === 'board'
+          ? <BaBoard pid={pid} view={view} session={session} rev={rev} scribe={holds} act={act}
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
+        : mode === 'ba' && dv === 'sources'
+          ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={holds} act={act} />
+        : mode === 'ba' && dv === 'rules'
+          ? <RuleCards pid={pid} view={view} session={session} scribe={holds} act={act} />
+        : mode === 'ba' && dv === 'timeline'
+          ? <TimelineView pid={pid} session={session} rev={rev} scribe={holds} act={act}
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba'
           ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
-          : <Participant pid={pid} view={view} inbox={inbox} session={session} reload={reload} fresh={fresh} />}
+          : <>
+            <div className="ws-pviews"><div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
+              <button type="button" aria-pressed={pView === 'board'} onClick={() => setPView('board')} data-testid="ws-pview-board"><Icon name="note-sticky" />{t('ws.view.board')}</button>
+              <button type="button" aria-pressed={pView === 'glossary'} onClick={() => setPView('glossary')} data-testid="ws-pview-glossary"><Icon name="book" />{t('ws.view.glossaryQ')}</button>
+            </div></div>
+            {pView === 'board' ? <ParticipantBoard pid={pid} session={session} rev={rev} reload={reload} />
+              : <Participant pid={pid} view={view} inbox={inbox} session={session} reload={reload} fresh={fresh} />}
+          </>}
     </div>
   )
 }

@@ -37,6 +37,12 @@ TYPES = (
     "question.added", "question.updated", "question.deleted", "coverage.changed",
     "open_point.added", "open_point.updated", "open_point.deleted", "rule.added", "rule.updated", "rule.deleted",
     "scribe.changed", "contribution.added", "contribution.decided", "contribution.withdrawn", "votes.changed",
+    # L58 : tableau blanc (CONTRACTS §22)
+    "note.added", "note.updated", "note.deleted", "note.pending", "note.decided",
+    "group.added", "group.updated", "group.deleted", "link.added", "link.updated", "link.deleted", "dots.changed",
+    "krakie.said", "settings.changed",
+    # L58 : matrice des sources (CONTRACTS §22.1)
+    "data_source.added", "data_source.updated", "data_source.deleted",
 )
 
 

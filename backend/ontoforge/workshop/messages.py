@@ -53,15 +53,109 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "link_label_ignored": ("Libellé « {label} » ignoré : un lien garde les libellés de l'élément existant (modifiez-les dans sa fiche).",
                            "Label “{label}” ignored: a link keeps the labels of the existing element (change them in its card)."),
     "unknown_entity": ("Élément inconnu dans l'ontologie : {iri}.", "Unknown element in the ontology: {iri}."),
+    # L58 : tableau blanc (CONTRACTS §22)
+    "board_rate": ("Trop d'actions d'affilée sur le tableau ({max} par minute au plus) : patientez un instant.",
+                   "Too many board actions in a row ({max} per minute at most): wait a moment."),
+    "board_limit": ("Limite du tableau atteinte : {max} au plus ({what}).", "Board limit reached: at most {max} ({what})."),
+    "board_other_session": ("L'élément « {id} » appartient à une autre séance.", "Item “{id}” belongs to another session."),
+    "note_not_found": ("Post-it « {id} » introuvable.", "Sticky note “{id}” not found."),
+    "group_not_found": ("Groupe « {id} » introuvable.", "Group “{id}” not found."),
+    "link_not_found": ("Trait « {id} » introuvable.", "Link “{id}” not found."),
+    "dot_not_found": ("Gommette « {id} » introuvable.", "Dot “{id}” not found."),
+    "note_decided": ("Le post-it « {id} » n'est pas dans le bac en attente.", "Sticky note “{id}” is not in the pending bin."),
+    "note_not_on_wall": ("Le post-it « {id} » n'est pas au mur.", "Sticky note “{id}” is not on the wall."),
+    "link_same_group": ("Un trait relie deux groupes différents.", "A link joins two different groups."),
+    "duplicate_link": ("Ce trait existe déjà entre ces deux groupes.", "This link already exists between these two groups."),
+    "dots_exhausted": ("Plus de gommette pour cette phase ({max} par personne).", "No dot left for this phase ({max} per person)."),
+    "already_handed_over": ("« {id} » a déjà été transformé en élément de l'atelier.", "“{id}” has already been turned into a workshop item."),
+    "link_ends_not_terms": ("Transformez d'abord les deux groupes reliés par le trait « {id} » en termes du glossaire.",
+                            "First turn both groups joined by link “{id}” into glossary terms."),
+    "link_needs_label": ("Flèche sans verbe : nommez le trait (un verbe, par exemple « est réparé dans ») avant d'en faire une relation.",
+                         "Arrow without a verb: name the link (a verb, for instance “is repaired in”) before turning it into a relation."),
+    "not_a_candidate": ("Le terme « {id} » n'est pas une relation candidate.", "Term “{id}” is not a relation candidate."),
+    "candidate_ends_not_classes": ("Promouvez d'abord « {term} » en classe : une relation relie deux classes.",
+                                   "First promote “{term}” as a class: a relation joins two classes."),
+    # L58 : fiche de règle et matrice des sources (CONTRACTS §22.1)
+    "bad_rule_code": ("Identifiant de règle invalide « {value} » : lettres, chiffres, point, tiret ou souligné.",
+                      "Invalid rule ID “{value}”: letters, digits, dot, hyphen or underscore."),
+    "duplicate_rule_code": ("L'identifiant de règle « {rule_code} » est déjà pris.", "Rule ID “{rule_code}” is already taken."),
+    "bad_level_id": ("Identifiant de niveau invalide « {value} » : minuscules, chiffres, tiret ou souligné.",
+                     "Invalid level id “{value}”: lowercase letters, digits, hyphen or underscore."),
+    "duplicate_level": ("Le niveau « {value} » est en double.", "Level “{value}” is listed twice."),
+    "classification_in_use": ("Le niveau « {value} » est encore utilisé par une fiche ou la matrice des sources : changez-les d'abord.",
+                              "Level “{value}” is still used by a rule sheet or the source matrix: change them first."),
+    "rule_logic_incomplete": ("Fiche « {id} » : complétez d'abord la logique (SI et ALORS) pour obtenir un brouillon.",
+                              "Sheet “{id}”: complete the logic first (IF and THEN) to get a draft."),
+    "merge_promoted": ("« {term} » est déjà promu dans le modèle : fusionnez dans l'autre sens, ou annulez d'abord la promotion.",
+                       "“{term}” is already promoted in the model: merge the other way round, or undo the promotion first."),
+    "data_source_not_found": ("Ligne « {id} » introuvable dans la matrice des sources.", "Line “{id}” not found in the source matrix."),
 }
 
 WHAT = {"sessions": ("séances", "sessions"), "glossary": ("termes", "terms"), "questions": ("questions", "questions"),
-        "open_points": ("points ouverts", "open points"), "rules": ("règles", "rules"), "participants": ("participants", "participants")}
+        "open_points": ("points ouverts", "open points"), "rules": ("règles", "rules"), "data_sources": ("lignes de la matrice des sources", "source matrix lines"), "participants": ("participants", "participants")}
 
-PHASE_LABELS = {"framing": ("Cadrage et objectifs", "Framing and goals"), "glossary": ("Glossaire et définitions", "Glossary and definitions"),
-                "use_cases": ("Cas d'usage et questions", "Use cases and questions"), "entities": ("Les choses et leurs liens", "Things and their links"),
-                "examples": ("Exemples et contre-exemples", "Examples and counter-examples"), "rules": ("Règles et contraintes", "Rules and constraints"),
-                "prioritization": ("Priorisation", "Prioritisation"), "wrap_up": ("Restitution", "Wrap-up")}
+# L58 : avertissements du brouillon SHACL / SPARQL d'une fiche de règle (toujours « à relire »)
+RULECARD_WARNINGS = {
+    "entity_guessed": ("« {name} » n'est pas une classe du modèle : IRI supposée {iri}.", "“{name}” is not a class of the model: guessed IRI {iri}."),
+    "attribute_guessed": ("« {name} » n'est pas une propriété du modèle : IRI supposée {iri}.",
+                          "“{name}” is not a property of the model: guessed IRI {iri}."),
+    "path_guessed": ("Aucune relation du modèle ne relie « {source} » à « {target} » : chemin à écrire.",
+                     "No relation of the model joins “{source}” to “{target}”: path to write."),
+    "severity_default": ("Sévérité non renseignée : sh:Warning par défaut.", "Severity not set: sh:Warning by default."),
+}
+
+# L58 : rôles des participants du framework Data Therapy, questions d'or du test « passeport ou tampon »
+FRAMEWORK_ROLE_LABELS = {"domain_expert": ("Expert métier", "Domain expert"), "data_owner": ("Responsable des données ou du processus", "Data / process owner"),
+                         "neophyte": ("Néophyte", "Neophyte"), "semantic_bridge": ("Pont sémantique", "Semantic bridge"),
+                         "facilitator": ("Animateur", "Facilitator")}
+GRANULARITY_QUESTIONS = {
+    "lifecycle": ("Cette chose a-t-elle son propre cycle de vie ou son historique ?", "Does this thing have its own life cycle or history?"),
+    "independent_links": ("Peut-elle se relier à plusieurs autres choses de façon indépendante ?", "Can it link to several other things independently?"),
+}
+
+# L58 : libellés par défaut des niveaux de classification (liste neutre, configurable par projet)
+CLASSIFICATION_LABELS = {"public": ("Public", "Public"), "internal": ("Interne", "Internal"),
+                         "confidential": ("Confidentiel", "Confidential"), "restricted": ("Restreint", "Restricted")}
+
+WORKSHOP_NAME = ("Data Therapy", "Data Therapy")   # D-L58-03 : nom de l'atelier (identifiants techniques « workshop » inchangés)
+
+PHASE_LABELS = {"framing": ("Cadrage", "Framing"),
+                "discovery": ("1 · Découverte et glossaire", "1 · Discovery & Glossary"),
+                "draft_modeling": ("2 · Modélisation au brouillon", "2 · Draft modeling"),
+                "source_mapping": ("3 · Des sources aux concepts", "3 · Source-to-Concept mapping"),
+                "rules_capture": ("4 · Capture des règles métier", "4 · Business Rules Capture"),
+                "wrap_up": ("Restitution", "Wrap-up")}
+
+# L58 : remarques déterministes de Krakie (rôles sans IA, signaux d'alerte, animateur). Vocabulaire métier seulement.
+KRAKIE: dict[str, tuple[str, str]] = {
+    "dup_terms": ("« {a} » et « {b} » semblent être le même terme du glossaire.", "“{a}” and “{b}” look like the same glossary term."),
+    "dup_notes": ("Deux post-it disent la même chose : « {a} » et « {b} ».", "Two sticky notes say the same thing: “{a}” and “{b}”."),
+    "two_words": ("Deux mots pour la même chose ? « {a} » cite « {b} » comme synonyme, qui est aussi un terme.",
+                  "Two words for the same thing? “{a}” lists “{b}” as a synonym, which is also a term."),
+    "uncovered": ("{n} question(s) ne trouvent encore aucun élément du modèle.", "{n} question(s) find no element of the model yet."),
+    "groups_not_terms": ("{n} groupe(s) du tableau ne sont pas encore devenus des termes.", "{n} board group(s) have not become terms yet."),
+    "overrun": ("La phase dépasse le temps prévu d'environ {min} min.", "The phase is about {min} min over its planned time."),
+    "break": ("Cela fait {every} min de travail : une pause de {minutes} min ?", "{every} minutes of work: a {minutes}-minute break?"),
+    "arrow_without_verb": ("Flèche sans verbe : que fait l'un à l'autre ? Nommez le trait par un verbe.",
+                           "Arrow without a verb: what does one do to the other? Name the link with a verb."),
+    "catch_all_object": ("« {name} » ressemble à un objet fourre-tout ({n} post-it) : peut-on le découper ?",
+                         "“{name}” looks like a catch-all object ({n} notes): can it be split?"),
+    "phantom_entity": ("« {name} » n'a aucun post-it : existe-t-il vraiment pour le métier ?",
+                       "“{name}” has no sticky note: does it really exist for the business?"),
+    "technical_jargon": ("Jargon technique repéré (« {example} ») : quel mot le métier emploie-t-il ?",
+                         "Technical jargon spotted (“{example}”): which word does the business use?"),
+    "spreadsheet_syndrome": ("On parle du tableur (« {example} ») : de quelle chose métier s'agit-il ?",
+                             "The spreadsheet is talking (“{example}”): which business thing is it?"),
+    "how_not_what": ("« {example} » décrit le comment : quel est le quoi ?", "“{example}” describes the how: what is the what?"),
+    "missing_pivot": ("Pivot manquant : {rules} règle(s) sans source vérifiable (Data Gap), {sources} ligne(s) de la matrice sans identifiant pivot.",
+                      "Missing pivot: {rules} rule(s) with no verifiable source (Data Gap), {sources} source matrix line(s) with no pivot identifier."),
+    "everything_critical": ("Tout est critique ? Les {n} fiches notées le sont toutes : quel est le risque réel de chacune ?",
+                            "Everything is critical? All {n} rated sheets are: what is the actual risk of each one?"),
+    "relaunch": ("{name} ne s'est pas encore exprimé dans cette phase : on lui demande son avis ?",
+                 "{name} has not spoken yet in this phase: shall we ask for their view?"),
+    "round_table": ("Aucun post-it dans cette phase depuis 5 min : un tour de table ?", "No sticky note in this phase for 5 min: a round table?"),
+    "pace": ("Il reste environ {min} min dans cette phase.", "About {min} min left in this phase."),
+}
 
 KIND_LABELS = {"class": ("classe", "class"), "attribute": ("attribut", "attribute"), "relation": ("relation", "relation"),
                "enum_value": ("valeur d'énumération", "enumeration value"), "link": ("lien", "link")}

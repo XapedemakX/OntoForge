@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip } from './common'
 import { glossaryHints, levelCounts, PROMO_KINDS, REACTIONS, statusCounts, type PromoKind, type TermStatus } from './logic'
+import { KrakiePanel, krakieOf } from './Krakie'
 import { wapi, type Contribution, type InboxView, type OpenPoint, type Question, type Rule, type Session, type Term, type WorkshopView } from './wapi'
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
@@ -19,24 +20,33 @@ interface Props {
 }
 
 export function BaDesk(props: Props) {
-  const { view, inbox, ai } = props
+  const { view, inbox } = props
   return (
     <div className="ws-work">
       <Glossary {...props} />
       <div className="ws-col">
         {/* panneau adapté à la phase (revue scout it1) ; sinon la fiche du terme et sa promotion */}
         {props.session.phase === 'framing' ? <FramingPanel {...props} />
-          : props.session.phase === 'examples' ? <ExamplesPanel {...props} />
-          : props.session.phase === 'prioritization' ? <PriorityPanel {...props} />
           : <TermCard {...props} />}
         <Lists {...props} key={props.session.phase} />
       </div>
       <div className="ws-col">
         <Inbox {...props} pending={inbox?.pending ?? []} decided={inbox?.decided ?? []} />
-        {ai && <KrakieHints {...props} terms={view.glossary} />}
+        {/* L58 : Krakie a sa place sur le poste du BA (volume, « ton avis ? ») ; ses remarques sur le glossaire se taisent en silencieux */}
+        <KrakiePanel pid={props.pid} view={view} session={props.session} scribe={props.scribe} act={props.act} />
+        {krakieOf(props.session).volume !== 'silent' && <KrakieHints {...props} terms={view.glossary} />}
       </div>
     </div>
   )
+}
+
+/** Colonne de droite du mur (L58) : propositions des participants et Krakie, comme sur le poste du BA. */
+export function BaSide(props: Props) {
+  const { inbox } = props
+  return <>
+    <KrakiePanel pid={props.pid} view={props.view} session={props.session} scribe={props.scribe} act={props.act} />
+    <Inbox {...props} pending={inbox?.pending ?? []} decided={inbox?.decided ?? []} />
+  </>
 }
 
 // ---- glossaire ----------------------------------------------------------------------------------------------------------
@@ -134,8 +144,39 @@ function TermCard(props: Props) {
             onClick={() => { if (confirm(t('ws.deleteTermQ', { term: x.term }))) void act(async () => { await wapi.remove(pid, 'glossary', x.id); setSelected(null) }) }}><Icon name="trash" /></button>
         </div>
       </section>
+      <Passport {...props} x={x} />
       <Promote {...props} x={x} />
     </>
+  )
+}
+/** « Passeport ou tampon ? » (L58, phase 1) : les deux questions d'or du framework, la suggestion, la décision du groupe. */
+function Passport({ pid, view, scribe, act, x }: Props & { x: Term }) {
+  const { t } = useI18n()
+  const g = x.granularity ?? { lifecycle: null, independent_links: null, decision: null, attribute_of: null }
+  const put = (patch: Partial<NonNullable<Term['granularity']>>) => act(() => wapi.update(pid, 'glossary', x.id, { granularity: patch }))
+  const sugg = g.lifecycle !== null ? (g.lifecycle ? 'concept' : 'attribute') : g.independent_links !== null ? (g.independent_links ? 'concept' : 'attribute') : null
+  const yn = (k: 'lifecycle' | 'independent_links') => (
+    <div className="ws-pp-q"><span>{t('ws.pp.q.' + k)}</span>
+      <div className="seg" role="group" aria-label={t('ws.pp.q.' + k)}>
+        {([true, false] as const).map(v => <button key={String(v)} type="button" aria-pressed={g[k] === v} disabled={!scribe} onClick={() => void put({ [k]: g[k] === v ? null : v })} data-testid={'ws-pp-' + k + '-' + (v ? 'yes' : 'no')}>{t(v ? 'ws.pp.yes' : 'ws.pp.no')}</button>)}
+      </div></div>)
+  return (
+    <section className="card ws-pp" aria-labelledby="ws-pp-h" data-testid="ws-passport">
+      <div className="hd"><h2 id="ws-pp-h">{t('ws.pp.title')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('ws.pp.sub')}</span></div>
+      <div className="bd">
+        {yn('lifecycle')}{yn('independent_links')}
+        <div className="ws-pp-dec">
+          {sugg && !g.decision && <span className="muted">{t('ws.pp.suggest', { what: t('ws.pp.' + sugg) })}</span>}
+          <div className="seg" role="group" aria-label={t('ws.pp.decision')}>
+            {(['concept', 'attribute'] as const).map(d => <button key={d} type="button" aria-pressed={g.decision === d} disabled={!scribe} onClick={() => void put({ decision: g.decision === d ? null : d })} data-testid={'ws-pp-' + d}>
+              <Icon name={d === 'concept' ? 'passport' : 'stamp'} />{t('ws.pp.' + d)}</button>)}
+          </div>
+          {g.decision === 'attribute' && <label className="f"><span>{t('ws.pp.of')}</span>
+            <select value={g.attribute_of ?? ''} disabled={!scribe} onChange={e => void put({ attribute_of: e.target.value || null })}>
+              <option value="">{t('ws.choose')}</option>{view.glossary.filter(o => o.id !== x.id).map(o => <option key={o.id} value={o.id}>{o.term}</option>)}</select></label>}
+        </div>
+      </div>
+    </section>
   )
 }
 export const REACT_ICON: Record<string, string> = { agree: 'check', disagree: 'xmark', unclear: 'circle-question', important: 'star' }
@@ -236,8 +277,8 @@ function Pick({ label, value, onChange, options, optional, testid }: { label: st
 function Lists(props: Props) {
   const { view, session } = props
   const { t } = useI18n()
-  // phase 6 : les règles ; phase 7 : les points ouverts (responsables), les questions étant déjà dans le panneau des priorités
-  const [tab, setTab] = useState<'q' | 'o' | 'r'>(session.phase === 'rules' ? 'r' : session.phase === 'prioritization' ? 'o' : 'q')
+  // phase 4 (capture des règles) : les règles d'abord
+  const [tab, setTab] = useState<'q' | 'o' | 'r'>(session.phase === 'rules_capture' ? 'r' : 'q')
   const open = view.open_points.filter(o => o.status === 'open').length
   return (
     <section className="card fill" aria-label={t('ws.listsLabel')}>
@@ -436,60 +477,6 @@ function FramingPanel({ pid, session, scribe, act }: Props) {
         <Txt label={t('ws.s.objective')} value={session.objective} multi disabled={!scribe} onSave={v => save('objective', v)} />
         <Txt label={t('ws.fr.scope')} value={session.scope} multi disabled={!scribe} onSave={v => save('scope', v)} />
         <Txt label={t('ws.fr.outOfScope')} value={session.out_of_scope} multi disabled={!scribe} onSave={v => save('out_of_scope', v)} />
-      </div>
-    </section>
-  )
-}
-
-/** Exemples : un exemple et un contre-exemple par terme, saisis à la suite. */
-function ExamplesPanel({ pid, view, scribe, act, setSelected }: Props) {
-  const { t } = useI18n()
-  const terms = view.glossary.filter(x => x.status !== 'heard' || x.example || x.counter_example)
-  return (
-    <section className="card fill" aria-labelledby="ws-ex-h" data-testid="ws-panel-examples" style={{ flex: '1.4 1 0' }}>
-      <div className="hd"><h2 id="ws-ex-h">{t('ws.ex.title')}</h2><span className="ws-count">{terms.length}</span><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('ws.ex.hint')}</span></div>
-      <div className="bd" style={{ padding: '4px 10px' }}>
-        <table className="ws-extable">
-          <thead><tr><th>{t('ws.w.term')}</th><th>{t('ws.f.example')}</th><th>{t('ws.f.counterExample')}</th></tr></thead>
-          <tbody>{terms.map(x => (
-            <tr key={x.id}>
-              <td><button type="button" className="btn ghost sm" onClick={() => setSelected(x.id)}>{x.term}</button></td>
-              <td><Cell value={x.example} disabled={!scribe} label={t('ws.f.example') + ' · ' + x.term} onSave={v => act(() => wapi.update(pid, 'glossary', x.id, { example: v }))} /></td>
-              <td><Cell value={x.counter_example ?? ''} disabled={!scribe} label={t('ws.f.counterExample') + ' · ' + x.term} onSave={v => act(() => wapi.update(pid, 'glossary', x.id, { counter_example: v }))} /></td>
-            </tr>))}
-            {!terms.length && <tr><td colSpan={3} className="muted">{t('ws.glossaryEmpty')}</td></tr>}</tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-function Cell({ value, onSave, disabled, label }: { value: string; onSave: (v: string) => void; disabled?: boolean; label: string }) {
-  const [v, setV] = useState(value), [base, setBase] = useState(value)
-  if (value !== base) { setBase(value); setV(value) }
-  // deux lignes : un exemple réel est souvent une phrase (revue scout it2)
-  return <textarea rows={2} value={v} aria-label={label} disabled={disabled} onChange={e => setV(e.target.value)} onBlur={() => { if (v !== value) onSave(v) }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur() } }} />
-}
-
-/** Priorités : questions triées (indispensables d'abord, puis votes) et liste des indispensables. */
-function PriorityPanel({ pid, view, scribe, act }: Props) {
-  const { t } = useI18n()
-  const order = ['must', 'should', 'later'] as const
-  const qs = [...view.questions].sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority) || (view.votes[b.id]?.votes ?? 0) - (view.votes[a.id]?.votes ?? 0))
-  const must = qs.filter(q => q.priority === 'must')
-  return (
-    <section className="card fill" aria-labelledby="ws-pr-h" data-testid="ws-panel-priorities" style={{ flex: '1.4 1 0' }}>
-      <div className="hd"><h2 id="ws-pr-h">{t('ws.pr.title')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('ws.pr.hint')}</span></div>
-      <div className="bd" style={{ padding: '6px 10px' }}>
-        <div className="ws-must" data-testid="ws-must-list"><b>{t('ws.pr.mustList', { n: must.length })}</b>
-          {must.length ? <ol>{must.map(q => <li key={q.id}>{q.text} <Cov level={q.level} long /></li>)}</ol> : <p className="muted">{t('ws.pr.none')}</p>}</div>
-        <ul className="ws-qlist" data-testid="ws-priority-list">
-          {qs.map(q => (
-            <li key={q.id} style={{ gridTemplateColumns: 'auto minmax(0, 1fr) 44px' }}>
-              <div className="seg" role="group" aria-label={t('ws.priority')}>{order.map(o => <button key={o} type="button" aria-pressed={q.priority === o} disabled={!scribe} onClick={() => { if (q.priority !== o) void act(() => wapi.update(pid, 'questions', q.id, { priority: o })) }}>{t('ws.prioLong.' + o)}</button>)}</div>
-              <span style={{ overflowWrap: 'anywhere' }}>{q.text}</span>
-              <span className="ws-votes"><Icon name="thumbs-up" />{view.votes[q.id]?.votes || '·'}</span>
-            </li>))}
-        </ul>
       </div>
     </section>
   )

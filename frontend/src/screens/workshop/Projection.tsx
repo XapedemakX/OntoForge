@@ -10,6 +10,8 @@ import { LiveBadge, LoadState, Timer } from './common'
 import { useLive, useResilientLoad } from './live'
 import { batcher, pushTicker, tickerLine, wrapLabel, type LiveEvent, type TickerItem, type TimerView } from './logic'
 import { wapi, type Projection as P } from './wapi'
+import { Wall } from './Board'
+import { KrakieStage } from './Krakie'
 import './workshop.css'
 
 export function Projection({ pid, sid }: { pid: string; sid: string }) {
@@ -19,6 +21,13 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
   const [err, setErr] = useState<string | null>(null)
   const [feed, setFeed] = useState<TickerItem[]>([])
   const seq = useRef(0)
+  // L58 : bulles de Krakie, diffusées par le serveur en mode actif seulement (D-L57-03) ; elles s'effacent après 30 s
+  const [bubbles, setBubbles] = useState<{ id: number; text: string; at: number }[]>([])
+  useEffect(() => {
+    if (!bubbles.length) return
+    const h = setTimeout(() => setBubbles(b => b.filter(x => Date.now() - x.at < 30_000)), 5000)
+    return () => clearTimeout(h)
+  }, [bubbles])
   useEffect(() => { document.documentElement.classList.add('ws-projecting'); return () => document.documentElement.classList.remove('ws-projecting') }, [])
   const fetchOnce = useCallback(async () => {
     try { const d = await wapi.projection(pid, sid); setData(d); setErr(null) } catch (e) { setErr(e instanceof Error ? e.message : String(e)); throw e }
@@ -32,6 +41,13 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
   const onEvent = useCallback((e: LiveEvent) => {
     if (e.type === 'tick') return
     if (e.session_id && e.session_id !== sid && e.type.startsWith('phase.')) return
+    if (e.type === 'krakie.said') {
+      if (e.session_id && e.session_id !== sid) return
+      const said = ((e.data ?? {}) as { bubbles?: unknown }).bubbles
+      const list = Array.isArray(said) ? said.filter((x): x is string => typeof x === 'string').slice(0, 3) : []
+      setBubbles(b => [...b, ...list.map(text => ({ id: ++seq.current, text: text.slice(0, 300), at: Date.now() }))].slice(-3))
+      return
+    }
     const line = tickerLine(e)
     if (line) setFeed(f => pushTicker(f, line, ++seq.current, 3))
     batch.push()
@@ -46,8 +62,12 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
   const must = data.questions.filter(q => q.priority === 'must')
   const ordered = [...data.questions].sort((a, b) => ['must', 'should', 'later'].indexOf(a.priority) - ['must', 'should', 'later'].indexOf(b.priority) || b.votes - a.votes)
   const f = data.focus
+  // L58 : le mur à l'écran pendant les phases de post-it (découverte, brouillon du modèle), sinon la carte
+  const showWall = !!data.board && data.board.notes.length > 0 && (ph.id === 'discovery' || ph.id === 'draft_modeling')
+  const label = (id: string) => data.board?.notes.find(n => n.id === id)?.text ?? data.board?.groups.find(g => g.id === id)?.name
+  const topDots = Object.entries(data.board?.dots ?? {}).filter(([id]) => label(id)).sort((a, b) => b[1] - a[1]).slice(0, 3)
   // nombre de questions affichées : ce qui tient sans couper (moins quand des propositions attendent) ; le reste en « + N autres »
-  const shownQ = Math.max(2, (f ? 4 : 6) - (data.pending.length ? 1 : 0))
+  const shownQ = Math.max(2, (f ? 4 : 6) - (data.pending.length ? 1 : 0) - (topDots.length ? 2 : 0))
   return (
     <div className="wsp" data-testid="ws-projection">
       <header className="wsp-head">
@@ -59,17 +79,22 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
           </div>
         </div>
         <div className="wsp-ph">
-          <div className="lbl">{t('ws.pj.phaseOf', { n: ph.index, of: ph.count })} · <span>{t('ws.phase.' + ph.id)}</span></div>
+          <div className="lbl">{t('ws.pj.phaseOf', { n: ph.index, of: ph.count })} · <span>{t('ws.phaseLong.' + ph.id)}</span></div>
           <div className="wsp-ask" data-testid="wsp-guide">{t('ws.guide.' + ph.id + '.short')}</div>
           <div className="wsp-segs" aria-hidden="true">{Array.from({ length: ph.count }, (_, i) => <i key={i} className={i + 1 < ph.index ? 'd' : i + 1 === ph.index ? 'c' : ''} />)}</div>
         </div>
         <Timer className="wsp-timer" timer={timer} phase={ph.id} offset={live.offset} />
       </header>
       <main className="wsp-stage">
-        <section className="wsp-map" aria-label={t('ws.pj.map')}>
-          <h2>{t('ws.pj.map')}</h2>
-          <ConceptMap map={data.map} />
-        </section>
+        {showWall
+          ? <section className="wsp-map wsp-wall" aria-label={t('wb.wall')} data-testid="wsp-wall">
+            <h2>{t('wb.wall')}</h2>
+            <Wall notes={data.board!.notes} groups={data.board!.groups} links={data.board!.links} tallies={data.board!.dots} showAuthors={false} projected />
+          </section>
+          : <section className="wsp-map" aria-label={t('ws.pj.map')}>
+            <h2>{t('ws.pj.map')}</h2>
+            <ConceptMap map={data.map} />
+          </section>}
         <aside className="wsp-side">
           {f && <section className="wsp-focus" aria-live="polite" data-testid="wsp-focus">
             <div className="eyebrow"><Icon name="comments" /> {t('ws.discussing')}</div>
@@ -82,6 +107,10 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
                 <span><Icon name="xmark" />{t('ws.react.disagree')} <b>{f.reactions.disagree ?? 0}</b></span>
                 <span><Icon name="circle-question" />{t('ws.react.unclear')} <b>{f.reactions.unclear ?? 0}</b></span></>}
             </div>
+          </section>}
+          {topDots.length > 0 && <section className="wsp-box" aria-labelledby="wsp-d-h" data-testid="wsp-dots">
+            <h2 id="wsp-d-h">{t('wb.topDots')} <small>{t('wb.topDotsSub')}</small></h2>
+            <ol className="wsp-dots">{topDots.map(([id, n]) => <li key={id}><span>{label(id)}</span><b><i aria-hidden="true" />{n}</b></li>)}</ol>
           </section>}
           <section className="wsp-box grow" aria-labelledby="wsp-q-h">
             <h2 id="wsp-q-h">{t('ws.pj.questions')} <small>{t('ws.pj.questionsSub')}</small></h2>
@@ -101,6 +130,7 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
           </section>}
         </aside>
       </main>
+      <KrakieStage bubbles={bubbles} />
       {res.failing && <div className="wsp-stale" role="status" data-testid="wsp-stale"><Icon name="triangle-exclamation" /> {t('ws.stale')}</div>}
       <footer className="wsp-ticker">
         <div className="feed" aria-live="polite" data-testid="wsp-ticker">

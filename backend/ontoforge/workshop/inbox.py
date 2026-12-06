@@ -21,7 +21,8 @@ from .model import WorkshopState
 from .service import WorkshopError, body_dict, choice, clean, find, iso, new_id, user
 
 FILE = "workshop-inbox.json"
-KINDS = ("term", "question", "vote", "reaction")
+KINDS = ("term", "question", "rule", "vote", "reaction")
+PROPOSALS = ("term", "question", "rule")   # L58 : un participant peut proposer une règle (elle devient une fiche incomplète)
 REACTIONS = ("agree", "disagree", "unclear", "important")
 TARGETS = ("term", "question")
 LIMITS = {"per_minute": 30, "pending": 300, "pending_per_author": 50, "total": 3000}
@@ -43,7 +44,7 @@ def _prune(items: list[dict], drop: int) -> list[dict]:
     """Drop up to ``drop`` of the oldest decided proposals (pending items, votes and reactions stay)."""
     keep = []
     for x in items:
-        if drop and x["kind"] in ("term", "question") and x["status"] != "pending":
+        if drop and x["kind"] in PROPOSALS and x["status"] != "pending":
             drop -= 1
             continue
         keep.append(x)
@@ -93,7 +94,7 @@ def tallies(items: list[dict], names: bool = True) -> dict[str, dict]:
 
 def view(pid: str, recent: int = 100, names: bool = False, reactions: bool = True) -> dict:
     items = _load(pid)
-    props = [x for x in items if x["kind"] in ("term", "question")]
+    props = [x for x in items if x["kind"] in PROPOSALS]
     pending = [x for x in props if x["status"] == "pending"]
     decided = [x for x in props if x["status"] != "pending"][-recent:]
     me = user()
@@ -130,11 +131,11 @@ def contribute(pid: str, ws: WorkshopState, body: Any) -> dict:
             items = _prune(items, len(items) - LIMITS["total"] + 1)
             if len(items) >= LIMITS["total"]:
                 raise WorkshopError(429, "contribution_queue_full", max=LIMITS["pending_per_author"])
-        if kind in ("term", "question"):
-            item["text"] = clean(body.get("text"), "text", "term" if kind == "term" else "question", required=True)
-            item["detail"] = clean(body.get("detail"), "detail", "definition" if kind == "term" else "sample_answer")
+        if kind in PROPOSALS:
+            item["text"] = clean(body.get("text"), "text", {"term": "term", "question": "question", "rule": "rule"}[kind], required=True)
+            item["detail"] = clean(body.get("detail"), "detail", {"term": "definition", "question": "sample_answer", "rule": "abstract"}[kind])
             item["status"] = "pending"
-            pending = [x for x in items if x["kind"] in ("term", "question") and x["status"] == "pending"]
+            pending = [x for x in items if x["kind"] in PROPOSALS and x["status"] == "pending"]
             if len(pending) >= LIMITS["pending"] or sum(x["author"] == me for x in pending) >= LIMITS["pending_per_author"]:
                 raise WorkshopError(429, "contribution_queue_full", max=LIMITS["pending_per_author"])
         else:
@@ -177,12 +178,12 @@ def withdraw(pid: str, cid: str, can_moderate: bool) -> dict:
 def decide(pid: str, p, cid: str, accept: bool, body: Any) -> tuple[dict, Optional[Any]]:
     """Scribe only (the caller checked the pen). Accepting creates the term or question through the workshop service."""
     ws = service.state(p)
-    allowed = {"reason"} | ({"term", "definition", "text", "sample_answer", "priority", "status", "synonyms"} if accept else set())
+    allowed = {"reason"} | ({"term", "definition", "text", "sample_answer", "priority", "status", "synonyms", "abstract"} if accept else set())
     body = body_dict(body if body is not None else {}, allowed)
     with _lock:
         items = _load(pid)
         x = _get(items, cid)
-        if x["kind"] not in ("term", "question") or x["status"] != "pending":
+        if x["kind"] not in PROPOSALS or x["status"] != "pending":
             raise WorkshopError(409, "contribution_decided", id=cid)
         created = None
         if accept:
@@ -195,6 +196,9 @@ def decide(pid: str, p, cid: str, accept: bool, body: Any) -> tuple[dict, Option
                     if k in body:
                         fields[k] = body[k]
                 created = service.create_term(ws, fields)
+            elif x["kind"] == "rule":   # L58 : la proposition devient une fiche de règle incomplète (énoncé et résumé)
+                created = service.create_rule(ws, {"text": body.get("text", x["text"]), "abstract": body.get("abstract", x.get("detail", "")),
+                                                   "origin": org})
             else:
                 fields = {"text": body.get("text", x["text"]), "sample_answer": body.get("sample_answer", x.get("detail", "")), "origin": org}
                 if "priority" in body:
@@ -213,5 +217,5 @@ def votes_for(pid: str, names: bool = True) -> dict[str, dict]:
 
 def pending_brief(pid: str, limit: int = 12) -> list[dict]:
     """Pending proposals for the projected screen (D-L57-01): text only, marked « pending » by the screen; no author."""
-    items = [x for x in _load(pid) if x["kind"] in ("term", "question") and x["status"] == "pending"]
+    items = [x for x in _load(pid) if x["kind"] in PROPOSALS and x["status"] == "pending"]
     return [{"id": x["id"], "kind": x["kind"], "text": x["text"]} for x in items[-limit:]]

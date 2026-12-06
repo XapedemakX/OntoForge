@@ -1,0 +1,256 @@
+// Fiches de règle (L58, phase 4 « Business Rules Capture ») : formulaire GÉNÉRIQUE fidèle à la structure de la Rule Capture
+// Sheet (identité, résumé, énoncé pour un nouveau venu, logique SI / ET SI / ALORS, sources, justification et criticité,
+// remarques), complétude et « Data Gap » calculés par le serveur, export RuleCard JSON (une ou toutes) et brouillon SHACL /
+// SPARQL « à relire » (jamais appliqué). Aucun vocabulaire de domaine ou de client : exemples neutres des libellés seulement.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useI18n } from '../../i18n'
+import { Icon, useToast } from '../../kit'
+import { errText } from './common'
+import { ACTION_OPS, cardFileName, clauseComplete, clauseOut, clauseText, COND_OPS, emptyClause, opArity, ruleDiff, SEVERITIES, splitValues, type Clause } from './logic'
+import { wapi, type Completeness, type Rule, type Session, type WorkshopView } from './wapi'
+import type { Act } from './Board'
+
+type Form = {
+  code: string; domain: string; business_analyst: string; domain_expert: string; abstract: string; text: string
+  logic: { condition: Clause | null; and_conditions: Clause[]; action: Clause | null }
+  because: string; condition_source: string; condition_source_id: string | null; action_source: string; action_source_id: string | null
+  impact: string; severity: 'low' | 'medium' | 'critical' | null; classification: string | null; remarks: string
+}
+const KEYS: (keyof Form)[] = ['code', 'domain', 'business_analyst', 'domain_expert', 'abstract', 'text', 'logic', 'because', 'condition_source', 'condition_source_id', 'action_source', 'action_source_id', 'impact', 'severity', 'classification', 'remarks']
+const fromRule = (r: Rule | null): Form => ({
+  code: r?.code ?? '', domain: r?.domain ?? '', business_analyst: r?.business_analyst ?? '', domain_expert: r?.domain_expert ?? '', abstract: r?.abstract ?? '', text: r?.text ?? '',
+  logic: { condition: r?.logic?.condition ?? null, and_conditions: r?.logic?.and_conditions ?? [], action: r?.logic?.action ?? null },
+  because: r?.because ?? '', condition_source: r?.condition_source ?? '', condition_source_id: r?.condition_source_id ?? null,
+  action_source: r?.action_source ?? '', action_source_id: r?.action_source_id ?? null, impact: r?.impact ?? '', severity: r?.severity ?? null,
+  classification: r?.classification ?? null, remarks: r?.remarks ?? '',
+})
+/** Corps envoyé : clauses normalisées (valeur ou liste selon l'opérateur), lignes ET SI vides retirées. */
+const outForm = (f: Form): Form => ({ ...f, logic: { condition: clauseOut(f.logic.condition), and_conditions: f.logic.and_conditions.map(clauseOut).filter((c): c is Clause => !!c), action: clauseOut(f.logic.action) } })
+
+function download(name: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+export function RuleCards({ pid, view, session, scribe, act, aside }: { pid: string; view: WorkshopView; session: Session; scribe: boolean; act: Act; aside?: ReactNode }) {
+  const { t } = useI18n()
+  const toast = useToast()
+  const [sel, setSel] = useState<string | 'new' | null>(() => view.rules[0]?.id ?? null)
+  const rule = sel && sel !== 'new' ? view.rules.find(r => r.id === sel) ?? null : null
+  const exportAll = async () => { try { download('rulecards.json', await wapi.ruleCards(pid)) } catch (e) { toast(errText(e), { ms: 6000 }) } }
+  const complete = view.rules.filter(r => r.completeness?.status === 'complete').length
+  return (
+    <div className="ws-work-board rc-work">
+      <section className="card rc-list" aria-labelledby="rc-l-h" data-testid="rc-list">
+        <div className="hd"><h2 id="rc-l-h">{t('rc.list')}</h2><span className="ws-count">{view.rules.length}</span><span className="grow" />
+          <span className="muted" style={{ fontSize: 12 }}>{t('rc.nComplete', { n: complete, of: view.rules.length })}</span></div>
+        <div className="row rc-list-acts">
+          <button type="button" className="btn sm primary" disabled={!scribe} onClick={() => setSel('new')} data-testid="rc-new"><Icon name="plus" />{t('rc.new')}</button>
+          <button type="button" className="btn sm" disabled={!view.rules.length} onClick={() => void exportAll()} data-testid="rc-export-all"><Icon name="file-export" />{t('rc.exportAll')}</button>
+        </div>
+        <ul className="rc-items" role="listbox" aria-label={t('rc.list')}>
+          {view.rules.map(r => (
+            <li key={r.id} role="option" aria-selected={sel === r.id} tabIndex={0} onClick={() => setSel(r.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(r.id) } }} data-testid="rc-item">
+              <span className="code">{r.code || '—'}</span>
+              <span className="tx">{r.text}</span>
+              <span className="st">
+                <CompBadge c={r.completeness} />
+                {r.data_gap && <span className="rc-gap" title={t('rc.gapTitle')}><Icon name="link-slash" />{t('rc.gap')}</span>}
+                {r.severity && <span className={'rc-sev ' + r.severity}>{t('rc.sev.' + r.severity)}</span>}
+              </span>
+            </li>))}
+          {!view.rules.length && <li className="muted rc-empty">{t('rc.empty')}</li>}
+        </ul>
+      </section>
+      <div className="rc-main">
+        {sel === 'new' || rule ? <Editor key={sel ?? 'none'} pid={pid} view={view} session={session} rule={rule} scribe={scribe} act={act} onCreated={id => setSel(id)} onDeleted={() => setSel(null)} />
+          : <section className="card"><div className="bd muted" style={{ padding: 16 }}>{t('rc.pick')}</div></section>}
+      </div>
+      {aside && <div className="ws-col wb-side rc-aside">{aside}</div>}
+    </div>
+  )
+}
+
+function CompBadge({ c }: { c?: Completeness }) {
+  const { t } = useI18n()
+  if (!c) return null
+  return c.status === 'complete' ? <span className="rc-comp ok"><Icon name="circle-check" />{t('rc.complete')}</span>
+    : <span className="rc-comp" title={t('rc.filled', { n: c.filled, of: c.total })}><Icon name="circle-half-stroke" />{c.filled}/{c.total}</span>
+}
+
+function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }: { pid: string; view: WorkshopView; session: Session; rule: Rule | null; scribe: boolean; act: Act; onCreated: (id: string) => void; onDeleted: () => void }) {
+  const { t } = useI18n()
+  const toast = useToast()
+  const base = useMemo(() => fromRule(rule), [rule])
+  const [f, setF] = useState<Form>(base)
+  const [baseSeen, setBaseSeen] = useState(base)
+  if (base !== baseSeen) {
+    // fiche changée par le serveur (enregistrement, autre onglet) : on garde ce que l'utilisateur est en train de modifier
+    const merged = { ...base } as Record<string, unknown>
+    for (const k of KEYS) if (JSON.stringify(f[k]) !== JSON.stringify(baseSeen[k])) merged[k] = f[k]
+    setBaseSeen(base); setF(merged as Form)
+  }
+  const [check, setCheck] = useState<{ completeness: Completeness; data_gap: boolean } | null>(null)
+  const [draft, setDraft] = useState<{ shacl: string; sparql: string; label: string; warnings: { message: string }[] } | null>(null)
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }))
+  const setClause = (slot: 'condition' | 'action', c: Clause | null) => setF(o => ({ ...o, logic: { ...o.logic, [slot]: c } }))
+  const setAnd = (i: number, c: Clause | null) => setF(o => ({ ...o, logic: { ...o.logic, and_conditions: c ? o.logic.and_conditions.map((x, j) => (j === i ? c : x)) : o.logic.and_conditions.filter((_, j) => j !== i) } }))
+  const diff = rule ? ruleDiff(outForm(base), outForm(f), KEYS) : outForm(f)
+  const dirty = Object.keys(diff).length > 0
+  // complétude en direct (contrôle du serveur sans enregistrement), regroupée
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (!f.text.trim()) { setCheck(null); return }
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => { void wapi.validateRule(pid, rule ? diff : outForm(f), rule?.id).then(setCheck).catch(() => setCheck(null)) }, 500)
+    return () => { if (timer.current) clearTimeout(timer.current) }
+  }, [JSON.stringify(f)])   // eslint-disable-line react-hooks/exhaustive-deps
+  const comp = check?.completeness ?? rule?.completeness
+  const gap = check?.data_gap ?? rule?.data_gap
+  const save = async () => {
+    if (!f.text.trim()) { toast(t('rc.needText'), { ms: 5000 }); return }
+    if (rule) await act(() => wapi.update(pid, 'rules', rule.id, diff as Record<string, unknown>), t('rc.saved'))
+    else await act(async () => { const x = await wapi.create<Rule>(pid, 'rules', { ...outForm(f), code: f.code || undefined, origin: { session_id: session.id } } as Record<string, unknown>); onCreated(x.id) }, t('rc.created'))
+  }
+  const exportOne = async () => { if (!rule) return; try { download(cardFileName(rule.code || rule.id), await wapi.ruleCard(pid, rule.id)) } catch (e) { toast(errText(e), { ms: 6000 }) } }
+  const showDraft = async () => { if (!rule) return; try { setDraft(await wapi.ruleDraft(pid, rule.id) as never) } catch (e) { toast(errText(e), { ms: 7000 }) } }
+  const levels = view.settings?.classification_levels ?? ['public', 'internal', 'confidential', 'restricted'].map(id => ({ id, label: '' }))
+  const sources = view.data_sources ?? []
+  const missing = new Set(comp?.missing ?? [])
+  const miss = (k: string) => (missing.has(k) ? ' rc-miss' : '')
+  const ro = !scribe
+  const terms = view.glossary
+  const opWord = (op: string) => t('rc.op.' + op)
+  return (
+    <form className="card rc-sheet" onSubmit={e => { e.preventDefault(); void save() }} aria-labelledby="rc-h" data-testid="rc-editor">
+      <div className="rc-head">
+        <div className="grow"><small className="muted">{t('rc.sheet')}</small><h2 id="rc-h">{rule ? (rule.code || t('rc.untitled')) : t('rc.newTitle')}</h2></div>
+        {comp && <div className="rc-meter" role="status" aria-live="polite" data-testid="rc-completeness">
+          <span className="bar" aria-hidden="true"><i style={{ width: (100 * comp.filled / Math.max(1, comp.total)) + '%' }} /></span>
+          {comp.status === 'complete' ? <b className="ok">{t('rc.complete')}</b> : <span>{t('rc.filled', { n: comp.filled, of: comp.total })}</span>}
+        </div>}
+        {gap && <span className="rc-gap big" role="status" data-testid="rc-gap"><Icon name="link-slash" />{t('rc.gap')}</span>}
+      </div>
+      {gap && <p className="rc-gapnote"><Icon name="triangle-exclamation" />{t('rc.gapTitle')}</p>}
+      <div className="rc-body">
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.identity')}</legend>
+          <div className="rc-grid4">
+            <Field label={t('rc.f.code')} hint={t('rc.f.codeHint')} cls={miss('code')}><input type="text" value={f.code} maxLength={40} onChange={e => set('code', e.target.value)} data-testid="rc-code" /></Field>
+            <Field label={t('rc.f.domain')} cls={miss('domain')}><input type="text" value={f.domain} maxLength={120} onChange={e => set('domain', e.target.value)} data-testid="rc-domain" /></Field>
+            <Field label={t('rc.f.ba')} cls={miss('business_analyst')}><input type="text" value={f.business_analyst} maxLength={80} onChange={e => set('business_analyst', e.target.value)} autoComplete="off" data-testid="rc-ba" /></Field>
+            <Field label={t('rc.f.expert')} cls={miss('domain_expert')}><input type="text" value={f.domain_expert} maxLength={80} onChange={e => set('domain_expert', e.target.value)} autoComplete="off" data-testid="rc-expert" /></Field>
+          </div>
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.abstract')}</legend>
+          <Field label={t('rc.f.abstract')} hint={t('rc.f.abstractHint')} cls={miss('abstract')}><textarea rows={2} value={f.abstract} maxLength={1000} onChange={e => set('abstract', e.target.value)} data-testid="rc-abstract" /></Field>
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.statement')}</legend>
+          <Field label={t('rc.f.text')} hint={t('rc.f.textHint')} cls={miss('text')} required><textarea rows={2} value={f.text} maxLength={1000} required onChange={e => set('text', e.target.value)} data-testid="rc-text" /></Field>
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.logic')}</legend>
+          <p className="muted rc-help">{t('rc.logicHelp')}</p>
+          <ClauseRow tag={t('rc.if')} c={f.logic.condition} ops={COND_OPS} opWord={opWord} terms={terms} cls={miss('logic.condition')} onChange={c => setClause('condition', c)} testid="rc-if" />
+          {f.logic.and_conditions.map((c, i) => <ClauseRow key={i} tag={t('rc.andIf')} c={c} ops={COND_OPS} opWord={opWord} terms={terms} cls={miss(`logic.and_conditions[${i}]`)} onChange={x => setAnd(i, x)} removable testid={'rc-and-' + i} />)}
+          {f.logic.and_conditions.length < 5 && <button type="button" className="btn sm ghost rc-addand" onClick={() => setF(o => ({ ...o, logic: { ...o.logic, and_conditions: [...o.logic.and_conditions, emptyClause()] } }))} data-testid="rc-add-and"><Icon name="plus" />{t('rc.addAnd')}</button>}
+          <ClauseRow tag={t('rc.then')} c={f.logic.action} ops={ACTION_OPS} opWord={opWord} terms={terms} cls={miss('logic.action')} onChange={c => setClause('action', c)} testid="rc-then" />
+          {(clauseComplete(f.logic.condition) || clauseComplete(f.logic.action)) && <p className="rc-preview" data-testid="rc-preview">
+            <b>{t('rc.if')}</b> {clauseText(f.logic.condition, opWord)}{f.logic.and_conditions.filter(clauseComplete).map((c, i) => <span key={i}> <b>{t('rc.andIf')}</b> {clauseText(c, opWord)}</span>)} <b>{t('rc.then')}</b> {clauseText(f.logic.action, opWord)}</p>}
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.sources')}</legend>
+          <p className="muted rc-help">{t('rc.sourcesHelp')}</p>
+          <div className="rc-grid2">
+            <SourceField label={t('rc.f.condSource')} text={f.condition_source} id={f.condition_source_id} sources={sources} cls={miss('condition_source')} onText={v => set('condition_source', v)} onId={v => set('condition_source_id', v)} testid="rc-cond-src" />
+            <SourceField label={t('rc.f.actSource')} text={f.action_source} id={f.action_source_id} sources={sources} cls={miss('action_source')} onText={v => set('action_source', v)} onId={v => set('action_source_id', v)} testid="rc-act-src" />
+          </div>
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.justification')}</legend>
+          <Field label={t('rc.f.because')} hint={t('rc.f.becauseHint')} cls={miss('because')}><textarea rows={2} value={f.because} maxLength={1000} onChange={e => set('because', e.target.value)} data-testid="rc-because" /></Field>
+          <Field label={t('rc.f.impact')} cls={miss('impact')}><textarea rows={2} value={f.impact} maxLength={1000} onChange={e => set('impact', e.target.value)} data-testid="rc-impact" /></Field>
+          <div className="rc-grid2">
+            <div className={'f' + miss('severity')} role="radiogroup" aria-label={t('rc.f.severity')}>
+              <span>{t('rc.f.severity')}</span>
+              <div className="rc-sevpick">{SEVERITIES.map(s => <label key={s} className={'rc-sev ' + s}><input type="radio" name="rc-sev" checked={f.severity === s} onChange={() => set('severity', s)} data-testid={'rc-sev-' + s} />{t('rc.sev.' + s)}</label>)}</div>
+              {f.severity === 'critical' && <small className="muted">{t('rc.criticalHint')}</small>}
+            </div>
+            <Field label={t('rc.f.classification')} cls={miss('classification')}>
+              <select value={f.classification ?? ''} onChange={e => set('classification', e.target.value || null)} data-testid="rc-class">
+                <option value="">{t('ws.choose')}</option>
+                {levels.map(l => <option key={l.id} value={l.id}>{l.label || t('rc.level.' + l.id)}</option>)}</select></Field>
+          </div>
+        </fieldset>
+        <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.remarks')}</legend>
+          <Field label={t('rc.f.remarks')}><textarea rows={2} value={f.remarks} maxLength={2000} onChange={e => set('remarks', e.target.value)} data-testid="rc-remarks" /></Field>
+        </fieldset>
+        {rule && <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.terms')}</legend>
+          <div className="rc-terms">
+            {(rule.related_terms ?? []).map(id => { const tm = terms.find(x => x.id === id); return tm ? <span key={id} className="rc-chip">{tm.term}<button type="button" className="btn ghost sm iconly" aria-label={t('rc.unlink', { term: tm.term })} onClick={() => void act(() => wapi.unlinkRuleTerm(pid, rule.id, id))}><Icon name="xmark" /></button></span> : null })}
+            <select value="" aria-label={t('rc.linkTerm')} onChange={e => { const v = e.target.value; if (v) void act(() => wapi.linkRuleTerm(pid, rule.id, v)) }} data-testid="rc-link-term">
+              <option value="">{t('rc.linkTerm')}</option>{terms.filter(x => !(rule.related_terms ?? []).includes(x.id)).map(x => <option key={x.id} value={x.id}>{x.term}</option>)}</select>
+          </div>
+        </fieldset>}
+        {draft && <section className="rc-draft" aria-labelledby="rc-d-h" data-testid="rc-draft">
+          <div className="row"><h3 id="rc-d-h">{t('rc.draftTitle')}</h3><span className="rc-review">{draft.label}</span><span className="grow" /><button type="button" className="btn ghost sm iconly" aria-label={t('common.close')} onClick={() => setDraft(null)}><Icon name="xmark" /></button></div>
+          <p className="muted">{t('rc.draftNote')}</p>
+          {draft.warnings.map((w, i) => <p key={i} className="rc-warn"><Icon name="triangle-exclamation" />{w.message}</p>)}
+          <h4>SHACL</h4><pre>{draft.shacl}</pre><h4>SPARQL</h4><pre>{draft.sparql}</pre>
+        </section>}
+      </div>
+      <div className="rc-foot">
+        {comp && comp.missing.length > 0 && <span className="muted rc-missing">{t('rc.missing', { list: comp.missing.map(m => t('rc.m.' + m.replace(/\[\d+\]$/, ''))).join(', ') })}</span>}
+        <span className="grow" />
+        {rule && <button type="button" className="btn sm ghost danger" disabled={ro} onClick={() => { if (confirm(t('rc.deleteQ', { code: rule.code || rule.text.slice(0, 40) }))) void act(async () => { await wapi.remove(pid, 'rules', rule.id); onDeleted() }) }}><Icon name="trash" />{t('common.delete')}</button>}
+        {rule && <button type="button" className="btn sm" onClick={() => void showDraft()} disabled={!clauseComplete(rule.logic?.condition) || !clauseComplete(rule.logic?.action)} title={t('rc.draftHint')} data-testid="rc-draft-btn"><Icon name="code" />{t('rc.draft')}</button>}
+        {rule && <button type="button" className="btn sm" onClick={() => void exportOne()} data-testid="rc-export"><Icon name="file-export" />{t('rc.export')}</button>}
+        <button type="submit" className="btn primary" disabled={ro || !dirty || !f.text.trim()} data-testid="rc-save"><Icon name="floppy-disk" />{rule ? t('common.save') : t('rc.create')}</button>
+      </div>
+    </form>
+  )
+}
+
+function Field({ label, hint, cls = '', required, children }: { label: string; hint?: string; cls?: string; required?: boolean; children: ReactNode }) {
+  return <label className={'f' + cls}><span>{label}{required ? ' *' : ''}</span>{children}{hint && <small className="muted">{hint}</small>}</label>
+}
+
+function ClauseRow({ tag, c, ops, opWord, terms, cls = '', onChange, removable, testid }: {
+  tag: string; c: Clause | null; ops: readonly string[]; opWord: (op: string) => string; terms: WorkshopView['glossary']; cls?: string
+  onChange: (c: Clause | null) => void; removable?: boolean; testid: string
+}) {
+  const { t } = useI18n()
+  const v = c ?? emptyClause()
+  const up = (patch: Partial<Clause>) => onChange({ ...v, ...patch })
+  const arity = opArity(v.operator)
+  const listId = 'rc-terms-' + testid
+  return (
+    <div className={'rc-clause' + cls} role="group" aria-label={tag} data-testid={testid}>
+      <span className="tag">{tag}</span>
+      <input type="text" value={v.entity} maxLength={120} placeholder={t('rc.ph.entity')} aria-label={tag + ' · ' + t('rc.entity')} list={listId}
+        onChange={e => { const tm = terms.find(x => x.term.toLowerCase() === e.target.value.trim().toLowerCase()); up({ entity: e.target.value, term_id: tm ? tm.id : null }) }} data-testid={testid + '-entity'} />
+      <datalist id={listId}>{terms.map(x => <option key={x.id} value={x.term} />)}</datalist>
+      <span className="dot" aria-hidden="true">.</span>
+      <input type="text" value={v.attribute} maxLength={120} placeholder={t('rc.ph.attribute')} aria-label={tag + ' · ' + t('rc.attribute')} onChange={e => up({ attribute: e.target.value })} data-testid={testid + '-attr'} />
+      <select value={v.operator} aria-label={tag + ' · ' + t('rc.operator')} onChange={e => up({ operator: e.target.value })} data-testid={testid + '-op'}>
+        <option value="">{t('rc.operator')}</option>{ops.map(o => <option key={o} value={o}>{opWord(o)}</option>)}</select>
+      {arity === 'value' && <input type="text" value={v.value} maxLength={200} placeholder={t('rc.ph.value')} aria-label={tag + ' · ' + t('rc.value')} onChange={e => up({ value: e.target.value })} data-testid={testid + '-value'} />}
+      {arity === 'values' && <input type="text" value={v.values.join(' ; ')} placeholder={t('rc.ph.values')} aria-label={tag + ' · ' + t('rc.values')} onChange={e => up({ values: splitValues(e.target.value) })} data-testid={testid + '-value'} />}
+      {arity === 'none' && <span className="muted rc-novalue">{t('rc.noValue')}</span>}
+      {v.term_id && <span className="rc-linked" title={t('rc.linkedTerm')}><Icon name="book" /></span>}
+      {(removable || c) && <button type="button" className="btn ghost sm iconly" aria-label={t('rc.clearClause', { tag })} title={t('rc.clearClause', { tag })} onClick={() => onChange(null)}><Icon name="xmark" /></button>}
+    </div>
+  )
+}
+
+function SourceField({ label, text, id, sources, cls = '', onText, onId, testid }: {
+  label: string; text: string; id: string | null; sources: NonNullable<WorkshopView['data_sources']>; cls?: string; onText: (v: string) => void; onId: (v: string | null) => void; testid: string
+}) {
+  const { t } = useI18n()
+  return (
+    <div className={'f' + cls}>
+      <span>{label}</span>
+      <input type="text" value={text} maxLength={300} placeholder={t('rc.ph.source')} aria-label={label} onChange={e => onText(e.target.value)} data-testid={testid} />
+      {sources.length > 0 && <select value={id ?? ''} aria-label={label + ' · ' + t('rc.fromMatrix')} onChange={e => onId(e.target.value || null)}>
+        <option value="">{t('rc.fromMatrix')}</option>{sources.map(s => <option key={s.id} value={s.id}>{s.concept}{s.system ? ' · ' + s.system : ''}</option>)}</select>}
+    </div>
+  )
+}

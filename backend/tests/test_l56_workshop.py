@@ -125,8 +125,8 @@ def test_put_project_cannot_overwrite_workshop(ws):
 def test_crud_all_collections(ws):
     s = ws.post("/sessions", {"title": "Maintenance parc", "objective": "Planifier les immobilisations", "date": "2026-12-03",
                               "participants": [{"first_name": "Lina", "role": "responsable atelier"}, {"first_name": "Marc", "role": "planificateur"}]}).json()
-    assert s["phase"] == "framing" and s["timer"]["count"] == 8 and len(s["participants"]) == 2
-    assert set(s["participants"][0]) == {"id", "first_name", "role"}   # prénom et rôle seulement
+    assert s["phase"] == "framing" and s["timer"]["count"] == 6 and len(s["participants"]) == 2
+    assert set(s["participants"][0]) == {"id", "first_name", "role", "framework_role"}   # prénom et rôle seulement (L58 : rôle du framework)
     t = ws.post("/glossary", {"term": "Ordre de réparation", "definition": "Demande d'intervention sur un véhicule",
                               "synonyms": ["bon de travaux", "bon de travaux"], "origin": {"session_id": s["id"], "author": "Lina"}}).json()
     assert t["status"] == "defined" and t["synonyms"] == ["bon de travaux"] and t["origin"]["phase"] == "framing"
@@ -153,15 +153,16 @@ def test_phases_and_timer(ws, monkeypatch):
     monkeypatch.setattr(service, "now", lambda: clock["t"])
     s = ws.post("/sessions", {"title": "S", "phase_minutes": {"glossary": 30}}).json()
     sid = s["id"]
-    assert s["timer"]["phases"]["glossary"]["planned_min"] == 30
+    # L58 : l'ancienne phase « glossary » est acceptée en entrée et rangée dans « discovery » (Data Therapy, phase 1)
+    assert s["timer"]["phases"]["discovery"]["planned_min"] == 30
     ws.put(f"/sessions/{sid}", {"timer": "start"})
     clock["t"] = t0 + dt.timedelta(minutes=10)
     s = ws.put(f"/sessions/{sid}", {"phase": "glossary"}).json()
-    assert s["phase"] == "glossary" and s["timer"]["running"] and s["timer"]["phases"]["framing"]["elapsed_s"] == 600
+    assert s["phase"] == "discovery" and s["timer"]["running"] and s["timer"]["phases"]["framing"]["elapsed_s"] == 600
     clock["t"] = t0 + dt.timedelta(minutes=15)
     s = ws.put(f"/sessions/{sid}", {"timer": "pause"}).json()
-    assert not s["timer"]["running"] and s["timer"]["phases"]["glossary"]["elapsed_s"] == 300
-    assert s["timer"]["phases"]["glossary"]["remaining_s"] == 30 * 60 - 300
+    assert not s["timer"]["running"] and s["timer"]["phases"]["discovery"]["elapsed_s"] == 300
+    assert s["timer"]["phases"]["discovery"]["remaining_s"] == 30 * 60 - 300
     assert ws.put(f"/sessions/{sid}", {"phase": "phase9"}).status_code == 422
     assert ws.put(f"/sessions/{sid}", {"phase_minutes": {"glossary": 0}}).status_code == 422
 
@@ -344,7 +345,7 @@ def test_promotion_kinds_and_source(local):
     c = p.onto.classes[AM + "Immobilisation"]
     assert c.labels["fr"] == "Immobilisation" and AM + "ServiceOperation" in c.sub_class_of
     src = _sources(p.onto, r["iri"])
-    assert len(src) == 1 and "Maintenance parc" in src[0] and "Les choses et leurs liens" in src[0] and f"term/{t1['id']}" in src[0]
+    assert len(src) == 1 and "Maintenance parc" in src[0] and "2 · Modélisation au brouillon" in src[0] and f"term/{t1['id']}" in src[0]
     ann = {a.property: a.value for a in c.annotations}
     assert ann[practices.SKOS_DEFINITION].startswith("Période") and ann[practices.VS_STATUS] == "testing"
     # déjà promu : 409 ; attribut sans domaine : 422 clair ; relation ; énumération ; lien vers un existant
@@ -478,7 +479,7 @@ def test_messages_in_english(local):
         s = Scribe(local, pid)
         s.take()
         assert s.post("/glossary", {"term": "x" * 200}, ok=False).json()["detail"] == "The “term” field is longer than 120 characters."
-        assert s.get().json()["phases"][0]["label"] == "Framing and goals"
+        assert s.get().json()["phases"][0]["label"] == "Framing"
     finally:
         local.put("/api/settings", json={"language": {"ui": "fr"}})
 

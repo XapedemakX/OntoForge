@@ -1,8 +1,22 @@
 // Atelier métier (L57) : logique pure, sans React ni réseau. Chargée telle quelle par `node --test`
 // (frontend/tests/workshop_logic.test.mjs) : uniquement des types effaçables, pas d'enum ni de JSX.
 
-export type Phase = 'framing' | 'glossary' | 'use_cases' | 'entities' | 'examples' | 'rules' | 'prioritization' | 'wrap_up'
-export const PHASES: Phase[] = ['framing', 'glossary', 'use_cases', 'entities', 'examples', 'rules', 'prioritization', 'wrap_up']
+/** Déroulé Data Therapy (L58, D-L58-03, CONTRACTS §22) : cadrage, quatre phases du framework, restitution. Le serveur migre les
+ *  anciennes phases L56/L57 ; l'ordre affiché vient de `GET …/workshop` → `phases` quand il est connu (`phaseOrder`). */
+export type Phase = 'framing' | 'discovery' | 'draft_modeling' | 'source_mapping' | 'rules_capture' | 'wrap_up'
+export const PHASES: Phase[] = ['framing', 'discovery', 'draft_modeling', 'source_mapping', 'rules_capture', 'wrap_up']
+/** Anciennes phases (L56/L57) → phase Data Therapy : même rattachement que le serveur (`legacy_phases`), pour un vieux lien ou cache. */
+export const LEGACY_PHASES: Record<string, Phase> = { glossary: 'discovery', use_cases: 'discovery', entities: 'draft_modeling', examples: 'rules_capture', rules: 'rules_capture', prioritization: 'wrap_up' }
+/** Identifiant de phase connu, ancien identifiant rattaché, sinon le cadrage. */
+export function normPhase(ph: string | null | undefined): Phase {
+  if (ph && (PHASES as string[]).includes(ph)) return ph as Phase
+  return (ph && LEGACY_PHASES[ph]) || 'framing'
+}
+/** Ordre des phases : celui du serveur s'il est fourni et valide, sinon la liste locale. */
+export function phaseOrder(server?: { id: string }[] | null): Phase[] {
+  const ids = (server ?? []).map(x => x.id).filter((x): x is Phase => (PHASES as string[]).includes(x))
+  return ids.length ? ids : PHASES
+}
 export type TermStatus = 'heard' | 'defined' | 'validated'
 export type Level = 'full' | 'partial' | 'none'
 export type PromoKind = 'class' | 'attribute' | 'relation' | 'enum_value' | 'link'
@@ -11,7 +25,8 @@ export const REACTIONS = ['agree', 'disagree', 'unclear', 'important'] as const
 export type Reaction = typeof REACTIONS[number]
 
 export interface TimerPhase { planned_min: number; elapsed_s: number; remaining_s: number }
-export interface TimerView { phase: Phase; index: number; count: number; running: boolean; started_at: string | null; server_time: string; phases: Record<string, TimerPhase> }
+export interface TimerBreak { every_min: number; minutes: number; worked_s: number; next_at_s: number; due: boolean }
+export interface TimerView { phase: Phase; index: number; count: number; running: boolean; started_at: string | null; server_time: string; phases: Record<string, TimerPhase>; break?: TimerBreak }
 
 // ---- erreurs : traduites par code stable (review devfront it1, point 10), `detail` en secours --------------------------------
 /** Codes de `backend/ontoforge/workshop/messages.py` (et deux codes du partage utiles à l'atelier). Clé i18n : `ws.err.<code>`. */
@@ -22,6 +37,13 @@ export const ERROR_CODES = [
   'promotion_bad_name', 'promotion_refused', 'contribution_rate', 'contribution_queue_full', 'contribution_not_found',
   'contribution_decided', 'target_not_found', 'already_voted', 'not_author', 'too_many_streams', 'access_context_missing',
   'link_label_ignored', 'unknown_entity', 'read_only',
+  // L58 : tableau blanc et passage au modèle (CONTRACTS §22)
+  'board_rate', 'board_limit', 'board_other_session', 'note_not_found', 'group_not_found', 'link_not_found', 'dot_not_found',
+  'note_decided', 'note_not_on_wall', 'link_same_group', 'duplicate_link', 'dots_exhausted', 'already_handed_over',
+  'link_ends_not_terms', 'link_needs_label', 'not_a_candidate', 'candidate_ends_not_classes',
+  // L58 : fiche de règle et niveaux de classification
+  'bad_rule_code', 'duplicate_rule_code', 'bad_level_id', 'duplicate_level', 'classification_in_use', 'data_source_not_found',
+  'rule_logic_incomplete', 'merge_promoted',
 ] as const
 const KNOWN = new Set<string>(ERROR_CODES)
 /** Clé i18n d'un code d'erreur, ou null (le message `detail` du serveur sert alors de secours). */
@@ -71,7 +93,12 @@ export const EVENT_TYPES = [
   'session.created', 'session.updated', 'session.deleted', 'phase.changed', 'timer.changed', 'focus.changed',
   'term.added', 'term.updated', 'term.deleted', 'term.promoted', 'question.added', 'question.updated', 'question.deleted',
   'coverage.changed', 'open_point.added', 'open_point.updated', 'open_point.deleted', 'rule.added', 'rule.updated', 'rule.deleted',
-  'scribe.changed', 'contribution.added', 'contribution.decided', 'contribution.withdrawn', 'votes.changed', 'tick', 'reset', 'bye',
+  'scribe.changed', 'contribution.added', 'contribution.decided', 'contribution.withdrawn', 'votes.changed',
+  // L58 : tableau blanc, Krakie, réglages (CONTRACTS §22)
+  'note.added', 'note.updated', 'note.deleted', 'note.pending', 'note.decided', 'group.added', 'group.updated', 'group.deleted',
+  'link.added', 'link.updated', 'link.deleted', 'dots.changed', 'krakie.said', 'settings.changed',
+  'data_source.added', 'data_source.updated', 'data_source.deleted',
+  'tick', 'reset', 'bye',
 ] as const
 export type LiveEvent = { id?: string; type: string; at?: string; session_id?: string | null; data?: Record<string, unknown> }
 
@@ -92,7 +119,9 @@ export function streamUrl(pid: string, after: string | null | undefined, poll = 
 export function scribeNeedsReload(type: string, holdsPen: boolean): boolean {
   if (type === 'tick' || type === 'bye') return false
   if (!holdsPen) return true
+  // L58 : post-it et gommettes des participants, post-it de Krakie au bac
   return type.startsWith('contribution.') || type === 'votes.changed' || type === 'scribe.changed' || type === 'reset'
+    || type === 'note.added' || type === 'note.updated' || type === 'note.deleted' || type === 'note.pending' || type === 'dots.changed'
 }
 /** Regroupe des demandes de rechargement : une seule exécution par fenêtre de `ms` (300 à 500 ms, point 6). */
 type Timers = { set: (f: () => void, ms: number) => unknown; clear: (h: unknown) => void }
@@ -213,3 +242,97 @@ export function pushTicker(list: TickerItem[], line: { key: string; params: Reco
   if (line.key === 'ws.tick.promoted' || line.key === 'ws.tick.validated') rest = rest.filter(x => !(x.key === 'ws.tick.termAdded' && x.params.term === line.params.term))
   return [{ ...line, n, id }, ...rest].slice(0, max)
 }
+
+// ---- tableau blanc (L58) : géométrie pure du mur ----------------------------------------------------------------------------
+/** Taille fixe d'un post-it et d'un cadre de groupe : la mise en page est la même chez tous (BA, participants, écran projeté). */
+export const NOTE_W = 112, NOTE_H = 92, NOTE_GAP = 8, GROUP_PAD = 10, GROUP_HEAD = 36, GROUP_COLS = 3
+export const NOTE_MAX = 200
+export interface Rect { x: number; y: number; w: number; h: number }
+/** Cadre d'un groupe de `n` post-it : trois colonnes (place pour le titre et ses boutons), une rangée vide au minimum (pour y déposer). */
+export function groupSize(n: number): { w: number; h: number } {
+  const cols = GROUP_COLS, rows = Math.max(1, Math.ceil(n / GROUP_COLS))
+  return { w: GROUP_PAD * 2 + cols * NOTE_W + (cols - 1) * NOTE_GAP, h: GROUP_HEAD + GROUP_PAD + rows * NOTE_H + (rows - 1) * NOTE_GAP }
+}
+/** Position d'un post-it dans son groupe (ordre d'arrivée). */
+export function slotInGroup(g: { x: number; y: number }, i: number): { x: number; y: number } {
+  return { x: g.x + GROUP_PAD + (i % GROUP_COLS) * (NOTE_W + NOTE_GAP), y: g.y + GROUP_HEAD + Math.floor(i / GROUP_COLS) * (NOTE_H + NOTE_GAP) }
+}
+const overlaps = (a: Rect, b: Rect, m = 0) => a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m
+/** Premier emplacement libre (balayage par rangées, de gauche à droite) pour un rectangle `w` × `h` dans une largeur donnée. */
+export function freeSpot(taken: Rect[], w: number, h: number, width = 1100, step = 24, margin = 12): { x: number; y: number } {
+  for (let y = 16; y < 20000; y += step) for (let x = 16; x + w <= Math.max(width, w + 32); x += step) {
+    const r = { x, y, w, h }
+    if (!taken.some(t => overlaps(r, t, margin))) return { x, y }
+  }
+  return { x: 16, y: 16 }
+}
+/** Rectangle qui contient le point, en partant du dernier (le plus haut à l'écran). */
+export function hitRect<T extends Rect>(rects: T[], x: number, y: number): T | null {
+  for (let i = rects.length - 1; i >= 0; i--) { const r = rects[i]; if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r }
+  return null
+}
+/** Mise en page du mur : cadres des groupes (taille selon leurs post-it), post-it placés (dans leur groupe ou libres),
+ *  étendue totale. Coordonnées du serveur décalées pour que tout soit visible (elles peuvent être négatives). */
+export interface LaidNote<N> { note: N; x: number; y: number; w: number; h: number; inGroup: boolean }
+export interface LaidGroup<G> { group: G; x: number; y: number; w: number; h: number; count: number }
+export function layoutBoard<N extends { id: string; x: number; y: number; group_id: string | null }, G extends { id: string; x: number; y: number }>(notes: N[], groups: G[]) {
+  const members = new Map<string, N[]>()
+  for (const n of notes) if (n.group_id && groups.some(g => g.id === n.group_id)) { const a = members.get(n.group_id) ?? []; a.push(n); members.set(n.group_id, a) }
+  const xs = [...notes.map(n => n.x), ...groups.map(g => g.x)], ys = [...notes.map(n => n.y), ...groups.map(g => g.y)]
+  const ox = xs.length ? Math.min(0, Math.min(...xs)) : 0, oy = ys.length ? Math.min(0, Math.min(...ys)) : 0
+  const laidGroups: LaidGroup<G>[] = groups.map(g => { const s = groupSize((members.get(g.id) ?? []).length); return { group: g, x: g.x - ox, y: g.y - oy, w: s.w, h: s.h, count: (members.get(g.id) ?? []).length } })
+  const laidNotes: LaidNote<N>[] = []
+  for (const lg of laidGroups) (members.get(lg.group.id) ?? []).forEach((n, i) => { const p = slotInGroup(lg, i); laidNotes.push({ note: n, x: p.x, y: p.y, w: NOTE_W, h: NOTE_H, inGroup: true }) })
+  for (const n of notes) if (!laidNotes.some(l => l.note.id === n.id)) laidNotes.push({ note: n, x: n.x - ox, y: n.y - oy, w: NOTE_W, h: NOTE_H, inGroup: false })
+  const all: Rect[] = [...laidGroups, ...laidNotes]
+  const width = Math.max(0, ...all.map(r => r.x + r.w)) + 24, height = Math.max(0, ...all.map(r => r.y + r.h)) + 24
+  return { groups: laidGroups, notes: laidNotes, width, height, ox, oy }
+}
+/** Gommettes d'un compte sur une cible (pour en retirer une). */
+export function myDotOn(mine: { id: string; target: { id: string }; phase: string }[], targetId: string, phase: string) {
+  return mine.find(d => d.target.id === targetId && d.phase === phase) ?? null
+}
+
+// ---- fiche de règle (L58, Rule Capture Sheet, contrat journal/L58/rulecard-contrat.md) -------------------------------------
+export const COND_OPS = ['equals', 'not_equals', 'contains', 'not_contains', 'in', 'not_in', 'greater_than', 'greater_or_equal', 'less_than', 'less_or_equal', 'is_empty', 'is_not_empty'] as const
+export const ACTION_OPS = ['becomes', 'must_equal', 'must_not_equal', 'must_be_in', 'must_be_empty', 'must_not_be_empty'] as const
+export const SEVERITIES = ['low', 'medium', 'critical'] as const
+export interface Clause { entity: string; attribute: string; operator: string; value: string; values: string[]; term_id: string | null }
+export const emptyClause = (): Clause => ({ entity: '', attribute: '', operator: '', value: '', values: [], term_id: null })
+/** Ce qu'attend l'opérateur : une valeur, une liste de valeurs, ou rien. */
+export function opArity(op: string): 'value' | 'values' | 'none' {
+  if (op === 'in' || op === 'not_in' || op === 'must_be_in') return 'values'
+  if (op === 'is_empty' || op === 'is_not_empty' || op === 'must_be_empty' || op === 'must_not_be_empty') return 'none'
+  return 'value'
+}
+/** Clause commencée (au moins un champ saisi) ; complète si entité, attribut, opérateur et valeur attendue sont là. */
+export const clauseStarted = (c: Clause | null | undefined) => !!c && !!(c.entity.trim() || c.attribute.trim() || c.operator || c.value.trim() || c.values.length)
+export function clauseComplete(c: Clause | null | undefined): boolean {
+  if (!c || !c.entity.trim() || !c.attribute.trim() || !c.operator) return false
+  const a = opArity(c.operator)
+  return a === 'none' ? true : a === 'values' ? c.values.some(v => v.trim()) : !!c.value.trim()
+}
+/** Clause envoyée au serveur : valeur ou liste selon l'opérateur ; `null` si rien n'est saisi. */
+export function clauseOut(c: Clause | null | undefined): Clause | null {
+  if (!clauseStarted(c)) return null
+  const a = opArity(c!.operator)
+  return { entity: c!.entity.trim(), attribute: c!.attribute.trim(), operator: c!.operator, value: a === 'value' ? c!.value.trim() : '',
+    values: a === 'values' ? c!.values.map(v => v.trim()).filter(Boolean) : [], term_id: c!.term_id || null }
+}
+/** Lecture d'une liste saisie « a ; b ; c » (point-virgule ou retour à la ligne : une valeur peut contenir une virgule). */
+export const splitValues = (s: string) => s.split(/[;\n]/).map(x => x.trim()).filter(Boolean)
+/** Phrase lisible d'une clause : « Véhicule . statut = immobilisé » (aperçu de la logique). */
+export function clauseText(c: Clause | null | undefined, opWord: (op: string) => string): string {
+  if (!clauseStarted(c)) return ''
+  const a = opArity(c!.operator)
+  const v = a === 'values' ? '[' + c!.values.join(', ') + ']' : a === 'value' ? c!.value : ''
+  return [`${c!.entity || '…'} . ${c!.attribute || '…'}`, c!.operator ? opWord(c!.operator) : '…', v].filter(Boolean).join(' ')
+}
+/** Champs modifiés d'une fiche (mise à jour partielle du serveur) ; la logique part en entier si une clause a changé. */
+export function ruleDiff<T extends Record<string, unknown>>(base: T, form: T, keys: (keyof T)[]): Partial<T> {
+  const out: Partial<T> = {}
+  for (const k of keys) if (JSON.stringify(base[k] ?? null) !== JSON.stringify(form[k] ?? null)) out[k] = form[k]
+  return out
+}
+/** Nom de fichier d'export : identifiant de la fiche, caractères sûrs seulement. */
+export const cardFileName = (code: string) => 'rulecard-' + (code.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'regle') + '.json'

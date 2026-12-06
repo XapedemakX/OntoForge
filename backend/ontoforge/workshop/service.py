@@ -24,13 +24,17 @@ from fastapi import HTTPException
 from ..core.onto_model import OntologyMeta, OntoModel, XSD
 from ..core.project import Project
 from . import messages
-from .model import (PHASE_MINUTES, PHASES, BusinessRule, CompetencyQuestion, Focus, GlossaryTerm, OpenPoint, Origin, Participant,
-                    PhaseTimer, Promotion, RuleAbout, Session, WorkshopState)
+from . import rulecard
+from .model import (ACTION_OPERATORS, FRAMEWORK_ROLES, DataSource, Granularity, BREAK_EVERY_MIN, BREAK_MIN, CONDITION_OPERATORS, LEGACY_PHASES, PHASE_MINUTES, PHASES, SEVERITIES,
+                    canon_phase, BusinessRule, CompetencyQuestion, Focus, GlossaryTerm, OpenPoint, Origin, Participant,
+                    PhaseTimer, Promotion, RuleAbout, RuleClause, RuleLogic, Session, WorkshopState)
 
 SEAT_FILE = "workshop-seat.json"
 SEAT_HEADER = "X-Workshop-Seat"
 
-LIMITS = {"sessions": 50, "glossary": 2000, "questions": 500, "open_points": 500, "rules": 500, "participants": 30, "synonyms": 20}
+LIMITS = {"sessions": 50, "glossary": 2000, "questions": 500, "open_points": 500, "rules": 500, "participants": 30, "synonyms": 20,
+          # L58 : fiche de règle et matrice des sources
+          "and_conditions": 5, "clause_values": 50, "related_terms": 20, "data_sources": 500, "classification_levels": 12}
 # field -> (max length, multi-line allowed)
 TEXT = {
     "title": (200, False), "objective": (2000, True), "scope": (4000, True), "out_of_scope": (4000, True),
@@ -38,6 +42,12 @@ TEXT = {
     "term": (120, False), "definition": (2000, True), "synonym": (120, False), "example": (1000, True), "counter_example": (1000, True), "not_confused_with": (300, False),
     "text": (1000, True), "question": (500, True), "sample_answer": (1000, True), "use_case": (200, False),
     "owner": (80, False), "resolution": (1000, True), "rule": (1000, True), "name": (80, False), "value": (200, False),
+    "note": (200, True), "group_name": (120, False), "link_label": (120, False),   # L58 : tableau blanc
+    # L58 : fiche de règle (Rule Capture Sheet) et matrice des sources
+    "code": (40, False), "domain": (120, False), "abstract": (1000, True), "because": (1000, True), "source_text": (300, False),
+    "impact": (1000, True), "remarks": (2000, True), "entity": (120, False), "attribute": (120, False), "clause_value": (200, False),
+    "level_id": (40, False), "level_label": (60, False), "concept": (120, False), "system": (120, False), "pivot_id": (120, False),
+    "security_notes": (1000, True), "interface_contract": (300, False),
 }
 # Cc (controls, except tab and new lines), zero-width and bidirectional controls (Trojan Source), noncharacters.
 _BIDI = set("‪‫‬‭‮⁦⁧⁨⁩‎‏؜")
@@ -151,6 +161,7 @@ def check_date(v: Any) -> Optional[str]:
     return v
 
 
+DOTS_MAX = 20   # L58 : gommettes par personne et par phase, au plus
 RESERVED_NAMES = {"krakie"}   # SEC-L57-03 : la collègue virtuelle de l'atelier (D-L57-02) ne s'usurpe pas par un prénom saisi
 
 
@@ -163,7 +174,7 @@ def origin(ws: WorkshopState, raw: Any, default_session: Optional[str] = None) -
     """Origin of an item; the session must exist; the phase defaults to the session's current phase."""
     raw = body_dict(raw if raw is not None else {}, {"session_id", "phase", "author"})
     sid = raw.get("session_id", default_session)
-    phase = raw.get("phase")
+    phase = canon_phase(raw.get("phase"))
     if sid is not None:
         s = find(ws.sessions, sid, "session_not_found")
         phase = phase or s.phase
@@ -293,7 +304,8 @@ def release(pid: str, seat: Optional[str]) -> None:
 
 # ---- sessions -----------------------------------------------------------------------------------------------------------
 
-SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus", "show_reactions"}
+SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus", "show_reactions",
+                  "dots_per_person", "krakie"}
 
 
 def _participants(raw: Any) -> list[Participant]:
@@ -303,12 +315,13 @@ def _participants(raw: Any) -> list[Participant]:
         raise WorkshopError(422, "too_many", field="participants", max=LIMITS["participants"])
     out = []
     for x in raw:
-        x = body_dict(x, {"id", "first_name", "role"})
+        x = body_dict(x, {"id", "first_name", "role", "framework_role"})
         name = clean(x.get("first_name"), "participants.first_name", "first_name", required=True)
         if not first_name_ok(name):
             raise WorkshopError(422, "bad_first_name")
         pid = x.get("id") if isinstance(x.get("id"), str) and re.fullmatch(r"p-[0-9a-f]{8}", x.get("id") or "") else new_id("p")
-        out.append(Participant(id=pid, first_name=name, role=clean(x.get("role"), "participants.role", "role")))
+        out.append(Participant(id=pid, first_name=name, role=clean(x.get("role"), "participants.role", "role"),
+                               framework_role=choice(x.get("framework_role"), "participants.framework_role", FRAMEWORK_ROLES, nullable=True)))
     return out
 
 
@@ -348,14 +361,14 @@ def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
         if not isinstance(pm, dict):
             raise WorkshopError(422, "bad_type", field="phase_minutes", expected="objet" if lang() == "fr" else "object")
         for ph, m in pm.items():
-            choice(ph, "phase_minutes", PHASES)
+            ph = choice(canon_phase(ph), "phase_minutes", PHASES)
             if isinstance(m, bool) or not isinstance(m, int) or not 1 <= m <= 480:
                 raise WorkshopError(422, "bad_value", field=f"phase_minutes.{ph}", value=str(m)[:10], allowed="1…480")
             s.timers.setdefault(ph, PhaseTimer(planned_min=PHASE_MINUTES[ph])).planned_min = m
     if "participants" in body:
         s.participants = _participants(body["participants"])
     if "phase" in body:
-        ph = choice(body["phase"], "phase", PHASES)
+        ph = choice(canon_phase(body["phase"]), "phase", PHASES)
         if ph != s.phase:
             running = s.phase_started_at is not None
             _stop_clock(s, t)
@@ -377,6 +390,19 @@ def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
         if not isinstance(body["show_reactions"], bool):
             raise WorkshopError(422, "bad_type", field="show_reactions", expected="booléen" if lang() == "fr" else "boolean")
         s.show_reactions = body["show_reactions"]
+    if "dots_per_person" in body:   # D-L58-01 : 3 par défaut, réglable par le BA
+        n = body["dots_per_person"]
+        if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= DOTS_MAX:
+            raise WorkshopError(422, "bad_value", field="dots_per_person", value=str(n)[:10], allowed=f"0…{DOTS_MAX}")
+        s.dots_per_person = n
+    if "krakie" in body:   # D-L57-02/03 : volume silencieux / discret / actif, animateur en option (éteint par défaut)
+        k = body_dict(body["krakie"], {"volume", "facilitator"})
+        if "volume" in k:
+            s.krakie.volume = choice(k["volume"], "krakie.volume", ("silent", "discreet", "active"))   # type: ignore[assignment]
+        if "facilitator" in k:
+            if not isinstance(k["facilitator"], bool):
+                raise WorkshopError(422, "bad_type", field="krakie.facilitator", expected="booléen" if lang() == "fr" else "boolean")
+            s.krakie.facilitator = k["facilitator"]
     s.updated_at = iso(t)
 
 
@@ -405,6 +431,19 @@ def delete_session(ws: WorkshopState, sid: str) -> None:
     ws.sessions = [x for x in ws.sessions if x.id != sid]
 
 
+GROUP_MAX = 6   # framework : 5 ou 6 personnes au plus, animateur compris
+IDEAL_GROUP = {"domain_expert": 2, "data_owner": 1, "neophyte": 1, "facilitator": 1}
+
+
+def participants_check(s: Session) -> dict:
+    """Framework (L58): soft alert above 6 people; roles present against the ideal set-up (2 domain experts, 1 data owner,
+    1 neophyte, the facilitator). Never blocking."""
+    roles = {r: sum(p.framework_role == r for p in s.participants) for r in FRAMEWORK_ROLES}
+    return {"count": len(s.participants), "max": GROUP_MAX, "over": len(s.participants) > GROUP_MAX, "roles": roles,
+            "ideal": dict(IDEAL_GROUP), "missing": [r for r, n in IDEAL_GROUP.items() if roles[r] < n],
+            "unassigned": sum(p.framework_role is None for p in s.participants)}
+
+
 def timer_view(s: Session) -> dict:
     t = now()
     out = {}
@@ -412,8 +451,13 @@ def timer_view(s: Session) -> dict:
         tm = s.timers.get(ph) or PhaseTimer(planned_min=PHASE_MINUTES[ph])
         el = _elapsed(s, t) if ph == s.phase else tm.elapsed_s
         out[ph] = {"planned_min": tm.planned_min, "elapsed_s": el, "remaining_s": tm.planned_min * 60 - el}
+    # Playbook: a 5-minute break suggested every 45 minutes of work (all phases of the session added up).
+    worked = sum(v["elapsed_s"] for v in out.values())
+    every = BREAK_EVERY_MIN * 60
+    brk = {"every_min": BREAK_EVERY_MIN, "minutes": BREAK_MIN, "worked_s": worked, "next_at_s": (worked // every + 1) * every,
+           "due": worked >= every and worked % every < BREAK_MIN * 60}
     return {"phase": s.phase, "index": PHASES.index(s.phase) + 1, "count": len(PHASES), "running": s.phase_started_at is not None,
-            "started_at": s.phase_started_at, "server_time": iso(t), "phases": out}
+            "started_at": s.phase_started_at, "server_time": iso(t), "phases": out, "break": brk}
 
 
 # ---- glossary, questions, open points, rules ---------------------------------------------------------------------------
@@ -431,7 +475,49 @@ def _synonyms(raw: Any) -> list[str]:
     return list(dict.fromkeys(x for x in (clean(v, "synonyms", "synonym") for v in raw) if x))
 
 
-TERM_FIELDS = {"term", "definition", "synonyms", "example", "counter_example", "not_confused_with", "status", "origin"}
+TERM_FIELDS = {"term", "definition", "synonyms", "example", "counter_example", "not_confused_with", "status", "origin", "granularity"}
+
+
+def _bool_or_none(v: Any, field: str) -> Optional[bool]:
+    if v is not None and not isinstance(v, bool):
+        raise WorkshopError(422, "bad_type", field=field, expected="booléen" if lang() == "fr" else "boolean")
+    return v
+
+
+def _granularity(ws: WorkshopState, x: GlossaryTerm, raw: Any) -> Optional[Granularity]:
+    """« Passeport ou tampon » (L58): partial update of the two answers, the decision and the passport of a stamp."""
+    if raw is None:
+        return None
+    raw = body_dict(raw, {"lifecycle", "independent_links", "decision", "attribute_of"})
+    g = (x.granularity or Granularity()).model_copy()
+    for f in ("lifecycle", "independent_links"):
+        if f in raw:
+            setattr(g, f, _bool_or_none(raw[f], f"granularity.{f}"))
+    if "decision" in raw:
+        g.decision = choice(raw["decision"], "granularity.decision", ("concept", "attribute"), nullable=True)   # type: ignore[assignment]
+    if "attribute_of" in raw:
+        a = raw["attribute_of"]
+        if a is not None:
+            if a == x.id:
+                raise WorkshopError(422, "bad_value", field="granularity.attribute_of", value=str(a)[:40], allowed="≠ " + x.id)
+            find(ws.glossary, a, "term_not_found")
+        g.attribute_of = a
+    if g.decision != "attribute":
+        g.attribute_of = None
+    return g
+
+
+def granularity_suggestion(x: GlossaryTerm) -> Optional[str]:
+    """Answer of the golden questions: own life cycle -> passport (concept); no life cycle, or describes one thing only ->
+    stamp (attribute). None while unanswered."""
+    g = x.granularity
+    if g is None:
+        return None
+    if g.lifecycle is not None:
+        return "concept" if g.lifecycle else "attribute"
+    if g.independent_links is not None:
+        return "concept" if g.independent_links else "attribute"
+    return None
 
 
 def _apply_term(ws: WorkshopState, x: GlossaryTerm, body: dict, creating: bool) -> None:
@@ -451,6 +537,8 @@ def _apply_term(ws: WorkshopState, x: GlossaryTerm, body: dict, creating: bool) 
         x.status = "defined"
     if "origin" in body:
         x.origin = origin(ws, body["origin"])
+    if "granularity" in body:   # L58 : test « passeport ou tampon »
+        x.granularity = _granularity(ws, x, body["granularity"])
 
 
 def create_term(ws: WorkshopState, body: Any) -> GlossaryTerm:
@@ -502,7 +590,7 @@ def update_question(ws: WorkshopState, qid: str, body: Any) -> CompetencyQuestio
     return x
 
 
-OP_FIELDS = {"text", "owner", "status", "resolution", "origin"}
+OP_FIELDS = {"text", "owner", "status", "resolution", "origin", "due"}
 
 
 def _apply_open_point(ws: WorkshopState, x: OpenPoint, body: dict, creating: bool) -> None:
@@ -513,6 +601,8 @@ def _apply_open_point(ws: WorkshopState, x: OpenPoint, body: dict, creating: boo
             setattr(x, f, clean(body[f], f))
     if "status" in body:
         x.status = choice(body["status"], "status", OP_STATUS)   # type: ignore[assignment]
+    if "due" in body:   # L58 : échéance
+        x.due = check_date(body["due"])
     if "origin" in body:
         x.origin = origin(ws, body["origin"])
 
@@ -534,7 +624,76 @@ def update_open_point(ws: WorkshopState, oid: str, body: Any) -> OpenPoint:
     return x
 
 
-RULE_FIELDS = {"text", "category", "about", "origin"}
+RULE_FIELDS = {"text", "category", "about", "origin",
+               # L58 : fiche de règle (Rule Capture Sheet), CONTRACTS §22.1
+               "code", "domain", "business_analyst", "domain_expert", "abstract", "logic", "because", "condition_source",
+               "condition_source_id", "action_source", "action_source_id", "impact", "severity", "classification", "remarks",
+               "related_terms"}
+CLAUSE_FIELDS = {"entity", "attribute", "operator", "value", "values", "term_id"}
+CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]*$")
+
+
+def _person(value: Any, field: str) -> str:
+    """Business analyst, domain expert, data owner: a first name or a role, never a contact detail."""
+    v = clean(value, field, "author")
+    if v and not first_name_ok(v):
+        raise WorkshopError(422, "bad_first_name")
+    return v
+
+
+def _clause(ws: WorkshopState, raw: Any, field: str, operators: tuple[str, ...]) -> Optional[RuleClause]:
+    if raw is None:
+        return None
+    raw = body_dict(raw, CLAUSE_FIELDS)
+    op = raw.get("operator") or ""
+    if op:
+        choice(op, f"{field}.operator", operators)
+    values = raw.get("values", [])
+    if not isinstance(values, list):
+        raise WorkshopError(422, "bad_type", field=f"{field}.values", expected="liste" if lang() == "fr" else "list")
+    if len(values) > LIMITS["clause_values"]:
+        raise WorkshopError(422, "too_many", field=f"{field}.values", max=LIMITS["clause_values"])
+    tid = raw.get("term_id")
+    if tid is not None:
+        find(ws.glossary, tid, "term_not_found")
+    return RuleClause(entity=clean(raw.get("entity"), f"{field}.entity", "entity"),
+                      attribute=clean(raw.get("attribute"), f"{field}.attribute", "attribute"), operator=op,
+                      value=clean(raw.get("value"), f"{field}.value", "clause_value"),
+                      values=list(dict.fromkeys(x for x in (clean(v, f"{field}.values", "clause_value") for v in values) if x)),
+                      term_id=tid)
+
+
+def _logic(ws: WorkshopState, current: RuleLogic, raw: Any) -> RuleLogic:
+    """Partial update: ``condition``, ``and_conditions`` and ``action`` replace their slot when present."""
+    if raw is None:
+        return RuleLogic()
+    raw = body_dict(raw, {"condition", "and_conditions", "action"})
+    out = current.model_copy(deep=True)
+    if "condition" in raw:
+        out.condition = _clause(ws, raw["condition"], "logic.condition", CONDITION_OPERATORS)
+    if "and_conditions" in raw:
+        ac = raw["and_conditions"]
+        if not isinstance(ac, list):
+            raise WorkshopError(422, "bad_type", field="logic.and_conditions", expected="liste" if lang() == "fr" else "list")
+        if len(ac) > LIMITS["and_conditions"]:
+            raise WorkshopError(422, "too_many", field="logic.and_conditions", max=LIMITS["and_conditions"])
+        out.and_conditions = [c for c in (_clause(ws, x, f"logic.and_conditions[{i}]", CONDITION_OPERATORS) for i, x in enumerate(ac)) if c]
+    if "action" in raw:
+        out.action = _clause(ws, raw["action"], "logic.action", ACTION_OPERATORS)
+    return out
+
+
+def level_ids(ws: WorkshopState) -> tuple[str, ...]:
+    return tuple(x.id for x in ws.settings.classification_levels)
+
+
+def _classification(ws: WorkshopState, value: Any, field: str) -> Optional[str]:
+    return choice(value, field, level_ids(ws), nullable=True) if value not in ("",) else None
+
+
+def next_rule_code(ws: WorkshopState) -> str:
+    n = max((int(m.group(1)) for r in ws.rules if (m := re.fullmatch(r"BR-(\d{1,6})", r.code))), default=0)
+    return f"BR-{n + 1:03d}"
 
 
 def _apply_rule(ws: WorkshopState, x: BusinessRule, body: dict, creating: bool) -> None:
@@ -553,6 +712,138 @@ def _apply_rule(ws: WorkshopState, x: BusinessRule, body: dict, creating: bool) 
             x.about = RuleAbout(kind=kind, id=a["id"])
     if "origin" in body:
         x.origin = origin(ws, body["origin"])
+    # L58 : fiche de règle
+    if "code" in body:
+        code = clean(body["code"], "code")
+        if code and not CODE_RE.match(code):
+            raise WorkshopError(422, "bad_rule_code", value=code[:40])
+        if code and any(o.id != x.id and o.code.casefold() == code.casefold() for o in ws.rules):
+            raise WorkshopError(409, "duplicate_rule_code", rule_code=code)
+        x.code = code
+    elif creating:
+        x.code = next_rule_code(ws)
+    for f, kind in (("domain", "domain"), ("abstract", "abstract"), ("because", "because"), ("condition_source", "source_text"),
+                    ("action_source", "source_text"), ("impact", "impact"), ("remarks", "remarks")):
+        if f in body:
+            setattr(x, f, clean(body[f], f, kind))
+    for f in ("business_analyst", "domain_expert"):
+        if f in body:
+            setattr(x, f, _person(body[f], f))
+    for f in ("condition_source_id", "action_source_id"):
+        if f in body:
+            v = body[f]
+            if v is not None:
+                find(ws.data_sources, v, "data_source_not_found")
+            setattr(x, f, v)
+    if "logic" in body:
+        x.logic = _logic(ws, x.logic, body["logic"])
+    if "severity" in body:
+        x.severity = choice(body["severity"], "severity", SEVERITIES, nullable=True)   # type: ignore[assignment]
+    if "classification" in body:
+        x.classification = _classification(ws, body["classification"], "classification")
+    if "related_terms" in body:
+        rt = body["related_terms"]
+        if not isinstance(rt, list):
+            raise WorkshopError(422, "bad_type", field="related_terms", expected="liste" if lang() == "fr" else "list")
+        if len(rt) > LIMITS["related_terms"]:
+            raise WorkshopError(422, "too_many", field="related_terms", max=LIMITS["related_terms"])
+        for tid in rt:
+            find(ws.glossary, tid, "term_not_found")
+        x.related_terms = list(dict.fromkeys(rt))
+
+
+def link_rule_term(ws: WorkshopState, rid: str, body: Any) -> BusinessRule:
+    x = find(ws.rules, rid, "rule_not_found")
+    tid = body_dict(body, {"term_id"}).get("term_id")
+    find(ws.glossary, tid, "term_not_found")
+    if tid not in x.related_terms:
+        if len(x.related_terms) >= LIMITS["related_terms"]:
+            raise WorkshopError(422, "too_many", field="related_terms", max=LIMITS["related_terms"])
+        x.related_terms.append(tid)
+        x.updated_at = iso()
+    return x
+
+
+def unlink_rule_term(ws: WorkshopState, rid: str, tid: str) -> BusinessRule:
+    x = find(ws.rules, rid, "rule_not_found")
+    if tid in x.related_terms:
+        x.related_terms = [t for t in x.related_terms if t != tid]
+        x.updated_at = iso()
+    return x
+
+
+LEVEL_RE = re.compile(r"^[a-z0-9][a-z0-9_\-]*$")
+
+
+def update_classification_levels(ws: WorkshopState, raw: Any) -> None:
+    """Per-project data classification levels (L58). A level still used by a rule sheet or the source matrix cannot be
+    removed (409 ``classification_in_use``)."""
+    from .model import ClassificationLevel
+    if not isinstance(raw, list) or not raw:
+        raise WorkshopError(422, "bad_type", field="classification_levels", expected="liste non vide" if lang() == "fr" else "non-empty list")
+    if len(raw) > LIMITS["classification_levels"]:
+        raise WorkshopError(422, "too_many", field="classification_levels", max=LIMITS["classification_levels"])
+    out: list[ClassificationLevel] = []
+    for x in raw:
+        x = body_dict(x, {"id", "label"})
+        lid = clean(x.get("id"), "classification_levels.id", "level_id", required=True)
+        if not LEVEL_RE.match(lid):
+            raise WorkshopError(422, "bad_level_id", value=lid[:40])
+        if any(o.id == lid for o in out):
+            raise WorkshopError(422, "duplicate_level", value=lid)
+        out.append(ClassificationLevel(id=lid, label=clean(x.get("label"), "classification_levels.label", "level_label")))
+    kept = {o.id for o in out}
+    used = [r.classification for r in ws.rules] + [d.classification for d in ws.data_sources]
+    gone = next((u for u in used if u and u not in kept), None)
+    if gone:
+        raise WorkshopError(409, "classification_in_use", value=gone)
+    ws.settings.classification_levels = out
+
+
+def classification_levels_view(ws: WorkshopState) -> list[dict]:
+    """Levels with their label resolved (default label in the interface language for a default level left unnamed)."""
+    en = lang() == "en"
+    return [{"id": x.id, "label": x.label or messages.CLASSIFICATION_LABELS.get(x.id, (x.id, x.id))[1 if en else 0],
+             "custom_label": bool(x.label)} for x in ws.settings.classification_levels]
+
+
+def rule_sheet_meta(ws: WorkshopState) -> dict:
+    """What the sheet editor needs: operators per slot, severities, required fields, classification levels, limits."""
+    from .model import LIST_OPERATORS, NO_VALUE_OPERATORS
+    return {"operators": {"condition": list(CONDITION_OPERATORS), "action": list(ACTION_OPERATORS)},
+            "no_value_operators": sorted(NO_VALUE_OPERATORS), "list_operators": sorted(LIST_OPERATORS),
+            "severities": list(SEVERITIES), "required": list(rulecard.REQUIRED),
+            "classification_levels": classification_levels_view(ws),
+            "limits": {k: LIMITS[k] for k in ("and_conditions", "clause_values", "related_terms")}}
+
+
+def framework_meta() -> dict:
+    en = 1 if lang() == "en" else 0
+    return {"participant_roles": [{"id": r, "label": messages.FRAMEWORK_ROLE_LABELS[r][en]} for r in FRAMEWORK_ROLES],
+            "group_max": GROUP_MAX, "ideal_group": dict(IDEAL_GROUP),
+            "granularity_questions": [{"id": k, "text": v[en]} for k, v in messages.GRANULARITY_QUESTIONS.items()],
+            "disagreement_outcomes": list(DISAGREEMENT_OUTCOMES)}
+
+
+def rule_view(ws: WorkshopState, x: BusinessRule) -> dict:
+    """A rule as returned by the API: the stored sheet, plus ``completeness`` and ``data_gap`` (computed, never stored)."""
+    return {**x.model_dump(mode="json"), "completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x)}
+
+
+def validate_rule(ws: WorkshopState, body: Any, rid: Optional[str] = None) -> dict:
+    """Checks a sheet without saving it (new sheet, or changes to ``rid``): same input checks, then completeness."""
+    body = body_dict(body, RULE_FIELDS)
+    base = find(ws.rules, rid, "rule_not_found").model_copy(deep=True) if rid else None
+    t = iso()
+    x = base or BusinessRule(id="r-validate", text="", created_at=t, updated_at=t)
+    if base is None and "text" not in body:
+        body = {**body, "text": ""}
+    if "text" in body:
+        x.text = clean(body.get("text"), "text", "rule")
+    _apply_rule(ws, x, {k: v for k, v in body.items() if k != "text"}, False)
+    if base is None and "code" not in body:
+        x.code = next_rule_code(ws)
+    return {"completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x)}
 
 
 def create_rule(ws: WorkshopState, body: Any) -> BusinessRule:
@@ -572,12 +863,108 @@ def update_rule(ws: WorkshopState, rid: str, body: Any) -> BusinessRule:
     return x
 
 
+DS_FIELDS = {"concept", "term_id", "system", "pivot_id", "owner", "classification", "security_notes", "interface_contract", "origin"}
+DS_REQUIRED = ("system", "pivot_id", "owner", "classification")
+
+
+def _apply_data_source(ws: WorkshopState, x: DataSource, body: dict, creating: bool) -> None:
+    if "term_id" in body:
+        tid = body["term_id"]
+        if tid is not None:
+            t = find(ws.glossary, tid, "term_not_found")
+            if creating and "concept" not in body:
+                body = {**body, "concept": t.term}
+        x.term_id = tid
+    if "concept" in body or creating:
+        x.concept = clean(body.get("concept"), "concept", required=True)
+    for f in ("system", "pivot_id", "security_notes", "interface_contract"):
+        if f in body:
+            setattr(x, f, clean(body[f], f))
+    if "owner" in body:
+        x.owner = _person(body["owner"], "owner")
+    if "classification" in body:
+        x.classification = _classification(ws, body["classification"], "classification")
+    if "origin" in body:
+        x.origin = origin(ws, body["origin"])
+
+
+def create_data_source(ws: WorkshopState, body: Any) -> DataSource:
+    body = body_dict(body, DS_FIELDS)
+    _limit(ws.data_sources, "data_sources")
+    t = iso()
+    x = DataSource(id=new_id("d"), concept="-", created_at=t, updated_at=t, created_by=user(), origin=Origin(at=t))
+    _apply_data_source(ws, x, body, True)
+    ws.data_sources.append(x)
+    return x
+
+
+def update_data_source(ws: WorkshopState, did: str, body: Any) -> DataSource:
+    x = find(ws.data_sources, did, "data_source_not_found")
+    _apply_data_source(ws, x, body_dict(body, DS_FIELDS), False)
+    x.updated_at = iso()
+    return x
+
+
+def data_source_view(ws: WorkshopState, x: DataSource) -> dict:
+    """A matrix line plus ``gaps``: the columns still empty among system, pivot identifier, owner, classification."""
+    return {**x.model_dump(mode="json"), "gaps": [f for f in DS_REQUIRED if not getattr(x, f)]}
+
+
+def source_matrix(p: Project) -> dict:
+    """Phase 3 deliverable: one row per concept (terms decided or suggested as passports, terms promoted as classes, terms
+    already in the matrix) with its source lines; matrix lines without a term; rules flagged « Data Gap »."""
+    ws = p.workshop or WorkshopState()
+    by_term: dict[str, list[dict]] = {}
+    loose = []
+    for d in ws.data_sources:
+        (by_term.setdefault(d.term_id, []) if d.term_id else loose).append(data_source_view(ws, d))
+    rows = []
+    for t in ws.glossary:
+        decision = t.granularity.decision if t.granularity else None
+        concept = decision == "concept" or (decision is None and granularity_suggestion(t) == "concept")
+        promoted = bool(t.promoted and t.promoted.iri in p.onto.classes)
+        if concept or promoted or t.id in by_term:
+            lines = by_term.get(t.id, [])
+            rows.append({"term_id": t.id, "concept": t.term, "sources": lines, "covered": any(not x["gaps"] for x in lines),
+                         "missing_pivot": not any(x["pivot_id"] for x in lines)})
+    gaps = [{"id": r.id, "rule_id": r.code or r.id, "text": r.text} for r in ws.rules if rulecard.data_gap(ws, r)]
+    return {"rows": rows, "unlinked": loose, "data_gaps": gaps, "classification_levels": classification_levels_view(ws),
+            "counts": {"concepts": len(rows), "covered": sum(r["covered"] for r in rows), "data_gaps": len(gaps)}}
+
+
 COLLECTIONS = {  # url segment -> (attribute, not-found code, create, update)
     "glossary": ("glossary", "term_not_found", create_term, update_term),
     "questions": ("questions", "question_not_found", create_question, update_question),
     "open-points": ("open_points", "open_point_not_found", create_open_point, update_open_point),
     "rules": ("rules", "rule_not_found", create_rule, update_rule),
+    "data-sources": ("data_sources", "data_source_not_found", create_data_source, update_data_source),   # L58 : matrice des sources
 }
+
+
+def _drop_references(ws: WorkshopState, segment: str, item_id: str) -> None:
+    """L58: a deleted term or matrix line leaves no dangling reference in the rule sheets (nor in the matrix)."""
+    if segment == "glossary":
+        for r in ws.rules:
+            r.related_terms = [t for t in r.related_terms if t != item_id]
+            for c in (r.logic.condition, r.logic.action, *r.logic.and_conditions):
+                if c is not None and c.term_id == item_id:
+                    c.term_id = None
+            if r.about and r.about.kind == "term" and r.about.id == item_id:
+                r.about = None
+        for d in ws.data_sources:
+            if d.term_id == item_id:
+                d.term_id = None
+        for o in ws.open_points:
+            o.related_terms = [t for t in o.related_terms if t != item_id]
+        for t in ws.glossary:
+            if t.granularity and t.granularity.attribute_of == item_id:
+                t.granularity.attribute_of = None
+    elif segment == "data-sources":
+        for r in ws.rules:
+            if r.condition_source_id == item_id:
+                r.condition_source_id = None
+            if r.action_source_id == item_id:
+                r.action_source_id = None
 
 
 def delete_item(ws: WorkshopState, segment: str, item_id: str) -> None:
@@ -585,6 +972,7 @@ def delete_item(ws: WorkshopState, segment: str, item_id: str) -> None:
     items = getattr(ws, attr)
     find(items, item_id, code)
     setattr(ws, attr, [x for x in items if x.id != item_id])
+    _drop_references(ws, segment, item_id)
     for s in ws.sessions:   # the item under discussion disappears with it
         if s.focus and s.focus.id == item_id:
             s.focus = None
@@ -611,7 +999,9 @@ def source_text(ws: WorkshopState, x: GlossaryTerm) -> str:
     ph = messages.PHASE_LABELS[x.origin.phase][0] if x.origin.phase else None
     head = f"Atelier « {s.title} »" + (f" du {s.date}" if s.date else "") if s else "Glossaire d'atelier"
     ref = f"[ontoforge:workshop/{x.origin.session_id or '-'}/term/{x.id}]"
-    return ", ".join(p for p in (head, f"phase « {ph} »" if ph else None, f"terme « {x.term} »") if p) + " " + ref
+    notes = sum(r.kind == "note" for r in x.sources)   # L58 : provenance tableau blanc
+    board = f"d'après {notes} post-it du tableau" if notes else None
+    return ", ".join(p for p in (head, f"phase « {ph} »" if ph else None, f"terme « {x.term} »", board) if p) + " " + ref
 
 
 WORKSHOP_LANG = "fr"   # language of what is said in the workshop (glossary in French only, exploration §8 Q5)
@@ -861,6 +1251,7 @@ def coverage(p: Project) -> dict:
 def term_view(p: Project, x: GlossaryTerm) -> dict:
     d = x.model_dump(mode="json")
     d["promotion_state"] = promotion_state(p.onto, x.promoted)
+    d["granularity_suggestion"] = granularity_suggestion(x)   # L58 : passeport (concept) ou tampon (attribut)
     return d
 
 
@@ -868,16 +1259,22 @@ def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
     ws = p.workshop or WorkshopState()
     cov = {c["id"]: c for c in coverage(p)["questions"]} if ws.questions else {}
     return {
-        "sessions": [{**s.model_dump(mode="json"), "timer": timer_view(s)} for s in ws.sessions],
+        "settings": ws.settings.model_dump(mode="json"),   # L58 : réglage IA par projet (éteint par défaut)
+        "sessions": [{**s.model_dump(mode="json"), "timer": timer_view(s), "participants_check": participants_check(s)} for s in ws.sessions],
         "glossary": [term_view(p, t) for t in ws.glossary],
         "questions": [{**q.model_dump(mode="json"), "covered": cov[q.id]["covered"], "level": cov[q.id]["level"], "terms": cov[q.id]["terms"],
                        "glossary_hints": cov[q.id]["glossary_hints"]} for q in ws.questions],
         "open_points": [o.model_dump(mode="json") for o in ws.open_points],
-        "rules": [r.model_dump(mode="json") for r in ws.rules],
+        "rules": [rule_view(ws, r) for r in ws.rules],
+        "data_sources": [data_source_view(ws, d) for d in ws.data_sources],   # L58 : matrice des sources
         "scribe": scribe_view(pid, seat),
         "last_event_id": _events().last_id(pid),   # point de départ du flux d'événements (GET …/workshop/events)
         "votes": visible_votes(pid, ws, holds_pen(pid, seat)),   # SEC-L57-01 (prénoms), D-L57-04 (réactions) : selon le rôle
+        "name": messages.WORKSHOP_NAME[1 if lang() == "en" else 0],   # D-L58-03 : « Data Therapy »
         "phases": [{"id": ph, "label": messages.PHASE_LABELS[ph][1 if lang() == "en" else 0], "planned_min": PHASE_MINUTES[ph]} for ph in PHASES],
+        "legacy_phases": dict(LEGACY_PHASES),   # L58 : anciennes phases L56/L57 encore acceptées en entrée
+        "rule_sheet": rule_sheet_meta(ws),
+        "framework": framework_meta(),   # L58 : rôles des participants, questions d'or, issues d'un désaccord   # L58 : de quoi construire l'éditeur de fiche de règle
         "limits": {**LIMITS, "text": {k: v[0] for k, v in TEXT.items()}},
     }
 
@@ -900,6 +1297,11 @@ def visible_votes(pid: str, ws: WorkshopState, scribe: bool) -> dict:
 def _events():
     from . import events
     return events
+
+
+def _board():
+    from . import board
+    return board
 
 
 def _inbox():
@@ -942,6 +1344,7 @@ def projection(p: Project, sid: str) -> dict:
         "rules": [{"id": r.id, "text": r.text} for r in ws.rules],
         "map": concept_map(p, s),
         "pending": _inbox().pending_brief(p.id),
+        "board": _board().projection(p.id, sid, s.phase),   # L58 : mur de la séance, sans prénom humain ni bac de Krakie
         "last_event_id": _events().last_id(p.id), "server_time": iso(),
         "counts": {"terms": len(ws.glossary), "validated": sum(t.status == "validated" for t in ws.glossary), "questions": len(ws.questions),
                    "open_points": sum(o.status == "open" for o in ws.open_points), "rules": len(ws.rules)},
@@ -989,3 +1392,115 @@ def concept_map(p: Project, s: Optional[Session] = None) -> dict:
                     edges.append({"id": f"e{len(edges) + 1}", "from": by_iri[d]["id"], "to": by_iri[r]["id"],
                                   "label": t.term if t else label(iri, op), "status": t.status if t else "model"})
     return {"nodes": list(by_iri.values())[:60], "edges": edges[:120]}
+
+
+# ---- désaccords (L58) : même mot avec deux définitions, ou deux mots pour la même chose ; trois issues ----------------------
+
+DISAGREEMENT_KINDS = ("same_word", "two_words")
+DISAGREEMENT_OUTCOMES = ("keep_both", "merge", "open_point")
+DISAGREEMENT_FIELDS = {"kind", "other_term_id", "definition", "term", "outcome", "owner", "due", "text", "session_id"}
+
+
+def _append_note(current: str, name: str) -> str:
+    parts = [x.strip() for x in current.split(",") if x.strip()]
+    if _norm(name) not in {_norm(x) for x in parts}:
+        parts.append(name)
+    return clean(", ".join(parts), "not_confused_with")
+
+
+def _redirect(ws: WorkshopState, old: str, new: str) -> None:
+    """Every reference to a merged term now points to the term kept."""
+    for r in ws.rules:
+        r.related_terms = list(dict.fromkeys(new if t == old else t for t in r.related_terms))
+        for c in (r.logic.condition, r.logic.action, *r.logic.and_conditions):
+            if c is not None and c.term_id == old:
+                c.term_id = new
+        if r.about and r.about.kind == "term" and r.about.id == old:
+            r.about.id = new
+    for d in ws.data_sources:
+        if d.term_id == old:
+            d.term_id = new
+    for o in ws.open_points:
+        o.related_terms = list(dict.fromkeys(new if t == old else t for t in o.related_terms))
+    for t in ws.glossary:
+        if t.granularity and t.granularity.attribute_of == old:
+            t.granularity.attribute_of = new if t.id != new else None
+        if t.candidate:
+            if t.candidate.domain_term == old:
+                t.candidate.domain_term = new
+            if t.candidate.range_term == old:
+                t.candidate.range_term = new
+    for s in ws.sessions:
+        if s.focus and s.focus.kind == "term" and s.focus.id == old:
+            s.focus.id = new
+
+
+def resolve_disagreement(p: Project, tid: str, body: Any) -> dict:
+    """Three outcomes (maquette L58 « désaccords »): ``keep_both`` (two things: two terms, each « not to be confused with »
+    the other), ``merge`` (one meaning: one term, the other word becomes a synonym, or the definition chosen replaces the
+    other), ``open_point`` (not decided: an open point with an owner, a due date and the provenance of the terms)."""
+    ws = state(p)
+    body = body_dict(body, DISAGREEMENT_FIELDS)
+    x = find(ws.glossary, tid, "term_not_found")
+    kind = choice(body.get("kind"), "kind", DISAGREEMENT_KINDS)
+    outcome = choice(body.get("outcome"), "outcome", DISAGREEMENT_OUTCOMES)
+    other = None
+    if kind == "two_words":
+        oid = body.get("other_term_id")
+        if oid == tid:
+            raise WorkshopError(422, "bad_value", field="other_term_id", value=str(oid)[:40], allowed="≠ " + tid)
+        other = find(ws.glossary, oid, "term_not_found")
+    out: dict[str, Any] = {"kind": kind, "outcome": outcome, "term": x, "other": other, "created": None, "deleted": None, "open_point": None}
+    t = iso()
+    if outcome == "open_point":
+        en = lang() == "en"
+        if kind == "two_words":
+            auto = (f"Disagreement: are “{x.term}” and “{other.term}” the same thing?" if en
+                    else f"Désaccord : « {x.term} » et « {other.term} » désignent-ils la même chose ?")
+        else:
+            auto = (f"Disagreement: “{x.term}” has two definitions." if en else f"Désaccord : « {x.term} » a deux définitions.")
+            alt = clean(body.get("definition"), "definition")
+            if alt:
+                auto += (f" Other definition: {alt}" if en else f" Autre définition : {alt}")
+        text = clean(body.get("text"), "text") or clean(auto[:1000], "text")
+        op = create_open_point(ws, {"text": text, "owner": body.get("owner", ""), "due": body.get("due"),
+                                    "origin": {"session_id": body.get("session_id")} if body.get("session_id") else {}})
+        op.related_terms = [x.id] + ([other.id] if other else [])
+        op.sources = [*x.sources, *(other.sources if other else [])][:20]   # le point ouvert garde la provenance des termes
+        out["open_point"] = op
+        return out
+    if kind == "two_words" and outcome == "keep_both":
+        x.not_confused_with = _append_note(x.not_confused_with, other.term)
+        other.not_confused_with = _append_note(other.not_confused_with, x.term)
+        x.updated_at = other.updated_at = t
+    elif kind == "two_words":   # merge: one meaning, ``other`` disappears into ``x``
+        if other.promoted and promotion_state(p.onto, other.promoted) == "active":
+            raise WorkshopError(409, "merge_promoted", term=other.term)
+        x.synonyms = _synonyms([*x.synonyms, other.term, *other.synonyms])
+        x.synonyms = [v for v in x.synonyms if _norm(v) != _norm(x.term)]
+        if "definition" in body:
+            x.definition = clean(body["definition"], "definition")
+        elif not x.definition:
+            x.definition = other.definition
+        for f in ("example", "counter_example"):
+            if not getattr(x, f):
+                setattr(x, f, getattr(other, f))
+        x.sources = [*x.sources, *other.sources]
+        _redirect(ws, other.id, x.id)
+        ws.glossary = [g for g in ws.glossary if g.id != other.id]
+        x.updated_at = t
+        out["deleted"], out["other"] = other.id, None
+    elif outcome == "keep_both":   # same word, two things: a second term carries the other meaning
+        name = clean(body.get("term"), "term", required=True)
+        definition = clean(body.get("definition"), "definition", required=True)
+        created = create_term(ws, {"term": name, "definition": definition, "not_confused_with": x.term,
+                                   "origin": {"session_id": body.get("session_id")} if body.get("session_id") else {}})
+        x.not_confused_with = _append_note(x.not_confused_with, name)
+        x.updated_at = t
+        out["created"] = created
+    else:   # same word, merge: one meaning, the definition chosen by the group
+        x.definition = clean(body.get("definition"), "definition", required=True)
+        if x.status == "heard":
+            x.status = "defined"
+        x.updated_at = t
+    return out

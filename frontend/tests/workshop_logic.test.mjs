@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import {
   batcher, byeAction, clockOffset, elapsedRatio, ERROR_CODES, errorKey, errorParams, fmtClock, glossaryHints, onStreamError,
-  remainingNow, scribeNeedsReload, isKrakie, authorName, pushTicker, retryDelay, PHASES, shouldRenewSeat, streamUrl, tickerLine, wrapLabel, EVENT_TYPES,
+  remainingNow, scribeNeedsReload, normPhase, phaseOrder, LEGACY_PHASES, groupSize, freeSpot, layoutBoard, hitRect, myDotOn, NOTE_W, NOTE_H, opArity, clauseComplete, clauseOut, splitValues, clauseText, ruleDiff, cardFileName, COND_OPS, ACTION_OPS, isKrakie, authorName, pushTicker, retryDelay, PHASES, shouldRenewSeat, streamUrl, tickerLine, wrapLabel, EVENT_TYPES,
 } from '../src/screens/workshop/logic.ts'
 
 const timer = (o = {}) => ({ phase: 'entities', index: 4, count: 8, running: true, started_at: '2026-12-03T09:00:00Z', server_time: '2026-12-03T09:10:00Z',
@@ -181,4 +181,62 @@ test('les écrans se réessaient seuls et signalent les données périmées (pos
   assert.match(src('Workshop.tsx'), /data-testid="ws-stale"/)
   assert.match(src('Projection.tsx'), /data-testid="wsp-stale"/)
   assert.match(src('live.ts'), /setMode\('connecting'\)/, 'coupure réseau : la pastille quitte « en direct »')
+})
+
+test('L58 : déroulé Data Therapy en six phases, anciennes phases rattachées comme le serveur', () => {
+  assert.deepEqual(PHASES, ['framing', 'discovery', 'draft_modeling', 'source_mapping', 'rules_capture', 'wrap_up'])
+  assert.equal(normPhase('glossary'), 'discovery')
+  assert.equal(normPhase('entities'), 'draft_modeling')
+  assert.equal(normPhase('examples'), 'rules_capture')
+  assert.equal(normPhase('prioritization'), 'wrap_up')
+  assert.equal(normPhase('source_mapping'), 'source_mapping')
+  assert.equal(normPhase('inconnue'), 'framing')
+  assert.deepEqual(phaseOrder([{ id: 'framing' }, { id: 'discovery' }, { id: 'x' }]), ['framing', 'discovery'])
+  assert.deepEqual(phaseOrder(null), PHASES)
+  // même rattachement que le serveur (model.py::LEGACY_PHASES)
+  const py = readFileSync(new URL('../../backend/ontoforge/workshop/model.py', import.meta.url), 'utf8')
+  for (const [old, now] of Object.entries(LEGACY_PHASES)) assert.match(py, new RegExp(`"${old}": "${now}"`), old)
+})
+test('L58 : tous les types d\'événements publiés par le serveur sont écoutés', () => {
+  const py = readFileSync(new URL('../../backend/ontoforge/workshop/events.py', import.meta.url), 'utf8')
+  const block = py.slice(py.indexOf('TYPES ='), py.indexOf('\n)', py.indexOf('TYPES =')))
+  const types = [...block.matchAll(/"([a-z_]+\.[a-z_]+)"/g)].map(m => m[1])
+  assert.ok(types.length > 30)
+  assert.deepEqual(types.filter(x => !EVENT_TYPES.includes(x)), [])
+  assert.equal(scribeNeedsReload('note.added', true), true)
+  assert.equal(scribeNeedsReload('group.added', true), false)
+})
+
+test('L58 : géométrie du mur (cadres, places libres, coordonnées négatives, cible du dépôt)', () => {
+  const g0 = groupSize(0), g4 = groupSize(4)
+  assert.ok(g4.h > g0.h && g4.w === g0.w, 'une rangée de plus au-delà de trois post-it')
+  const taken = [{ x: 16, y: 16, w: 300, h: 200 }]
+  const p = freeSpot(taken, NOTE_W, NOTE_H, 900)
+  assert.ok(p.x >= 16 + 300 + 12 || p.y >= 16 + 200 + 12, JSON.stringify(p))
+  const lay = layoutBoard([{ id: 'a', x: -50, y: 10, group_id: null }, { id: 'b', x: 0, y: 0, group_id: 'g' }], [{ id: 'g', x: 200, y: -20 }])
+  assert.equal(lay.ox, -50); assert.equal(lay.oy, -20)
+  const a = lay.notes.find(n => n.note.id === 'a'), b = lay.notes.find(n => n.note.id === 'b')
+  assert.equal(a.x, 0); assert.equal(a.inGroup, false)
+  assert.equal(b.inGroup, true); assert.ok(b.x > lay.groups[0].x && b.y > lay.groups[0].y)
+  assert.equal(hitRect(lay.groups, lay.groups[0].x + 5, lay.groups[0].y + 5).group.id, 'g')
+  assert.equal(hitRect(lay.groups, 0, 0), null)
+  assert.equal(myDotOn([{ id: 'd1', target: { id: 'a' }, phase: 'discovery' }], 'a', 'discovery').id, 'd1')
+  assert.equal(myDotOn([{ id: 'd1', target: { id: 'a' }, phase: 'discovery' }], 'a', 'draft_modeling'), null)
+  assert.ok(NOTE_H > 0)
+})
+
+test('L58 : fiche de règle (opérateurs du contrat, clauses, mise à jour partielle, nom de fichier)', () => {
+  const contract = readFileSync(new URL('../../journal/L58/rulecard-contrat.md', import.meta.url), 'utf8')
+  for (const op of [...COND_OPS, ...ACTION_OPS]) assert.ok(contract.includes('`' + op + '`'), op)
+  assert.equal(opArity('in'), 'values'); assert.equal(opArity('must_be_empty'), 'none'); assert.equal(opArity('becomes'), 'value')
+  const c = { entity: 'Véhicule', attribute: 'statut', operator: 'equals', value: 'immobilisé', values: ['x'], term_id: '' }
+  assert.equal(clauseComplete(c), true)
+  assert.deepEqual(clauseOut(c), { entity: 'Véhicule', attribute: 'statut', operator: 'equals', value: 'immobilisé', values: [], term_id: null })
+  assert.equal(clauseComplete({ ...c, operator: 'in', values: [] }), false)
+  assert.equal(clauseOut({ entity: ' ', attribute: '', operator: '', value: '', values: [], term_id: null }), null)
+  assert.deepEqual(splitValues('a ; b, c\n d'), ['a', 'b, c', 'd'])
+  assert.equal(clauseText(c, op => op === 'equals' ? '=' : op), 'Véhicule . statut = immobilisé')
+  assert.deepEqual(ruleDiff({ a: 1, b: { x: 1 } }, { a: 1, b: { x: 2 } }, ['a', 'b']), { b: { x: 2 } })
+  assert.equal(cardFileName('BR-001'), 'rulecard-BR-001.json')
+  assert.equal(cardFileName('../é'), 'rulecard-regle.json')
 })

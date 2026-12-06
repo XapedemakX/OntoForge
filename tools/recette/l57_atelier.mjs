@@ -20,7 +20,7 @@ try { ({ chromium } = require('playwright')) } catch { ({ chromium } = require('
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SHOTS = path.join(ROOT, 'journal/L57/screens'); mkdirSync(SHOTS, { recursive: true })
 const BP = process.env.BACKEND_PORT || 8958, FP = process.env.FRONT_PORT || 4958
-const PY = process.env.PYTHON || '/home/claude/venv/bin/python'
+const PY = process.env.PYTHON || (existsSync('/home/claude/venv/bin/python') ? '/home/claude/venv/bin/python' : 'python3')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const procs = []
 const run = (cmd, args, opts) => { const p = spawn(cmd, args, { stdio: 'ignore', ...opts }); procs.push(p); return p }
@@ -102,7 +102,8 @@ await A.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
 log('séance ouverte, poste du BA, « Vous tenez la saisie »', (await A.page.locator('[data-testid=ws-seat]').count()) === 1)
 log('pas de proposition de visite guidée sur l\'atelier', (await A.page.locator('.tour-prop').count()) === 0)
 log('phase Cadrage : panneau de cadrage à la place de la fiche', (await A.page.locator('[data-testid=ws-panel-framing]').count()) === 1)
-await A.page.click('[data-testid=ws-phase-glossary]'); await A.page.waitForSelector('[data-testid=ws-phase-glossary][aria-current=step]')
+await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=ws-phase-discovery][aria-current=step]')
+await A.page.click('[data-testid=ws-view-glossary]')   // L58 : le mur s'ouvre d'abord ; le poste L57 est la vue « Glossaire »
 const addTerm = async t => { await A.page.fill('[data-testid=ws-add-term]', t); await A.page.press('[data-testid=ws-add-term]', 'Enter'); await A.page.waitForSelector(`.ws-terms li:has-text("${t}")`) }
 for (const t of ['Ordre de travail', 'Immobilisation', 'Pièce posée']) await addTerm(t)
 log('trois termes au glossaire', (await A.page.locator('.ws-terms li[role=option]').count()) === 3)
@@ -113,8 +114,9 @@ await A.page.click('.ws-stepper button:has-text("validé")')
 await A.page.waitForSelector('.ws-stepper button[aria-pressed=true]:has-text("validé")')
 await A.page.click('[data-testid=ws-focus]')
 await A.page.waitForSelector('[data-testid=ws-focus][aria-pressed=true]')
-await A.page.click('[data-testid=ws-phase-entities]')
-await A.page.waitForSelector('[data-testid=ws-phase-entities][aria-current=step]')
+await A.page.click('[data-testid=ws-phase-draft_modeling]')
+await A.page.waitForSelector('[data-testid=ws-phase-draft_modeling][aria-current=step]')
+await A.page.click('[data-testid=ws-view-glossary]')
 await A.page.click('[data-testid=ws-start]')
 log('consigne de la phase sur le poste du BA (objectif, question, sortie)', /question à poser au groupe/i.test(await A.page.locator('[data-testid=ws-guide]').innerText()))
 await A.page.fill('.ws-qadd input[type=text]', 'Quels véhicules ont eu plus de deux ordres de travail ce mois-ci ?')
@@ -133,13 +135,14 @@ await P.goto(`${base}/#/projection/${pid}/${sid}`)
 await P.waitForSelector('[data-testid=ws-projection]')
 await P.waitForSelector('[data-testid=wsp-focus]')
 log('projection : terme en discussion affiché', /Ordre de travail/.test(await P.locator('[data-testid=wsp-focus]').innerText()))
-log('projection : consigne courte de la phase', /chose, une caractéristique ou un lien/.test(await P.locator('[data-testid=wsp-guide]').innerText()))
+log('projection : consigne courte de la phase', /Qui fait quoi à qui/.test(await P.locator('[data-testid=wsp-guide]').innerText()))
 log('projection : contrôles hors du bandeau d\'événements', (await P.locator('.wsp-ticker [data-testid=wsp-controls]').count()) === 0 && (await P.locator('[data-testid=wsp-controls]').count()) === 1)
-log('projection : phase 4 et minuteur', /Phase 4/.test(await P.locator('.wsp-ph').innerText()) && /\d\d:\d\d/.test(await P.locator('.wsp-timer .clock').innerText()))
+log('projection : phase 3 sur 6 et minuteur', /Phase 3 sur 6/.test(await P.locator('.wsp-ph').innerText()) && /\d\d:\d\d/.test(await P.locator('.wsp-timer .clock').innerText()))
 
 // ---- 3. bob, participant sur son PC portable ----------------------------------------------------------------------------
 const B = await open('bob')
 await B.page.goto(`${base}/#/projet/${pid}/atelier`)
+await B.page.waitForSelector('[data-testid=ws-pview-glossary]'); await B.page.click('[data-testid=ws-pview-glossary]')   // L58 : le mur d'abord
 await B.page.waitForSelector('[data-testid=ws-participant]')
 log('bob (lecteur) arrive sur la vue participant', (await B.page.locator('[data-testid=ws-take]').count()) === 0)
 await B.page.waitForFunction(() => /En direct/.test(document.querySelector('.ws-live')?.textContent || ''), null, { timeout: 8000 }).catch(() => {})
@@ -236,10 +239,11 @@ await P.setViewportSize({ width: 1440, height: 900 }); await sleep(400); await s
 await A.page.click('.ws-terms li:has-text("Ordre de travail")'); await sleep(400)
 await shot(A.page, '01-poste-ba-clair')
 
-// Krakie : seulement si activée sur ce poste
-log('Krakie absente tant qu\'elle n\'est pas activée', (await A.page.locator('[data-testid=ws-krakie]').count()) === 0)
-await A.page.click('[data-testid=ws-ai]')
-log('Krakie activée : panneau de propositions sur le poste du BA', (await A.page.locator('[data-testid=ws-krakie]').count()) === 1)
+// Krakie (L58) : remarques sur le glossaire tant qu'il n'est pas en silencieux
+log('Krakie (discret par défaut) : remarques sur le glossaire au poste du BA', (await A.page.locator('[data-testid=ws-krakie]').count()) === 1)
+await A.page.click('[data-testid=kk-vol-silent]')
+log('Krakie silencieux : plus de remarques sur le glossaire', await until(A.page, () => !document.querySelector('[data-testid=ws-krakie]')) >= 0)
+await A.page.click('[data-testid=kk-vol-discreet]')
 log('panneau Krakie du poste du BA absent de l\'écran projeté', (await P.locator('text=Krakie').count()) === 0)
 await shot(A.page, '01-poste-ba-krakie-clair')
 
@@ -253,32 +257,21 @@ await A.page.click('[data-testid=ws-panel-framing] h1')
 await sleep(600)
 await shot(A.page, '08-phase-cadrage-clair')
 log('cadrage : périmètre modifié en séance', (await fetchJ(A.page, 'GET', W)).json.sessions[0].scope === 'Ordres de travail, véhicules, opérations')
-await A.page.click('[data-testid=ws-phase-examples]'); await A.page.waitForSelector('[data-testid=ws-panel-examples]')
-const row = A.page.locator('[data-testid=ws-panel-examples] tr:has-text("Ordre de travail")')
-await row.locator('textarea >> nth=0').fill("l'ordre 2026-114 sur le véhicule AB-123-CD"); await row.locator('textarea >> nth=0').press('Enter')
-await sleep(300)
-await row.locator('textarea >> nth=1').fill('un devis pas encore accepté'); await row.locator('textarea >> nth=1').press('Enter')
-await sleep(600)
-const ot = (await fetchJ(A.page, 'GET', W)).json.glossary.find(x => x.term === 'Ordre de travail')
-log('exemples : exemple et contre-exemple enregistrés', ot.example.startsWith("l'ordre 2026-114") && ot.counter_example === 'un devis pas encore accepté')
-await shot(A.page, '06-phase-exemples-clair')
-await A.page.click('[data-testid=ws-phase-rules]'); await A.page.waitForSelector('.ws-qtabs [role=tab][aria-selected=true]:has-text("Règles")')
+// L58 : le panneau « Exemples » (exemple et contre-exemple) vit dans la fiche du terme ; plus de phase dédiée
+await A.page.click('[data-testid=ws-phase-rules_capture]'); await A.page.waitForSelector('[data-testid=rc-list]'); await A.page.click('[data-testid=ws-view-glossary]'); await A.page.waitForSelector('.ws-qtabs [role=tab][aria-selected=true]:has-text("Règles")')
 await A.page.fill('.ws-qadd input[type=text]', 'Un ordre clôturé a au moins une opération réalisée')
 await A.page.selectOption('[data-testid=ws-rule-about]', { label: 'Ordre de travail' })
 await A.page.click('.ws-qadd button[type=submit]')
 log('règles : onglet Règles ouvert, règle liée au terme', await until(A.page, () => /porte sur « Ordre de travail »/.test(document.querySelector('.ws-olist')?.textContent || '')) >= 0)
 await shot(A.page, '09-phase-regles-clair')
-await A.page.click('[data-testid=ws-phase-prioritization]'); await A.page.waitForSelector('[data-testid=ws-panel-priorities]')
-log('priorités : liste des indispensables', /Ordres? de travail|ordres de travail/.test(await A.page.locator('[data-testid=ws-must-list]').innerText()))
-log('« Indispensable » écrit en entier sur le poste du BA', !/INDISP\./.test(await A.page.locator('body').innerText()))
-await shot(A.page, '07-phase-priorites-clair')
+// L58 : plus de phase « Priorités » (la priorité se règle dans la liste des questions)
 
 // ---- 5. restitution ----------------------------------------------------------------------------------------------------
 await A.page.click('[data-testid=ws-phase-wrap_up]')
 await A.page.waitForSelector('[data-testid=ws-wrapup]')
 log('restitution : synthèse affichée, export désactivé (L59)', await A.page.locator('[data-testid=ws-export]').isDisabled())
 await shot(A.page, '04-restitution-clair')
-log('projection : phase 8 annoncée', await until(P, () => /Phase 8/.test(document.querySelector('.wsp-ph')?.textContent || '')) >= 0)
+log('projection : phase 6 sur 6 annoncée', await until(P, () => /Phase 6 sur 6/.test(document.querySelector('.wsp-ph')?.textContent || '')) >= 0)
 
 // ---- 5 bis. texte hostile, sur un projet à part (les captures du guide restent propres) ------------------------------------
 const pr2 = await fetchJ(A.page, 'POST', '/api/projects', { name: 'Essai sécurité', sample: 'automaint' })
@@ -310,7 +303,7 @@ log('premier chargement : reprise automatique', (await until(RP, () => !!documen
 let block = true
 await RP.unroute('**/workshop/sessions/*/projection')
 await RP.route('**/workshop/sessions/*/projection', r => (block ? r.abort() : r.continue()))
-await A.page.click('[data-testid=ws-phase-entities]')   // un événement : la vue projetée recharge… et échoue
+await A.page.click('[data-testid=ws-phase-draft_modeling]')   // un événement : la vue projetée recharge… et échoue
 log('rechargement en échec : bandeau « données peut-être périmées »', (await until(RP, () => !!document.querySelector('[data-testid=wsp-stale]'), null, 6000)) >= 0)
 block = false
 log('rechargement : le bandeau disparaît quand le serveur répond', (await until(RP, () => !document.querySelector('[data-testid=wsp-stale]'), null, 8000)) >= 0)
@@ -324,7 +317,8 @@ await D.page.click('[data-testid=ws-take]'); await D.page.waitForSelector('[data
 log('second onglet du même compte : reprend la main (un seul scribe à la fois)', true)
 const lost = await until(A.page, () => !document.querySelector('[data-testid=ws-seat]'))
 log('le premier onglet voit qu\'il ne tient plus la saisie', lost >= 0)
-await D.page.click('[data-testid=ws-phase-entities]'); await D.page.waitForSelector('[data-testid=ws-phase-entities][aria-current=step]')
+await D.page.click('[data-testid=ws-phase-draft_modeling]'); await D.page.waitForSelector('[data-testid=ws-phase-draft_modeling][aria-current=step]')
+await D.page.waitForSelector('[data-testid=wb-wall]'); await D.page.click('[data-testid=ws-view-glossary]')
 await D.page.click('.ws-terms li:has-text("Ordre de travail")'); await sleep(400)
 await shot(D.page, '01-poste-ba-sombre')
 const DP = await D.ctx.newPage(); await DP.setViewportSize({ width: 1920, height: 1080 })
@@ -332,11 +326,11 @@ await DP.goto(`${base}/#/projection/${pid}/${sid}`); await DP.waitForSelector('[
 await shot(DP, '02-vue-projetee-1920-sombre')
 const DB = await open('bob', { scheme: 'dark' })
 await DB.page.evaluate(() => localStorage.setItem('of-theme', 'dark'))
-await DB.page.goto(`${base}/#/projet/${pid}/atelier`); await DB.page.waitForSelector('[data-testid=ws-participant]'); await sleep(600)
+await DB.page.goto(`${base}/#/projet/${pid}/atelier`); await DB.page.click('[data-testid=ws-pview-glossary]'); await DB.page.waitForSelector('[data-testid=ws-participant]'); await sleep(600)
 await shot(DB.page, '03-participant-sombre')
 await D.page.click('[data-testid=ws-phase-wrap_up]'); await D.page.waitForSelector('[data-testid=ws-wrapup]')
 await shot(D.page, '04-restitution-sombre')
-await D.page.click('[data-testid=ws-phase-entities]')
+await D.page.click('[data-testid=ws-phase-draft_modeling]')
 
 const R = await open('bob', { reduced: true })
 await R.page.goto(`${base}/#/projection/${pid}/${sid}`); await R.page.waitForSelector('[data-testid=wsp-map]')
@@ -345,7 +339,7 @@ const anim = await R.page.evaluate(() => getComputedStyle(document.querySelector
 log('mouvements réduits : aucune animation sur la carte', anim === 'none', anim)
 
 const E = await open('alice', { lang: 'en' })
-await E.page.goto(`${base}/#/projet/${pid}/atelier`); await E.page.waitForSelector('[data-testid=ws-screen]')
+await E.page.goto(`${base}/#/projet/${pid}/atelier`); await E.page.waitForSelector('[data-testid=ws-screen]'); await E.page.click('[data-testid=ws-view-glossary]')
 log('version anglaise : libellés de l\'atelier', /Glossary/.test(await E.page.locator('[data-testid=ws-glossary]').innerText()))
 await shot(E.page, '05-poste-ba-en')
 const EP = await E.ctx.newPage(); await EP.setViewportSize({ width: 1920, height: 1080 })
@@ -354,7 +348,7 @@ log('vue projetée en anglais', /Our questions/.test(await EP.locator('body').in
 await shot(EP, '05-vue-projetee-en')
 await EP.setViewportSize({ width: 1440, height: 900 }); await sleep(400); await shot(EP, '05-vue-projetee-en-1440')
 const EB = await open('bob', { lang: 'en' })
-await EB.page.goto(`${base}/#/projet/${pid}/atelier`); await EB.page.waitForSelector('[data-testid=ws-participant]'); await sleep(600)
+await EB.page.goto(`${base}/#/projet/${pid}/atelier`); await EB.page.click('[data-testid=ws-pview-glossary]'); await EB.page.waitForSelector('[data-testid=ws-participant]'); await sleep(600)
 log('vue participant en anglais', /Suggest/.test(await EB.page.locator('[data-testid=ws-participant]').innerText()))
 await shot(EB.page, '05-participant-en')
 
