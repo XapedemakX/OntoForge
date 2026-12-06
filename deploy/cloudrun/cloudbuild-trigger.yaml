@@ -37,6 +37,8 @@ steps:
       - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ontoforge:auto-${SHORT_SHA}
       - --memory=2Gi
       - --max-instances=1
+      - --timeout=300
+      - --concurrency=120
       - --env-vars-file=deploy/cloudrun/env.yaml
       - --set-secrets=ONTOFORGE_SECRET_KEY=ontoforge-secret-key:latest,ONTOFORGE_AUTH_USERS=ontoforge-auth-users:latest
 images: ["${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/ontoforge:auto-${SHORT_SHA}"]

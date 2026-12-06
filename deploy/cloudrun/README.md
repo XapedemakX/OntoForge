@@ -7,7 +7,7 @@ la page de connexion Krakie activée. Région : `europe-west1` (Belgique), qui a
 > Contraintes connues : **une seule instance** (`--max-instances 1` : présence, verrous et limiteur sont en mémoire), démarrage à froid
 > d'environ 20 à 40 s après une période sans visite (`--min-instances 0`, le moins cher), raisonneur HermiT inclus dans l'image.
 >
-> Atelier métier en direct (L56) : chaque flux d'événements ouvert (Server-Sent Events) occupe une requête simultanée ; jusqu'à 60 flux pour 80 requêtes simultanées par défaut. Prévoir `--concurrency 120` au moins lors du prochain déploiement (**À VÉRIFIER** ; ni les scripts ni `env.yaml` ne sont modifiés par L56). Un onglet d'atelier ouvert garde l'instance éveillée (reconnexion toutes les 240 s, sous `--timeout 300`).
+> Atelier métier en direct (L56) : chaque flux d'événements ouvert (Server-Sent Events) occupe une requête simultanée ; jusqu'à 60 flux pour 80 requêtes simultanées par défaut. `--concurrency 120` est désormais posé par l'étape 5, `deploy-demo.ps1` et le déclencheur (L58 déploiement ; le principe de Cloud Run, défaut 80 et maximum 1000, reste **À VÉRIFIER** dans la documentation Google). Procédure complète : `journal/L58/deploiement-gcp.md`. Un onglet d'atelier ouvert garde l'instance éveillée (reconnexion toutes les 240 s, sous `--timeout 300`).
 
 ## 0. Variables de la session PowerShell
 
@@ -76,7 +76,7 @@ gcloud builds submit --config deploy/cloudrun/cloudbuild.yaml --substitutions "_
 gcloud run deploy ontoforge `
   --image $IMAGE --region $REGION --service-account $SA `
   --allow-unauthenticated `
-  --max-instances 1 --min-instances 0 --cpu 1 --memory 2Gi --port 8080 --timeout 300 `
+  --max-instances 1 --min-instances 0 --cpu 1 --memory 2Gi --port 8080 --timeout 300 --concurrency 120 `
   --set-secrets "ONTOFORGE_SECRET_KEY=ontoforge-secret-key:latest,ONTOFORGE_AUTH_USERS=ontoforge-auth-users:latest" `
   --env-vars-file deploy/cloudrun/env.yaml `
   --add-volume "mount-path=/data,type=cloud-storage,bucket=$BUCKET,mount-options=uid=10001;gid=10001"

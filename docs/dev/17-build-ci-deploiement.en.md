@@ -142,7 +142,7 @@ The team protocol wants only the `git` agent to push, after green tests, review 
 - Before L53, `services update --image` did not pick up `env.yaml`; the update scripts now apply it (guard test). Any other deployment path must do the same.
 - CI uses Python 3.12, the agents' venv 3.13: any behaviour difference is `À CONFIRMER`.
 - `/api`: nginx hides the backend's security headers (`proxy_hide_header`) so as not to double them, then sets its own.
-- Live workshop stream (L56, Server-Sent Events, chapter [19](19-atelier-metier.en.md#flux-direct)): each open stream takes one concurrent request of the instance. With at most 60 streams out of the default 80 concurrent requests, set `--concurrency` to at least 120 (`À VÉRIFIER` on the demo; neither the scripts nor `deploy/cloudrun/env.yaml` are changed), or lower `ONTOFORGE_WORKSHOP_STREAMS_TOTAL`. A stream's lifetime (240 s) stays under `--timeout 300`. Behind nginx (local Docker), the response carries `X-Accel-Buffering: no` to avoid buffering; the 15 s heartbeat stays under the proxy read timeout.
+- Live workshop stream (L56, Server-Sent Events, chapter [19](19-atelier-metier.en.md#flux-direct)): each open stream takes one concurrent request of the instance. With at most 60 streams out of the default 80 concurrent requests, `--concurrency 120` is set by step 5 of the Cloud Run README, `deploy-demo.ps1` and the trigger since the L58 deployment batch (`À VÉRIFIER` on the demo), or lower `ONTOFORGE_WORKSHOP_STREAMS_TOTAL`. A stream's lifetime (240 s) stays under `--timeout 300`. Behind nginx (local Docker), the response carries `X-Accel-Buffering: no` to avoid buffering; the 15 s heartbeat stays under the proxy read timeout.
 
 ## 10. How to add… {#comment-ajouter}
 
