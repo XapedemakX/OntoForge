@@ -34,7 +34,7 @@ export interface ScreenDef {
 }
 export const SCREENS: ScreenDef[] = [
   { key: 'tableau', labelKey: 'nav.tableau', icon: 'gauge-high', render: p => <Dashboard {...p} /> },
-  { key: 'atelier', collapseAuto: true, labelKey: 'nav.atelier', icon: 'people-group', step: 'concevoir', fullBleed: true, desktop: 'full', render: p => <Workshop {...p} /> },
+  { key: 'atelier', collapseAuto: true, labelKey: 'nav.atelier', icon: 'people-group', step: 'concevoir', fullBleed: true, render: p => <Workshop {...p} /> },   // L58 : sur téléphone, l'atelier gère lui-même sa vue (participant)
   { key: 'ontologie', collapseAuto: true, labelKey: 'nav.ontologie', icon: 'sitemap', step: 'concevoir', editing: true, fullBleed: true, render: p => <Editor {...p} /> },
   { key: 'ontologie-liste', collapseAuto: true, labelKey: 'nav.liste', icon: 'list-ul', step: 'concevoir', editing: true, fullBleed: true, render: p => <Ontology {...p} /> },
   { key: 'carte-metier', collapseAuto: true, labelKey: 'nav.cartemetier', icon: 'map', step: 'concevoir', editing: true, desktop: 'read', fullBleed: true, render: p => <BusinessMap {...p} /> },

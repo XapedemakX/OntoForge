@@ -26,7 +26,7 @@ Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles
 | 16 | [Sécurité transverse](16-securite.md) | netguard, CSP, durcissement, sous-processus (sans détail exploitable) |
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.md) | de la source à la production |
 | 18 | [Tests](18-tests.md) | pytest, oracle, recettes Playwright, captures |
-| 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions |
+| 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions, mur Data Therapy, fiche de règle, Krakie animateur et IA, exports Word et PDF, archive .krk |
 
 Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 

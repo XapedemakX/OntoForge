@@ -5,6 +5,7 @@ import type { Project } from '../../api'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
 import { Cov, Prio, StatusChip } from './common'
+import { ExportBar } from './ExportBar'
 import { statusCounts } from './logic'
 import type { Session, WorkshopView } from './wapi'
 
@@ -60,15 +61,15 @@ export function Wrapup({ pid, p, view, session }: { pid: string; p: Project; vie
       </div>
       <section className="ws-cr" aria-labelledby="ws-cr-h">
         <div className="hd">
-          <div className="row"><h2 id="ws-cr-h" style={{ fontSize: 13.5 }}>{t('ws.w.report')}</h2><span className="muted" style={{ fontSize: 12 }}>{t('ws.w.preview')}</span><span className="grow" /><span className="ws-soon">{t('ws.w.soon')}</span></div>
+          <div className="row"><h2 id="ws-cr-h" style={{ fontSize: 13.5 }}>{t('ws.w.report')}</h2><span className="muted" style={{ fontSize: 12 }}>{t('ws.w.preview')}</span><span className="grow" /></div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <div className="seg" role="group" aria-label={t('ws.w.format')}>
-              {([['word', 'file-word', 'Word'], ['pdf', 'file-pdf', 'PDF'], ['gdocs', 'file-lines', 'Google Docs']] as const).map(([k, i, l]) => <button key={k} type="button" aria-pressed={fmt === k} disabled title={t('ws.w.soon')} onClick={() => setFmt(k)}><Icon name={i} /> {l}</button>)}
+              {([['word', 'file-word', 'Word'], ['pdf', 'file-pdf', 'PDF'], ['gdocs', 'file-lines', 'Google Docs']] as const).map(([k, i, l]) => <button key={k} type="button" aria-pressed={fmt === k} onClick={() => setFmt(k)}><Icon name={i} /> {l}</button>)}
             </div>
             <span className="grow" />
             <div className="seg" role="group" aria-label={t('ws.w.header')}>
-              <button type="button" aria-pressed={logo === 'of'} disabled title={t('ws.w.soon')} onClick={() => setLogo('of')}>{t('ws.w.ofTemplate')}</button>
-              <button type="button" aria-pressed={logo === 'own'} disabled title={t('ws.w.soon')} onClick={() => setLogo('own')}><Icon name="image" /> {t('ws.w.yourLogo')}</button>
+              <button type="button" aria-pressed={logo === 'of'} onClick={() => setLogo('of')}>{t('ws.w.ofTemplate')}</button>
+              <button type="button" aria-pressed={logo === 'own'} onClick={() => setLogo('own')}><Icon name="image" /> {t('ws.w.yourLogo')}</button>
             </div>
           </div>
         </div>
@@ -90,10 +91,7 @@ export function Wrapup({ pid, p, view, session }: { pid: string; p: Project; vie
             <div className="foot"><span>{t('ws.w.generated')}</span><span>1 / …</span></div>
           </article>
         </div>
-        <div className="ws-exp">
-          <small className="grow"><Icon name="circle-info" /> {t('ws.w.exportLater')}</small>
-          <button className="btn primary" type="button" disabled title={t('ws.w.exportLater')} data-testid="ws-export"><Icon name="download" />{t('ws.w.export', { f: fmt === 'word' ? 'Word' : fmt === 'pdf' ? 'PDF' : 'Google Docs' })}</button>
-        </div>
+        <ExportBar pid={pid} sessionId={session.id} fmt={fmt} ownLogo={logo === 'own'} />
       </section>
     </div>
   )

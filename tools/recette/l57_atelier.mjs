@@ -5,7 +5,7 @@
 // (arrivée chez alice et sur la vue projetée en moins de 2 s), vote +1 (prénom visible chez alice, total seul sur l'écran projeté) ;
 // alice accepte, promeut le terme, la couverture de la question change ; consignes et panneaux par phase ; texte hostile affiché comme du
 // texte (sur un projet à part, pour que les captures du guide restent propres) ; reprise d'un premier chargement en échec ; aucune IRI projetée ;
-// restitution (export désactivé, L59) ; mouvements réduits ; version anglaise. Captures : journal/L57/screens/.
+// restitution (export disponible, L59) ; mouvements réduits ; version anglaise. Captures : journal/L57/screens/.
 import { createRequire } from 'node:module'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, existsSync, readFileSync, statSync } from 'node:fs'
@@ -195,8 +195,8 @@ await A.page.click('[data-testid=ws-show-reactions]')
 await B.page.locator('[data-testid=ws-now] .ws-rbtn:has-text("Pas d\'accord")').click()   // retire la réaction (captures sans « pas d'accord »)
 
 // ---- 4. alice accepte, rejette, promeut ; la couverture change -----------------------------------------------------------
-A.page.once('dialog', d => d.accept('hors du périmètre de cet atelier'))
 await A.page.locator('[data-testid=ws-contrib]:has-text("Facture") [data-testid=ws-reject]').click()
+await A.page.fill('[data-testid=ws-ask-input]', 'hors du périmètre de cet atelier'); await A.page.click('[data-testid=ws-ask-ok]')   // dialogue de l'écran (L58, M8)
 await A.page.locator('[data-testid=ws-contrib]:has-text("Bon de travaux") [data-testid=ws-accept]').click()
 await A.page.waitForSelector('.ws-terms li:has-text("Bon de travaux")')
 log('proposition acceptée : terme au glossaire', true)
@@ -269,7 +269,7 @@ await shot(A.page, '09-phase-regles-clair')
 // ---- 5. restitution ----------------------------------------------------------------------------------------------------
 await A.page.click('[data-testid=ws-phase-wrap_up]')
 await A.page.waitForSelector('[data-testid=ws-wrapup]')
-log('restitution : synthèse affichée, export désactivé (L59)', await A.page.locator('[data-testid=ws-export]').isDisabled())
+log('restitution : synthèse affichée, export Word/PDF disponible (L59)', await A.page.locator('[data-testid=ws-export]').isEnabled())
 await shot(A.page, '04-restitution-clair')
 log('projection : phase 6 sur 6 annoncée', await until(P, () => /Phase 6 sur 6/.test(document.querySelector('.wsp-ph')?.textContent || '')) >= 0)
 

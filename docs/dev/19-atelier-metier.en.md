@@ -1,12 +1,12 @@
-# 19. Business workshop: model, single scribe, promotion, live stream {#atelier-metier}
+# 19. Business workshop (Data Therapy): model, single scribe, promotion, live stream, wall, exports, .krk {#atelier-metier}
 
 This chapter describes the backend of the guided business workshop (work package L56): how a session, a glossary, competency questions, open points and rules are kept in the project; how a single scribe writes while everyone reads; how a term becomes an OWL element without writing OWL outside the operation engine; how screens are kept up to date live; how participants propose and vote without touching the model. The L57 screens are described in the "Screens" section.
 
-Sources read: `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
+Sources read (L56, then L58 and L59): `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
 
 ## Role {#role}
 
-A business analyst runs a workshop in eight phases (exploration `docs/explorations/atelier-metier.md`). During the session they handle terms, questions and sentences; OntoForge keeps the origin of every item and creates OWL only on explicit request ("promote"). The output is an ordinary OntoForge project: the architect then goes on with conformance, analysis and generation as usual.
+A business analyst runs a Data Therapy workshop in six phases (framing, the four framework phases, wrap-up; exploration `docs/explorations/atelier-metier.md`, decisions D-L58-03 and D-L58-04). The sections "Data Therapy", "L58 screens", "Word and PDF exports" and "Project archive .krk" describe L58 and L59; the rest of the chapter describes L56 and L57. During the session they handle terms, questions and sentences; OntoForge keeps the origin of every item and creates OWL only on explicit request ("promote"). The output is an ordinary OntoForge project: the architect then goes on with conformance, analysis and generation as usual.
 
 ## Files and responsibilities {#fichiers}
 
@@ -131,13 +131,69 @@ API additions made in L57 for the screens (D-L57-01, CONTRACTS §21): `votes[…
 
 Fix iteration 1 (scout, devfront, secu reviews):
 - per-phase guidance (`ws.guide.<phase>.goal|ask|out|short`, static fr/en content): collapsible band under the phase strip (`PhaseGuide`, `Workshop.tsx`), short version under the phase name on the projected view;
-- per-phase panels in `BaDesk.tsx`: `FramingPanel` (goal, scope, out of scope), `ExamplesPanel` (example and counter-example per term), Rules tab opened in phase 6 with "about", `PriorityPanel` (sorted must-haves then votes, list of must-haves);
+- per-phase panels in `BaDesk.tsx`: `FramingPanel` (goal, scope, out of scope). `ExamplesPanel` and `PriorityPanel` were removed in L58 (D-L58-09); the phases are no longer the L57 ones;
 - recovery: `useResilientLoad` (`live.ts`) retries the first load after 2 s, 5 s then every 10 s, with "Retry" (`LoadState`), and flags a failed reload after a success ("data may be stale" band); the live badge turns to "Connecting…" during a network cut (`readyState === CONNECTING`); a poll finishing after unmount no longer calls anything;
 - projected view ticker: `pushTicker` (groups votes, no duplicate, three lines, no cut line); controls in the header, hidden in full screen except on hover;
 - D-L57-04: `Session.show_reactions`; `visible_votes` and `reactions_public` (`service.py`) drop reactions for a non-scribe while the option is off; on screen, the participant's and projection's reaction counters show only when `reactions` is present;
 - `useNow` only inside `Timer` (the rest of the screen no longer re-renders every second); clock offset set at load.
 
 On the `atelier` screen the shell hides: the target choice (neutral workshop, D-L55-01), the "changed the project" banner (live updates do the job), the guided tour offer and the global assistant's aquarium (the facilitator desk has its own Krakie panel).
+
+## Data Therapy: phases, whiteboard, hand-over to the model (L58) {#data-therapy}
+
+L58 renames the workshop "Data Therapy" (D-L58-03) and adds a sticky-note wall, a six-phase flow, the rule sheet, the source matrix, disagreements, and Krakie as participant, facilitator and AI helper. Contract: `docs/CONTRACTS.md` §22, §22.1 and §22.2; contracts written for the screens: `journal/L58/rulecard-contrat.md`, `liens-contrat.md`, `desaccords-contrat.md`, `animateur-ia-contrat.md`. Tests: `backend/tests/test_l58_phases.py`, `test_l58_board.py`, `test_l58_handover.py`, `test_l58_links.py`, `test_l58_rulecard.py`, `test_l58_disagreements.py`, `test_l58_krakie.py`, `test_l58_tips.py`, `test_l58_krakie_ai.py`. Backward compatible: fields added only, except phase identifiers (migration below). No domain or customer vocabulary in the code, labels or examples.
+
+| File | Responsibility |
+|---|---|
+| `backend/ontoforge/workshop/board.py` | whiteboard: `Note`, `Group`, `Link`, `Dot`, `Board`, caps and rates, `input_problems` and `link_problems` (replayed on `.krk` import), side file `workshop-board.json` |
+| `backend/ontoforge/workshop/handover.py` | hand-over to the model, always a scribe action: `group_to_term`, `link_to_relation`, `promote_candidate`, `note_to_item`; sticky-note provenance |
+| `backend/ontoforge/workshop/rulecard.py` | rule sheet: `completeness`, `data_gap`, `card` / `cards` export, SHACL / SPARQL draft `draft` |
+| `backend/ontoforge/workshop/disagreements.py` | reported disagreements: `create`, `update`, `delete`, `drop_term`, `redirect_term` |
+| `backend/ontoforge/workshop/krakie.py` | Krakie's deterministic roles (duplicates, coverage, disagreements, time, warning signs) |
+| `backend/ontoforge/workshop/tips.py` | facilitator tips: catalogue, triggers, pacing (`propose`, `dismiss`) |
+| `backend/ontoforge/workshop/krakie_ai.py` | AI roles (`run`), data sent (`payload`), exclusion by classification (`withheld`) |
+
+**Phases and migration.** `PHASES` (`backend/ontoforge/workshop/model.py`): framing, 1 Discovery & Glossary, 2 Draft modeling, 3 Source-to-Concept mapping, 4 Business Rules Capture, wrap-up. The `Session` and `Origin` validators migrate old L56 / L57 phases when read (`glossary` and `use_cases` → `discovery`, `entities` → `draft_modeling`, `examples` and `rules` → `rules_capture`); `prioritization` goes to `discovery` (D-L58-05). Merged timers add up time spent. Old identifiers are still accepted as input.
+
+**The wall.** The board is a side file (never `project.json`); the items born from it (terms, questions, open points, rules) live in the workshop and keep their provenance (`sources [{kind, id, text, author, accepted_by}]`). Human sticky notes go straight to the wall; Krakie's go to the scribe's `pending` tray (D-L58-01). The author is always set by the server. Hand-over reuses the workshop service, and only promotion writes the ontology, through `apply_ops`. Any member, reader included, can post sticky notes, dots and links (`contribute` level) and edit their own; grouping, accepting the tray, handing over to the model and touching other people's cards require the editor who holds the pen. Quotas: 100 sticky notes and 50 links per account and session (the scribe and Krakie are exempt, SEC-L59-01).
+
+**Rule sheet.** `BusinessRule` carries the sheet (`BR-…` id, domain, BA, expert, summary, statement, IF / AND IF / THEN logic, sources, rationale, impact, severity, classification, remarks, linked terms). Jerem's choices (D-L58-06): the statement is the old `text` field; `becomes` (inference) is distinct from `must_*` checks; four default classification levels, configurable; "Data Gap" when the condition source is missing or the linked matrix row has no system or pivot; "everything is critical" from 3 rated sheets, all critical. Completeness and Data Gap are computed (`rulecard.py`), never stored. The SHACL / SPARQL draft is review-me text only: no route writes it into the project.
+
+**Disagreements.** Two sources: those Krakie spots without AI, and those the BA reports. A reported disagreement is stored on the server (`WorkshopState.disagreements`, in `project.json`, hence in the `.krk`); it survives the tab and a change of scribe. Three outcomes (keep both terms, merge, open an open point whose owner is left empty because the server guesses none). Deleting or merging a term cleans up the disagreements that cite it. "Ask the group" goes through `Session.focus` (`{kind: disagreement, id}` or two terms) and the projected view shows both words and their definitions.
+
+**Named links (D-L58-10).** `Link` joins any two cards (`source_kind` and `target_kind`: sticky note or group), with a name of at most 80 characters and a direction. A link saved before L58 loads as group ↔ group. Deleting a card removes its links (`link.deleted` with `cascade`). `Board._sound_links` drops inconsistent links on load. An unnamed link blocks hand-over to a relation (`link_needs_label`) and triggers the "arrow without a verb" sign. Krakie draws no links.
+
+**Krakie as participant, facilitator, AI.** Reserved identity (`krakie` account and "Krakie" first name refused). `Session.krakie {volume, facilitator}`: silent, discreet (default) or active; Krakie proposes, the scribe decides, nothing is written to the model. Without AI the roles are deterministic and `krakie.py` imports no provider (a test fails otherwise).
+- Facilitator tips (`tips.py`, D-L58-07): nine framework tips, triggers and thresholds set by Jerem (180 s between tips, 15 min before repeating one, "too long" statement at 30 words, 5 rules after 5 min of phase 4). Nothing without the facilitator option or in silent volume. Pacing is in memory (one instance, like the event bus): it restarts from zero and is not in the `.krk`. The routes are classed `contribute` at the guard, so as not to lock the project during the model call, and each requires the editor role and the scribe's pen.
+- AI roles (`krakie_ai.py`, D-L58-08): `definitions`, `what_if`, `notes`, `summary_draft`. Off by default (`settings.ai_enabled`); nothing is resolved or sent until activated. The BA decides on activation, and each change is traced in the activity log with the account (`ai_enabled`, `ai_disabled`, D-L59-01 provisional). Data sent: capped business texts, never an account, first name or IRI; nothing from an excluded classification level (`ai_excluded_levels`, confidential and restricted by default); 100 calls per day per project (`ONTOFORGE_WORKSHOP_AI_PER_DAY`), 10 per minute, one at a time. Injection defence: content fenced by `assistant.untrusted.fence`, `guard` instruction, reply reduced to checked `text`, `nature` and `term_id`. Output: Krakie sticky notes in the tray, signed "proposed by Krakie (AI)", never on the wall or in the model. The summary draft lands in the tray as at most 5 sticky notes; an accepted definition goes to the wall, copying it into the term stays a scribe action. Only the `mock` provider was exercised: behaviour with real providers TO VERIFY (`À VÉRIFIER`).
+
+**Events added.** `note.*`, `group.*`, `link.*`, `dots.changed`, `krakie.said`, `krakie.tip`, `krakie.tip_dismissed`, `krakie.ai_proposed`, `rule.*`, `data_source.*`, `disagreement.*`, `settings.changed`; Krakie's tray is never broadcast, and `contribution.added` no longer carries the first name (SEC-L59-06).
+
+## L58 screens {#ecrans-l58}
+
+Code: `frontend/src/screens/workshop/`. `Board.tsx` (BA and participant wall, link handles, list view on phones), `Timeline.tsx` (event timeline), `Disagreements.tsx`, `Participants.tsx`, `Sources.tsx` (matrix), `RuleCards.tsx` (rule-sheet editor faithful to the Rule Capture Sheet), `Krakie.tsx` (panel, tip banner `TipBanner`, bubbles `KrakieStage`), `ExportBar.tsx` (exports). Tests: `frontend/tests/workshop_logic.test.mjs`; recipes `tools/recette/l58_atelier.mjs` and `tools/recette/mobile_l58.mjs`.
+- The "Examples" and "Priorities" panels of the BA desk are removed (D-L58-09): priority stays a setting of each question, the example and counter-example stay on the term sheet.
+- The BA desk calls `…/krakie/tips` every 60 s (`TIP_POLL_MS`) and on phase change; one tip per reply. The AI button is hidden or explained when `settings.ai_enabled` is false; the "proposed by Krakie (AI)" signature is shown as received.
+- Inputs and confirmations use the on-screen dialog, no longer `prompt()` or `confirm()`. Reported disagreements are no longer in `sessionStorage`.
+- Messages for the `board_author_limit`, `ai_daily` codes and others: `ERROR_CODES` in `logic.ts`, `ws.err.<code>` in fr and en.
+
+## Word and PDF exports (L59) {#exports}
+
+Code (new files, the workshop service is untouched): `backend/ontoforge/workshop/exports_content.py` (neutral document model: `Doc`, `rule_sheet`, `session_report`; fr / en texts), `exports_docx.py` (python-docx), `exports_pdf.py` (reportlab, embedded Vera font), `exports_template.py` (template and logo: `workshop-export-template.json` and `workshop-export-logo.png`), `backend/ontoforge/api/workshop_exports.py` (routes `GET …/workshop/exports/rules[/{id}]`, `/sessions/{sid}/report`, `GET|PUT /template`, `GET|POST|DELETE /template/logo`). Tests: `backend/tests/test_l59_exports.py`, `test_l59_export_render_limits.py`, `test_l59_secu_exports.py`. Rendering captures: `journal/L59/`.
+- One description of the document (`Doc`), two renderers: content does not depend on the format. All user text stays plain text end to end (no field, link or macro interpreted).
+- The "decisions" of the report are derived from project data (D-L58-09): resolved points, concept-or-attribute rulings, items carried to the model.
+- The PDF is written by reportlab (no LibreOffice in the image, to save memory on Cloud Run) with a font that has no ideographs; the logo is always re-encoded as PNG, an SVG being cleaned first (allowed-element list, nesting capped at 64 levels) then rasterised once (svglib and pypdfium2).
+- Rendering under an instance semaphore (`ONTOFORGE_EXPORT_RENDERS`, 2; beyond that, 503 with `Retry-After`) and an in-memory cache per project, document, format, language and revision; 12 exports per minute per account.
+
+## Project archive `.krk` (L59) {#krk}
+
+Code: `backend/ontoforge/projects/krk.py` (format, inventory, safe reading `read_archive`, validation `validate`, writing `import_archive`), `backend/ontoforge/api/krk.py` (routes `GET /api/projects/{pid}/export.krk`, `POST /api/projects/import-krk`), `localstore/store.py` (`export_data`, `restore_data`), `frontend/src/screens/projects/KrkActions.tsx`. Tests: `backend/tests/test_l59_krk.py`, `test_l59_secu_krk.py`, `frontend/tests/krk_ui.test.mjs`. Decision D-L59K-01 (approved by Jerem on 06/12): contract §23.
+- Zip with an exact path whitelist, an integer format version, a manifest with SHA-256 and size of each file. Import is hostile by default: block reads, caps (`ONTOFORGE_KRK_*`), compression ratio, paths, symlinks, duplicates; no archive path ever writes to disk.
+- Each file is validated by the pydantic models then rewritten from the validated objects. Input bounds of the wall, the queue and the workshop are replayed (`board.input_problems`, `inbox.input_problems`).
+- Import always creates a new project owned by the importer, all or nothing; the workshop AI restarts off (`krk_ai_reset`).
+- A completeness test fails when a `Project` field or a file in a project folder is not inventoried (`PROJECT_FIELDS`, `PROJECT_DIR_FILES`): a new side file must be added to the archive or its exclusion justified.
+- Excluded: sharing, activity log, scribe's pen, accounts, settings and secrets, recomputed files, tip pacing (memory).
+- Local triplestore datasets travel as N-Triples and are reloaded under the destination instance's caps; on Cloud Run, which purges inactive databases, the export only holds the datasets still loaded.
 
 ## Decisions {#decisions}
 
@@ -146,6 +202,9 @@ On the `atelier` screen the shell hides: the target choice (neutral workshop, D-
 - D-L57-01: anonymous votes on the projected screen (totals), first names visible to the BA; pending suggestions projected, marked "pending"; "business (technical)" labels.
 - D-L57-02: Krakie will become a workshop participant, a virtual colleague (L58). L57 leaves room for it: generic proposal author (`isKrakie`, `authorName` in `logic.ts`, `Avatar` and `ParticipantsStrip` in `common.tsx`), optional `Participant.kind` and `Contribution.agent` fields on the front end, no behaviour coded.
 - D-L57-04: reaction totals go to the scribe only, unless the BA turns on the session option `show_reactions` (off by default, "Reactions for all" switch); +1 votes stay public.
+- D-L58-01, D-L58-03, D-L58-04: sticky-note wall (humans on the wall, Krakie in the tray), Data Therapy name, six-phase flow, rule sheet.
+- D-L58-05 to D-L58-10: prioritisation in phase 1; generic rule sheet; facilitator tips (thresholds); AI to the tray; report derived from data and panels removed; named links.
+- D-L59K-01 (approved): `.krk` format; D-L59-01 (provisional): AI activation by an editor, traced.
 
 ## Pitfalls and limits {#pieges}
 
@@ -155,7 +214,10 @@ On the `atelier` screen the shell hides: the target choice (neutral workshop, D-
 - Deleting a session keeps the items it produced (their origin keeps the id).
 - Votes on a deleted term stay in the queue, with no effect.
 - Texts (terms, definitions, first names, roles) are returned as is and may contain `<`, `"` or tags. L57: render as text only, never `dangerouslySetInnerHTML`, a recipe with an `<img onerror>` term. L59: escaping in the Word document and in any HTML rendering.
-- Krakie in the workshop (L57) calls no model: deterministic suggestions on the facilitator desk, turned on by a switch kept in the browser (`of.ws.ai.<project>`), not yet a project setting (L58).
+- Krakie without AI calls no model; with AI (L58) the setting is per project (`settings.ai_enabled`, server side) and calls are bounded (100 per day per project).
+- Facilitator-tip pacing and the daily AI cap are in memory: correct on one instance, reset on restart, absent from the `.krk` (`journal/L58/defauts.md`).
+- Exports: the PDF has no ideographs or emoji (Vera font) and an SVG logo is rasterised; limits are listed in `docs/guide/limites.md`.
+- One attack-test file per review batch (`test_l59_secu_*.py`) guards the SEC-L59 fixes; do not remove them when reworking the workshop.
 
 ## How to add… {#comment-ajouter}
 

@@ -19,6 +19,13 @@ dependencies = [
   "cryptography==50.0.2",
   "argon2-cffi==25.1.0",
   "bcrypt==5.0.0",
+  # L59 : exports Word et PDF de l'atelier ; svglib + pypdfium2 : logo SVG rastérisé une fois au téléversement
+  "python-docx==1.2.0",
+  "reportlab==5.0.1",
+  "pillow==13.0.0",
+  "svglib==2.5.0",
+  "defusedxml==0.7.1",
+  "pypdfium2==5.14.0",
 ]
 [project.optional-dependencies]
 dev = ["pytest==8.3.4", "graphql-core==3.2.5"]

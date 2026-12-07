@@ -43,6 +43,10 @@ TYPES = (
     "krakie.said", "settings.changed",
     # L58 : matrice des sources (CONTRACTS §22.1)
     "data_source.added", "data_source.updated", "data_source.deleted",
+    # L58 : astuces de l'animateur et rôles de Krakie avec IA (CONTRACTS §22.2)
+    "krakie.tip", "krakie.tip_dismissed", "krakie.ai_proposed",
+    # L58 : désaccords signalés (revue scout B1)
+    "disagreement.added", "disagreement.updated", "disagreement.deleted",
 )
 
 

@@ -1,17 +1,83 @@
 // Krakie, collègue virtuel de la séance (L58, D-L57-02, D-L57-03 ; maquette 1 et 1 bis) : sa ligne dans « Dans la salle »,
 // son volume (silencieux, discret, actif), « Krakie, ton avis ? », ses remarques signées « sans IA », le tiroir des réglages
 // (animateur en option, IA du projet). Il propose, le BA décide : rien de lui n'entre au mur ou au glossaire sans un clic.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
-import { Avatar } from './common'
-import { wapi, type KrakieFinding, type KrakieSettings, type KrakieVolume, type Note, type Session, type WorkshopView } from './wapi'
+import { Avatar, useDialog } from './common'
+import { wapi, type AiResponse, type AiRole, type KrakieFinding, type KrakieSettings, type KrakieVolume, type Note, type Session, type Tip, type WorkshopView } from './wapi'
 import type { Act } from './Board'
 
 export const VOLUMES: KrakieVolume[] = ['silent', 'discreet', 'active']
 const VOL_ICON: Record<KrakieVolume, string> = { silent: 'volume-xmark', discreet: 'volume-low', active: 'volume-high' }
 const ROLE_ICON: Record<string, string> = { duplicates: 'equals', disagreements: 'not-equal', coverage: 'chart-simple', time: 'hourglass-half', signals: 'triangle-exclamation', facilitator: 'person-chalkboard' }
 export const krakieOf = (s: Session): KrakieSettings => s.krakie ?? { volume: 'discreet', facilitator: false }
+export const AI_ROLES: AiRole[] = ['definitions', 'what_if', 'notes', 'summary_draft']
+const AI_ICON: Record<AiRole, string> = { definitions: 'book', what_if: 'circle-question', notes: 'note-sticky', summary_draft: 'file-lines' }
+const TIP_POLL_MS = 60_000
+
+/** Astuce de l'animateur (L58, CONTRACTS §22.2) : proposée par Krakie au poste du scribe seulement, si l'option animateur
+ *  est allumée et le volume n'est pas silencieux. Déclencheurs déterministes côté serveur ; une astuce à la fois. */
+export function TipBanner({ pid, session, scribe }: { pid: string; session: Session; scribe: boolean }) {
+  const { t } = useI18n()
+  const k = krakieOf(session)
+  const active = scribe && k.facilitator && k.volume !== 'silent'
+  const [tip, setTip] = useState<Tip | null>(null)
+  useEffect(() => {
+    if (!active) { setTip(null); return }
+    let stop = false
+    const poll = async () => {
+      try { const r = await wapi.tips(pid, session.id); if (!stop && r.tip) setTip(r.tip) } catch { /* débit, main perdue : on réessaie au prochain tour */ }
+    }
+    void poll()
+    const h = setInterval(() => void poll(), TIP_POLL_MS)
+    return () => { stop = true; clearInterval(h) }
+  }, [active, pid, session.id, session.phase])
+  if (!tip || !active) return null
+  const dismiss = async () => { setTip(null); try { await wapi.dismissTip(pid, session.id, tip.id) } catch { /* déjà écartée */ } }
+  return (
+    <section className="kk-tip" role="status" aria-live="polite" aria-labelledby="kk-tip-h" data-testid="kk-tip" data-tip={tip.id}>
+      <img src="/krakie/reflechit.svg" alt="" />
+      <div className="grow">
+        <div className="hd"><b id="kk-tip-h">{t('kk.tipH')}</b><span className="kb calc"><Icon name="calculator" />{t('kk.noAi')}</span><span className="ttl">{tip.title}</span></div>
+        <p className="ask">{tip.ask}</p>
+        {tip.because && <small className="muted">{t('kk.tipWhy', { why: tip.because })}</small>}
+      </div>
+      <div className="acts">
+        <button type="button" className="btn sm" onClick={() => void dismiss()} data-testid="kk-tip-done"><Icon name="check" />{t('kk.tipDone')}</button>
+        <button type="button" className="btn sm ghost" onClick={() => setTip(null)} data-testid="kk-tip-later">{t('kk.tipLater')}</button>
+      </div>
+    </section>
+  )
+}
+
+/** Rôles de Krakie avec IA (L58, CONTRACTS §22.2), seulement si l'IA est activée pour le projet : à la demande du BA ;
+ *  les propositions arrivent au bac « en attente », signées « Krakie (IA) ». */
+function AiRoles({ pid, view, session, scribe, act }: { pid: string; view: WorkshopView; session: Session; scribe: boolean; act: Act }) {
+  const { t } = useI18n()
+  const [busy, setBusy] = useState<AiRole | null>(null)
+  const [last, setLast] = useState<AiResponse | null>(null)
+  const roles = (view.framework?.ai_roles?.map(r => r.id) ?? AI_ROLES).filter(r => AI_ROLES.includes(r))
+  const run = async (role: AiRole) => {
+    setBusy(role)
+    await act(async () => { setLast(await wapi.krakieAi(pid, session.id, role)) })
+    setBusy(null)
+  }
+  const sent = last ? Object.entries(last.sent).filter(([, n]) => n > 0).map(([k, n]) => t('kk.sent.' + k, { n })).join(', ') : ''
+  return (
+    <div className="kk-ai" data-testid="kk-ai">
+      <h3><span className="kb ia"><Icon name="wand-magic-sparkles" />{t('kk.withAi')}</span>{t('kk.aiAsk')}</h3>
+      <div className="kk-ai-btns">
+        {roles.map(r => <button key={r} type="button" className="btn sm" disabled={!scribe || !!busy} aria-busy={busy === r} onClick={() => void run(r)} data-testid={'kk-ai-' + r}>
+          <Icon name={busy === r ? 'spinner' : AI_ICON[r]} />{t('kk.ai.' + r)}</button>)}
+      </div>
+      {last && <p className="kk-ai-out" role="status" data-testid="kk-ai-out">
+        {t('kk.aiProposed', { n: last.proposed.length })}{last.ignored ? ' ' + t('kk.aiIgnored', { n: last.ignored }) : ''}
+        <small className="muted">{t('kk.aiSent', { provider: [last.provider?.name, last.provider?.model].filter(Boolean).join(' · ') || '?', what: sent || t('kk.sent.nothing') })}</small></p>}
+      <small className="muted">{t('kk.aiPrivacy')}</small>
+    </div>
+  )
+}
 
 /** « Dans la salle » : participants (prénom et rôle), leurs post-it au mur, et Krakie qui ne vote pas. */
 export function Room({ session, notes }: { session: Session; notes: Note[] }) {
@@ -37,6 +103,7 @@ export function KrakiePanel({ pid, view, session, scribe, act }: { pid: string; 
   const { t } = useI18n()
   const k = krakieOf(session)
   const [open, setOpen] = useState(false)
+  const closeDrawer = useCallback(() => setOpen(false), [])
   const [findings, setFindings] = useState<KrakieFinding[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [gone, setGone] = useState<Set<number>>(() => new Set())
@@ -61,6 +128,7 @@ export function KrakiePanel({ pid, view, session, scribe, act }: { pid: string; 
           <button type="button" className="btn sm kk-ask" disabled={!scribe || busy} onClick={() => void ask()} data-testid="kk-ask"><Icon name="comments" />{t('kk.ask')}</button>
         </div>
         <p className="kk-vdesc">{t('kk.volDesc.' + k.volume)}</p>
+        {!!view.settings?.ai_enabled && <AiRoles pid={pid} view={view} session={session} scribe={scribe} act={act} />}
         {findings !== null && <ul className="kk-findings" aria-live="polite" data-testid="kk-findings">
           {shown.map(({ f, i }) => (
             <li key={i} className="kk-f">
@@ -74,7 +142,7 @@ export function KrakiePanel({ pid, view, session, scribe, act }: { pid: string; 
           {!shown.length && <li className="muted kk-none">{findings.length ? t('kk.allSeen') : t('kk.nothing')}</li>}
         </ul>}
       </section>
-      {open && <KrakieDrawer pid={pid} view={view} session={session} scribe={scribe} act={act} close={() => setOpen(false)} />}
+      {open && <KrakieDrawer pid={pid} view={view} session={session} scribe={scribe} act={act} close={closeDrawer} />}
     </>
   )
 }
@@ -85,14 +153,15 @@ function KrakieDrawer({ pid, view, session, scribe, act, close }: { pid: string;
   const k = krakieOf(session)
   const ai = !!view.settings?.ai_enabled
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLElement>('button')?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    addEventListener('keydown', onKey)
-    return () => { removeEventListener('keydown', onKey); prev?.focus?.() }
-  }, [close])
+  useDialog(ref, close)
   const dots = session.dots_per_person ?? 3
+  const [dotsTxt, setDotsTxt] = useState(String(dots)), [dotsBase, setDotsBase] = useState(dots)
+  if (dots !== dotsBase) { setDotsBase(dots); setDotsTxt(String(dots)) }   // valeur changée par le serveur
+  const commitDots = () => {   // à la sortie du champ ou à Entrée ; un champ vide n'envoie rien (≠ 0)
+    const n = Number(dotsTxt)
+    if (dotsTxt.trim() === '' || !Number.isInteger(n) || n < 0 || n > 20) { setDotsTxt(String(dots)); return }
+    if (n !== dots) void act(() => wapi.updateSession(pid, session.id, { dots_per_person: n }))
+  }
   return (
     <>
       <div className="kk-backdrop" onClick={close} />
@@ -120,11 +189,12 @@ function KrakieDrawer({ pid, view, session, scribe, act, close }: { pid: string;
             <div className="kk-caps"><div className="kk-cap"><span><b>{t('kk.aiToggle')}</b><small>{t('kk.aiSub')}</small></span>
               <button type="button" className="ws-tog" role="switch" aria-checked={ai} aria-label={t('kk.aiToggle')} disabled={!scribe} data-testid="ws-ai"
                 onClick={() => void act(() => wapi.settings(pid, { ai_enabled: !ai }))} /></div></div>
-            {ai && <p className="notice soon" role="status"><Icon name="circle-info" />{t('kk.aiNotYet')}</p>}
+            {ai ? <p className="notice soon" role="status"><Icon name="circle-info" />{t('kk.aiOnRequest')}</p>
+              : <p className="muted kk-aioff" data-testid="kk-ai-off">{t('kk.aiOffDefault')}</p>}
             <h3><Icon name="circle" />{t('kk.dotsH')}</h3>
             <label className="kk-cap"><span><b>{t('kk.dotsPer')}</b><small>{t('kk.dotsSub')}</small></span>
-              <input type="number" min={0} max={20} value={dots} disabled={!scribe} style={{ width: 72 }} data-testid="kk-dots"
-                onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n <= 20 && n !== dots) void act(() => wapi.updateSession(pid, session.id, { dots_per_person: n })) }} /></label>
+              <input type="number" inputMode="numeric" min={0} max={20} value={dotsTxt} disabled={!scribe} style={{ width: 72 }} data-testid="kk-dots"
+                onChange={e => setDotsTxt(e.target.value)} onBlur={commitDots} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitDots() } }} /></label>
           </div>
         </div>
         <div className="df"><button type="button" className="btn" onClick={close}>{t('common.close')}</button></div>

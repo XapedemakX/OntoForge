@@ -64,9 +64,12 @@ L41 rule: any computation whose cost depends on user input (shape regular expres
 - D-L40-01, D-L42-01: isolation, roles, CSRF on `GET`s that write.
 - D-L41-01: outgoing address control as soon as authentication is on; messages without host details.
 - L39-secu, L41: input safeguards, child processes, rate limiter, headers (CONTRACTS §15).
+- SEC-L59-01 to 10 (review `journal/L58/revue-secu.md`, CONTRACTS §23.1): per-account wall quotas, daily cap and classification filter on the workshop AI, Word / PDF exports under a semaphore with a cache, bounded SVG logo, `.krk` with input bounds replayed and AI reset, stream without first names. Attack tests: `backend/tests/test_l59_secu_wall.py`, `test_l59_secu_exports.py`, `test_l59_secu_krk.py`.
+- D-L59-01 (provisional, TO CONFIRM by Jerem): enabling the AI stays with the BA, traced in the activity log (`ai_enabled`, `ai_disabled`); reserving it to the owner is the other option.
 
 ## Pitfalls and limits {#pieges}
 
+- Workshop: tips, the daily AI cap and the event bus are in memory (one instance). The AI classification filter only covers rule sheets, their terms and the source matrix: sticky notes, questions and open points are sent as they are.
 - In-memory state (limiters, revocation, presence): valid for **one** instance; to be reviewed before any horizontal scaling.
 - Local mode: without authentication, no access or egress protection; the start-up warning says so if listening is not local.
 - New code: protections live in precise entry points (`parse_into`, `netguard`, `run_limited`, `ROUTES`, `fence`). A module that bypasses them inherits nothing: secu review is mandatory for any lot touching inputs, files, outgoing calls, secrets, authentication or the LLM (matrix in `docs/TEAM.md`).

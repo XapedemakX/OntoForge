@@ -164,12 +164,12 @@ export async function startWeb({ mode = 'web', backendPort, frontPort, data, lat
 /** Requêtes HTTPS « navigateur » côté Node : cookie de session, jeton CSRF, Origin du site. */
 export function apiClient(base) {
   let cookie = '', csrf = ''
-  const call = (method, url, body) => new Promise((res, rej) => {
+  const call = (method, url, body, extra = {}) => new Promise((res, rej) => {
     const u = new URL(url, base)
     const mod = u.protocol === 'https:' ? https : http
     const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body))
     const headers = { origin: base, accept: 'application/json', ...(data ? { 'content-type': 'application/json', 'content-length': data.length } : {}),
-      ...(cookie ? { cookie } : {}), ...(csrf ? { 'x-csrf-token': csrf } : {}) }
+      ...(cookie ? { cookie } : {}), ...(csrf ? { 'x-csrf-token': csrf } : {}), ...extra }
     const rq = mod.request(u, { method, headers, rejectUnauthorized: false }, r => {
       const sc = r.headers['set-cookie']; if (sc) cookie = sc.map(c => c.split(';')[0]).join('; ')
       let buf = ''; r.on('data', d => { buf += d }); r.on('end', () => { let json = null; try { json = JSON.parse(buf) } catch {} res({ status: r.statusCode, json, headers: r.headers }) })

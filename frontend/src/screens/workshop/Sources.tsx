@@ -1,34 +1,27 @@
 // Matrice des sources (L58, phase 3 « Source-to-Concept mapping ») : pour chaque concept, système source, identifiant pivot,
 // responsable de la donnée et classification ; colonnes vides signalées ; règles sans source vérifiable en « Data Gap ».
 // Données : GET …/data-sources/matrix ; écriture : POST / PUT / DELETE …/data-sources (scribe).
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
-import { errText } from './common'
+import { FetchNote } from './common'
+import { useWorkshopFetch } from './live'
 import type { Act } from './Board'
-import { wapi, type Session } from './wapi'
+import { wapi, type Session, type SourceLine, type Term } from './wapi'
 
-interface Line { id: string; concept: string; term_id?: string | null; system: string; pivot_id: string; owner: string; classification?: string | null; gaps: string[] }
-interface Matrix {
-  rows: { term_id: string; concept: string; sources: Line[]; covered: boolean; missing_pivot: boolean }[]
-  unlinked: Line[]; data_gaps: { id: string; rule_id: string; text: string }[]
-  classification_levels: { id: string; label: string }[]; counts: { concepts: number; covered: number; data_gaps: number }
-}
 const COLS = ['system', 'pivot_id', 'owner'] as const
 
-export function SourceMatrix({ pid, session, rev, scribe, act, aside }: { pid: string; session: Session; rev: number; scribe: boolean; act: Act; aside?: React.ReactNode }) {
+export function SourceMatrix({ pid, session, rev, scribe, act, aside, glossary = [] }: { pid: string; session: Session; rev: number; scribe: boolean; act: Act; aside?: React.ReactNode; glossary?: Term[] }) {
   const { t } = useI18n()
-  const [m, setM] = useState<Matrix | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const load = useCallback(async () => {
-    try { setM(await wapi.sourceMatrix(pid) as unknown as Matrix); setErr(null) } catch (e) { setErr(errText(e)) }
-  }, [pid])
-  useEffect(() => { void load() }, [load, rev])
-  if (!m) return <div className="ws-work-board"><div className="card muted" style={{ padding: 16 }} role="status">{err ?? t('common.loading')}</div></div>
+  const { data: m, err, reload } = useWorkshopFetch(() => wapi.sourceMatrix(pid), pid, rev)
+  if (!m) return <div className="ws-work-board"><FetchNote err={err} has={false} retry={() => void reload()} /></div>
+  // revue scout U6 : un terme pas encore trié (passeport ou tampon) n'est pas dans la matrice ; le dire, sinon « 1 sur 1 » rassure à tort
+  const inRows = new Set(m.rows.map(r => r.term_id))
+  const untriaged = glossary.filter(x => !inRows.has(x.id) && !x.granularity?.decision && !x.candidate).length
   const level = (id?: string | null) => { const l = m.classification_levels.find(x => x.id === id); return l ? (l.label || t('rc.level.' + l.id)) : '' }
-  const save = (l: Line, k: string, v: string | null) => { if ((l as unknown as Record<string, unknown>)[k] !== v) void act(() => wapi.update(pid, 'data-sources', l.id, { [k]: v })) }
+  const save = (l: SourceLine, k: 'system' | 'pivot_id' | 'owner' | 'classification', v: string | null) => { if ((l[k] ?? null) !== v) void act(() => wapi.update(pid, 'data-sources', l.id, { [k]: v })) }
   const add = (concept: string, termId: string | null) => act(() => wapi.create(pid, 'data-sources', { concept, term_id: termId, origin: { session_id: session.id } }))
-  const cells = (l: Line) => [
+  const cells = (l: SourceLine) => [
       ...COLS.map(k => <td key={k} className={l.gaps.includes(k) ? 'gap' : ''}><Cell value={l[k]} label={t('sm.col.' + k)} disabled={!scribe} onSave={v => save(l, k, v)} testid={'sm-' + k} /></td>),
       <td key="c" className={l.gaps.includes('classification') ? 'gap' : ''}>
         <select value={l.classification ?? ''} disabled={!scribe} aria-label={t('sm.col.classification')} onChange={e => save(l, 'classification', e.target.value || null)} data-testid="sm-class">
@@ -39,8 +32,10 @@ export function SourceMatrix({ pid, session, rev, scribe, act, aside }: { pid: s
   return (
     <div className="ws-work-board">
       <section className="card sm-card" aria-labelledby="sm-h" data-testid="sm-view">
+        <FetchNote err={err} has retry={() => void reload()} />
         <div className="wb-tools"><h2 id="sm-h">{t('sm.title')}</h2><span className="muted" style={{ fontSize: 12 }}>{t('sm.sub')}</span><span className="grow" />
-          <span className="muted" style={{ fontSize: 12 }}>{t('sm.counts', { c: m.counts.covered, n: m.counts.concepts })}</span></div>
+          <span className="muted" style={{ fontSize: 12 }} data-testid="sm-counts">{t('sm.counts', { c: m.counts.covered, n: m.counts.concepts })}
+            {untriaged > 0 && <> · <b className="sm-todo">{t('sm.untriaged', { n: untriaged })}</b></>}</span></div>
         <div className="sm-scroll">
           <table className="sm-table">
             <thead><tr><th>{t('sm.col.concept')}</th>{COLS.map(k => <th key={k}>{t('sm.col.' + k)}</th>)}<th>{t('sm.col.classification')}</th><th><span className="sr">{t('sm.actions')}</span></th></tr></thead>

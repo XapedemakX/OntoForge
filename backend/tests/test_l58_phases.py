@@ -47,7 +47,7 @@ def test_legacy_phase_project_on_disk_through_the_api(ws):  # noqa: F811
     raw["workshop"]["sessions"][0]["phase"] = "prioritization"
     (store.project_dir(ws.pid) / "project.json").write_text(json.dumps(raw), encoding="utf-8")
     w = ws.get().json()
-    assert w["sessions"][0]["phase"] == "wrap_up" and w["name"] == "Data Therapy"
+    assert w["sessions"][0]["phase"] == "discovery" and w["name"] == "Data Therapy"   # décision de Jerem (06/12) : phase 1
     assert [x["id"] for x in w["phases"]] == list(PHASES) and w["legacy_phases"]["entities"] == "draft_modeling"
     assert ws.put(f"/sessions/{ws.sid}", {"phase": "source_mapping"}).json()["phase"] == "source_mapping"
     assert ws.put(f"/sessions/{ws.sid}", {"phase": "phase9"}).status_code == 422
@@ -66,3 +66,14 @@ def test_break_suggested_every_45_minutes(ws, monkeypatch):  # noqa: F811
     assert b["worked_s"] == 47 * 60 and b["due"] is True
     clock["t"] = t0 + dt.timedelta(minutes=52)
     assert ws.get().json()["sessions"][0]["timer"]["break"]["due"] is False
+
+
+def test_prioritization_goes_to_discovery_with_its_time():
+    """Décision de Jerem (06/12) : l'ancienne phase « prioritization » rejoint la phase 1 ; son temps s'ajoute à celui de la phase 1."""
+    from ontoforge.workshop.model import LEGACY_PHASES, Session
+    assert LEGACY_PHASES["prioritization"] == "discovery"
+    s = Session.model_validate({"id": "s-1", "title": "t", "phase": "prioritization", "created_at": "x", "updated_at": "x",
+                                "timers": {"glossary": {"planned_min": 35, "elapsed_s": 100},
+                                           "prioritization": {"planned_min": 15, "elapsed_s": 60}}})
+    assert s.phase == "discovery" and s.timers["discovery"].elapsed_s == 160 and s.timers["discovery"].planned_min == 45
+    assert "wrap_up" not in s.timers

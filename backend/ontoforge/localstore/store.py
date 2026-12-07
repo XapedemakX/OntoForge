@@ -737,3 +737,60 @@ def to_rdflib(pid: str, graphs: tuple[str, ...] | None = None, max_triples: int 
     with lock(pid).read():
         _with_store(pid, read, readonly=True)
     return out
+
+
+# ------------------------------------------------------------------------- archive de projet .krk (L59, CONTRACTS.md §23)
+
+def export_data(pid: str) -> dict[str, Any]:
+    """Fichiers de données chargés (un par graphe ``urn:ontoforge:graph:data:*``, en N-Triples) et sémantique d'inférence active.
+    L'ontologie, les individus et l'inféré sont dérivés du projet : ils ne sont pas exportés (recréés à la demande)."""
+    if not exists(pid):
+        return {"files": [], "inference": None}
+    with lock(pid).read():
+        if not exists(pid):
+            return {"files": [], "inference": None}
+        meta = _meta_read(pid)
+        files = [f for f in meta.get("files", []) if isinstance(f, dict) and str(f.get("graph", "")).startswith(G_DATA)]
+        dumps = _with_store(pid, lambda store: [_dump_nt(store, f["graph"]) for f in files], readonly=True)
+    return {"files": [{"name": f.get("name", ""), "format": f.get("format", ""), "source": f.get("source", "upload"),
+                       "loaded_at": f.get("loaded_at"), "triples": f.get("triples", 0), "nt": nt} for f, nt in zip(files, dumps)],
+            "inference": (meta.get("inference") or {}).get("semantics")}
+
+
+def restore_data(pid: str, p: Any, files: list[dict[str, Any]]) -> dict[str, Any]:
+    """Recharge des fichiers de données exportés par ``export_data`` (N-Triples) en gardant leur nom, format, origine et date de
+    chargement d'origine. Mêmes gardes que ``load_data`` (analyse en flux, plafond de triplets, budget disque) ; tout ou rien : en cas
+    d'échec le triplestore du projet est vidé. L'inférence n'est pas recalculée ici (voir ``refresh``)."""
+    lim = limits()
+    parsed: list[tuple[dict[str, Any], ox.Store]] = []
+    total = 0
+    for f in files:
+        tmp, _ = parse_to_store(f["nt"], "archive.nt")   # N-Triples : aucun DOCTYPE ni contexte distant possible
+        total += len(tmp)
+        if total > lim["max_triples"]:
+            raise StoreError(f"Plafond de {lim['max_triples']:,} triplets dépassé par les données de l'archive.".replace(",", " "), 413)
+        parsed.append((f, tmp))
+    ensure(pid, p)
+    try:
+        with lock(pid).write():
+            meta = _meta_read(pid)
+            check_disk_budget(total)
+
+            def work(store: ox.Store) -> None:
+                rows = []
+                for f, tmp in parsed:
+                    graph = G_DATA + slug(f["name"])
+                    g = ox.NamedNode(graph)
+                    store.clear_graph(g)
+                    store.bulk_extend(ox.Quad(q.subject, q.predicate, q.object, g) for q in tmp.quads_for_pattern(None, None, None, None))
+                    rows = [r for r in rows if r["graph"] != graph] + [
+                        {"graph": graph, "name": f["name"], "format": f.get("format") or "n-triples", "triples": _count(store, graph),
+                         "source": f.get("source") or "upload", "loaded_at": f.get("loaded_at") or now_iso()}]
+                meta["files"] = rows
+
+            _with_store(pid, work)
+            _meta_write(pid, meta)
+    except Exception:
+        clear(pid)
+        raise
+    return stats(pid, p)

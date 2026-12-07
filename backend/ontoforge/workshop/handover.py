@@ -22,8 +22,12 @@ NATURE_TO_ITEM = {"question": "question", "irritant": "open_point", "rule": "rul
 ITEMS = ("term", "question", "open_point", "rule")
 
 
+def _krakie(n: bd.Note) -> str:
+    return "Krakie (IA)" if n.ai_role else "Krakie"   # L58 (§22.2) : proposition d'un rôle avec IA
+
+
 def _author(n: bd.Note) -> str:
-    return "Krakie" if n.author.kind == "krakie" else n.author.name
+    return _krakie(n) if n.author.kind == "krakie" else n.author.name
 
 
 def _note_ref(n: bd.Note) -> SourceRef:
@@ -35,7 +39,7 @@ def _origin_author(notes: list[bd.Note]) -> str:
     """Origin author: the first names on the notes; Krakie's notes read « Krakie (accepté par <scribe>) »."""
     out: list[str] = []
     for n in notes:
-        a = f"Krakie (accepté par {n.decided_by})" if n.author.kind == "krakie" else n.author.name
+        a = f"{_krakie(n)} (accepté par {n.decided_by})" if n.author.kind == "krakie" else n.author.name
         if a and a not in out:
             out.append(a)
     return ", ".join(out)[:80]
@@ -90,7 +94,8 @@ def group_to_term(pid: str, p: Project, gid: str, body: Any) -> dict:
 
 
 def link_to_relation(pid: str, p: Project, lid: str, body: Any) -> dict:
-    """A link between two groups already handed over becomes a relation candidate (a term carrying ``candidate``).
+    """A link whose two ends (groups or notes) were already turned into terms becomes a relation candidate (a term carrying
+    ``candidate``); otherwise 409 ``link_ends_not_terms`` lists the cards to turn into terms first (the link stays on the wall).
     With ``promote: true`` and both ends promoted as classes, the candidate is promoted as an object property (apply_ops)."""
     body = body_dict(body if body is not None else {}, {"term", "definition", "promote", "name", "label", "lang"})
     ws = service.state(p)
@@ -102,10 +107,14 @@ def link_to_relation(pid: str, p: Project, lid: str, body: Any) -> dict:
         ln = find(b.links, lid, "link_not_found")
         if _active_term(ws, ln.result) is not None:
             raise WorkshopError(409, "already_handed_over", id=lid)
-        ga, gz = bd._group(b, ln.source), bd._group(b, ln.target)
-        ta, tz = _active_term(ws, ga.result), _active_term(ws, gz.result)
-        if ta is None or tz is None:
-            raise WorkshopError(409, "link_ends_not_terms", id=lid)
+        ends = [(k, bd._group(b, eid) if k == "group" else bd._note(b, eid)) for k, eid in
+                ((ln.source_kind, ln.source), (ln.target_kind, ln.target))]
+        ta, tz = (_active_term(ws, e.result) for _, e in ends)
+        if ta is None or tz is None:   # L58 : le lien reste au mur ; on dit quelles cartes promouvoir d'abord
+            pending = [{"kind": k, "id": e.id, "text": e.name if k == "group" else e.text}
+                       for k, e in ends if _active_term(ws, e.result) is None]
+            raise WorkshopError(409, "link_ends_not_terms", id=lid, pending=pending,
+                                cards=", ".join(f"« {x['text']} »" for x in pending))
         name = body.get("term", ln.label)
         if not (isinstance(name, str) and name.strip()):
             raise WorkshopError(422, "link_needs_label")   # signal « flèche sans verbe » du framework

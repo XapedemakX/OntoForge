@@ -1152,3 +1152,48 @@ Nouvelles opérations de `POST /ops` : `set_deprecated {iri, value, replaced_by?
 ### Import de schéma — `/api/import/schema`, `/api/projects/{pid}/import/schema` (L48) {#import-schema-api}
 
 Formulaire multipart : `files[]`, `kind` (`auto|sql|csv|json-schema`), `options` (JSON), `base_iri` et, pour l'application, `expect_digest`. L'aperçu hors projet est ouvert à tout compte connecté ; l'aperçu et l'application dans un projet demandent le droit d'écriture. L'aperçu renvoie classes, décisions, avis, éléments ignorés et une empreinte (`digest`). `apply` exige `expect_digest` (422 `missing_digest` sinon) et répond 409 `stale_preview` si le projet ou les fichiers ont changé depuis l'aperçu ; l'import s'annule avec `POST /ops/undo`. Plafonds : 2 Mo par fichier, 10 Mo par requête (413), 50 fichiers, 400 tables. Détail : `docs/CONTRACTS.md` §18.
+
+### Atelier Data Therapy — `/api/projects/{pid}/workshop` (L56 à L58) {#atelier-data-therapy-api}
+
+Contrats exacts : `docs/CONTRACTS.md` §21 (séances, glossaire, file, flux), §22 (mur, passage au modèle, Krakie), §22.1 (fiche de règle, matrice, désaccords), §22.2 (astuces, IA). Ici, le plan des routes ; les corps et les codes d'erreur stables (`scribe_required`, `ai_disabled`, `board_author_limit`…) sont dans les contrats. Les écritures de contenu demandent le rôle éditeur **et** la main du scribe (en-tête `X-Workshop-Seat`) ; le niveau `contribute` (tout membre, lecteur compris) vaut pour le mur, les propositions, les votes et les liens.
+
+| Groupe | Routes (sous `/api/projects/{pid}/workshop`) |
+|---|---|
+| Atelier, séances, main | `GET /`, `POST /sessions`, `PUT\|DELETE /sessions/{sid}`, `GET /sessions/{sid}/projection`, `POST\|DELETE /scribe`, `GET /events` (flux SSE ou `poll=1`), `PUT /settings` (IA, niveaux de classification, niveaux exclus de l'IA), `GET /coverage` |
+| Glossaire, questions, points ouverts | `POST /glossary`, `PUT\|DELETE /glossary/{id}`, `POST /glossary/{id}/promote`, `…/promote-candidate`, `…/disagreement` ; `POST /questions`, `POST /open-points` (et `PUT\|DELETE …/{id}`) |
+| Mur | `GET /board`, `GET /board/timeline`, `POST /board/notes`, `PUT\|DELETE /board/notes/{id}`, `…/accept`, `…/reject`, `…/to-item`, `POST /board/groups`, `…/to-term`, `POST /board/links`, `PUT\|DELETE /board/links/{id}`, `…/to-relation`, `POST /board/dots`, `DELETE /board/dots/{id}` |
+| Fiche de règle | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST\|DELETE /rules/{id}/terms`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
+| Matrice des sources | `POST /data-sources`, `PUT\|DELETE /data-sources/{id}`, `GET /data-sources/matrix` |
+| Désaccords signalés | `GET\|POST /disagreements`, `PUT\|DELETE /disagreements/{id}` |
+| Propositions des participants | `GET\|POST /inbox`, `POST /inbox/{id}/accept\|reject`, `DELETE /inbox/{id}` |
+| Krakie | `POST /krakie/opinion`, `POST /krakie/tips`, `POST /krakie/tips/{id}/dismiss`, `POST /krakie/ai` (409 `ai_disabled` tant que l'IA n'est pas activée pour le projet) |
+
+Exemple : `curl -b cookies.txt -H "Content-Type: application/json" -H "X-Workshop-Seat: $SEAT" -d '{"session_id":"s-1","nature":"thing","text":"Commande"}' http://localhost:8088/api/projects/atelier/workshop/board/notes` (le post-it d'un éditeur va au mur ; celui de Krakie au bac).
+
+### Archive de projet — `/api/projects/{pid}/export.krk`, `/api/projects/import-krk` (L59) {#archive-krk-api}
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/projects/{pid}/export.krk?workshop=true&local_data=true` | archive `.krk` en pièce jointe (lecture suffit ; un lecteur reçoit ce qu'il voit) |
+| POST | `/projects/import-krk` | multipart : `file`, `workshop`, `local_data` ; 201 `{project, warnings, source}` ; crée toujours un nouveau projet |
+
+Refus avec `{detail, code}` (`krk_too_big`, `krk_ratio`, `krk_unknown_file`, `krk_checksum`, `krk_future_version`, `krk_invalid`, `krk_local_data`…), 429 `krk_rate` (10 par minute), 503 + `Retry-After` quand les places de chargement du triplestore sont prises. Avertissements : `krk_id_changed`, `krk_inference`, `krk_ai_reset` (l'IA de l'atelier repart éteinte). Exemple : `curl -OJ -b cookies.txt "http://localhost:8088/api/projects/atelier/export.krk"` puis `curl -b cookies.txt -F file=@atelier.krk http://localhost:8088/api/projects/import-krk`. Détail, plafonds et liste blanche : `docs/CONTRACTS.md` §23 et §23.1.
+
+### Exports de l'atelier — `/api/projects/{pid}/workshop/exports` (L59) {#exports-atelier-api}
+
+Documents Word (.docx) et PDF de l'atelier Data Therapy. Lecture pour tout membre, comme les autres exports ; aucune de ces routes n'écrit `project.json`. Réponse : pièce jointe (`Content-Disposition: attachment; filename="…"; filename*=UTF-8''…`, nom limité aux lettres, chiffres, point, tiret et soulignement), `X-Content-Type-Options: nosniff`. 12 exports par minute et par compte au plus (429).
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/rules/{item_id}?format=docx\|pdf&lang=fr\|en` | une fiche de règle (Rule Capture Sheet), « BROUILLON » si incomplète ; 404 règle inconnue |
+| GET | `/rules?format=…&lang=…` | toutes les fiches : sommaire puis une fiche par page |
+| GET | `/sessions/{sid}/report?format=…&lang=…&scope=session\|project` | compte rendu Data Therapy ; 404 séance inconnue |
+| GET | `/template` | gabarit du projet : `{primary, accent, footer, language: auto\|fr\|en, use_logo, has_logo, defaults, limits}` (lecteur) |
+| PUT | `/template` | mise à jour partielle (`primary`, `accent` en `#RRGGBB`, `footer` 160 caractères, `language`, `use_logo`) ; 422 sinon (éditeur) |
+| GET | `/template/logo` | le logo enregistré, en PNG ; 404 sans logo |
+| POST | `/template/logo` | multipart, champ `file` : PNG, JPEG ou SVG, 512 Ko au plus (413 au-delà), 4000 pixels par côté ; 201 `{format, width, height, bytes, …}` ; 422 si le contenu est refusé (éditeur) |
+| DELETE | `/template/logo` | retire le logo (éditeur) |
+
+Si des rendus sont déjà en cours, 503 avec `Retry-After: 5` (réessayer). `lang` absent : la langue du gabarit, sinon celle de l'interface. Exemple : `curl -OJ -b cookies.txt "http://localhost:8088/api/projects/atelier/workshop/exports/rules/r-1a2b3c4d?format=pdf&lang=en"`.
+
+Le logo n'est jamais conservé tel que reçu : le format est lu dans le contenu (pas dans le nom ni le type annoncé), l'image est décodée puis ré-encodée en PNG (800 pixels au plus, sans métadonnées ni octets en trop) ; un SVG est reconstruit à partir d'une liste d'éléments autorisés (pas de script, de style, d'image, de `use`, de `foreignObject`, de référence externe, d'entité) puis rastérisé une fois. Google Docs : pas d'API, le .docx s'importe par Fichier > Ouvrir > Importer.

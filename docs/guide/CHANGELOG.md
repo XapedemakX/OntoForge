@@ -2,6 +2,45 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L58 et L59 : atelier Data Therapy, exports Word et PDF, archive .krk (déc. 2026) {#l58-l59-data-therapy}
+
+Atelier Data Therapy (D-L58-03 à D-L58-10), de l'API aux documents. Contrats : CONTRACTS §22, §22.1, §22.2, §23, §23.1 ; maquettes `docs/explorations/atelier-metier/maquettes-l58/` ; revues `journal/L58/revue-*.md`. Guide : « Data Therapy : désaccords, participants, liens, Krakie », « L'atelier métier sur téléphone et tablette », « Exporter une fiche de règle ou le compte rendu », « Exporter ou importer un projet complet (.krk) ». API : « Atelier Data Therapy », « Archive de projet », « Exports de l'atelier ».
+
+**Déroulé et mur (serveur et écrans)**
+- Déroulé en six phases : cadrage, quatre phases du framework (découverte et glossaire, brouillon du modèle, sources, règles métier), restitution. Les séances L56 et L57 sont migrées ; l'ancienne phase « priorités » est rattachée à la phase 1 (décision du 06/12).
+- Tableau blanc à post-it : cinq natures (chose, événement, règle, question, irritant), groupes, gommettes (3 par personne et par phase par défaut), frise d'événements. Les post-it des participants vont directement au mur, ceux de Krakie au bac « en attente » du scribe. Groupe, post-it ou trait peuvent devenir termes, questions, points ouverts, règles ou relations candidates, avec leur provenance.
+- Liens nommés entre cartes : tirés depuis la poignée d'un post-it ou d'un groupe, nommés au milieu du trait (Entrée, Échap), renommés, inversés ou supprimés ; tout participant peut en tracer. Au clavier et au doigt : « Relier à… ».
+- Fiche de règle (Rule Capture Sheet) : énoncé, logique SI / ET SI / ALORS (inférence `becomes` ou contrôle `must_*`), sources, justification, impact, sévérité, classification (quatre niveaux par défaut, réglables), complétude et Data Gap calculés ; export JSON (RuleCard) et brouillon SHACL / SPARQL à relire, jamais appliqué.
+- Matrice des sources (système, identifiant pivot, responsable, classification) et test « passeport ou tampon » par terme.
+- Désaccords : Krakie en repère sans IA ; le BA signale ceux entendus en salle (enregistrés sur le serveur : ils survivent à l'onglet et au changement de scribe). Trois issues (deux choses, un seul sens, point ouvert avec responsable et échéance), « Demander au groupe » sur l'écran projeté.
+- Participants : rôle dans l'atelier (expert métier, responsable des données, néophyte, pont sémantique, animateur), comparaison avec la composition conseillée, conseil au-delà de six personnes, jamais bloquant.
+- Panneaux « Exemples » et « Priorités » du poste du BA retirés (D-L58-09).
+- Téléphone : post-it au pouce, gommettes, glossaire, mur en liste ; tablette : poste du BA en une colonne, cibles de 44 px.
+
+**Krakie animateur et IA (éteints par défaut)**
+- Astuces de l'animateur : neuf astuces du framework proposées au scribe avec leur raison, une au plus toutes les 3 minutes, la même pas avant 15 minutes ; seuils validés le 06/12 (énoncé de plus de 30 mots, moins de 5 règles après 5 minutes de phase 4, participant sans post-it).
+- Krakie avec IA : définitions, « et si ? », post-it manquants, brouillon de synthèse (5 post-it au plus), signés « Krakie (IA) » au bac ; l'écran dit ce qui a été envoyé. Données limitées aux textes métier ; rien d'un niveau de classification exclu (confidentiel et restreint par défaut) ; 100 appels par jour et par projet. L'activation reste au BA et chaque changement est tracé au journal d'activité (SEC-L59-02, retenue en attendant la confirmation de Jerem). Seul le fournisseur de démonstration a été exercé (À VÉRIFIER avec les fournisseurs réels).
+
+**Exports Word et PDF (L59)**
+- Fiche de règle en Word et PDF, une ou toutes : identité, résumé, énoncé, logique, sources, justification et criticité, remarques ; sévérité et classification en cases à cocher ; mention BROUILLON si incomplète.
+- Compte rendu Data Therapy : cadrage, glossaire, modèle esquissé, matrice des sources et Data Gaps, règles, points ouverts, désaccords et issues, décisions déduites des données du projet, couverture des questions de compétence. Bouton « Exporter » actif dans la restitution.
+- Gabarit OntoForge par projet : logo (PNG, JPEG, SVG ; 512 Ko ; contrôlé et ré-encodé en PNG, un SVG est rastérisé), couleurs, pied de page, langue fr ou en. Google Docs : le .docx s'importe à la main (aucune API Google).
+- Rendu sous sémaphore (503 + `Retry-After` si des rendus sont en cours) et cache par révision.
+- Limites : le PDF n'a pas d'idéogrammes (police Vera) ; un logo SVG n'est pas vectoriel dans le document.
+
+**Archive de projet .krk (L59)**
+- Écran Projets : « Exporter (.krk) » et « Importer un projet (.krk) » (avec ou sans l'atelier) ; l'import crée toujours un nouveau projet, propriété de qui importe ; réimport sans les jeux de données locaux si l'instance ne peut pas les recevoir.
+- Contenu : le projet entier (ontologie, shapes, décisions, cartes métier, versions, générations, journal annuler / rétablir, texte de l'éditeur, données d'exemple, jeux du triplestore local, atelier complet avec tableau, propositions, votes, gabarit d'export). Exclus : partage, journal d'activité, main du scribe, comptes, réglages et secrets, rythme des astuces. L'IA de l'atelier repart éteinte (avertissement).
+- Archive contrôlée avant tout : taille, nombre de fichiers, taux de compression, noms, liens, empreintes SHA-256, version de format, modèles, bornes de saisie ; plafonds `ONTOFORGE_KRK_*`. Format : décision D-L59K-01 (validée par Jerem le 06/12).
+
+**Sécurité (revue L58-L59, constats SEC-L59-01 à 10, tous corrigés)** : quota par compte du mur (100 post-it, 50 liens), flux sans prénom, logo SVG borné, exports sous sémaphore, `.krk` aux bornes rejouées, plafond et filtre de classification de l'IA ; tests d'attaque `test_l59_secu_*.py`.
+
+**Dépendances** : python-docx 1.2.0, reportlab 5.0.1, pillow 13.0.0, svglib 2.5.0, pypdfium2 5.14.0, defusedxml 0.7.1 (et leurs dépendances dans `constraints.txt`) ; pas de LibreOffice dans l'image. Aucune autre.
+
+**Tests** : `backend/tests/test_l58_*.py`, `test_l59_*.py` ; `frontend/tests/workshop_logic.test.mjs`, `krk_ui.test.mjs` ; recettes `tools/recette/l58_atelier.mjs` et `mobile_l58.mjs`.
+
+**Pas encore (prévu L60)** : marqueur « ≠ » partout, entité fantôme repérée correctement, référence officielle d'un terme, « toujours / parfois » sur un trait, mode guidé, astuces persistées.
+
 ## L57 : atelier métier, écrans (29 nov. 2026) {#l57-atelier-metier-ecrans-29-nov-2026}
 
 Deuxième lot de l'atelier métier : les écrans, construits sur l'API de L56 et sur les maquettes validées par Jerem (`docs/explorations/atelier-metier/maquettes/`). Choix de Jerem : D-L57-01 à D-L57-04. Guide : « Conduire un atelier métier ». Aucune dépendance ajoutée.

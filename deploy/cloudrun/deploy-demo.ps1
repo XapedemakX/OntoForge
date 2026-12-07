@@ -29,7 +29,7 @@ Write-Host "3/3  Mise a jour du service Cloud Run..." -ForegroundColor Cyan
 # le calcul de la somme au pire (README, "Plafonds et somme au pire") suppose ces reglages.
 # Les deux secrets sont redonnes tels quels (--env-vars-file pourrait retirer les variables issues de Secret Manager : a verifier).
 $code = Run-Native "gcloud.cmd" @("run", "services", "update", "ontoforge", "--project", $PROJECT, "--region", $REGION, "--image", $IMAGE,
-    "--memory", "2Gi", "--max-instances", "1", "--concurrency", "120", "--timeout", "300",
+    "--memory", "2Gi", "--max-instances=1", "--concurrency", "120", "--timeout", "300",
     "--env-vars-file", "deploy/cloudrun/env.yaml",
     "--set-secrets", "ONTOFORGE_SECRET_KEY=ontoforge-secret-key:latest,ONTOFORGE_AUTH_USERS=ontoforge-auth-users:latest")
 if ($code -ne 0) { throw "La mise a jour du service a echoue : voir les lignes ci-dessus." }

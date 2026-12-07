@@ -15,9 +15,12 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..editing import history
 from ..projects import store
 from ..workshop import board
+from ..workshop import disagreements as dz
 from ..workshop import events as bus
 from ..workshop import handover
 from ..workshop import krakie
+from ..workshop import krakie_ai
+from ..workshop import tips
 from ..workshop import inbox
 from ..workshop import rulecard
 from ..workshop import service as ws_svc
@@ -30,6 +33,18 @@ W = "/projects/{pid}/workshop"
 def _write(pid: str, seat: Optional[str]):
     """Projet chargé en écriture, scribe vérifié (le garde L40 a déjà contrôlé le rôle, If-Match et le verrou du projet)."""
     p = load_project(pid, "write")
+    ws_svc.require_scribe(pid, seat)
+    return p
+
+
+def _scribe_light(pid: str, seat: Optional[str]):
+    """L58 (§22.2) : routes classées « contribute » au garde (pas de verrou d'écriture ni d'If-Match : rien dans project.json).
+    Exige quand même le rôle éditeur ou propriétaire, puis la main du scribe."""
+    from ..collab import access
+    c = access.current()
+    if c is not None:
+        access.require(pid, "write", c.identity, check_rev=False)
+    p = load_project(pid)
     ws_svc.require_scribe(pid, seat)
     return p
 
@@ -219,11 +234,22 @@ def _update(segment: str):
     return handler
 
 
+def _dz_ids(p) -> set[str]:
+    return {d.id for d in (p.workshop.disagreements if p.workshop else [])}
+
+
+def _dz_cascade(pid: str, gone: Any) -> None:
+    for did in sorted(gone):
+        _pub(pid, "disagreement.deleted", {"id": did, "cascade": True})
+
+
 def _delete(segment: str):
     def handler(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
         p = _write(pid, x_workshop_seat)
+        before = _dz_ids(p)
         ws_svc.delete_item(ws_svc.state(p), segment, item_id)
         store.save(p)
+        _dz_cascade(pid, before - _dz_ids(p))   # L58 (B1) : désaccords ouverts emportés avec le terme
         if segment in ("glossary", "questions"):   # SEC-L56-02 : les votes et réactions d'un élément supprimé partent avec lui
             inbox.purge_target(pid, item_id)
         _after_write(pid, p, segment, "deleted", {"id": item_id})
@@ -317,6 +343,10 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
     p = _write(pid, x_workshop_seat)
     out = ws_svc.resolve_disagreement(p, item_id, body)
     store.save(p)
+    if out["disagreement"] is not None:
+        d = out["disagreement"]
+        _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
+    _dz_cascade(pid, out["dropped_disagreements"])
     if out["deleted"]:
         inbox.purge_target(pid, out["deleted"])
         _after_write(pid, p, "glossary", "deleted", {"id": out["deleted"]})
@@ -330,7 +360,44 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
     return {"kind": out["kind"], "outcome": out["outcome"], "term": _out(p, "glossary", out["term"]),
             "other": _out(p, "glossary", out["other"]) if out["other"] else None,
             "created": _out(p, "glossary", out["created"]) if out["created"] else None, "deleted": out["deleted"],
-            "open_point": _out(p, "open-points", out["open_point"]) if out["open_point"] else None}
+            "open_point": _out(p, "open-points", out["open_point"]) if out["open_point"] else None,
+            "disagreement": out["disagreement"].model_dump(mode="json") if out["disagreement"] is not None else None}
+
+
+# ---- désaccords signalés (L58, revue scout B1, CONTRACTS §22.1) -----------------------------------------------------------
+
+@router.get(W + "/disagreements")
+def list_disagreements(pid: str) -> dict:
+    p = load_project(pid)
+    return {"disagreements": [d.model_dump(mode="json") for d in (p.workshop.disagreements if p.workshop else [])]}
+
+
+@router.post(W + "/disagreements", status_code=201)
+def create_disagreement(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Le scribe enregistre un désaccord entendu (même mot, deux définitions ; deux mots, une chose). Auteur posé par le serveur."""
+    p = _write(pid, x_workshop_seat)
+    d = dz.create(ws_svc.state(p), body)
+    store.save(p)
+    _pub(pid, "disagreement.added", dz.brief(d), d.session_id)
+    return d.model_dump(mode="json")
+
+
+@router.put(W + "/disagreements/{item_id}")
+def update_disagreement(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _write(pid, x_workshop_seat)
+    d = dz.update(ws_svc.state(p), item_id, body)
+    store.save(p)
+    _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
+    return d.model_dump(mode="json")
+
+
+@router.delete(W + "/disagreements/{item_id}")
+def delete_disagreement(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _write(pid, x_workshop_seat)
+    d = dz.delete(ws_svc.state(p), item_id)
+    store.save(p)
+    _pub(pid, "disagreement.deleted", {"id": item_id}, d.session_id)
+    return {"deleted": item_id}
 
 
 # ---- promotion ----------------------------------------------------------------------------------------------------------
@@ -372,7 +439,8 @@ def contribute(pid: str, body: Any = Body(...)) -> dict:
     if x["kind"] in ("vote", "reaction"):
         _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
     else:
-        _pub(pid, "contribution.added", {"id": x["id"], "kind": x["kind"], "text": x["text"], "name": x["name"]}, x.get("session_id"))
+        # SEC-L59-06 : jamais de prénom dans le flux ; le scribe le lit dans la file (GET …/inbox)
+        _pub(pid, "contribution.added", {"id": x["id"], "kind": x["kind"], "text": x["text"]}, x.get("session_id"))
     return x
 
 
@@ -449,8 +517,10 @@ def update_note(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: 
 @router.delete(W + "/board/notes/{item_id}")
 def delete_note(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
     load_project(pid)
-    n = board.delete_note(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
+    gone: list[str] = []
+    n = board.delete_note(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), gone)
     _pub(pid, "note.deleted", {"id": item_id}, n.session_id)
+    _cascade_events(pid, gone, n.session_id)
     return {"deleted": item_id}
 
 
@@ -492,31 +562,40 @@ def update_group(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat:
 @router.delete(W + "/board/groups/{item_id}")
 def delete_group(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
     _write(pid, x_workshop_seat)
-    g = board.delete_group(pid, item_id)
+    gone: list[str] = []
+    g = board.delete_group(pid, item_id, gone)
     _pub(pid, "group.deleted", {"id": item_id}, g.session_id)
+    _cascade_events(pid, gone, g.session_id)
     return {"deleted": item_id}
+
+
+def _cascade_events(pid: str, gone: list[str], sid: str) -> None:
+    for lid in gone:
+        _pub(pid, "link.deleted", {"id": lid, "cascade": True}, sid)
 
 
 @router.post(W + "/board/links", status_code=201)
 def add_link(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = _write(pid, x_workshop_seat)
-    ln = board.add_link(pid, ws_svc.state(p), body)
-    _pub(pid, "link.added", {"id": ln.id, "source": ln.source, "target": ln.target, "label": ln.label}, ln.session_id)
+    """Tout membre (comme un post-it) : flèche nommée entre deux cartes du mur, post-it ou groupe. Auteur posé par le serveur."""
+    p = load_project(pid)
+    ln = board.add_link(pid, _ws(p), body, ws_svc.holds_pen(pid, x_workshop_seat))
+    _pub(pid, "link.added", board.link_brief(ln), ln.session_id)
     return ln.model_dump(mode="json")
 
 
 @router.put(W + "/board/links/{item_id}")
 def update_link(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    _write(pid, x_workshop_seat)
-    ln = board.update_link(pid, item_id, body)
-    _pub(pid, "link.updated", {"id": ln.id, "source": ln.source, "target": ln.target, "label": ln.label}, ln.session_id)
+    """Renommer (``label``) ou inverser (``reverse``) : l'auteur du lien ou le scribe."""
+    load_project(pid)
+    ln = board.update_link(pid, item_id, body, ws_svc.holds_pen(pid, x_workshop_seat))
+    _pub(pid, "link.updated", board.link_brief(ln), ln.session_id)
     return ln.model_dump(mode="json")
 
 
 @router.delete(W + "/board/links/{item_id}")
 def delete_link(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    _write(pid, x_workshop_seat)
-    ln = board.delete_link(pid, item_id)
+    load_project(pid)
+    ln = board.delete_link(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
     _pub(pid, "link.deleted", {"id": item_id}, ln.session_id)
     return {"deleted": item_id}
 
@@ -623,7 +702,46 @@ def krakie_opinion(pid: str, body: Any = Body(default=None), x_workshop_seat: Op
 def put_settings(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Réglage par projet : ``ai_enabled`` (rôles de Krakie avec IA), éteint par défaut ; remplace l'interrupteur du navigateur."""
     p = _write(pid, x_workshop_seat)
+    before = ws_svc.state(p).settings.ai_enabled
     out = krakie.update_settings(ws_svc.state(p), body)
     store.save(p)
+    if out["ai_enabled"] != before:   # SEC-L59-02 (décision provisoire : choix du BA, D-L55) : activation tracée avec le compte
+        from ..collab import access
+        access.log(pid, ws_svc.user(), "ai_enabled" if out["ai_enabled"] else "ai_disabled")
     _pub(pid, "settings.changed", out)
+    return out
+
+
+# ---- Krakie : astuces de l'animateur et rôles avec IA (L58, CONTRACTS §22.2) ---------------------------------------------
+
+@router.post(W + "/krakie/tips", response_model=tips.TipsResponse)
+def krakie_tips(pid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> tips.TipsResponse:
+    """Au plus une astuce de l'animateur, si l'option animateur de la séance est active ; aucune écriture."""
+    p = _scribe_light(pid, x_workshop_seat)
+    out = tips.propose(pid, p, body)
+    if out.tip is not None:
+        _pub(pid, "krakie.tip", {"tip": out.tip.id, "trigger": out.tip.trigger, "phase": out.phase}, out.session_id)
+    return out
+
+
+@router.post(W + "/krakie/tips/{item_id}/dismiss", response_model=tips.DismissResponse)
+def krakie_tip_dismiss(pid: str, item_id: str, body: Any = Body(default=None),
+                       x_workshop_seat: Optional[str] = Header(None)) -> tips.DismissResponse:
+    """L'astuce ne revient plus avant le changement de phase."""
+    p = _scribe_light(pid, x_workshop_seat)
+    out = tips.dismiss(pid, p, item_id, body)
+    _pub(pid, "krakie.tip_dismissed", {"tip": out.tip, "phase": out.phase}, out.session_id)
+    return out
+
+
+@router.post(W + "/krakie/ai", response_model=krakie_ai.AiResponse)
+def krakie_ai_role(pid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> krakie_ai.AiResponse:
+    """Rôles de Krakie avec IA, seulement si le BA a activé l'IA pour le projet : propositions au bac du scribe, jamais au
+    mur ni dans le modèle."""
+    p = _scribe_light(pid, x_workshop_seat)
+    out = krakie_ai.run(pid, p, body)
+    for n in out.proposed:
+        _pub(pid, "note.pending", {"id": n["id"]}, out.session_id)   # identifiant seul : le bac est au scribe
+    if out.proposed:
+        _pub(pid, "krakie.ai_proposed", {"role": out.role, "count": len(out.proposed)}, out.session_id)
     return out

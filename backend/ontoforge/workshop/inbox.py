@@ -219,3 +219,20 @@ def pending_brief(pid: str, limit: int = 12) -> list[dict]:
     """Pending proposals for the projected screen (D-L57-01): text only, marked « pending » by the screen; no author."""
     items = [x for x in _load(pid) if x["kind"] in PROPOSALS and x["status"] == "pending"]
     return [{"id": x["id"], "kind": x["kind"], "text": x["text"]} for x in items[-limit:]]
+
+
+def input_problems(items: list[dict]) -> Optional[str]:
+    """SEC-L59-10 : input bounds of the queue replayed on imported items (``.krk``): text lengths per kind, first name."""
+    from .service import TEXT
+    text_kind = {"term": "term", "question": "question", "rule": "rule"}
+    detail_kind = {"term": "definition", "question": "sample_answer", "rule": "abstract"}
+    for x in items:
+        k = x.get("kind")
+        if len(str(x.get("name") or "")) > TEXT["first_name"][0]:
+            return "name"
+        if k in text_kind:
+            if len(str(x.get("text") or "")) > TEXT[text_kind[k]][0]:
+                return "text"
+            if len(str(x.get("detail") or "")) > TEXT[detail_kind[k]][0]:
+                return "detail"
+    return None

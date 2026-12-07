@@ -161,3 +161,38 @@ The Curiosity translations rely on the Query API, which is absent from the verif
 
 **Is there data to try things out?**
 `samples/automaint/automaint-demo-data.ttl` (~4100 triples: 40 vehicles, 6 garages, 15 technicians, 30 invented customers, 120 repair orders, 160 mileage readings) to load into your endpoint. `tools/demo/generate_demo_data.py` regenerates it identically (fixed seed). It conforms to the shapes without inference. There is no "city" property in the ontology: "Toulouse" is a filter on the garage's display name. Hybrids are typed `am:Vehicle` only. This file is listed as "data" next to `automaint-data.ttl` (4 violations expected), so pick the right one at validation.
+
+### Word and PDF workshop exports: what is lost? {#limites-exports-atelier}
+
+- Google Docs: no API; the .docx is imported by hand. The rendering after import was not checked (À VÉRIFIER).
+- The PDF is written directly (reportlab, embedded Bitstream Vera font): a character missing from that font (ideographs, emoji, some arrows) shows as “?”. The .docx keeps the text as is, and the font of the computer opening it does the rest.
+- An SVG logo is rasterised once at upload (800 pixels, transparent background): it is not vector in the document. No GIF or WebP. An SVG without a size (`viewBox` or `width` and `height`) is refused.
+- Page numbers in the .docx are Word fields: some viewers show them only after an update.
+- The report lists unresolved open points and decisions derived from the project data (resolved points, concept or attribute rulings, promoted elements); there is no free decision log, by Jerem's choice (D-L58-09). Reported disagreements appear in it (section "Disagreements and outcomes"); warning signs the BA dismissed with "Done" do not.
+- One template per project; no organisation-wide template. Colours are set through the API only.
+
+### .krk archive: what is kept, what is lost? {#limites-krk}
+
+**What does a .krk archive contain, and what must be redone after an import?**
+Everything the project needs (list in "Export or import a whole project (.krk)" of the user guide). To redo on the destination instance: sharing and its members, the scribe's pen, enabling the workshop AI (import turns it off and says so with a warning), and the instance settings or API keys, which never travel. Account references (authors of sticky notes, votes) stay as plain text and grant no right.
+
+**Why does import refuse my local datasets?**
+They are reloaded into the destination instance's local triplestore, under its caps (triple count, size, load slots). The online instance, narrower than a local one, may be unable to take a large archive: the screen offers "Import without local datasets", which keeps everything else. On the online instance the local triplestore is ephemeral (inactive databases are purged): an export only contains the datasets still loaded at that moment.
+
+**Are the facilitator tips kept?**
+Their setting is (facilitator option, Krakie volume), not their pacing: the last tip offered and tips dismissed with "Done" or "Later" live in server memory and restart from zero after an import as after a restart. The same goes for the daily AI call cap. A single server instance is assumed.
+
+**Is the original content of imported files (SQL, CSV…) in the archive?**
+No: OntoForge only keeps the model derived from them and the file names.
+
+**Does an archive from a newer version open?**
+No: it is refused with "update OntoForge". An older archive is migrated on import.
+
+### Facilitator and AI Krakie: limits {#limites-krakie-ia}
+
+- Tips and AI roles are off by default; the workshop is complete without them. Krakie proposes and never decides: nothing reaches the wall or the model without the scribe.
+- The workshop AI has only been tried with the demonstration provider (`mock`); behaviour with Anthropic, an OpenAI-compatible service or Ollama is TO VERIFY (`À VÉRIFIER`).
+- Who can enable AI? For now any editor holding the pen (the BA's choice, D-L55-01); each enable or disable is written to the activity log with the account. Reserving it to the owner is an option, awaiting Jerem (D-L59-01, TO CONFIRM).
+- Nothing from an excluded classification level (confidential and restricted by default, configurable per project) is sent to AI: neither a rule sheet of that level, nor its linked terms, nor the terms of a matrix row of that level. The filter only covers those items: the session objective and scope, sticky notes, questions and open points are not filtered by level. Write nothing classified in them, and read what the panel announces before launching.
+- Cap of 100 AI calls per day per project (`ONTOFORGE_WORKSHOP_AI_PER_DAY`), 10 per minute, one at a time.
+- Not yet: "≠" marker everywhere, reliable ghost-entity detection, official reference on a term, "always / sometimes" on a link, step-by-step guided mode, persisted tips (planned for L60).

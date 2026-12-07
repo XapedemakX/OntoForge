@@ -42,7 +42,7 @@ TEXT = {
     "term": (120, False), "definition": (2000, True), "synonym": (120, False), "example": (1000, True), "counter_example": (1000, True), "not_confused_with": (300, False),
     "text": (1000, True), "question": (500, True), "sample_answer": (1000, True), "use_case": (200, False),
     "owner": (80, False), "resolution": (1000, True), "rule": (1000, True), "name": (80, False), "value": (200, False),
-    "note": (200, True), "group_name": (120, False), "link_label": (120, False),   # L58 : tableau blanc
+    "note": (200, True), "group_name": (120, False), "link_label": (80, False),   # L58 : tableau blanc
     # L58 : fiche de règle (Rule Capture Sheet) et matrice des sources
     "code": (40, False), "domain": (120, False), "abstract": (1000, True), "because": (1000, True), "source_text": (300, False),
     "impact": (1000, True), "remarks": (2000, True), "entity": (120, False), "attribute": (120, False), "clause_value": (200, False),
@@ -341,12 +341,17 @@ def _stop_clock(s: Session, t: _dt.datetime) -> None:
 def _focus(ws: WorkshopState, raw: Any) -> Optional[Focus]:
     if raw is None:
         return None
-    raw = body_dict(raw, {"kind", "id"})
-    kind = choice(raw.get("kind"), "focus.kind", ("term", "question", "open_point", "rule"))
-    items = {"term": ws.glossary, "question": ws.questions, "open_point": ws.open_points, "rule": ws.rules}[kind]
+    raw = body_dict(raw, {"kind", "id", "other_id"})
+    kind = choice(raw.get("kind"), "focus.kind", ("term", "question", "open_point", "rule", "disagreement"))
+    items = {"term": ws.glossary, "question": ws.questions, "open_point": ws.open_points, "rule": ws.rules,
+             "disagreement": ws.disagreements}[kind]
     if not any(x.id == raw.get("id") for x in items):
         raise WorkshopError(422, "focus_not_found", id=str(raw.get("id"))[:40])
-    return Focus(kind=kind, id=raw["id"])
+    other = raw.get("other_id")
+    if other is not None:   # L58 (M4) : « Demander au groupe » avec deux mots côte à côte
+        if kind != "term" or other == raw["id"] or not any(x.id == other for x in ws.glossary):
+            raise WorkshopError(422, "focus_not_found", id=str(other)[:40])
+    return Focus(kind=kind, id=raw["id"], other_id=other)
 
 
 def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
@@ -798,6 +803,7 @@ def update_classification_levels(ws: WorkshopState, raw: Any) -> None:
     if gone:
         raise WorkshopError(409, "classification_in_use", value=gone)
     ws.settings.classification_levels = out
+    ws.settings.ai_excluded_levels = [x for x in ws.settings.ai_excluded_levels if x in kept]   # SEC-L59-04
 
 
 def classification_levels_view(ws: WorkshopState) -> list[dict]:
@@ -822,7 +828,14 @@ def framework_meta() -> dict:
     return {"participant_roles": [{"id": r, "label": messages.FRAMEWORK_ROLE_LABELS[r][en]} for r in FRAMEWORK_ROLES],
             "group_max": GROUP_MAX, "ideal_group": dict(IDEAL_GROUP),
             "granularity_questions": [{"id": k, "text": v[en]} for k, v in messages.GRANULARITY_QUESTIONS.items()],
-            "disagreement_outcomes": list(DISAGREEMENT_OUTCOMES)}
+            "disagreement_outcomes": list(DISAGREEMENT_OUTCOMES),
+            **_tips_and_ai_meta()}
+
+
+def _tips_and_ai_meta() -> dict:
+    """L58 (§22.2) : astuces de l'animateur et rôles de Krakie avec IA (catalogues, pour les écrans)."""
+    from . import krakie_ai, tips
+    return {"facilitator_tips": tips.catalogue(), **krakie_ai.meta()}
 
 
 def rule_view(ws: WorkshopState, x: BusinessRule) -> dict:
@@ -959,6 +972,8 @@ def _drop_references(ws: WorkshopState, segment: str, item_id: str) -> None:
         for t in ws.glossary:
             if t.granularity and t.granularity.attribute_of == item_id:
                 t.granularity.attribute_of = None
+        from . import disagreements as dz
+        dz.drop_term(ws, item_id)   # L58 (B1) : désaccords ouverts emportés, résolus gardés avec leurs libellés
     elif segment == "data-sources":
         for r in ws.rules:
             if r.condition_source_id == item_id:
@@ -1267,6 +1282,7 @@ def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
         "open_points": [o.model_dump(mode="json") for o in ws.open_points],
         "rules": [rule_view(ws, r) for r in ws.rules],
         "data_sources": [data_source_view(ws, d) for d in ws.data_sources],   # L58 : matrice des sources
+        "disagreements": [d.model_dump(mode="json") for d in ws.disagreements],   # L58 : désaccords signalés (revue scout B1)
         "scribe": scribe_view(pid, seat),
         "last_event_id": _events().last_id(pid),   # point de départ du flux d'événements (GET …/workshop/events)
         "votes": visible_votes(pid, ws, holds_pen(pid, seat)),   # SEC-L57-01 (prénoms), D-L57-04 (réactions) : selon le rôle
@@ -1309,6 +1325,33 @@ def _inbox():
     return inbox
 
 
+def _projected_focus(ws: WorkshopState, f: Focus) -> Optional[dict]:
+    """Projected focus. Two words (``other_id``) or a reported disagreement: ``terms [{id, term, definition}]`` side by side,
+    plus ``other_definition`` for « same word, two definitions » (L58, M4)."""
+    terms = {t.id: t for t in ws.glossary}
+    side = lambda t: {"id": t.id, "term": t.term, "definition": t.definition}   # noqa: E731
+    if f.kind == "disagreement":
+        d = next((y for y in ws.disagreements if y.id == f.id), None)
+        if d is None:
+            return None
+        pair = [terms[i] for i in (d.term_id, d.other_term_id) if i in terms]
+        out = {"kind": "disagreement", "id": d.id, "disagreement_kind": d.kind, "terms": [side(t) for t in pair],
+               "text": " / ".join([t.term for t in pair] or [d.term_text])}
+        if d.kind == "same_word":
+            out["other_definition"] = d.definition
+        return out
+    items = {"term": ws.glossary, "question": ws.questions, "open_point": ws.open_points, "rule": ws.rules}[f.kind]
+    it = next((y for y in items if y.id == f.id), None)
+    if it is None:
+        return None
+    out = {"kind": f.kind, "id": it.id, "text": getattr(it, "term", None) or it.text,
+           **({"definition": it.definition} if f.kind == "term" else {})}
+    if f.kind == "term" and f.other_id in terms:
+        o = terms[f.other_id]
+        out.update(other_id=o.id, terms=[side(it), side(o)], text=f"{it.term} / {o.term}")
+    return out
+
+
 def projection(p: Project, sid: str) -> dict:
     """Read-only view for the projected screen: business vocabulary only (no IRI, no OWL term, no promotion detail)."""
     ws = p.workshop or WorkshopState()
@@ -1316,11 +1359,7 @@ def projection(p: Project, sid: str) -> dict:
     cov = {c["id"]: c for c in coverage(p)["questions"]} if ws.questions else {}
     focus = None
     if s.focus:
-        items = {"term": ws.glossary, "question": ws.questions, "open_point": ws.open_points, "rule": ws.rules}[s.focus.kind]
-        it = next((y for y in items if y.id == s.focus.id), None)
-        if it is not None:
-            focus = {"kind": s.focus.kind, "id": it.id, "text": getattr(it, "term", None) or it.text,
-                     **({"definition": it.definition} if s.focus.kind == "term" else {})}
+        focus = _projected_focus(ws, s.focus)
     en = lang() == "en"
     tv = timer_view(s)
     votes = _inbox().votes_for(p.id, names=False)   # D-L57-01 : totaux seulement sur l'écran projeté
@@ -1333,7 +1372,7 @@ def projection(p: Project, sid: str) -> dict:
         "title": s.title, "objective": s.objective, "date": s.date,
         "phase": {"id": s.phase, "label": messages.PHASE_LABELS[s.phase][1 if en else 0], "index": tv["index"], "count": tv["count"],
                   "running": tv["running"], **tv["phases"][s.phase]},
-        "participants": [{"first_name": x.first_name, "role": x.role} for x in s.participants],
+        "participants": [{"first_name": x.first_name, "role": x.role, "framework_role": x.framework_role} for x in s.participants],
         "focus": focus,
         "glossary": [{"id": t.id, "term": t.term, "definition": t.definition, "synonyms": t.synonyms, "status": t.status,
                       "votes": votes.get(t.id, {}).get("votes", 0)} for t in ws.glossary],
@@ -1398,7 +1437,7 @@ def concept_map(p: Project, s: Optional[Session] = None) -> dict:
 
 DISAGREEMENT_KINDS = ("same_word", "two_words")
 DISAGREEMENT_OUTCOMES = ("keep_both", "merge", "open_point")
-DISAGREEMENT_FIELDS = {"kind", "other_term_id", "definition", "term", "outcome", "owner", "due", "text", "session_id"}
+DISAGREEMENT_FIELDS = {"kind", "other_term_id", "definition", "term", "outcome", "owner", "due", "text", "session_id", "disagreement_id"}
 
 
 def _append_note(current: str, name: str) -> str:
@@ -1408,8 +1447,8 @@ def _append_note(current: str, name: str) -> str:
     return clean(", ".join(parts), "not_confused_with")
 
 
-def _redirect(ws: WorkshopState, old: str, new: str) -> None:
-    """Every reference to a merged term now points to the term kept."""
+def _redirect(ws: WorkshopState, old: str, new: str) -> list[str]:
+    """Every reference to a merged term now points to the term kept. Returns the open disagreements dropped (one word twice)."""
     for r in ws.rules:
         r.related_terms = list(dict.fromkeys(new if t == old else t for t in r.related_terms))
         for c in (r.logic.condition, r.logic.action, *r.logic.and_conditions):
@@ -1433,6 +1472,10 @@ def _redirect(ws: WorkshopState, old: str, new: str) -> None:
     for s in ws.sessions:
         if s.focus and s.focus.kind == "term" and s.focus.id == old:
             s.focus.id = new
+            if s.focus.other_id == new:
+                s.focus.other_id = None
+    from . import disagreements as dz
+    return dz.redirect_term(ws, old, new)
 
 
 def resolve_disagreement(p: Project, tid: str, body: Any) -> dict:
@@ -1450,7 +1493,14 @@ def resolve_disagreement(p: Project, tid: str, body: Any) -> dict:
         if oid == tid:
             raise WorkshopError(422, "bad_value", field="other_term_id", value=str(oid)[:40], allowed="≠ " + tid)
         other = find(ws.glossary, oid, "term_not_found")
-    out: dict[str, Any] = {"kind": kind, "outcome": outcome, "term": x, "other": other, "created": None, "deleted": None, "open_point": None}
+    out: dict[str, Any] = {"kind": kind, "outcome": outcome, "term": x, "other": other, "created": None, "deleted": None, "open_point": None,
+                           "disagreement": None, "dropped_disagreements": []}
+    from . import disagreements as dz
+    if body.get("disagreement_id") is not None:   # L58 (B1) : désaccord signalé, tranché ici
+        d = find(ws.disagreements, body["disagreement_id"], "disagreement_not_found")
+        dz.check_against(d, kind, x.id, other.id if other else None)
+        dz.resolve(d, outcome)
+        out["disagreement"] = d
     t = iso()
     if outcome == "open_point":
         en = lang() == "en"
@@ -1468,6 +1518,8 @@ def resolve_disagreement(p: Project, tid: str, body: Any) -> dict:
         op.related_terms = [x.id] + ([other.id] if other else [])
         op.sources = [*x.sources, *(other.sources if other else [])][:20]   # le point ouvert garde la provenance des termes
         out["open_point"] = op
+        if out["disagreement"] is not None:
+            out["disagreement"].open_point_id = op.id
         return out
     if kind == "two_words" and outcome == "keep_both":
         x.not_confused_with = _append_note(x.not_confused_with, other.term)
@@ -1486,7 +1538,7 @@ def resolve_disagreement(p: Project, tid: str, body: Any) -> dict:
             if not getattr(x, f):
                 setattr(x, f, getattr(other, f))
         x.sources = [*x.sources, *other.sources]
-        _redirect(ws, other.id, x.id)
+        out["dropped_disagreements"] = _redirect(ws, other.id, x.id)
         ws.glossary = [g for g in ws.glossary if g.id != other.id]
         x.updated_at = t
         out["deleted"], out["other"] = other.id, None

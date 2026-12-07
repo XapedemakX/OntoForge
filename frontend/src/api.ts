@@ -278,6 +278,20 @@ export const api = {
     const r = o.res
     return r.blob()
   },
+  /** L59 : archive complète du projet (.krk) ; l'export respecte les droits du compte (CONTRACTS §23). */
+  exportKrk: async (id: string, workshop = true) => {
+    const o = await request(BASE + p(id) + `/export.krk?workshop=${workshop}`)
+    if (!o.ok) { const err = new ApiError(o.status, o.message); err.code = o.code; throw err }
+    const b = await o.res.blob()
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${id}.krk`; document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  },
+  /** L59 : crée toujours un NOUVEAU projet depuis une archive .krk (jamais d'écrasement). */
+  importKrk: (file: File, opts: { workshop?: boolean; localData?: boolean } = {}) => {
+    const f = new FormData(); f.append('file', file)
+    f.append('workshop', String(opts.workshop ?? true)); f.append('local_data', String(opts.localData ?? true))
+    return req<{ project: ProjectSummary; warnings: { code: string; message: string }[]; source: { format_version: number; ontoforge_version: string; created_at: string; original_id: string } }>('POST', '/projects/import-krk', undefined, f)
+  },
   downloadZip: async (id: string, t: Target) => {
     const b = await api.zip(id, t)
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${id}-${t}.zip`; document.body.appendChild(a); a.click(); a.remove()

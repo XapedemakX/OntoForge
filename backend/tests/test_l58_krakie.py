@@ -122,7 +122,8 @@ def test_ai_enabled_still_sends_nothing(ws):  # noqa: F811
     ws.put("/settings", {"ai_enabled": True})
     note(ws, "Pièce")
     r = ask(ws).json()   # la fixture no_model ferait échouer tout appel au fournisseur
-    assert r["ai"] == {"enabled": True, "used": False, "reason": "ai_roles_not_available"}
+    assert r["ai"] == {"enabled": True, "used": False, "reason": "ai_on_request",
+                       "roles": ["definitions", "what_if", "notes", "summary_draft"]}   # l'IA ne part que par POST …/krakie/ai
 
 
 def test_krakie_identity_is_reserved(ws):  # noqa: F811

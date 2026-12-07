@@ -24,3 +24,10 @@ Règle : le documentaliste ne devine jamais. Chaque question est relayée par le
 | Q-DOC-12 | lead | `Severity` `info` et `NodeType.icon` (D-L9-02, « acceptés pour L11 ») ne sont pas dans `core/pg_model.py` : les constats P00–P03 restent `auto`. Prévu pour quelle itération ? Le guide décrit l'état du code. | `core/pg_model.py:9`, `journal/L9/demandes-contrat.md` |
 | Q-DOC-13 | lead | Le test automatisé de bout en bout n'a pas pu être rejoué par le documentaliste (`httpx` absent du conteneur) : confirmer le nombre de tests à citer (528 d'après la revue L15 ; 524 dans le rapport L14). | `journal/L14/rapport-demo-data.md`, `journal/L15/review-curiosity-it1.md` |
 | Q-DOC-14 | query | Les exemples d'API de la section « Itération 2 » de `api.md` sont dérivés des contrats, pas rejoués : peuvent-ils être régénérés contre un backend `mock` lors de la recette ? | `docs/guide/api.md` |
+
+## Questions de clôture L58 / L59 (07/12)
+
+| ID | Destinataire | Question | Source |
+|---|---|---|---|
+| Q-DOC-16 | Jerem (via lead) | **À CONFIRMER** : D-L59-01 (SEC-L59-02) : l'activation de l'IA de l'atelier reste à tout éditeur qui tient la main, tracée au journal d'activité. La réserver au propriétaire ? Le guide et les limites décrivent l'état provisoire. | `journal/L58/echanges.md` (07/12), CONTRACTS §23.1 |
+| Q-DOC-17 | devback | L'import d'un `.krk` dans Google Docs et le rendu des cases à cocher et numéros de page restent À VÉRIFIER (aucun essai réel) ; idem les rôles IA avec un fournisseur réel (seul `mock` exercé). Un essai est-il prévu avant la mise en ligne ? | `journal/L59/rapport.md`, CONTRACTS §22.2 |

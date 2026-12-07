@@ -160,6 +160,8 @@ def delete_project(pid: str) -> Project:
     access.forget(pid)
     from ..workshop import events as workshop_events
     workshop_events.forget(pid)   # SEC-L56-04 : tampon d'événements de l'atelier vidé avec le projet
+    from ..workshop import tips as workshop_tips
+    workshop_tips.forget(pid)   # L58 : rythme des astuces de l'animateur (mémoire)
     from ..localstore import store as local_store
     local_store.drop(pid)  # verrou d'écriture du triplestore local : attend les requêtes en cours, évite le rmtree sous leurs pieds
     return store.delete(pid)

@@ -76,6 +76,38 @@ def _block(text: str, tag: str) -> Optional[dict[str, Any]]:
         return None
 
 
+def _workshop(system: str, user: str) -> str:
+    """L58 (§22.2) : rôles de Krakie avec IA, réponses déterministes tirées du bloc ATELIER (aucun texte du bloc n'est obéi)."""
+    m = re.search(r"\[TASK:workshop:(\w+)\]", system)
+    role = m.group(1) if m else ""
+    d = _block(user, "ATELIER") or {}
+    en = _is_en(system, user)
+    items: list[dict[str, Any]] = []
+    if role == "definitions":
+        for t in d.get("terms", []):
+            items.append({"term_id": t.get("term_id"), "text": (f"{t.get('term')} as the business uses it day to day (to be confirmed)." if en
+                                                                else f"{t.get('term')} tel que le métier l'emploie au quotidien (à confirmer).")})
+    elif role == "what_if":
+        for r in d.get("relations", []):
+            items.append({"text": (f"What if one {r.get('object')} were linked to several {r.get('subject')}?" if en
+                                   else f"Et si un même « {r.get('object')} » était relié à plusieurs « {r.get('subject')} » ?")})
+        for r in d.get("rules", []):
+            items.append({"text": (f"What if the condition of “{str(r)[:60]}” were missing?" if en
+                                   else f"Et si la condition de « {str(r)[:60]} » manquait ?")})
+    elif role == "notes":
+        for g in d.get("groups", []):
+            items.append({"text": (f"Who is responsible for {g}?" if en else f"Qui est responsable de « {g} » ?"), "nature": "question"})
+        if d.get("notes"):
+            items.append({"text": ("When does it start and end?" if en else "Quand cela commence-t-il et se termine-t-il ?"), "nature": "event"})
+    elif role == "summary_draft":
+        items.append({"text": (f"{len(d.get('terms', []))} term(s), {len(d.get('rules', []))} rule(s) captured." if en
+                               else f"{len(d.get('terms', []))} terme(s), {len(d.get('rules', []))} règle(s) capturés."), "nature": "thing"})
+        if d.get("open_points"):
+            items.append({"text": (f"{len(d['open_points'])} open point(s) to settle." if en
+                                   else f"{len(d['open_points'])} point(s) ouvert(s) à trancher."), "nature": "irritant"})
+    return json.dumps({"items": items}, ensure_ascii=False)
+
+
 class MockProvider:
     name = "mock"
     timeout_s = None
@@ -141,6 +173,8 @@ class MockProvider:
                 enr.append(e)
             return json.dumps({"enrichments": enr, "explanation": f"{len(enr)} contrainte(s) de motif ou de plage ajoutée(s) sur {len(cands)} propriété(s) candidate(s)."},
                               ensure_ascii=False)
+        if "[TASK:workshop:" in system:
+            return _workshop(system, user)
         if "[TASK:explain]" in system:
             f = _block(user, "CONSTAT") or {}
             tg = re.search(r"CIBLE\s*:\s*(\w+)", user)

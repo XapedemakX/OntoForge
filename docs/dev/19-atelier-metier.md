@@ -1,12 +1,12 @@
-# 19. Atelier métier : modèle, scribe unique, promotion, flux en direct {#atelier-metier}
+# 19. Atelier métier (Data Therapy) : modèle, scribe unique, promotion, flux en direct, mur, exports, .krk {#atelier-metier}
 
-Backend de l'atelier métier guidé (lot L56). Le chapitre explique où sont rangés les séances, le glossaire, les questions de compétence, les points ouverts et les règles ; comment un seul scribe écrit pendant que tout le monde lit ; comment un terme devient un élément OWL sans écrire d'OWL hors du moteur d'opérations ; comment les écrans restent à jour en direct ; comment les participants proposent et votent sans toucher au modèle. Les écrans (L57) sont décrits dans la section « Écrans ».
+Backend de l'atelier métier guidé (lot L56). Le chapitre explique où sont rangés les séances, le glossaire, les questions de compétence, les points ouverts et les règles ; comment un seul scribe écrit pendant que tout le monde lit ; comment un terme devient un élément OWL sans écrire d'OWL hors du moteur d'opérations ; comment les écrans restent à jour en direct ; comment les participants proposent et votent sans toucher au modèle. Les écrans (L57) sont décrits dans la section « Écrans (L57) ».
 
-Sources lues : `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
+Sources lues (L56 puis L58 et L59) : `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/events.py`, `backend/ontoforge/workshop/inbox.py`, `backend/ontoforge/workshop/messages.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/editing/ops.py`, `backend/ontoforge/collab/routes.py`, `backend/ontoforge/api/projects.py`, `backend/tests/test_l56_workshop.py`, `docs/CONTRACTS.md` §21.
 
 ## Rôle {#role}
 
-Un business analyst mène un atelier en huit phases (exploration `docs/explorations/atelier-metier.md`). Pendant la séance, il manipule des termes, des questions et des phrases ; OntoForge garde l'origine de chaque élément et ne crée d'OWL qu'à la demande explicite (« promouvoir »). La sortie est un projet OntoForge ordinaire : l'architecte enchaîne conformité, analyse et génération comme d'habitude.
+Un business analyst mène un atelier Data Therapy en six phases (cadrage, quatre phases du framework, restitution ; exploration `docs/explorations/atelier-metier.md`, décisions D-L58-03 et D-L58-04). Les sections « Data Therapy », « Écrans de L58 », « Exports » et « Archive .krk » décrivent L58 et L59 ; le reste du chapitre décrit L56 et L57. Pendant la séance, il manipule des termes, des questions et des phrases ; OntoForge garde l'origine de chaque élément et ne crée d'OWL qu'à la demande explicite (« promouvoir »). La sortie est un projet OntoForge ordinaire : l'architecte enchaîne conformité, analyse et génération comme d'habitude.
 
 ## Fichiers et responsabilités {#fichiers}
 
@@ -131,13 +131,69 @@ Ajouts d'API faits en L57 pour les écrans (D-L57-01, CONTRACTS §21) : `votes[�
 
 Correction it1 (revues scout, devfront, secu) :
 - consignes par phase (`ws.guide.<phase>.goal|ask|out|short`, contenu statique fr/en) : bandeau repliable sous le fil des phases (`PhaseGuide`, `Workshop.tsx`), version courte sous le nom de la phase sur la vue projetée ;
-- panneaux par phase dans `BaDesk.tsx` : `FramingPanel` (objectif, périmètre, hors périmètre), `ExamplesPanel` (exemple et contre-exemple par terme), onglet Règles ouvert en phase 6 avec « porte sur », `PriorityPanel` (tri indispensables puis votes, liste des indispensables) ;
+- panneaux par phase dans `BaDesk.tsx` : `FramingPanel` (objectif, périmètre, hors périmètre). `ExamplesPanel` et `PriorityPanel` ont été retirés en L58 (D-L58-09) ; les phases ne sont plus celles de L57 ;
 - reprise : `useResilientLoad` (`live.ts`) réessaie le premier chargement après 2 s, 5 s puis toutes les 10 s, avec « Réessayer » (`LoadState`), et signale un rechargement en échec après un succès (bandeau « données peut-être périmées ») ; la pastille du direct passe à « Connexion… » pendant une coupure réseau (`readyState === CONNECTING`) ; un sondage terminé après le démontage n'appelle plus rien ;
 - bandeau de la vue projetée : `pushTicker` (regroupe les votes, pas de doublon, trois lignes, aucune ligne coupée) ; contrôles dans l'en-tête, masqués en plein écran sauf au survol ;
 - D-L57-04 : `Session.show_reactions` ; `visible_votes` et `reactions_public` (`service.py`) retirent les réactions pour un non-scribe tant que l'option est éteinte ; à l'écran, les compteurs de réactions du participant et de la projection n'apparaissent que si `reactions` est présent ;
 - `useNow` seulement dans `Timer` (le reste de l'écran ne se redessine plus chaque seconde) ; écart d'horloge posé dès le chargement.
 
 Le shell masque, sur l'écran `atelier` : le choix de cible (atelier neutre, D-L55-01), le bandeau « a modifié le projet » (le direct met à jour), la proposition de visite guidée et l'aquarium de l'assistant global (le poste du BA a son propre panneau Krakie).
+
+## Data Therapy : déroulé, tableau blanc, passage au modèle (L58) {#data-therapy}
+
+L58 renomme l'atelier « Data Therapy » (D-L58-03) et lui ajoute un mur à post-it, un déroulé en six phases, la fiche de règle, la matrice des sources, les désaccords, Krakie participant, animateur et avec IA. Contrat : `docs/CONTRACTS.md` §22, §22.1 et §22.2 ; contrats pour les écrans : `journal/L58/rulecard-contrat.md`, `liens-contrat.md`, `desaccords-contrat.md`, `animateur-ia-contrat.md`. Tests : `backend/tests/test_l58_phases.py`, `test_l58_board.py`, `test_l58_handover.py`, `test_l58_links.py`, `test_l58_rulecard.py`, `test_l58_disagreements.py`, `test_l58_krakie.py`, `test_l58_tips.py`, `test_l58_krakie_ai.py`. Rétrocompatible : des champs ajoutés, sauf les identifiants de phase (migration ci-dessous). Aucun vocabulaire de domaine ni de client dans le code, les libellés ou les exemples.
+
+| Fichier | Responsabilité |
+|---|---|
+| `backend/ontoforge/workshop/board.py` | tableau blanc : `Note`, `Group`, `Link`, `Dot`, `Board`, plafonds et débits, `input_problems` et `link_problems` (rejoués à l'import `.krk`), fichier annexe `workshop-board.json` |
+| `backend/ontoforge/workshop/handover.py` | passage au modèle, toujours un geste du scribe : `group_to_term`, `link_to_relation`, `promote_candidate`, `note_to_item` ; provenance des post-it |
+| `backend/ontoforge/workshop/rulecard.py` | fiche de règle : `completeness`, `data_gap`, export `card` / `cards`, brouillon SHACL / SPARQL `draft` |
+| `backend/ontoforge/workshop/disagreements.py` | désaccords signalés : `create`, `update`, `delete`, `drop_term`, `redirect_term` |
+| `backend/ontoforge/workshop/krakie.py` | rôles déterministes de Krakie (doublons, couverture, désaccords, temps, signaux d'alerte) |
+| `backend/ontoforge/workshop/tips.py` | astuces de l'animateur : catalogue, déclencheurs, rythme (`propose`, `dismiss`) |
+| `backend/ontoforge/workshop/krakie_ai.py` | rôles avec IA (`run`), données envoyées (`payload`), exclusion par classification (`withheld`) |
+
+**Déroulé et migration.** `PHASES` (`backend/ontoforge/workshop/model.py`) : cadrage, 1 Discovery & Glossary, 2 Draft modeling, 3 Source-to-Concept mapping, 4 Business Rules Capture, restitution. Les validateurs de `Session` et d'`Origin` migrent à la lecture les anciennes phases L56 / L57 (`glossary` et `use_cases` → `discovery`, `entities` → `draft_modeling`, `examples` et `rules` → `rules_capture`) ; `prioritization` va en `discovery` (D-L58-05). Les minuteurs fusionnés additionnent le temps passé. Les anciens identifiants restent acceptés en entrée.
+
+**Le mur.** Le tableau est un fichier annexe (jamais `project.json`) ; les éléments qui en naissent (termes, questions, points ouverts, règles) vivent dans l'atelier et gardent leur provenance (`sources [{kind, id, text, author, accepted_by}]`). Les post-it humains vont directement au mur ; ceux de Krakie vont au bac `pending` du scribe (D-L58-01). L'auteur est toujours posé par le serveur. Le passage au modèle réutilise le service de l'atelier, et seule la promotion écrit l'ontologie, par `apply_ops`. Tout membre, lecteur compris, peut poser des post-it, des gommettes et des liens (niveau `contribute`) et retoucher les siens ; grouper, accepter le bac, passer au modèle et toucher aux cartes d'autrui demandent l'éditeur qui tient la main. Quotas : 100 post-it et 50 liens par compte et par séance (le scribe et Krakie n'y sont pas soumis, SEC-L59-01).
+
+**Fiche de règle.** `BusinessRule` porte la fiche (identifiant `BR-…`, domaine, BA, expert, résumé, énoncé, logique SI / ET SI / ALORS, sources, justification, impact, sévérité, classification, remarques, termes liés). Choix de Jerem (D-L58-06) : l'énoncé est l'ancien champ `text` ; `becomes` (inférence) se distingue des contrôles `must_*` ; quatre niveaux de classification par défaut, réglables ; « Data Gap » quand la source de la condition manque ou que la ligne de matrice liée n'a ni système ni pivot ; « tout est critique » à partir de 3 fiches notées, toutes critiques. Complétude et Data Gap sont calculés (`rulecard.py`), jamais stockés. Le brouillon SHACL / SPARQL n'est que du texte « à relire » : aucune route ne l'écrit dans le projet.
+
+**Désaccords.** Deux sources : ceux que Krakie repère sans IA, et ceux que le BA signale. Un désaccord signalé est enregistré sur le serveur (`WorkshopState.disagreements`, dans `project.json`, donc dans le `.krk`) ; il survit à l'onglet et au changement de scribe. Trois issues (garder les deux termes, fusionner, ouvrir un point ouvert dont le responsable est laissé vide, car le serveur n'en devine aucun). La suppression ou la fusion d'un terme nettoie les désaccords qui le citent. « Demander au groupe » passe par `Session.focus` (`{kind: disagreement, id}` ou deux termes) et la vue projetée montre les deux mots et leurs définitions.
+
+**Liens nommés (D-L58-10).** `Link` relie deux cartes quelconques (`source_kind` et `target_kind` : post-it ou groupe), avec un nom de 80 caractères au plus et un sens. Un lien enregistré avant L58 se charge en groupe ↔ groupe. Supprimer une carte retire ses liens (`link.deleted` avec `cascade`). `Board._sound_links` écarte, au chargement, les liens incohérents. Un lien sans nom bloque le passage en relation (`link_needs_label`) et déclenche le signal « flèche sans verbe ». Krakie ne trace aucun lien.
+
+**Krakie participant, animateur, IA.** Identité réservée (compte `krakie` et prénom « Krakie » refusés). `Session.krakie {volume, facilitator}` : silencieux, discret (par défaut) ou actif ; Krakie propose, le scribe décide, rien n'est écrit dans le modèle. Sans IA, les rôles sont déterministes et `krakie.py` n'importe aucun fournisseur (un test échoue sinon).
+- Astuces de l'animateur (`tips.py`, D-L58-07) : neuf astuces du framework, déclencheurs et seuils fixés par Jerem (180 s entre deux astuces, 15 min avant de reproposer la même, énoncé « trop long » à 30 mots, 5 règles après 5 min de phase 4). Rien sans l'option animateur ni en volume silencieux. Le rythme est en mémoire (une instance, comme le bus d'événements) : il repart de zéro au redémarrage et n'est pas dans le `.krk`. Les routes sont classées `contribute` au garde, pour ne pas verrouiller le projet pendant l'appel au modèle, et exigent chacune le rôle éditeur et la main du scribe.
+- Rôles avec IA (`krakie_ai.py`, D-L58-08) : `definitions`, `what_if`, `notes`, `summary_draft`. Éteints par défaut (`settings.ai_enabled`) ; rien n'est résolu ni envoyé sans activation. Le BA décide de l'activation, et chaque changement est tracé au journal d'activité avec le compte (`ai_enabled`, `ai_disabled`, D-L59-01 provisoire). Données envoyées : textes métier plafonnés, jamais un compte, un prénom ou une IRI ; rien d'un niveau de classification exclu (`ai_excluded_levels`, par défaut confidentiel et restreint) ; plafond de 100 appels par jour et par projet (`ONTOFORGE_WORKSHOP_AI_PER_DAY`), 10 par minute, un à la fois. Défense contre l'injection : contenu encadré par `assistant.untrusted.fence`, consigne `guard`, réponse réduite à `text`, `nature` et `term_id` contrôlés. Sortie : post-it de Krakie au bac, signés « proposé par Krakie (IA) », jamais au mur ni dans le modèle. Le brouillon de synthèse arrive au bac en 5 post-it au plus ; une définition acceptée va au mur, la reporter dans le terme reste un geste du scribe. Seul le fournisseur `mock` a été exercé : rendu avec les fournisseurs réels À VÉRIFIER.
+
+**Événements ajoutés.** `note.*`, `group.*`, `link.*`, `dots.changed`, `krakie.said`, `krakie.tip`, `krakie.tip_dismissed`, `krakie.ai_proposed`, `rule.*`, `data_source.*`, `disagreement.*`, `settings.changed` ; le bac de Krakie n'est jamais diffusé, et `contribution.added` ne porte plus le prénom (SEC-L59-06).
+
+## Écrans de L58 {#ecrans-l58}
+
+Code : `frontend/src/screens/workshop/`. `Board.tsx` (mur du BA et du participant, poignées de liens, liste sur téléphone), `Timeline.tsx` (frise), `Disagreements.tsx`, `Participants.tsx`, `Sources.tsx` (matrice), `RuleCards.tsx` (éditeur de fiche fidèle à la Rule Capture Sheet), `Krakie.tsx` (panneau, bandeau d'astuce `TipBanner`, bulles `KrakieStage`), `ExportBar.tsx` (exports). Tests : `frontend/tests/workshop_logic.test.mjs` ; recettes `tools/recette/l58_atelier.mjs` et `tools/recette/mobile_l58.mjs`.
+- Les panneaux « Exemples » et « Priorités » du poste du BA sont retirés (D-L58-09) : la priorité reste un réglage de chaque question, l'exemple et le contre-exemple restent sur la fiche du terme.
+- Le BA appelle `…/krakie/tips` toutes les 60 s (`TIP_POLL_MS`) et au changement de phase ; une astuce par réponse. Le bouton IA est masqué ou expliqué quand `settings.ai_enabled` est faux ; la signature « proposé par Krakie (IA) » s'affiche telle que reçue.
+- Les saisies et confirmations passent par le dialogue de l'écran, plus par `prompt()` ni `confirm()`. Les désaccords signalés ne sont plus dans `sessionStorage`.
+- Messages des codes `board_author_limit`, `ai_daily` et suivants : `ERROR_CODES` de `logic.ts`, `ws.err.<code>` fr et en.
+
+## Exports Word et PDF (L59) {#exports}
+
+Code (fichiers nouveaux, sans toucher au service de l'atelier) : `backend/ontoforge/workshop/exports_content.py` (modèle neutre de document : `Doc`, `rule_sheet`, `session_report` ; textes fr / en), `exports_docx.py` (python-docx), `exports_pdf.py` (reportlab, police Vera embarquée), `exports_template.py` (gabarit et logo : `workshop-export-template.json` et `workshop-export-logo.png`), `backend/ontoforge/api/workshop_exports.py` (routes `GET …/workshop/exports/rules[/{id}]`, `/sessions/{sid}/report`, `GET|PUT /template`, `GET|POST|DELETE /template/logo`). Tests : `backend/tests/test_l59_exports.py`, `test_l59_export_render_limits.py`, `test_l59_secu_exports.py`. Captures du rendu : `journal/L59/`.
+- Une seule description du document (`Doc`), deux rendus : le contenu ne dépend pas du format. Tout texte saisi reste du texte brut de bout en bout (pas de champ, de lien ni de macro interprétés).
+- Les « décisions » du compte rendu sont déduites des données du projet (D-L58-09) : points résolus, arbitrages concept ou attribut, éléments portés au modèle.
+- Le PDF est écrit par reportlab (pas de LibreOffice dans l'image, par économie de mémoire sur Cloud Run) avec une police sans idéogrammes ; le logo est toujours ré-encodé en PNG, un SVG étant d'abord nettoyé (liste d'éléments autorisés, 64 niveaux d'imbrication au plus) puis rastérisé une fois (svglib et pypdfium2).
+- Rendu sous sémaphore d'instance (`ONTOFORGE_EXPORT_RENDERS`, 2 ; au-delà, 503 avec `Retry-After`) et cache en mémoire par projet, document, format, langue et révision ; 12 exports par minute et par compte.
+
+## Archive de projet `.krk` (L59) {#krk}
+
+Code : `backend/ontoforge/projects/krk.py` (format, inventaire, lecture sûre `read_archive`, validation `validate`, écriture `import_archive`), `backend/ontoforge/api/krk.py` (routes `GET /api/projects/{pid}/export.krk`, `POST /api/projects/import-krk`), `localstore/store.py` (`export_data`, `restore_data`), `frontend/src/screens/projects/KrkActions.tsx`. Tests : `backend/tests/test_l59_krk.py`, `test_l59_secu_krk.py`, `frontend/tests/krk_ui.test.mjs`. Décision D-L59K-01 (validée par Jerem le 06/12) : contrat §23.
+- Zip à liste blanche exacte de chemins, version de format entière, manifeste avec SHA-256 et taille de chaque fichier. L'import est hostile par défaut : lecture par blocs, plafonds (`ONTOFORGE_KRK_*`), ratio de compression, chemins, liens symboliques, doublons ; aucun chemin de l'archive n'écrit sur le disque.
+- Chaque fichier est validé par les modèles pydantic puis réécrit à partir des objets validés. Les bornes de saisie du mur, de la file et de l'atelier sont rejouées (`board.input_problems`, `inbox.input_problems`).
+- L'import crée toujours un nouveau projet, propriété de l'importeur, tout ou rien ; l'IA de l'atelier repart éteinte (`krk_ai_reset`).
+- Un test de complétude échoue si un champ de `Project` ou un fichier du dossier d'un projet n'est pas inventorié (`PROJECT_FIELDS`, `PROJECT_DIR_FILES`) : un nouveau fichier annexe impose de l'ajouter à l'archive ou de justifier son exclusion.
+- Exclus : partage, journal d'activité, main du scribe, comptes, réglages et secrets, fichiers recalculés, rythme des astuces (mémoire).
+- Les jeux du triplestore local passent en N-Triples et sont rechargés selon les plafonds de l'instance d'arrivée ; sur Cloud Run, qui purge les bases inactives, l'export ne contient que les jeux encore chargés.
 
 ## Décisions {#decisions}
 
@@ -146,6 +202,9 @@ Le shell masque, sur l'écran `atelier` : le choix de cible (atelier neutre, D-L
 - D-L57-01 : votes anonymes sur l'écran projeté (totaux), prénoms visibles pour le BA ; propositions en attente projetées, marquées « en attente » ; libellés « métier (technique) ».
 - D-L57-02 : Krakie deviendra une participante de l'atelier, collègue virtuelle (L58). L57 garde le terrain libre : auteur générique des propositions (`isKrakie`, `authorName` de `logic.ts`, `Avatar` et `ParticipantsStrip` de `common.tsx`), champs facultatifs `Participant.kind` et `Contribution.agent` côté front, aucun comportement codé.
 - D-L57-04 : les totaux de réactions ne vont qu'au scribe, sauf si le BA active l'option de séance `show_reactions` (éteinte par défaut, interrupteur « Réactions pour tous ») ; les +1 restent publics.
+- D-L58-01, D-L58-03, D-L58-04 : mur à post-it (humains au mur, Krakie au bac), nom Data Therapy, déroulé en six phases, fiche de règle.
+- D-L58-05 à D-L58-10 : priorisation en phase 1 ; fiche de règle générique ; astuces de l'animateur (seuils) ; IA au bac ; compte rendu déduit des données et panneaux retirés ; liens nommés.
+- D-L59K-01 (validée) : format `.krk` ; D-L59-01 (provisoire) : activation de l'IA par un éditeur, tracée.
 
 ## Pièges et limites {#pieges}
 
@@ -155,7 +214,10 @@ Le shell masque, sur l'écran `atelier` : le choix de cible (atelier neutre, D-L
 - Supprimer une séance garde les éléments qu'elle a produits (leur origine garde l'identifiant).
 - Les votes visant un terme supprimé restent dans la file, sans effet.
 - Les textes (termes, définitions, prénoms, rôles) sont renvoyés tels quels et peuvent contenir `<`, `"` ou des balises. L57 : rendu en texte seulement, jamais `dangerouslySetInnerHTML`, une recette avec un terme `<img onerror>`. L59 : échappement dans le document Word et dans tout rendu HTML.
-- Krakie en atelier (L57) n'appelle aucun modèle : propositions déterministes du poste du BA, activées par un interrupteur gardé dans le navigateur (`of.ws.ai.<projet>`), pas encore un réglage du projet (L58).
+- Krakie sans IA n'appelle aucun modèle ; avec IA (L58), le réglage est par projet (`settings.ai_enabled`, côté serveur) et l'appel est borné (100 par jour et par projet).
+- Le rythme des astuces de l'animateur et le plafond quotidien de l'IA sont en mémoire : justes sur une instance, remis à zéro au redémarrage, absents du `.krk` (`journal/L58/defauts.md`).
+- Exports : le PDF n'a pas d'idéogrammes ni d'emoji (police Vera) et le logo SVG est rastérisé ; limites listées dans `docs/guide/limites.md`.
+- Un test d'attaque par lot de revue (`test_l59_secu_*.py`) garde les correctifs SEC-L59 ; ne pas retirer ces tests en refondant l'atelier.
 
 ## Comment ajouter… {#comment-ajouter}
 

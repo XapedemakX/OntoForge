@@ -5,10 +5,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
+import { useMobile } from '../../shell/sidePref'
 import { useAuth } from '../../auth/AuthGate'
-import { errText } from './common'
-import { freeSpot, groupSize, hitRect, layoutBoard, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, type LaidGroup, type LaidNote, type Rect } from './logic'
-import { NATURES, wapi, type BoardView, type Group, type Link, type Nature, type Note, type Session, type Term, type WorkshopView } from './wapi'
+import { errText, FetchNote, useAsk, useDialog } from './common'
+import { useWorkshopFetch } from './live'
+import { cardRect, freeSpot, groupSize, hitCard, hitRect, layoutBoard, linkEnds, linkGeom, LINK_LABEL_MAX, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, rectEdge, sameEnd, type CardEnd, type CardKind, type LaidGroup, type LaidNote, type Rect } from './logic'
+import { NATURES, wapi, WorkshopError, type BoardView, type Group, type Link, type Nature, type Note, type Session, type Term, type WorkshopView } from './wapi'
 import { Room } from './Krakie'
 import './board.css'
 
@@ -17,31 +19,28 @@ export const NATURE_ICON: Record<Nature, string> = { thing: 'cube', event: 'bolt
 
 /** Chargement du tableau de la séance ; `rev` change à chaque rechargement de l'atelier (événement du direct, écriture). */
 export function useBoard(pid: string, sid: string, rev: number) {
-  const [board, setBoard] = useState<BoardView | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const load = useCallback(async () => {
-    try { setBoard(await wapi.board(pid, sid)); setErr(null) } catch (e) { setErr(errText(e)) }
-  }, [pid, sid])
-  useEffect(() => { void load() }, [load, rev])
-  return { board, err, load }
+  const f = useWorkshopFetch(() => wapi.board(pid, sid), pid + '/' + sid, rev)
+  return { board: f.data, err: f.err, load: f.reload }
 }
 
 // ---- un post-it ------------------------------------------------------------------------------------------------------------
 export function Sticky({ note, dots = 0, mine = false, pending = false, showAuthor = true, selected = false, className = '', onKeyDown, onPointerDown, onClick, style, extra }: {
-  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'>; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; className?: string
+  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'> & { ai_role?: string | null }; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; className?: string
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; onPointerDown?: (e: RPointerEvent<HTMLDivElement>) => void; onClick?: (e: React.MouseEvent<HTMLDivElement>) => void
   style?: React.CSSProperties; extra?: ReactNode
 }) {
   const { t } = useI18n()
   const kk = note.author.kind === 'krakie'
-  const who = kk ? t('ws.krakie') : showAuthor ? note.author.name : ''
+  const ai = kk && !!note.ai_role   // L58 : proposé par Krakie avec IA, signé « Krakie (IA) »
+  const who = kk ? (ai ? t('kk.aiName') : t('ws.krakie')) : showAuthor ? note.author.name : ''
   const label = t('wb.nature.' + note.nature) + ' : ' + note.text + (who ? ' · ' + who : '') + (dots ? ' · ' + t('wb.nDots', { n: dots }) : '') + (pending ? ' · ' + t('wb.waiting') : '')
   return (
-    <div className={'wb-pi n-' + note.nature + (kk ? ' kk' : '') + (pending ? ' pending' : '') + (selected ? ' sel' : '') + (note.result ? ' done' : '') + ' ' + className}
+    <div className={'wb-pi n-' + note.nature + (kk ? ' kk' : '') + (ai ? ' ia' : '') + (pending ? ' pending' : '') + (selected ? ' sel' : '') + (note.result ? ' done' : '') + ' ' + className}
       role="button" tabIndex={0} aria-label={label} aria-pressed={selected || undefined} data-testid="wb-note" data-note={note.id}
-      onKeyDown={onKeyDown} onPointerDown={onPointerDown} onClick={onClick} style={style}>
+      onKeyDown={e => { if (e.target === e.currentTarget) onKeyDown?.(e) }}   // une touche sur la poignée « Relier à… » reste à la poignée
+      onPointerDown={onPointerDown} onClick={onClick} style={style}>
       {pending && <span className="waiting">{t('wb.waiting')}</span>}
-      <span className="nt"><Icon name={NATURE_ICON[note.nature]} />{t('wb.nature.' + note.nature)}{kk && <> · <span className="kkb">{t('wb.calc')}</span></>}</span>
+      <span className="nt"><Icon name={NATURE_ICON[note.nature]} />{t('wb.nature.' + note.nature)}{kk && <> · <span className={'kkb' + (ai ? ' ia' : '')}>{ai ? t('kk.withAi') : t('wb.calc')}</span></>}</span>
       <span className="tx">{note.text}</span>
       <span className="ft">
         {who && <span className="by">{kk && <img src="/krakie/accueil.svg" alt="" />}{who}</span>}
@@ -54,6 +53,19 @@ export function Sticky({ note, dots = 0, mine = false, pending = false, showAuth
 }
 
 // ---- le mur (rendu commun : BA, participant, écran projeté) --------------------------------------------------------------
+/** Liens nommés entre cartes (L58, journal/L58/liens-contrat.md) : poignée sur chaque carte (tirer à la souris ; toucher ou
+ *  Entrée = « Relier à… », puis toucher ou choisir la carte d'arrivée), nom saisi aussitôt au milieu du trait. */
+/** Nombre de liens au-delà duquel les étiquettes se réduisent aux liens utiles (lisibilité et performance). */
+export const LABELS_MAX = 100
+export interface LinkOps {
+  create: (s: CardEnd, t: CardEnd) => Promise<string | null>
+  rename: (l: Link, label: string) => Promise<void>
+  remove: (l: Link) => Promise<void>
+  reverse?: (l: Link) => Promise<void>
+  canEdit: (l: Link) => boolean
+  extra?: (l: Link) => ReactNode   // actions du BA (vers une relation candidate…)
+  badge?: (l: Link) => ReactNode   // état affiché en permanence (relation candidate, dans le modèle)
+}
 interface WallProps {
   notes: Note[]; groups: Group[]; links: Link[]; tallies: Record<string, number>
   glossary?: Term[]; showAuthors: boolean; projected?: boolean
@@ -61,8 +73,11 @@ interface WallProps {
   canDrag?: (n: Note) => boolean; canDragGroup?: boolean
   onNoteDrop?: (n: Note, x: number, y: number, into: Group | null) => void; onGroupDrop?: (g: Group, x: number, y: number) => void
   onNoteClick?: (n: Note, multi: boolean) => void; onNoteKey?: (n: Note, e: KeyboardEvent<HTMLDivElement>) => void
-  groupHead?: (g: Group, count: number) => ReactNode; linkPill?: (l: Link) => ReactNode
-  linking?: string | null; onGroupPick?: (g: Group) => void; raised?: string | null
+  groupHead?: (g: Group, count: number) => ReactNode
+  links_?: LinkOps
+  /** « Relier à… » : `{ from: null }` choisir le départ, `{ from }` choisir l'arrivée ; null : éteint (état tenu par le parent s'il le fournit) */
+  pick?: { from: CardEnd | null } | null; setPick?: (v: { from: CardEnd | null } | null) => void
+  raised?: string | null
   footer?: ReactNode
 }
 export function Wall(p: WallProps) {
@@ -72,33 +87,91 @@ export function Wall(p: WallProps) {
   const [drag, setDrag] = useState<{ kind: 'note' | 'group'; id: string; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const dragRef = useRef(drag); dragRef.current = drag
-  const linkOn = p.linking !== undefined   // null : choisir le départ ; identifiant : choisir l'arrivée
+  const [ipick, isetPick] = useState<{ from: CardEnd | null } | null>(null)
+  const pick = p.pick !== undefined ? p.pick : ipick
+  const setPick = p.setPick ?? isetPick
+  const [draw, setDraw] = useState<{ from: CardEnd; x: number; y: number; x0: number; y0: number; moved: boolean; pid: number } | null>(null)
+  const drawRef = useRef(draw); drawRef.current = draw
+  const [editing, setEditing] = useState<string | null>(null)
+  const [hot, setHot] = useState<string | null>(null)
+  const ops = p.links_
   const justDragged = useRef(false)   // le clic qui suit un glisser ne sélectionne rien
+  // regroupement par image des mouvements du pointeur (revue devfront, performance du mur)
+  const raf = useRef<{ id: number | null; fn: (() => void) | null }>({ id: null, fn: null })
+  const frame = (fn: () => void) => {
+    raf.current.fn = fn
+    if (raf.current.id === null) raf.current.id = requestAnimationFrame(() => { raf.current.id = null; const f = raf.current.fn; raf.current.fn = null; f?.() })
+  }
+  useEffect(() => () => { if (raf.current.id !== null) cancelAnimationFrame(raf.current.id) }, [])
   const local = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect()
     return { x: e.clientX - r.left + ref.current!.scrollLeft, y: e.clientY - r.top + ref.current!.scrollTop }
   }
   const startNote = (n: Note, l: LaidNote<Note>) => (e: RPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !p.canDrag?.(n) || linkOn) return
+    if (e.button !== 0 || !p.canDrag?.(n) || pick || (e.target as HTMLElement).closest('.wb-handle')) return
     const m = local(e)
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     setDrag({ kind: 'note', id: n.id, dx: m.x - l.x, dy: m.y - l.y, x0: m.x, y0: m.y, moved: false })
   }
   const startGroup = (g: Group, l: LaidGroup<Group>) => (e: RPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !p.canDragGroup || (e.target as HTMLElement).closest('button, a, input')) return
-    if (linkOn) return
+    if (pick) return
     const m = local(e)
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     setDrag({ kind: 'group', id: g.id, dx: m.x - l.x, dy: m.y - l.y, x0: m.x, y0: m.y, moved: false })
   }
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const finish = async (from: CardEnd, to: CardEnd | null) => {
+    setPick(null); setDraw(null)
+    if (!ops || !to || sameEnd(from, to)) return
+    const id = await ops.create(from, to)
+    if (id) setEditing(id)   // nommer tout de suite, au milieu du trait
+  }
+  /** Poignée « Relier à… » : souris = tirer (ou cliquer puis choisir) ; doigt ou clavier = choisir l'arrivée ensuite. */
+  const handleDown = (from: CardEnd) => (e: RPointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return   // le doigt : un toucher ouvre le choix de l'arrivée (onClick)
+    const m = local(e)
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+    setDraw({ from, x: m.x, y: m.y, x0: m.x, y0: m.y, moved: false, pid: e.pointerId })
+  }
+  const handleMove = (e: RPointerEvent<HTMLButtonElement>) => {
+    const d = drawRef.current; if (!d) return
+    const m = local(e)
+    frame(() => { const d2 = drawRef.current; if (d2) setDraw({ ...d2, x: m.x, y: m.y, moved: d2.moved || Math.hypot(m.x - d2.x0, m.y - d2.y0) > 6 }) })
+  }
+  const handleUp = (e: RPointerEvent<HTMLButtonElement>) => {
+    const d = drawRef.current; if (!d) return
+    justDragged.current = true; setTimeout(() => { justDragged.current = false }, 0)
+    if (!d.moved) { setDraw(null); setPick({ from: d.from }); return }
+    const m = local(e)
+    void finish(d.from, hitCard(lay.notes, lay.groups, m.x, m.y))
+  }
+  const handleClick = (from: CardEnd) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (justDragged.current) return
+    setPick(pick?.from && sameEnd(pick.from, from) ? null : { from })
+  }
+  /** Carte touchée en mode « Relier à… ». Renvoie vrai si le toucher a servi au lien. */
+  const pickCard = (end: CardEnd): boolean => {
+    if (!pick) return false
+    if (!pick.from) { setPick({ from: end }); return true }
+    void finish(pick.from, end); return true
+  }
+  useEffect(() => {
+    if (!pick && !draw) return
+    const k = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setPick(null); setDraw(null) } }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  }, [pick, draw, setPick])
   const move = (e: RPointerEvent<HTMLDivElement>) => {
     const d = dragRef.current; if (!d) return
     const m = local(e)
     if (!d.moved && Math.hypot(m.x - d.x0, m.y - d.y0) < 5) return
     if (!d.moved) setDrag({ ...d, moved: true })
-    setPos({ x: m.x - d.dx, y: m.y - d.dy })
-    if (d.kind === 'note') { const g = hitRect(lay.groups.filter(x => x.group.id !== d.id), m.x, m.y); setOver(g ? g.group.id : null) }
+    frame(() => {   // un rendu par image au plus (le pointeur peut émettre 120 événements par seconde)
+      setPos({ x: m.x - d.dx, y: m.y - d.dy })
+      if (d.kind === 'note') { const g = hitRect(lay.groups.filter(x => x.group.id !== d.id), m.x, m.y); setOver(g ? g.group.id : null) }
+    })
   }
   const end = (e: RPointerEvent<HTMLDivElement>) => {
     const d = dragRef.current; setDrag(null); setOver(null)
@@ -113,11 +186,19 @@ export function Wall(p: WallProps) {
     } else { const g = p.groups.find(z => z.id === d.id); if (g) p.onGroupDrop?.(g, x, y) }
     setTimeout(() => setPos(null), 50)
   }
-  const center = (gid: string) => { const g = lay.groups.find(x => x.group.id === gid); return g ? { x: g.x + g.w / 2, y: g.y + g.h / 2, g } : null }
-  const edge = (a: { x: number; y: number; g: LaidGroup<Group> }, b: { x: number; y: number }) => {
-    // point de sortie du cadre a vers b (bord du rectangle)
-    const dx = b.x - a.x, dy = b.y - a.y; const sx = a.g.w / 2 / (Math.abs(dx) || 1e-6), sy = a.g.h / 2 / (Math.abs(dy) || 1e-6); const s = Math.min(sx, sy, 1)
-    return { x: a.x + dx * s, y: a.y + dy * s }
+  const dragNow = drag?.moved && pos ? { kind: drag.kind, id: drag.id, x: pos.x, y: pos.y } : null
+  const geoms = p.links.map(l => {
+    const { s, t: tt } = linkEnds(l)
+    const a = cardRect(s, lay, dragNow), b = cardRect(tt, lay, dragNow)
+    return a && b ? { l, g: linkGeom(a, b) } : null
+  }).filter((x): x is { l: Link; g: ReturnType<typeof linkGeom> } => !!x)
+  // au-delà de LABELS_MAX liens, seules les étiquettes utiles s'affichent (survol, saisie, carte choisie ou en cours de liaison) : les traits restent
+  const crowded = geoms.length > LABELS_MAX
+  const showLabel = (l: Link) => {
+    if (hot === l.id || editing === l.id) return true
+    const { s: a, t: b } = linkEnds(l)
+    const on = (e: CardEnd) => (e.kind === 'note' && !!p.selected?.has(e.id)) || (!!pick?.from && sameEnd(pick.from, e)) || (!!draw && sameEnd(draw.from, e))
+    return on(a) || on(b) || !l.label
   }
   const term = (id?: string) => (id ? p.glossary?.find(x => x.id === id) : undefined)
   const empty = !p.notes.length && !p.groups.length
@@ -130,55 +211,103 @@ export function Wall(p: WallProps) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [p.projected, lay.width, lay.height])
+  const canLink = !!ops && !p.projected
+  const handle = (from: CardEnd, label: string) => canLink && (
+    <button type="button" className={'wb-handle' + (pick?.from && sameEnd(pick.from, from) ? ' on' : '')} aria-label={t('wb.linkFrom', { name: label })} title={t('wb.linkFrom', { name: label })}
+      onPointerDown={handleDown(from)} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={() => setDraw(null)} onClick={handleClick(from)}
+      onContextMenu={e => { e.preventDefault(); setPick({ from }) }} data-testid="wb-handle"><Icon name="arrow-right-long" /></button>)
+  const drawFrom = draw?.moved ? cardRect(draw.from, lay, null) : null
   return (
-    <div className={'wb-board' + (linkOn ? ' linking' : '') + (p.projected ? ' projected' : '')} ref={ref}
+    <div className={'wb-board' + (pick ? ' linking' : '') + (p.projected ? ' projected' : '') + (p.canDragGroup ? ' can-group' : '')} ref={ref}
       onPointerMove={move} onPointerUp={end} onPointerCancel={() => { setDrag(null); setPos(null); setOver(null) }} data-testid="wb-board">
+      {pick && <div className="wb-hintbar wb-pickbar" role="status" data-testid="wb-pickbar">{pick.from ? t('wb.linkPickTo') : t('wb.linkPickFrom')}
+        <button type="button" className="btn sm ghost" onClick={() => setPick(null)}>{t('common.cancel')}</button></div>}
       <div className="wb-canvas" style={p.projected ? { width: lay.width, height: lay.height, transform: `scale(${fit})`, transformOrigin: '0 0' } : { width: lay.width, height: lay.height }}>
         <svg className="wb-links" width={lay.width} height={lay.height} aria-hidden="true">
-          <defs><marker id="wb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker></defs>
-          {p.links.map(l => { const a = center(l.source), b = center(l.target); if (!a || !b) return null; const s = edge(a, b), e = edge(b, a)
-            return <line key={l.id} x1={s.x} y1={s.y} x2={e.x} y2={e.y} className={l.label ? '' : 'noverb'} markerEnd="url(#wb-arrow)" /> })}
+          <defs>
+            <marker id="wb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker>
+            <marker id="wb-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path className="hot" d="M 0 0 L 10 5 L 0 10 z" /></marker>
+          </defs>
+          {geoms.map(({ l, g }) => { const h = hot === l.id || editing === l.id
+            return <line key={l.id} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} className={(l.label ? '' : 'noverb') + (h ? ' hot' : '')} markerEnd={h ? 'url(#wb-arrow-hot)' : 'url(#wb-arrow)'} /> })}
+          {draw && drawFrom && (() => { const a = rectEdge(drawFrom, { x: draw.x, y: draw.y }); return <line className="drawing" x1={a.x} y1={a.y} x2={draw.x} y2={draw.y} markerEnd="url(#wb-arrow-hot)" /> })()}
         </svg>
         {lay.groups.map(lg => {
           const g = lg.group, tm = g.result?.kind === 'term' ? term(g.result.id) : undefined
           const dragging = drag?.kind === 'group' && drag.id === g.id && drag.moved && pos
+          const end_: CardEnd = { kind: 'group', id: g.id }
           return (
-            <section key={g.id} className={'wb-grp' + (g.id === p.raised ? ' raised' : '') + (g.result ? ' term' : '') + (over === g.id ? ' drop' : '') + (p.linking === g.id ? ' picked' : '') + (linkOn ? ' pick' : '')}
+            <section key={g.id} className={'wb-grp' + (g.id === p.raised ? ' raised' : '') + (g.result ? ' term' : '') + (over === g.id ? ' drop' : '') + (pick?.from && sameEnd(pick.from, end_) ? ' picked' : '') + (pick ? ' pick' : '')}
               style={{ left: dragging ? pos!.x : lg.x, top: dragging ? pos!.y : lg.y, width: lg.w, height: lg.h }} aria-label={t('wb.groupLabel', { name: g.name, n: lg.count })}
-              data-testid="wb-group" data-group={g.id} onClick={p.onGroupPick && linkOn ? () => p.onGroupPick!(g) : undefined}
-              tabIndex={linkOn ? 0 : undefined} onKeyDown={linkOn && p.onGroupPick ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.onGroupPick!(g) } } : undefined}>
+              data-testid="wb-group" data-group={g.id} onClick={pick ? e => { if (!(e.target as HTMLElement).closest('.wb-pi')) pickCard(end_) } : undefined}
+              tabIndex={pick ? 0 : undefined} onKeyDown={pick ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pickCard(end_) } } : undefined}>
               <div className="wb-grp-hd" onPointerDown={startGroup(g, lg)}>
                 <h3 title={g.name}>{g.name}</h3><span className="n">{lg.count}</span><span className="grow" />
                 {p.groupHead ? p.groupHead(g, lg.count) : tm ? <span className="wb-termchip"><Icon name="book" />{t('wb.inGlossary')}</span> : null}
+                {handle(end_, g.name)}
               </div>
               {!lg.count && <div className="wb-grp-empty">{t('wb.dropHere')}</div>}
             </section>)
         })}
-        {p.links.map(l => { const a = center(l.source), b = center(l.target); if (!a || !b) return null
-          const s1 = edge(a, b), e1 = edge(b, a)   // milieu de l'espace entre les deux cadres
-          return <div key={l.id} className={'wb-lnk' + (l.label ? '' : ' noverb') + (l.result ? ' done' : '')} style={{ left: (s1.x + e1.x) / 2, top: (s1.y + e1.y) / 2 }} data-testid="wb-link">
-            {p.linkPill ? p.linkPill(l) : <em>{l.label || '?'}</em>}</div> })}
+        {geoms.filter(({ l }) => !crowded || showLabel(l)).map(({ l, g }) => <LinkLabel key={l.id} l={l} x={g.mx} y={g.my} ops={ops} editing={editing === l.id} setEditing={v => setEditing(v ? l.id : null)}
+          hot={hot === l.id} setHot={v => setHot(v ? l.id : null)} />)}
         {lay.notes.map(ln => {
           const n = ln.note
           const dragging = drag?.kind === 'note' && drag.id === n.id && drag.moved && pos
           const gdrag = drag?.kind === 'group' && drag.moved && pos && n.group_id === drag.id ? lay.groups.find(x => x.group.id === drag.id) : null
           const left = dragging ? pos!.x : gdrag ? ln.x + (pos!.x - gdrag.x) : ln.x
           const top = dragging ? pos!.y : gdrag ? ln.y + (pos!.y - gdrag.y) : ln.y
-          return <Sticky key={n.id} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} selected={p.selected?.has(n.id)}
-            className={'abs' + (dragging ? ' dragging' : '') + (p.canDrag?.(n) ? ' grab' : '')} style={{ left, top, width: NOTE_W, height: NOTE_H }}
+          const end_: CardEnd = { kind: 'note', id: n.id }
+          return <Sticky key={n.id} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} selected={p.selected?.has(n.id) || (!!pick?.from && sameEnd(pick.from, end_))}
+            className={'abs' + (dragging ? ' dragging' : '') + (p.canDrag?.(n) ? ' grab' : '') + (pick ? ' pick' : '')} style={{ left, top, width: NOTE_W, height: NOTE_H }}
             onPointerDown={startNote(n, ln)} onClick={e => {
               if (justDragged.current) return
-              const g = n.group_id ? p.groups.find(x => x.id === n.group_id) : undefined
-              if (linkOn && g && p.onGroupPick) p.onGroupPick(g)
-              else p.onNoteClick?.(n, e.ctrlKey || e.metaKey || e.shiftKey)
+              if (pickCard(end_)) { e.stopPropagation(); return }
+              p.onNoteClick?.(n, e.ctrlKey || e.metaKey || e.shiftKey)
             }}
-            onKeyDown={e => p.onNoteKey?.(n, e)} />
+            onKeyDown={e => { if (pick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickCard(end_); return } p.onNoteKey?.(n, e) }}
+            extra={handle(end_, n.text)} />
         })}
         {empty && <div className="wb-empty">{p.projected ? t('wb.emptyProjected') : t('wb.empty')}</div>}
       </div>
       {p.footer}
     </div>
   )
+}
+
+/** Étiquette d'un lien, au milieu du trait : nom (ou « à nommer »), clic = renommer en ligne (Entrée valide, Échap annule),
+ *  Suppr = supprimer, sens inversable ; survol ou focus = trait mis en évidence. */
+function LinkLabel({ l, x, y, ops, editing, setEditing, hot, setHot }: { l: Link; x: number; y: number; ops?: LinkOps; editing: boolean; setEditing: (v: boolean) => void; hot: boolean; setHot: (v: boolean) => void }) {
+  const { t } = useI18n()
+  const [v, setV] = useState(l.label)
+  const [ask, setAsk] = useState(false)   // suppression confirmée (revue devfront M5)
+  const skipBlur = useRef(false)          // Entrée ou Échap ont déjà traité la saisie : le blur qui suit ne réenregistre pas (M6)
+  const can = !!ops && ops.canEdit(l)
+  useEffect(() => { if (editing) { setV(l.label); skipBlur.current = false } }, [editing, l.label])
+  const save = async () => { if (skipBlur.current) return; skipBlur.current = true; const n = v.trim(); setEditing(false); if (ops && n !== l.label) await ops.rename(l, n) }
+  const confirmDel = ask && can && <span className="wb-lnk-ask" role="alertdialog" aria-label={t('wb.deleteLinkQ')}>
+    <span>{t('wb.deleteLinkQ')}</span>
+    <button type="button" className="btn sm danger" autoFocus onMouseDown={e => e.preventDefault()} onClick={() => { setAsk(false); setEditing(false); void ops!.remove(l) }} data-testid="wb-link-delete-yes">{t('common.delete')}</button>
+    <button type="button" className="btn sm ghost" onMouseDown={e => e.preventDefault()} onClick={() => setAsk(false)}
+      onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setAsk(false) } }}>{t('common.cancel')}</button></span>
+  if (editing && can) return (
+    <div className="wb-lnk editing" style={{ left: x, top: y }} data-testid="wb-link" data-link={l.id}>
+      <input autoFocus type="text" value={v} maxLength={LINK_LABEL_MAX} placeholder={t('wb.linkNamePh')} aria-label={t('wb.linkName')} data-testid="wb-link-input"
+        onChange={e => setV(e.target.value)} onBlur={() => { if (!ask) void save() }}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void save() } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skipBlur.current = true; setEditing(false) } }} />
+      {ops?.reverse && <button type="button" className="btn ghost sm iconly" aria-label={t('wb.linkReverse')} title={t('wb.linkReverse')} onMouseDown={e => e.preventDefault()} onClick={() => { skipBlur.current = true; setEditing(false); void ops.reverse!(l) }} data-testid="wb-link-reverse"><Icon name="right-left" /></button>}
+      <button type="button" className="btn ghost sm iconly" aria-label={t('wb.deleteLink')} title={t('wb.deleteLink')} onMouseDown={e => e.preventDefault()} onClick={() => { skipBlur.current = true; setAsk(true) }} data-testid="wb-link-delete"><Icon name="xmark" /></button>
+      {ops?.extra?.(l)}{ops?.badge?.(l)}{confirmDel}
+    </div>)
+  return (
+    <div className={'wb-lnk' + (l.label ? '' : ' noverb') + (l.result ? ' done' : '') + (hot ? ' hot' : '')} style={{ left: x, top: y }} data-testid="wb-link" data-link={l.id}
+      onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}>
+      <button type="button" className="wb-lnk-lbl" disabled={!can} onClick={() => setEditing(true)} onFocus={() => setHot(true)} onBlur={() => setHot(false)}
+        onKeyDown={e => { if (can && e.key === 'Delete') { e.preventDefault(); setAsk(true) } }}
+        aria-label={(l.label ? t('wb.linkNamed', { name: l.label }) : t('wb.linkToName')) + (can ? ' · ' + t('wb.linkEditHint') : '')} data-testid="wb-link-label">
+        <em>{l.label || t('wb.linkToName')}</em></button>
+      {ops?.badge?.(l)}{confirmDel}
+    </div>)
 }
 
 // ---- écrire un post-it (participant et BA) ---------------------------------------------------------------------------------
@@ -221,18 +350,41 @@ export function Composer({ pid, session, board, reload, compact = false }: { pid
   )
 }
 
+/** Le mur en liste (L58, téléphone) : un groupe = une carte, ses post-it en tuiles ; toucher un post-it pose ou retire une gommette. */
+function WallList({ notes, groups, tallies, myDots, onDot }: { notes: Note[]; groups: Group[]; tallies: Record<string, number>; myDots: Set<string>; onDot: (n: Note) => void }) {
+  const { t } = useI18n()
+  const loose = notes.filter(n => !n.group_id || !groups.some(g => g.id === n.group_id))
+  const tiles = (ns: Note[]) => <div className="wb-ltiles">{ns.map(n => <Sticky key={n.id} note={n} dots={tallies[n.id] ?? 0} mine={myDots.has(n.id)} className="tile"
+    onClick={() => onDot(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDot(n) } }} />)}</div>
+  return (
+    <div className="wb-list" data-testid="wb-list">
+      {groups.map(g => { const ns = notes.filter(n => n.group_id === g.id); return (
+        <section key={g.id} className={'wb-lgrp' + (g.result ? ' term' : '')} aria-label={t('wb.groupLabel', { name: g.name, n: ns.length })}>
+          <h3>{g.name}<span className="n">{ns.length}</span>{g.result?.kind === 'term' && <span className="wb-termchip"><Icon name="book" />{t('wb.inGlossary')}</span>}</h3>
+          {ns.length ? tiles(ns) : <p className="muted">{t('wb.dropHere')}</p>}
+        </section>) })}
+      {loose.length > 0 && <section className="wb-lgrp loose" aria-label={t('wb.loose')}><h3>{t('wb.loose')}<span className="n">{loose.length}</span></h3>{tiles(loose)}</section>}
+      {!notes.length && <div className="wb-empty">{t('wb.empty')}</div>}
+    </div>
+  )
+}
+
 // ---- mur du BA (maquette 1) ----------------------------------------------------------------------------------------------
 export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
   pid: string; view: WorkshopView; session: Session; rev: number; scribe: boolean; act: Act; aside: ReactNode
 }) {
   const { t } = useI18n()
-  const { board } = useBoard(pid, session.id, rev)
+  const { board, err: boardErr, load: reloadBoard } = useBoard(pid, session.id, rev)
   const [sel, setSel] = useState<Set<string>>(() => new Set())
-  const [linking, setLinking] = useState<string | null | undefined>(undefined)   // undefined : mode éteint ; null : choisir le départ
+  const [pick, setPick] = useState<{ from: CardEnd | null } | null>(null)   // « Relier à… » (L58 : liens entre cartes)
+  // trait → relation refusé : cartes à transformer d'abord en termes (409 link_ends_not_terms, `pending`)
+  const [toTerms, setToTerms] = useState<{ link: string; cards: { kind: CardKind; id: string; text: string }[] } | null>(null)
+  const { user } = useAuth()
   const [prov, setProv] = useState<string | null>(null)
-  const [openLink, setOpenLink] = useState<string | null>(null)
   const [filter, setFilter] = useState<Nature | null>(null)
-  if (!board) return <div className="ws-work-board"><div className="card muted" style={{ padding: 16 }} role="status">{t('common.loading')}</div>{aside}</div>
+  const [multi, setMulti] = useState(false)   // L58 : sélection multiple au doigt (sans Ctrl ni Maj)
+  const [askNode, ask] = useAsk()
+  if (!board) return <div className="ws-work-board"><FetchNote err={boardErr} has={false} retry={() => void reloadBoard()} />{aside}</div>
   const notes = filter ? board.notes.filter(n => n.nature === filter) : board.notes
   const counts = Object.fromEntries(NATURES.map(n => [n, board.notes.filter(x => x.nature === n).length])) as Record<Nature, number>
   const one = sel.size === 1 ? board.notes.find(n => sel.has(n.id)) ?? null : null
@@ -250,58 +402,66 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     void act(() => wapi.updateNote(pid, n.id, n.group_id ? { group_id: null, x, y } : { x, y }))
   }
   const newGroup = async () => {
-    const name = prompt(t('wb.groupNameQ'))?.trim(); if (!name) return
+    const name = (await ask({ message: t('wb.groupNameQ'), input: true, max: view.limits.text?.group_name ?? 120 }))?.trim(); if (!name) return
     const lay = layoutBoard(board.notes, board.groups)
     const ids = [...sel]
     const s = groupSize(ids.length)
     const spot = freeSpot([...lay.groups, ...lay.notes.filter(l => !sel.has(l.note.id))], s.w, s.h, Math.max(900, lay.width), 24, 48)   // de la place pour les traits
     if (await act(() => wapi.addGroup(pid, { session_id: session.id, name, x: Math.round(spot.x + lay.ox), y: Math.round(spot.y + lay.oy), ...(ids.length ? { note_ids: ids } : {}) }))) setSel(new Set())
   }
-  const pick = (g: Group) => {
-    if (linking === null) { setLinking(g.id); return }
-    if (!linking || linking === g.id) { setLinking(null); return }
-    const label = prompt(t('wb.linkVerbQ'))
-    if (label === null) { setLinking(undefined); return }
-    void act(() => wapi.addLink(pid, { session_id: session.id, source: linking, target: g.id, label: label.trim() }))
-    setLinking(undefined)
-  }
   const termOf = (g: Group) => (g.result?.kind === 'term' ? view.glossary.find(x => x.id === g.result!.id) : undefined)
   const groupHead = (g: Group, count: number) => {
     const tm = termOf(g)
     return <>
-      {tm ? <button type="button" className="wb-termchip" onClick={() => setProv(prov === g.id ? null : g.id)} aria-expanded={prov === g.id} data-testid="wb-term-chip">
+      {tm ? <button type="button" className="wb-termchip" onClick={() => setProv(prov === g.id ? null : g.id)} aria-expanded={prov === g.id} title={t('ws.statusHelp.' + tm.status)} data-testid="wb-term-chip">
         <Icon name="book" />{t('wb.term')} · {t('ws.status.' + tm.status)}</button>
         : <button type="button" className="btn sm" disabled={!scribe || !count} onClick={() => void act(() => wapi.groupToTerm(pid, g.id), t('wb.termMade', { name: g.name }))} data-testid="wb-to-term"><Icon name="book" />{t('wb.toTerm')}</button>}
       {(board.dots.tallies[g.id] ?? 0) > 0 && <span className="wb-gdots" title={t('wb.nDots', { n: board.dots.tallies[g.id] })}><i />{board.dots.tallies[g.id]}</span>}
       <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.renameGroup', { name: g.name })} title={t('wb.renameGroup', { name: g.name })}
-        onClick={() => { const v = prompt(t('wb.groupNameQ'), g.name)?.trim(); if (v && v !== g.name) void act(() => wapi.updateGroup(pid, g.id, { name: v })) }}><Icon name="pen" /></button>
+        onClick={() => void ask({ message: t('wb.groupNameQ'), input: true, value: g.name, max: view.limits.text?.group_name ?? 120 }).then(v => { const n = v?.trim(); if (n && n !== g.name) void act(() => wapi.updateGroup(pid, g.id, { name: n })) })}><Icon name="pen" /></button>
       <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.deleteGroup', { name: g.name })} title={t('wb.deleteGroup', { name: g.name })}
-        onClick={() => { if (confirm(t('wb.deleteGroupQ', { name: g.name }))) void act(() => wapi.deleteGroup(pid, g.id)) }}><Icon name="xmark" /></button>
+        onClick={() => void ask({ message: t('wb.deleteGroupQ', { name: g.name }), ok: t('common.delete'), danger: true }).then(v => { if (v) void act(() => wapi.deleteGroup(pid, g.id)) })}><Icon name="xmark" /></button>
       {prov === g.id && tm && <Provenance term={tm} close={() => setProv(null)} />}
     </>
   }
-  const linkPill = (l: Link) => {
-    const tm = l.result?.kind === 'term' ? view.glossary.find(x => x.id === l.result!.id) : undefined
-    const open = openLink === l.id
-    return <>
-      <button type="button" className="wb-lnk-lbl" aria-expanded={open} onClick={() => setOpenLink(open ? null : l.id)} data-testid="wb-link-label"><em>{l.label || '?'}</em>
-        {tm && <span className="wb-cand" title={t('wb.candidateTitle')}><Icon name="arrow-right-long" />{tm.promoted && tm.promotion_state === 'active' ? t('wb.inModel') : t('wb.candidate')}</span>}</button>
-      {open && <span className="wb-lnk-acts">{linkActs(l, tm)}</span>}
-    </>
+  const toRelation = async (l: Link) => {
+    try { await wapi.linkToRelation(pid, l.id); setToTerms(null); await act(async () => {}, t('wb.candidateMade')) }
+    catch (e) {
+      const body = (e instanceof WorkshopError ? e.body : null) as { pending?: { kind: CardKind; id: string; text: string }[] } | null
+      if (e instanceof WorkshopError && e.code === 'link_ends_not_terms' && body?.pending?.length) setToTerms({ link: l.id, cards: body.pending })
+      else await act(() => Promise.reject(e))
+    }
   }
-  const linkActs = (l: Link, tm: Term | undefined) => {
-    return <>
-      {!l.label && <small className="wb-noverb" title={t('wb.noVerbTitle')}>{t('wb.noVerb')}</small>}
-      {!tm && <button type="button" className="btn sm" disabled={!scribe} onClick={() => void act(() => wapi.linkToRelation(pid, l.id), t('wb.candidateMade'))} data-testid="wb-to-relation">{t('wb.toRelation')}</button>}
-      {tm?.candidate && !(tm.promoted && tm.promotion_state === 'active') && <button type="button" className="btn sm" disabled={!scribe} onClick={() => void act(() => wapi.promoteCandidate(pid, tm.id), t('wb.promotedRel'))}>{t('wb.promoteRel')}</button>}
-      <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.renameLink')} title={t('wb.renameLink')}
-        onClick={() => { const v = prompt(t('wb.linkVerbQ'), l.label); if (v !== null && v.trim() !== l.label) void act(() => wapi.updateLink(pid, l.id, { label: v.trim() })) }}><Icon name="pen" /></button>
-      <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.deleteLink')} title={t('wb.deleteLink')} onClick={() => void act(() => wapi.deleteLink(pid, l.id))}><Icon name="xmark" /></button>
-    </>
+  const cardToTerm = async (c: { kind: CardKind; id: string; text: string }) => {
+    const ok = await act(() => (c.kind === 'group' ? wapi.groupToTerm(pid, c.id) : wapi.noteToItem(pid, c.id, 'term')), t('wb.termMade', { name: c.text }))
+    if (!ok || !toTerms) return
+    const cards = toTerms.cards.filter(x => x.id !== c.id)
+    if (cards.length) { setToTerms({ ...toTerms, cards }); return }
+    setToTerms(null)
+    const l = board.links.find(x => x.id === toTerms.link)
+    if (l) await toRelation(l)   // les deux extrémités sont des termes : la relation candidate se crée aussitôt
+  }
+  const linkOps: LinkOps = {
+    create: async (from, to) => { let id: string | null = null; await act(async () => { id = (await wapi.addLink(pid, { session_id: session.id, source: from, target: to })).id }); return id },
+    rename: async (l, label) => { await act(() => wapi.updateLink(pid, l.id, { label })) },
+    remove: async l => { await act(() => wapi.deleteLink(pid, l.id)) },
+    reverse: async l => { await act(() => wapi.updateLink(pid, l.id, { reverse: true })) },
+    canEdit: l => scribe || (!!user && l.created_by === user),
+    badge: l => { const tm = l.result?.kind === 'term' ? view.glossary.find(x => x.id === l.result!.id) : undefined
+      return tm ? <span className="wb-cand" title={t('wb.candidateTitle')}><Icon name="arrow-right-long" />{tm.promoted && tm.promotion_state === 'active' ? t('wb.inModel') : t('wb.candidate')}</span> : null },
+    extra: l => {
+      const tm = l.result?.kind === 'term' ? view.glossary.find(x => x.id === l.result!.id) : undefined
+      return <>
+        {!tm && <button type="button" className="btn sm" disabled={!scribe || !l.label} onMouseDown={e => e.preventDefault()} onClick={() => void toRelation(l)} data-testid="wb-to-relation">{t('wb.toRelation')}</button>}
+        {tm?.candidate && !(tm.promoted && tm.promotion_state === 'active') && <button type="button" className="btn sm" disabled={!scribe} onMouseDown={e => e.preventDefault()} onClick={() => void act(() => wapi.promoteCandidate(pid, tm.id), t('wb.promotedRel'))}>{t('wb.promoteRel')}</button>}
+      </>
+    },
   }
   return (
     <div className="ws-work-board">
+      {askNode}
       <section className="card wb-wall" aria-labelledby="wb-h" data-testid="wb-wall">
+        <FetchNote err={boardErr} has retry={() => void reloadBoard()} />
         <div className="wb-tools">
           <h2 id="wb-h">{t('wb.wall')}</h2>
           <div className="wb-nats" role="group" aria-label={t('wb.filterLabel')}>
@@ -309,21 +469,26 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
               <span className="sw"><Icon name={NATURE_ICON[n]} /></span>{t('wb.nature.' + n)} <b>{counts[n]}</b></button>)}
           </div>
           <span className="sepv" />
+          <button type="button" className="btn sm" aria-pressed={multi} onClick={() => setMulti(m => !m)} title={t('wb.multiTitle')} data-testid="wb-multi"><Icon name="object-ungroup" />{t('wb.multi')}</button>
           <button type="button" className="btn sm" disabled={!scribe} onClick={() => void newGroup()} data-testid="wb-new-group"><Icon name="object-group" />{sel.size ? t('wb.groupSel', { n: sel.size }) : t('wb.newGroup')}</button>
-          <button type="button" className="btn sm" aria-pressed={linking !== undefined} disabled={!scribe || board.groups.length < 2} onClick={() => setLinking(linking === undefined ? null : undefined)} data-testid="wb-link-mode"><Icon name="link" />{t('wb.drawLink')}</button>
+          <button type="button" className="btn sm" aria-pressed={!!pick} disabled={board.notes.length + board.groups.length < 2} onClick={() => setPick(pick ? null : { from: one ? { kind: 'note', id: one.id } : null })} data-testid="wb-link-mode"><Icon name="link" />{t('wb.drawLink')}</button>
           <span className="grow" />
           <span className="muted wb-dotsinfo">{t('wb.dotsInfo', { n: board.dots.per_person, used: Object.values(board.dots.tallies).reduce((a, b) => a + b, 0) })}</span>
         </div>
-        {linking !== undefined && <div className="wb-hintbar" role="status">{linking === null ? t('wb.linkPickA') : t('wb.linkPickB')}<button type="button" className="btn sm ghost" onClick={() => setLinking(undefined)}>{t('common.cancel')}</button></div>}
+        {toTerms && <div className="wb-hintbar wb-toterms" role="status" data-testid="wb-to-terms">
+          <span>{t('wb.toTermsFirst')}</span>
+          {toTerms.cards.map(c => <button key={c.id} type="button" className="btn sm" disabled={!scribe} onClick={() => void cardToTerm(c)} data-testid="wb-card-to-term"><Icon name="book" />{t('wb.cardToTerm', { name: c.text })}</button>)}
+          <button type="button" className="btn sm ghost" onClick={() => setToTerms(null)}>{t('common.close')}</button>
+        </div>}
         <Wall notes={notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} glossary={view.glossary} showAuthors
           selected={sel} canDrag={() => scribe} canDragGroup={scribe} onNoteDrop={drop}
           onGroupDrop={(g, x, y) => void act(() => wapi.updateGroup(pid, g.id, { x, y }))}
-          onNoteClick={(n, multi) => toggleSel(n, multi)} onNoteKey={onKey} groupHead={groupHead} linkPill={linkPill}
-          linking={linking} onGroupPick={pick} raised={prov}
+          onNoteClick={(n, m) => toggleSel(n, m || multi)} onNoteKey={onKey} groupHead={groupHead} links_={linkOps}
+          pick={pick} setPick={setPick} raised={prov}
           footer={<PendingBin pid={pid} board={board} scribe={scribe} act={act} />} />
       </section>
       <div className="ws-col wb-side">
-        {one && <NoteActions pid={pid} note={one} board={board} scribe={scribe} act={act} session={session} clear={() => setSel(new Set())} />}
+        {one && <NoteActions pid={pid} note={one} board={board} scribe={scribe} act={act} session={session} clear={() => setSel(new Set())} linkFrom={() => { setPick({ from: { kind: 'note', id: one.id } }); setSel(new Set()) }} />}
         <Room session={session} notes={board.notes} />
         {aside}
         <details className="card wb-bacompose" data-testid="wb-ba-compose">
@@ -362,15 +527,16 @@ function PendingBin({ pid, board, scribe, act }: { pid: string; board: BoardView
 }
 
 /** Actions sur le post-it choisi (équivalent clavier du glisser-déposer) : groupe, passage à l'atelier, gommette, suppression. */
-function NoteActions({ pid, note, board, scribe, act, session, clear }: { pid: string; note: Note; board: BoardView; scribe: boolean; act: Act; session: Session; clear: () => void }) {
+function NoteActions({ pid, note, board, scribe, act, session, clear, linkFrom }: { pid: string; note: Note; board: BoardView; scribe: boolean; act: Act; session: Session; clear: () => void; linkFrom: () => void }) {
   const { t } = useI18n()
+  const [askNode, ask] = useAsk()
   const mine = myDotOn(board.dots.mine, note.id, board.phase)
   return (
     <section className="card wb-sel" aria-labelledby="wb-sel-h" data-testid="wb-note-actions">
       <div className="hd"><h2 id="wb-sel-h">{t('wb.selected')}</h2><span className="grow" /><button type="button" className="btn ghost sm iconly" aria-label={t('common.close')} onClick={clear}><Icon name="xmark" /></button></div>
       <div className="bd">
         <p className="wb-sel-tx"><span className={'sw n-' + note.nature}><Icon name={NATURE_ICON[note.nature]} /></span>{note.text}</p>
-        <small className="muted">{note.author.kind === 'krakie' ? t('wb.byKrakie') : note.author.name ? t('wb.by', { who: note.author.name }) : t('wb.byAnon')}{note.result ? ' · ' + t('wb.became.' + note.result.kind) : ''}</small>
+        <small className="muted">{note.author.kind === 'krakie' ? (note.ai_role ? t('kk.aiSigned') : t('wb.byKrakie')) : note.author.name ? t('wb.by', { who: note.author.name }) : t('wb.byAnon')}{note.result ? ' · ' + t('wb.became.' + note.result.kind) : ''}</small>
         <label className="f"><span>{t('wb.putInGroup')}</span>
           <select value={note.group_id ?? ''} disabled={!scribe} onChange={e => void act(() => wapi.updateNote(pid, note.id, { group_id: e.target.value || null }))} data-testid="wb-put-group">
             <option value="">{t('wb.noGroup')}</option>{board.groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
@@ -385,10 +551,12 @@ function NoteActions({ pid, note, board, scribe, act, session, clear }: { pid: s
           {mine ? <button type="button" className="btn sm" onClick={() => void act(() => wapi.deleteDot(pid, mine.id))}><Icon name="circle-minus" />{t('wb.undot')}</button>
             : <button type="button" className="btn sm" disabled={board.dots.remaining <= 0} onClick={() => void act(() => wapi.addDot(pid, { session_id: session.id, target: { kind: 'note', id: note.id } }))}><Icon name="circle" />{t('wb.dot')}</button>}
           <span className="grow" />
-          <button type="button" className="btn sm ghost danger" disabled={!scribe} onClick={() => { if (confirm(t('wb.deleteNoteQ'))) { void act(() => wapi.deleteNote(pid, note.id)); clear() } }}><Icon name="trash" />{t('common.delete')}</button>
+          <button type="button" className="btn sm" onClick={linkFrom} data-testid="wb-link-from"><Icon name="arrow-right-long" />{t('wb.linkTo')}</button>
+          <button type="button" className="btn sm ghost danger" disabled={!scribe} onClick={() => void ask({ message: t('wb.deleteNoteQ'), ok: t('common.delete'), danger: true }).then(v => { if (v) { void act(() => wapi.deleteNote(pid, note.id)); clear() } })}><Icon name="trash" />{t('common.delete')}</button>
         </div>
         <small className="muted">{t('wb.keysHint')}</small>
       </div>
+      {askNode}
     </section>
   )
 }
@@ -397,9 +565,11 @@ function NoteActions({ pid, note, board, scribe, act, session, clear }: { pid: s
 function Provenance({ term, close }: { term: Term; close: () => void }) {
   const { t } = useI18n()
   const src = term.sources ?? []
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, close)   // focus, piège à focus, Échap, retour du focus au bouton « Terme » (revue devfront M7)
   return (
-    <div className="wb-prov" role="dialog" aria-label={t('wb.provTitle', { term: term.term })} data-testid="wb-prov" onKeyDown={e => { if (e.key === 'Escape') close() }}>
-      <div className="hd"><Icon name="diagram-project" /><b>{t('wb.provTitle', { term: term.term })}</b><span className="grow" /><button type="button" className="btn ghost sm iconly" aria-label={t('common.close')} onClick={close} autoFocus><Icon name="xmark" /></button></div>
+    <div className="wb-prov" role="dialog" aria-modal="true" aria-label={t('wb.provTitle', { term: term.term })} data-testid="wb-prov" ref={ref}>
+      <div className="hd"><Icon name="diagram-project" /><b>{t('wb.provTitle', { term: term.term })}</b><span className="grow" /><button type="button" className="btn ghost sm iconly" aria-label={t('common.close')} onClick={close}><Icon name="xmark" /></button></div>
       <ul>{src.map((s, i) => <li key={i}><span>« {s.text} »<small>{s.author || t('wb.byAnon')}{s.accepted_by ? ' · ' + t('wb.acceptedBy', { who: s.accepted_by }) : ''} · {t('wb.src.' + s.kind)}</small></span></li>)}
         {!src.length && <li className="muted">{t('wb.provNone')}</li>}</ul>
       <div className="ft"><Icon name="clock-rotate-left" />{t('wb.provFoot', { who: term.origin.author || '—' })}</div>
@@ -410,10 +580,13 @@ function Provenance({ term, close }: { term: Term; close: () => void }) {
 // ---- mur du participant (maquette 2) --------------------------------------------------------------------------------------
 export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; session: Session; rev: number; reload: () => Promise<void> }) {
   const { t } = useI18n()
-  const { board } = useBoard(pid, session.id, rev)
+  const { board, err: boardErr, load: reloadBoard } = useBoard(pid, session.id, rev)
   const toast = useToast()
   const { user } = useAuth()
-  if (!board) return <div className="muted" role="status" style={{ padding: 16 }}>{t('common.loading')}</div>
+  const phone = useMobile()
+  const [asList, setAsList] = useState<boolean | null>(null)   // téléphone : la liste par défaut (L58)
+  const list = asList ?? phone
+  if (!board) return <div className="ws-work-board"><FetchNote err={boardErr} has={false} retry={() => void reloadBoard()} /></div>
   const isMine = (n: Note) => n.author.kind === 'human' && (user ? n.author.login === user : true)
   const mineDots = new Set(board.dots.mine.filter(d => d.phase === board.phase).map(d => d.target.id))
   const dot = async (target: { kind: 'note' | 'group'; id: string }) => {
@@ -426,22 +599,36 @@ export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; s
     } catch (e) { toast(errText(e), { ms: 5000 }) }
   }
   const myNotes = board.notes.filter(isMine)
+  const run = async (fn: () => Promise<unknown>) => { try { await fn(); await reload(); return true } catch (e) { toast(errText(e), { ms: 5000 }); return false } }
+  const linkOps: LinkOps = {   // L58 : tout membre relie deux cartes et nomme son lien ; il ne modifie que les siens
+    create: async (from, to) => { let id: string | null = null; await run(async () => { id = (await wapi.addLink(pid, { session_id: session.id, source: from, target: to })).id }); return id },
+    rename: async (l, label) => { await run(() => wapi.updateLink(pid, l.id, { label })) },
+    remove: async l => { await run(() => wapi.deleteLink(pid, l.id)) },
+    reverse: async l => { await run(() => wapi.updateLink(pid, l.id, { reverse: true })) },
+    canEdit: l => !!user && l.created_by === user,
+  }
   const drop = async (n: Note, x: number, y: number) => {
     if (n.group_id) return   // regrouper reste au scribe
     try { await wapi.updateNote(pid, n.id, { x, y }); await reload() } catch (e) { toast(errText(e)) }
   }
   return (
-    <div className="ws-work-board" data-testid="wb-participant">
+    <div className="ws-work-board wb-pboard" data-testid="wb-participant">
       <section className="card wb-wall" aria-labelledby="wb-ph">
+        <FetchNote err={boardErr} has retry={() => void reloadBoard()} />
         <div className="wb-tools">
           <h2 id="wb-ph">{t('wb.wall')}</h2>
           <div className="wb-nats" aria-hidden="true">{NATURES.map(n => <span key={n} className={'wb-nat n-' + n}><span className="sw"><Icon name={NATURE_ICON[n]} /></span>{t('wb.nature.' + n)} <b>{board.notes.filter(x => x.nature === n).length}</b></span>)}</div>
           <span className="grow" /><span className="muted wb-dotsinfo"><Icon name="hand-pointer" /> {t('wb.clickToDot')}</span>
+          <div className="seg wb-asw" role="group" aria-label={t('wb.display')}>
+            <button type="button" aria-pressed={list} onClick={() => setAsList(true)} data-testid="wb-as-list"><Icon name="list" />{t('wb.asList')}</button>
+            <button type="button" aria-pressed={!list} onClick={() => setAsList(false)} data-testid="wb-as-wall"><Icon name="note-sticky" />{t('wb.asWall')}</button>
+          </div>
         </div>
-        <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots}
+        {list ? <WallList notes={board.notes} groups={board.groups} tallies={board.dots.tallies} myDots={mineDots} onDot={n => void dot({ kind: 'note', id: n.id })} />
+          : <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots} links_={linkOps}
           canDrag={n => isMine(n) && !n.group_id} onNoteDrop={(n, x, y) => void drop(n, x, y)}
           onNoteClick={n => void dot({ kind: 'note', id: n.id })}
-          onNoteKey={(n, e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void dot({ kind: 'note', id: n.id }) } }} />
+          onNoteKey={(n, e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void dot({ kind: 'note', id: n.id }) } }} />}
       </section>
       <div className="ws-col wb-side">
         <section className="card" aria-labelledby="wb-w-h">

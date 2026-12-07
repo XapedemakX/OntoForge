@@ -1,5 +1,5 @@
 // Petits composants partagés des écrans d'atelier. Tout texte saisi passe par React (texte échappé) : jamais de HTML injecté.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useT } from '../../i18n'
 import { Icon } from '../../kit'
 import { authorName, elapsedRatio, fmtClock, isKrakie, remainingNow, type AuthorLike, type Level, type PromoKind, type TermStatus, type TimerView } from './logic'
@@ -8,7 +8,7 @@ import { WorkshopError } from './wapi'
 
 export const KIND_ICON: Record<PromoKind, string> = { class: 'cube', attribute: 'tag', relation: 'arrow-right-long', enum_value: 'list', link: 'link' }
 
-export function StatusChip({ s }: { s: TermStatus }) { const t = useT(); return <span className={'ws-st ' + s}>{t('ws.status.' + s)}</span> }
+export function StatusChip({ s }: { s: TermStatus }) { const t = useT(); return <span className={'ws-st ' + s} title={t('ws.statusHelp.' + s)}>{t('ws.status.' + s)}</span> }   // infobulle : revue scout U1
 export function Cov({ level, short = false, long = false }: { level: Level; short?: boolean; long?: boolean }) {
   const t = useT()
   const word = t((long ? 'ws.covLong.' : 'ws.cov.') + level)
@@ -93,6 +93,72 @@ export function LoadState({ failing, nextAt, message, retry }: { failing: boolea
       <Icon name="plug-circle-exclamation" />
       <span className="grow">{t('ws.loadFailed')}{message ? ' (' + message + ')' : ''} · {t('ws.retryIn', { s })}</span>
       <button className="btn sm" type="button" onClick={retry} data-testid="ws-retry">{t('ws.retry')}</button>
+    </div>
+  )
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/** Dialogue modal (L58, revue devfront C4 et M7) : focus sur le premier élément, piège à focus (Tab reste dedans), Échap ferme,
+ *  focus rendu à l'élément d'origine à la fermeture. `onClose` peut changer à chaque rendu : l'effet ne se rejoue pas. */
+export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => void) {
+  const close = useRef(onClose); close.current = onClose
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    const el = ref.current
+    el?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (!el) return
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close.current(); return }
+      if (e.key !== 'Tab') return
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement)
+      if (!items.length) { e.preventDefault(); return }
+      const first = items[0], last = items[items.length - 1]
+      if (!el.contains(document.activeElement)) { e.preventDefault(); first.focus() }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => { document.removeEventListener('keydown', onKey, true); prev?.focus?.() }
+  }, [ref])
+}
+/** Un dialogue modal est ouvert : les raccourcis à une touche de l'écran se taisent (WCAG 2.1.4). */
+export const modalOpen = () => !!document.querySelector('[aria-modal="true"]')
+/** État d'une vue chargée par `useWorkshopFetch` : chargement, erreur avec « Réessayer », ou bandeau « peut-être périmé ». */
+export function FetchNote({ err, has, retry }: { err: string | null; has: boolean; retry: () => void }) {
+  const t = useT()
+  if (has && !err) return null
+  if (has) return <div className="notice warn ws-fetchnote" role="status" data-testid="ws-view-stale"><Icon name="triangle-exclamation" /><span className="grow">{t('ws.stale')} {err}</span><button className="btn sm" type="button" onClick={retry}>{t('ws.retry')}</button></div>
+  return <div className="card ws-fetchnote" role="status" style={{ padding: 16 }} data-testid="ws-view-loading">{err
+    ? <><Icon name="triangle-exclamation" /> <span>{err}</span> <button className="btn sm" type="button" onClick={retry} data-testid="ws-view-retry">{t('ws.retry')}</button></>
+    : <span className="muted">{t('common.loading')}</span>}</div>
+}
+
+/** Question à l'utilisateur dans l'écran (revue devfront M8) : remplace prompt() et confirm() natifs, qui figent le direct,
+ *  ne suivent ni le thème ni la langue, et peuvent être bloqués par le navigateur. `ask` rend le texte saisi, « ok » pour une
+ *  confirmation, ou null (Annuler, Échap). L'élément `node` est à rendre par le composant qui pose la question. */
+export interface AskOpts { message: string; input?: boolean; value?: string; max?: number; ok?: string; danger?: boolean; placeholder?: string; allowEmpty?: boolean }
+export function useAsk() {
+  const [st, setSt] = useState<(AskOpts & { resolve: (v: string | null) => void }) | null>(null)
+  const ask = useCallback((o: AskOpts) => new Promise<string | null>(resolve => setSt({ ...o, resolve })), [])
+  const node = st ? <AskDialog o={st} done={v => { st.resolve(v); setSt(null) }} /> : null
+  return [node, ask] as const
+}
+function AskDialog({ o, done }: { o: AskOpts; done: (v: string | null) => void }) {
+  const t = useT()
+  const ref = useRef<HTMLFormElement>(null)
+  const [v, setV] = useState(o.value ?? '')
+  useDialog(ref, () => done(null))
+  return (
+    <div className="ws-ask-back" onMouseDown={e => { if (e.target === e.currentTarget) done(null) }}>
+      <form className="ws-ask" role="dialog" aria-modal="true" aria-labelledby="ws-ask-msg" ref={ref} data-testid="ws-ask"
+        onSubmit={e => { e.preventDefault(); if (o.input) { if (v.trim() || o.allowEmpty) done(v) } else done('ok') }}>
+        <p id="ws-ask-msg">{o.message}</p>
+        {o.input && <input type="text" value={v} maxLength={o.max} placeholder={o.placeholder} aria-labelledby="ws-ask-msg" onChange={e => setV(e.target.value)} autoComplete="off" data-testid="ws-ask-input" />}
+        <div className="acts">
+          <button type="button" className="btn" onClick={() => done(null)} data-testid="ws-ask-cancel">{t('common.cancel')}</button>
+          <button type="submit" className={'btn ' + (o.danger ? 'danger' : 'primary')} disabled={!!o.input && !o.allowEmpty && !v.trim()} data-testid="ws-ask-ok">{o.ok ?? t('common.ok')}</button>
+        </div>
+      </form>
     </div>
   )
 }

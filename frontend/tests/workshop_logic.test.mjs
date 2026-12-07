@@ -45,6 +45,7 @@ test('flux : refus définitif → sondage ; coupure → reconnexion native ; bye
 test('poste du scribe : ne recharge que ce qui vient des autres', () => {
   assert.equal(scribeNeedsReload('term.added', true), false)
   assert.equal(scribeNeedsReload('contribution.added', true), true)
+  for (const e of ['link.added', 'link.updated', 'link.deleted']) assert.equal(scribeNeedsReload(e, true), true, e + ' : lien tracé par un participant')
   assert.equal(scribeNeedsReload('votes.changed', true), true)
   assert.equal(scribeNeedsReload('reset', true), true)
   assert.equal(scribeNeedsReload('term.added', false), true)
@@ -188,7 +189,7 @@ test('L58 : déroulé Data Therapy en six phases, anciennes phases rattachées c
   assert.equal(normPhase('glossary'), 'discovery')
   assert.equal(normPhase('entities'), 'draft_modeling')
   assert.equal(normPhase('examples'), 'rules_capture')
-  assert.equal(normPhase('prioritization'), 'wrap_up')
+  assert.equal(normPhase('prioritization'), 'discovery', 'décision du 06/12 : la priorisation va à la phase 1')
   assert.equal(normPhase('source_mapping'), 'source_mapping')
   assert.equal(normPhase('inconnue'), 'framing')
   assert.deepEqual(phaseOrder([{ id: 'framing' }, { id: 'discovery' }, { id: 'x' }]), ['framing', 'discovery'])
@@ -239,4 +240,104 @@ test('L58 : fiche de règle (opérateurs du contrat, clauses, mise à jour parti
   assert.deepEqual(ruleDiff({ a: 1, b: { x: 1 } }, { a: 1, b: { x: 2 } }, ['a', 'b']), { b: { x: 2 } })
   assert.equal(cardFileName('BR-001'), 'rulecard-BR-001.json')
   assert.equal(cardFileName('../é'), 'rulecard-regle.json')
+})
+
+// ---- L58 : désaccords ---------------------------------------------------------------------------------------------------------
+import { disagreements, disagreementBody } from '../src/screens/workshop/logic.ts'
+test('désaccords : synonyme qui est un autre terme, doublon de nom, signalement, paire tranchée, point ouvert', () => {
+  const T = [
+    { id: 't1', term: 'Ordre de réparation', synonyms: ['bon de travaux'] },
+    { id: 't2', term: 'Bon de travaux', synonyms: [] },
+    { id: 't3', term: 'Véhicule', synonyms: [] },
+    { id: 't4', term: 'Véhicules', synonyms: [] },
+    { id: 't5', term: 'Clôture', synonyms: [] },
+  ]
+  let d = disagreements(T, [])
+  assert.deepEqual(d.map(x => [x.kind, x.why, x.aId, x.bId]), [['two_words', 'same_name', 't3', 't4'], ['two_words', 'synonym', 't1', 't2']])
+  // une seule entrée par paire, même repérée deux fois
+  d = disagreements([...T.slice(0, 2), { id: 't2b', term: 'X', synonyms: ['Ordre de réparation'] }], [])
+  assert.equal(d.filter(x => [x.aId, x.bId].includes('t1') && [x.aId, x.bId].includes('t2')).length, 1)
+  // « deux choses » déjà tranché : chacun « à ne pas confondre avec » l'autre
+  const settled = [{ ...T[0], not_confused_with: 'Bon de travaux' }, { ...T[1], not_confused_with: 'Pièce ; Ordre de réparation' }]
+  assert.equal(disagreements(settled, []).length, 0)
+  // point ouvert encore ouvert sur les deux termes
+  d = disagreements(T.slice(0, 2), [{ id: 'o1', status: 'open', related_terms: ['t2', 't1'], owner: 'Karim' }, { id: 'o0', status: 'resolved', related_terms: ['t1', 't2'] }])
+  assert.equal(d[0].point?.id, 'o1')
+  // signalement à la main : même mot, autre définition (ignoré sans définition ou terme inconnu)
+  d = disagreements(T, [], [{ key: 'm1', kind: 'same_word', aId: 't5', definition: 'Facture réglée', author: 'Léa' }, { key: 'm2', kind: 'same_word', aId: 't5', definition: ' ' }, { key: 'm3', kind: 'same_word', aId: 'zz', definition: 'x' }])
+  assert.deepEqual(d.filter(x => x.kind === 'same_word').map(x => [x.key, x.aId, x.bId, x.definition]), [['m1', 't5', null, 'Facture réglée']])
+})
+test('désaccords : corps de la requête selon l\'issue', () => {
+  const tw = { kind: 'two_words', aId: 't1', bId: 't2' }
+  assert.deepEqual(disagreementBody(tw, 'keep_both', { session_id: 's1' }), { termId: 't1', body: { kind: 'two_words', outcome: 'keep_both', session_id: 's1', other_term_id: 't2' } })
+  assert.deepEqual(disagreementBody(tw, 'merge', { keep: 'b' }), { termId: 't2', body: { kind: 'two_words', outcome: 'merge', other_term_id: 't1' } })
+  assert.deepEqual(disagreementBody(tw, 'open_point', { owner: ' Karim ', due: '2026-12-20', definition: 'ignorée' }).body, { kind: 'two_words', outcome: 'open_point', other_term_id: 't2', owner: 'Karim', due: '2026-12-20' })
+  const sw = { kind: 'same_word', aId: 't5', bId: null }
+  assert.deepEqual(disagreementBody(sw, 'keep_both', { term: ' Clôture comptable ', definition: 'Facture réglée' }).body, { kind: 'same_word', outcome: 'keep_both', term: 'Clôture comptable', definition: 'Facture réglée' })
+  assert.deepEqual(disagreementBody(sw, 'merge', { definition: 'Fin des travaux' }).body, { kind: 'same_word', outcome: 'merge', definition: 'Fin des travaux' })
+  assert.deepEqual(disagreementBody(sw, 'open_point', { definition: 'Facture réglée' }).body, { kind: 'same_word', outcome: 'open_point', definition: 'Facture réglée' })
+})
+
+// ---- L58 : liens nommés entre cartes, géométrie ---------------------------------------------------------------------------------
+import { linkEnds, rectEdge, linkGeom, hitCard, cardRect, sameEnd } from '../src/screens/workshop/logic.ts'
+test('liens : extrémités (ancien lien = groupe), bord du cadre, trait et milieu, carte touchée, glisser suivi', () => {
+  assert.deepEqual(linkEnds({ source: 'g1', target: 'g2' }), { s: { kind: 'group', id: 'g1' }, t: { kind: 'group', id: 'g2' } })
+  assert.deepEqual(linkEnds({ source: 'n1', source_kind: 'note', target: 'g2', target_kind: 'group' }).s, { kind: 'note', id: 'n1' })
+  assert.ok(sameEnd({ kind: 'note', id: 'a' }, { kind: 'note', id: 'a' }) && !sameEnd({ kind: 'note', id: 'a' }, { kind: 'group', id: 'a' }))
+  const r = { x: 0, y: 0, w: 100, h: 50 }
+  assert.deepEqual(rectEdge(r, { x: 500, y: 25 }), { x: 100, y: 25 }, 'vers la droite : bord droit')
+  assert.deepEqual(rectEdge(r, { x: 50, y: -300 }), { x: 50, y: 0 }, 'vers le haut : bord haut')
+  assert.deepEqual(rectEdge(r, { x: 50, y: 25 }), { x: 50, y: 25 }, 'centre : centre')
+  const g = linkGeom(r, { x: 300, y: 0, w: 100, h: 50 })
+  assert.deepEqual([g.x1, g.y1, g.x2, g.y2, g.mx, g.my, g.angle], [100, 25, 300, 25, 200, 25, 0])
+  assert.equal(Math.round(linkGeom({ x: 0, y: 300, w: 100, h: 50 }, r).angle), -90, 'flèche vers le haut')
+  const inner = linkGeom({ x: 20, y: 60, w: 40, h: 30 }, { x: 0, y: 20, w: 200, h: 100 })
+  assert.deepEqual([inner.x1, inner.y1, inner.x2, inner.y2], [40, 60, 40, 20], 'post-it relié à son groupe : vers le haut du cadre')
+  const lay = { notes: [{ note: { id: 'n1', group_id: 'g1' }, x: 20, y: 60, w: 40, h: 30 }, { note: { id: 'n2', group_id: null }, x: 400, y: 0, w: 40, h: 30 }], groups: [{ group: { id: 'g1' }, x: 0, y: 20, w: 200, h: 100 }] }
+  assert.deepEqual(hitCard(lay.notes, lay.groups, 30, 70), { kind: 'note', id: 'n1' }, 'post-it au-dessus du cadre')
+  assert.deepEqual(hitCard(lay.notes, lay.groups, 150, 110), { kind: 'group', id: 'g1' })
+  assert.equal(hitCard(lay.notes, lay.groups, 900, 900), null)
+  assert.deepEqual(cardRect({ kind: 'note', id: 'n1' }, lay, { kind: 'group', id: 'g1', x: 100, y: 120 }), { note: { id: 'n1', group_id: 'g1' }, x: 120, y: 160, w: 40, h: 30 }, 'le post-it suit son groupe glissé')
+  assert.equal(cardRect({ kind: 'note', id: 'n2' }, lay, { kind: 'note', id: 'n2', x: 5, y: 6 }).x, 5)
+  assert.equal(cardRect({ kind: 'group', id: 'zz' }, lay), null)
+})
+
+// ---- L58 : méta de la fiche de règle lue du serveur (revue devfront C6) ---------------------------------------------------------
+import { sheetMeta } from '../src/screens/workshop/logic.ts'
+test('fiche de règle : listes et longueurs du serveur, constantes en repli', () => {
+  const d = sheetMeta(null)
+  assert.deepEqual(d.cond, [...COND_OPS]); assert.deepEqual(d.action, [...ACTION_OPS]); assert.equal(d.maxAnd, 5); assert.equal(d.len.code, 40)
+  assert.equal(d.arity('in'), 'values'); assert.equal(d.arity('is_empty'), 'none'); assert.equal(d.arity('equals'), 'value')
+  const m = sheetMeta({ operators: { condition: ['equals', 'between'], action: ['becomes'] }, no_value_operators: ['is_empty'], list_operators: ['between'], severities: ['low', 'high'], limits: { and_conditions: 3 } }, { code: 30, entity: 90 })
+  assert.deepEqual(m.cond, ['equals', 'between']); assert.deepEqual(m.severities, ['low', 'high']); assert.equal(m.maxAnd, 3)
+  assert.equal(m.len.code, 30); assert.equal(m.len.entity, 90); assert.equal(m.len.remarks, 2000)
+  assert.equal(m.arity('between'), 'values', 'opérateur nouveau du serveur'); assert.equal(m.arity('in'), 'value', 'liste du serveur, pas la locale')
+  // le serveur envoie bien ces clés (contrat journal/L58/rulecard-contrat.md)
+  const py = readFileSync(new URL('../../backend/ontoforge/workshop/service.py', import.meta.url), 'utf8')
+  for (const k of ['"operators"', '"no_value_operators"', '"list_operators"', '"severities"', '"and_conditions"', '"rule_sheet"']) assert.ok(py.includes(k), k)
+})
+
+// ---- L58 : désaccords signalés enregistrés sur le serveur (revue scout B1) ------------------------------------------------------
+import { reportedToManual, fmtDay } from '../src/screens/workshop/logic.ts'
+test('désaccords signalés : ouverts seulement, un signalement remplace le repérage de Krakie, identifiant envoyé à la décision', () => {
+  const srv = [
+    { id: 'd-1', kind: 'two_words', term_id: 't1', other_term_id: 't2', definition: '', said_by: 'Léa', reason: 'même exemple', status: 'open' },
+    { id: 'd-2', kind: 'same_word', term_id: 't5', other_term_id: null, definition: 'Facture réglée', said_by: '', reason: '', status: 'open' },
+    { id: 'd-3', kind: 'same_word', term_id: 't5', other_term_id: null, definition: 'x', said_by: '', reason: '', status: 'resolved' },
+    { id: 'd-4', kind: 'same_word', term_id: null, other_term_id: null, definition: 'x', said_by: '', reason: '', status: 'open' },
+  ]
+  const man = reportedToManual(srv)
+  assert.deepEqual(man.map(m => m.key), ['d-1', 'd-2'])
+  const T = [{ id: 't1', term: 'Ordre de réparation', synonyms: ['bon de travaux'] }, { id: 't2', term: 'Bon de travaux', synonyms: [] }, { id: 't5', term: 'Clôture', synonyms: [] }]
+  const d = disagreements(T, [], man)
+  assert.equal(d.filter(x => x.kind === 'two_words').length, 1, 'une seule entrée pour la paire')
+  assert.equal(d.find(x => x.kind === 'two_words').reported, 'd-1')
+  assert.equal(d.find(x => x.kind === 'two_words').reason, 'même exemple')
+  assert.equal(disagreementBody(d.find(x => x.reported === 'd-2'), 'merge', { definition: 'Fin des travaux' }).body.disagreement_id, 'd-2')
+  assert.equal(disagreementBody({ kind: 'two_words', aId: 't1', bId: 't2' }, 'keep_both').body.disagreement_id, undefined, 'repéré par Krakie : pas d\'identifiant')
+})
+test('date d\'échéance au format de la langue', () => {
+  assert.equal(fmtDay('2026-12-20', 'fr'), '20 déc. 2026')
+  assert.equal(fmtDay('2026-12-20', 'en'), '20 Dec 2026')
+  assert.equal(fmtDay('', 'fr'), ''); assert.equal(fmtDay('demain', 'fr'), 'demain')
 })

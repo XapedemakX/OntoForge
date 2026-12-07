@@ -64,9 +64,12 @@ Règle de L41 : tout calcul dont le coût dépend d'une entrée de l'utilisateur
 - D-L40-01, D-L42-01 : cloisonnement, rôles, CSRF sur les `GET` qui écrivent.
 - D-L41-01 : contrôle des adresses sortantes dès que l'authentification est active ; messages sans détail d'hôte.
 - L39-secu, L41 : garde-fous d'entrée, processus fils, limiteur de débit, en-têtes (CONTRACTS §15).
+- SEC-L59-01 à 10 (revue `journal/L58/revue-secu.md`, CONTRACTS §23.1) : quotas du mur par compte, plafond quotidien et filtre de classification de l'IA de l'atelier, exports Word / PDF sous sémaphore avec cache, logo SVG borné, `.krk` aux bornes de saisie rejouées et à l'IA remise à zéro, flux sans prénom. Tests d'attaque : `backend/tests/test_l59_secu_wall.py`, `test_l59_secu_exports.py`, `test_l59_secu_krk.py`.
+- D-L59-01 (provisoire, À CONFIRMER par Jerem) : l'activation de l'IA reste au BA, tracée au journal d'activité (`ai_enabled`, `ai_disabled`) ; la réserver au propriétaire est l'autre option.
 
 ## Pièges et limites {#pieges}
 
+- Atelier : les astuces, le plafond quotidien de l'IA et le bus d'événements sont en mémoire (une instance). Le filtre de classification de l'IA ne porte que sur les fiches de règle, leurs termes et la matrice des sources : post-it, questions et points ouverts partent tels quels.
 - État en mémoire (limiteurs, révocation, présence) : valable pour **une** instance ; à revoir avant toute mise à l'échelle horizontale.
 - Mode local : sans authentification, aucune protection d'accès ni de sortie ; l'avertissement de démarrage le rappelle si l'écoute n'est pas locale.
 - Nouveau code : les protections sont dans des points d'entrée précis (`parse_into`, `netguard`, `run_limited`, `ROUTES`, `fence`). Un module qui les contourne n'hérite de rien : la relecture secu est obligatoire pour tout lot qui touche aux entrées, aux fichiers, aux appels sortants, aux secrets, à l'authentification ou au LLM (matrice de `docs/TEAM.md`).

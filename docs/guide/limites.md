@@ -152,3 +152,38 @@ Oui, sur l'endpoint actif (levé en itération 2, CONTRACTS §6), en lecture seu
 
 **Y a-t-il des données pour essayer ?**
 `samples/automaint/automaint-demo-data.ttl` (~4100 triplets : 40 véhicules, 6 garages, 15 techniciens, 30 clients inventés, 120 ordres de réparation, 160 relevés kilométriques) à charger dans votre endpoint ; `tools/demo/generate_demo_data.py` le régénère à l'identique (graine fixe). Il est conforme aux shapes sans inférence. Pas de propriété « ville » dans l'ontologie : « Toulouse » est un filtre sur le nom affiché du garage. Les hybrides sont typées `am:Vehicle` seulement. Ce fichier se liste comme « données » à côté de `automaint-data.ttl` (4 violations attendues) : choisissez le bon à la validation.
+
+### Exports Word et PDF de l'atelier : que perd-on ? {#limites-exports-atelier}
+
+- Google Docs : pas d'API ; le .docx s'importe à la main. Le rendu après import n'a pas été vérifié (À VÉRIFIER).
+- Le PDF est écrit directement (reportlab, police Bitstream Vera embarquée) : un caractère absent de cette police (idéogrammes, emoji, certaines flèches) s'affiche « ? ». Le .docx garde le texte tel quel, la police de l'ordinateur qui l'ouvre fait le reste.
+- Un logo SVG est rastérisé une fois au téléversement (800 pixels, fond transparent) : il n'est pas vectoriel dans le document. Pas de GIF ni de WebP. Un SVG qui n'a pas de taille (`viewBox` ou `width` et `height`) est refusé.
+- Les numéros de page du .docx sont des champs Word : certains lecteurs les affichent après mise à jour seulement.
+- Le compte rendu liste les points ouverts non résolus et les décisions déduites des données du projet (points résolus, arbitrages concept ou attribut, éléments promus) ; il n'y a pas de journal de décisions libre, par choix de Jerem (D-L58-09). Les désaccords signalés y figurent (section « Désaccords et issues ») ; les signaux d'alerte que le BA a écartés avec « Fait » n'y figurent pas.
+- Un seul gabarit par projet ; pas de gabarit par organisation. Les couleurs se règlent par l'API seulement.
+
+### Archive .krk : que garde-t-on, que perd-on ? {#limites-krk}
+
+**Que contient une archive .krk, et que faut-il refaire après un import ?**
+Tout ce qui sert au projet (liste dans « Exporter ou importer un projet complet (.krk) » du guide utilisateur). À refaire sur l'instance d'arrivée : le partage et ses membres, la main du scribe, l'activation de l'IA de l'atelier (l'import l'éteint et l'indique par un avertissement), et les réglages ou clés d'API de l'instance, qui ne voyagent jamais. Les liens vers des comptes (auteurs des post-it, des votes) restent écrits comme du texte et ne donnent aucun droit.
+
+**Pourquoi l'import refuse-t-il mes jeux de données locaux ?**
+Ils sont rechargés dans le triplestore local de l'instance d'arrivée, avec ses plafonds (nombre de triplets, taille, places de chargement). Sur l'instance en ligne, plus étroite qu'en local, une archive volumineuse peut dépasser ces plafonds : l'écran propose « Importer sans les jeux de données locaux », qui reprend tout le reste. Sur l'instance en ligne, le triplestore local est éphémère (les bases inactives sont purgées) : un export ne contient que les jeux encore chargés à ce moment-là.
+
+**Les astuces de l'animateur sont-elles conservées ?**
+Leur réglage l'est (option animateur, volume de Krakie), pas leur rythme : la dernière astuce proposée et les astuces écartées avec « Fait » ou « Plus tard » vivent en mémoire du serveur et repartent de zéro après un import comme après un redémarrage. Même chose pour le plafond quotidien d'appels à l'IA. Une seule instance du serveur est supposée.
+
+**Le contenu des fichiers importés à l'origine (SQL, CSV…) est-il dans l'archive ?**
+Non : OntoForge ne garde que le modèle qui en est tiré et le nom des fichiers.
+
+**Une archive d'une version plus récente s'ouvre-t-elle ?**
+Non : elle est refusée avec « mettez OntoForge à jour ». Une archive plus ancienne est migrée à l'import.
+
+### Krakie animateur et IA : limites {#limites-krakie-ia}
+
+- Les astuces et les rôles IA sont éteints par défaut ; l'atelier reste complet sans eux. Krakie propose et ne décide jamais : rien n'arrive au mur ni dans le modèle sans le scribe.
+- L'IA de l'atelier n'a été essayée qu'avec le fournisseur de démonstration (`mock`) ; le rendu avec Anthropic, un service compatible OpenAI ou Ollama est À VÉRIFIER.
+- Qui peut activer l'IA ? Pour l'instant tout éditeur qui tient la main (choix du BA, D-L55-01) ; chaque activation ou désactivation est inscrite au journal d'activité avec le compte. La réserver au propriétaire est une option, en attente de Jerem (D-L59-01, À CONFIRMER).
+- Rien d'un niveau de classification exclu (confidentiel et restreint par défaut, réglable par projet) n'est envoyé à l'IA : ni la fiche de règle de ce niveau, ni ses termes liés, ni les termes d'une ligne de la matrice de ce niveau. Le filtre ne porte que sur ces éléments : l'objectif et le périmètre de la séance, les post-it, les questions et les points ouverts ne sont pas filtrés par niveau. N'y écrivez rien de classifié, et relisez ce que le panneau annonce avant de lancer.
+- Plafond de 100 appels par jour et par projet (`ONTOFORGE_WORKSHOP_AI_PER_DAY`), 10 par minute, un à la fois.
+- Pas encore : marqueur « ≠ » partout, repérage fiable de l'entité fantôme, référence officielle d'un terme, « toujours / parfois » sur un trait, mode guidé pas à pas, astuces persistées (prévus en L60).

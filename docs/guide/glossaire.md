@@ -108,6 +108,24 @@ Vocabulaire d'OntoForge, du monde OWL/SHACL et du monde property graph. Les réf
 | **Version du projet (`rev`, ETag)** | Numéro qui augmente à chaque enregistrement ; chaque écriture l'envoie (`If-Match`) pour qu'un conflit (409) ne soit jamais écrasé en silence. |
 | **Présence** | Initiales des comptes actuellement sur le projet, signalées toutes les 20 secondes environ, oubliées après 60 secondes. |
 
+## Atelier Data Therapy {#atelier-data-therapy}
+
+| Terme | Définition |
+|---|---|
+| **Data Therapy** | Nom de l'atelier métier guidé (framework de Jerem) : cadrage, quatre phases (découverte et glossaire, brouillon du modèle, sources, règles métier), restitution. |
+| **BA, scribe** | Le business analyst anime ; le scribe est l'éditeur qui tient la saisie (un seul à la fois). |
+| **Mur, post-it, groupe, lien** | Tableau blanc de la séance : un post-it a une nature (chose, événement, règle, question, irritant) ; un groupe réunit des post-it ; un lien nommé relie deux cartes quelconques. |
+| **Gommette** | Vote limité (3 par personne et par phase par défaut) posé sur un post-it ou un groupe. |
+| **Bac « en attente »** | Où arrivent les post-it de Krakie, en attendant l'accord du scribe. |
+| **Passeport ou tampon** | Test de granularité d'un terme : concept (a un cycle de vie) ou attribut. |
+| **Fiche de règle (Rule Capture Sheet)** | Règle métier structurée : énoncé, logique SI / ET SI / ALORS, sources, justification, impact, sévérité, classification. |
+| **Data Gap** | Règle dont la source de la condition manque, ou dont la ligne de la matrice liée n'a ni système ni identifiant pivot. |
+| **Matrice des sources** | Pour chaque concept : système source, identifiant pivot, responsable, classification. |
+| **Désaccord** | Même mot avec deux définitions, ou deux mots pour une chose ; trois issues : deux choses, un seul sens, point ouvert. |
+| **Astuce de l'animateur** | Conseil d'animation proposé par Krakie au scribe, avec sa raison (option éteinte par défaut). |
+| **Krakie (IA)** | Rôles à la demande (définitions, « et si ? », post-it, brouillon de synthèse), éteints par défaut ; propositions signées « Krakie (IA) » au bac. |
+| **`.krk`** | Archive d'un projet complet (zip contrôlé) pour le déplacer d'une instance à une autre. |
+
 ## Équipe d'agents {#equipe-d-agents}
 
 | Terme | Définition |

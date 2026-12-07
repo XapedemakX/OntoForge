@@ -6,7 +6,7 @@
 export type Phase = 'framing' | 'discovery' | 'draft_modeling' | 'source_mapping' | 'rules_capture' | 'wrap_up'
 export const PHASES: Phase[] = ['framing', 'discovery', 'draft_modeling', 'source_mapping', 'rules_capture', 'wrap_up']
 /** Anciennes phases (L56/L57) → phase Data Therapy : même rattachement que le serveur (`legacy_phases`), pour un vieux lien ou cache. */
-export const LEGACY_PHASES: Record<string, Phase> = { glossary: 'discovery', use_cases: 'discovery', entities: 'draft_modeling', examples: 'rules_capture', rules: 'rules_capture', prioritization: 'wrap_up' }
+export const LEGACY_PHASES: Record<string, Phase> = { glossary: 'discovery', use_cases: 'discovery', entities: 'draft_modeling', examples: 'rules_capture', rules: 'rules_capture', prioritization: 'discovery' }
 /** Identifiant de phase connu, ancien identifiant rattaché, sinon le cadrage. */
 export function normPhase(ph: string | null | undefined): Phase {
   if (ph && (PHASES as string[]).includes(ph)) return ph as Phase
@@ -40,10 +40,13 @@ export const ERROR_CODES = [
   // L58 : tableau blanc et passage au modèle (CONTRACTS §22)
   'board_rate', 'board_limit', 'board_other_session', 'note_not_found', 'group_not_found', 'link_not_found', 'dot_not_found',
   'note_decided', 'note_not_on_wall', 'link_same_group', 'duplicate_link', 'dots_exhausted', 'already_handed_over',
-  'link_ends_not_terms', 'link_needs_label', 'not_a_candidate', 'candidate_ends_not_classes',
+  'link_ends_not_terms', 'link_needs_label', 'not_a_candidate', 'candidate_ends_not_classes', 'link_self', 'board_author_limit', 'ai_daily',
   // L58 : fiche de règle et niveaux de classification
   'bad_rule_code', 'duplicate_rule_code', 'bad_level_id', 'duplicate_level', 'classification_in_use', 'data_source_not_found',
   'rule_logic_incomplete', 'merge_promoted',
+  // L58 : astuces de l'animateur et rôles de Krakie avec IA (CONTRACTS §22.2)
+  'disagreement_not_found', 'duplicate_disagreement', 'disagreement_mismatch',
+  'tips_rate', 'tip_not_found', 'ai_disabled', 'ai_busy', 'ai_rate', 'ai_nothing_to_send', 'ai_provider_unavailable', 'ai_provider_error',
 ] as const
 const KNOWN = new Set<string>(ERROR_CODES)
 /** Clé i18n d'un code d'erreur, ou null (le message `detail` du serveur sert alors de secours). */
@@ -98,6 +101,8 @@ export const EVENT_TYPES = [
   'note.added', 'note.updated', 'note.deleted', 'note.pending', 'note.decided', 'group.added', 'group.updated', 'group.deleted',
   'link.added', 'link.updated', 'link.deleted', 'dots.changed', 'krakie.said', 'settings.changed',
   'data_source.added', 'data_source.updated', 'data_source.deleted',
+  'krakie.tip', 'krakie.tip_dismissed', 'krakie.ai_proposed',   // L58 : astuces de l'animateur, rôles avec IA (CONTRACTS §22.2)
+  'disagreement.added', 'disagreement.updated', 'disagreement.deleted',   // L58 : désaccords signalés enregistrés (B1)
   'tick', 'reset', 'bye',
 ] as const
 export type LiveEvent = { id?: string; type: string; at?: string; session_id?: string | null; data?: Record<string, unknown> }
@@ -114,14 +119,15 @@ export function streamUrl(pid: string, after: string | null | undefined, poll = 
   const s = q.toString()
   return `/api/projects/${encodeURIComponent(pid)}/workshop/events${s ? '?' + s : ''}`
 }
-/** Événements qui obligent le poste du scribe à recharger : seul le scribe écrit le contenu de l'atelier, il n'a donc à
- *  recharger que ce qui vient des autres (contributions, votes, main reprise) ; s'il ne tient pas la main, tout. */
+/** Événements qui obligent le poste du scribe à recharger : le scribe écrit l'essentiel du contenu de l'atelier, il n'a donc à
+ *  recharger que ce qui vient des autres (contributions, votes, post-it, liens, main reprise) ; s'il ne tient pas la main, tout. */
 export function scribeNeedsReload(type: string, holdsPen: boolean): boolean {
   if (type === 'tick' || type === 'bye') return false
   if (!holdsPen) return true
-  // L58 : post-it et gommettes des participants, post-it de Krakie au bac
+  // L58 : post-it, gommettes et liens des participants (tout membre trace un lien), post-it de Krakie au bac
   return type.startsWith('contribution.') || type === 'votes.changed' || type === 'scribe.changed' || type === 'reset'
     || type === 'note.added' || type === 'note.updated' || type === 'note.deleted' || type === 'note.pending' || type === 'dots.changed'
+    || type.startsWith('link.')
 }
 /** Regroupe des demandes de rechargement : une seule exécution par fenêtre de `ms` (300 à 500 ms, point 6). */
 type Timers = { set: (f: () => void, ms: number) => unknown; clear: (h: unknown) => void }
@@ -288,6 +294,57 @@ export function layoutBoard<N extends { id: string; x: number; y: number; group_
   const width = Math.max(0, ...all.map(r => r.x + r.w)) + 24, height = Math.max(0, ...all.map(r => r.y + r.h)) + 24
   return { groups: laidGroups, notes: laidNotes, width, height, ox, oy }
 }
+// ---- liens nommés entre cartes (L58, journal/L58/liens-contrat.md) ------------------------------------------------------------
+export type CardKind = 'note' | 'group'
+export interface CardEnd { kind: CardKind; id: string }
+/** Extrémités d'un lien : `source_kind` / `target_kind` absents (lien ancien) ou chaîne seule = groupe. */
+export function linkEnds(l: { source: string | CardEnd; target: string | CardEnd; source_kind?: CardKind | null; target_kind?: CardKind | null }): { s: CardEnd; t: CardEnd } {
+  const end = (v: string | CardEnd, k?: CardKind | null): CardEnd => (typeof v === 'string' ? { kind: k ?? 'group', id: v } : v)
+  return { s: end(l.source, l.source_kind), t: end(l.target, l.target_kind) }
+}
+export const sameEnd = (a: CardEnd | null | undefined, b: CardEnd | null | undefined) => !!a && !!b && a.kind === b.kind && a.id === b.id
+/** Point de sortie du rectangle `r` sur la droite qui va de son centre vers `to` (bord du cadre ; le centre si `to` est au centre). */
+export function rectEdge(r: Rect, to: { x: number; y: number }): { x: number; y: number } {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = to.x - cx, dy = to.y - cy
+  if (!dx && !dy) return { x: cx, y: cy }
+  const s = Math.min(dx ? r.w / 2 / Math.abs(dx) : Infinity, dy ? r.h / 2 / Math.abs(dy) : Infinity, 1)
+  return { x: cx + dx * s, y: cy + dy * s }
+}
+const inside = (a: Rect, b: Rect) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h
+/** Trait d'un lien entre deux cartes : du bord de la source au bord de la cible, milieu (étiquette) et angle (flèche).
+ *  Une carte contenue dans l'autre (post-it relié à son propre groupe) : trait du post-it vers le haut du cadre. */
+export function linkGeom(a: Rect, b: Rect): { x1: number; y1: number; x2: number; y2: number; mx: number; my: number; angle: number } {
+  let p1, p2
+  if (inside(a, b) || inside(b, a)) {
+    const [inner, outer] = inside(a, b) ? [a, b] : [b, a]
+    const ip = { x: inner.x + inner.w / 2, y: inner.y }, op = { x: inner.x + inner.w / 2, y: outer.y }
+    ;[p1, p2] = inner === a ? [ip, op] : [op, ip]
+  } else {
+    p1 = rectEdge(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 }); p2 = rectEdge(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 })
+  }
+  return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2, angle: Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI }
+}
+/** Carte sous le point : post-it d'abord (ils sont au-dessus des cadres), puis groupe. */
+export function hitCard(notes: (Rect & { note: { id: string } })[], groups: (Rect & { group: { id: string } })[], x: number, y: number): CardEnd | null {
+  const n = hitRect(notes, x, y); if (n) return { kind: 'note', id: n.note.id }
+  const g = hitRect(groups, x, y); return g ? { kind: 'group', id: g.group.id } : null
+}
+/** Rectangle d'une carte dans la mise en page (avec, s'il y a lieu, la position en cours de glisser). */
+export function cardRect(end: CardEnd, lay: { notes: (Rect & { note: { id: string; group_id?: string | null } })[]; groups: (Rect & { group: { id: string } })[] },
+  drag?: { kind: CardKind; id: string; x: number; y: number } | null): Rect | null {
+  if (end.kind === 'group') {
+    const g = lay.groups.find(x => x.group.id === end.id); if (!g) return null
+    return drag && drag.kind === 'group' && drag.id === end.id ? { ...g, x: drag.x, y: drag.y } : g
+  }
+  const n = lay.notes.find(x => x.note.id === end.id); if (!n) return null
+  if (drag?.kind === 'note' && drag.id === end.id) return { ...n, x: drag.x, y: drag.y }
+  if (drag?.kind === 'group' && n.note.group_id === drag.id) {
+    const g = lay.groups.find(x => x.group.id === drag.id)
+    if (g) return { ...n, x: n.x + drag.x - g.x, y: n.y + drag.y - g.y }
+  }
+  return n
+}
+export const LINK_LABEL_MAX = 80
 /** Gommettes d'un compte sur une cible (pour en retirer une). */
 export function myDotOn(mine: { id: string; target: { id: string }; phase: string }[], targetId: string, phase: string) {
   return mine.find(d => d.target.id === targetId && d.phase === phase) ?? null
@@ -300,6 +357,26 @@ export const SEVERITIES = ['low', 'medium', 'critical'] as const
 export interface Clause { entity: string; attribute: string; operator: string; value: string; values: string[]; term_id: string | null }
 export const emptyClause = (): Clause => ({ entity: '', attribute: '', operator: '', value: '', values: [], term_id: null })
 /** Ce qu'attend l'opérateur : une valeur, une liste de valeurs, ou rien. */
+/** Méta de l'éditeur de fiche lue dans `GET …/workshop` (`rule_sheet`, `limits.text` ; revue devfront C6) : listes et longueurs
+ *  du serveur, constantes locales en repli seulement. */
+export interface RuleSheetServer {
+  operators?: { condition?: string[]; action?: string[] }; no_value_operators?: string[]; list_operators?: string[]
+  severities?: string[]; required?: string[]; limits?: { and_conditions?: number; clause_values?: number; related_terms?: number }
+}
+export type SheetLen = 'code' | 'domain' | 'name' | 'abstract' | 'rule' | 'because' | 'impact' | 'remarks' | 'source_text' | 'entity' | 'attribute' | 'clause_value'
+export interface SheetMeta { cond: string[]; action: string[]; severities: string[]; maxAnd: number; maxValues: number; len: Record<SheetLen, number>; arity: (op: string) => 'value' | 'values' | 'none' }
+const LEN_DEFAULT: Record<SheetLen, number> = { code: 40, domain: 120, name: 80, abstract: 1000, rule: 1000, because: 1000, impact: 1000, remarks: 2000, source_text: 300, entity: 120, attribute: 120, clause_value: 200 }
+export function sheetMeta(rs: RuleSheetServer | null | undefined, text?: Record<string, number> | null): SheetMeta {
+  const list = (v: string[] | undefined, d: readonly string[]) => (Array.isArray(v) && v.length ? [...v] : [...d])
+  const len = { ...LEN_DEFAULT }
+  for (const k of Object.keys(len) as SheetLen[]) { const v = text?.[k]; if (typeof v === 'number' && v > 0) len[k] = v }
+  const none = rs?.no_value_operators, many = rs?.list_operators
+  return {
+    cond: list(rs?.operators?.condition, COND_OPS), action: list(rs?.operators?.action, ACTION_OPS), severities: list(rs?.severities, SEVERITIES),
+    maxAnd: rs?.limits?.and_conditions ?? 5, maxValues: rs?.limits?.clause_values ?? 50, len,
+    arity: op => (Array.isArray(none) && Array.isArray(many) ? (many.includes(op) ? 'values' : none.includes(op) ? 'none' : 'value') : opArity(op)),
+  }
+}
 export function opArity(op: string): 'value' | 'values' | 'none' {
   if (op === 'in' || op === 'not_in' || op === 'must_be_in') return 'values'
   if (op === 'is_empty' || op === 'is_not_empty' || op === 'must_be_empty' || op === 'must_not_be_empty') return 'none'
@@ -307,24 +384,24 @@ export function opArity(op: string): 'value' | 'values' | 'none' {
 }
 /** Clause commencée (au moins un champ saisi) ; complète si entité, attribut, opérateur et valeur attendue sont là. */
 export const clauseStarted = (c: Clause | null | undefined) => !!c && !!(c.entity.trim() || c.attribute.trim() || c.operator || c.value.trim() || c.values.length)
-export function clauseComplete(c: Clause | null | undefined): boolean {
+export function clauseComplete(c: Clause | null | undefined, arity: (op: string) => 'value' | 'values' | 'none' = opArity): boolean {
   if (!c || !c.entity.trim() || !c.attribute.trim() || !c.operator) return false
-  const a = opArity(c.operator)
+  const a = arity(c.operator)
   return a === 'none' ? true : a === 'values' ? c.values.some(v => v.trim()) : !!c.value.trim()
 }
 /** Clause envoyée au serveur : valeur ou liste selon l'opérateur ; `null` si rien n'est saisi. */
-export function clauseOut(c: Clause | null | undefined): Clause | null {
+export function clauseOut(c: Clause | null | undefined, arity: (op: string) => 'value' | 'values' | 'none' = opArity): Clause | null {
   if (!clauseStarted(c)) return null
-  const a = opArity(c!.operator)
+  const a = arity(c!.operator)
   return { entity: c!.entity.trim(), attribute: c!.attribute.trim(), operator: c!.operator, value: a === 'value' ? c!.value.trim() : '',
     values: a === 'values' ? c!.values.map(v => v.trim()).filter(Boolean) : [], term_id: c!.term_id || null }
 }
 /** Lecture d'une liste saisie « a ; b ; c » (point-virgule ou retour à la ligne : une valeur peut contenir une virgule). */
 export const splitValues = (s: string) => s.split(/[;\n]/).map(x => x.trim()).filter(Boolean)
 /** Phrase lisible d'une clause : « Véhicule . statut = immobilisé » (aperçu de la logique). */
-export function clauseText(c: Clause | null | undefined, opWord: (op: string) => string): string {
+export function clauseText(c: Clause | null | undefined, opWord: (op: string) => string, arity: (op: string) => 'value' | 'values' | 'none' = opArity): string {
   if (!clauseStarted(c)) return ''
-  const a = opArity(c!.operator)
+  const a = arity(c!.operator)
   const v = a === 'values' ? '[' + c!.values.join(', ') + ']' : a === 'value' ? c!.value : ''
   return [`${c!.entity || '…'} . ${c!.attribute || '…'}`, c!.operator ? opWord(c!.operator) : '…', v].filter(Boolean).join(' ')
 }
@@ -336,3 +413,106 @@ export function ruleDiff<T extends Record<string, unknown>>(base: T, form: T, ke
 }
 /** Nom de fichier d'export : identifiant de la fiche, caractères sûrs seulement. */
 export const cardFileName = (code: string) => 'rulecard-' + (code.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'regle') + '.json'
+
+// ---- désaccords (L58, maquette 4, CONTRACTS §22.1) ---------------------------------------------------------------------------
+export type DisagreementKind = 'same_word' | 'two_words'
+export type DisagreementOutcome = 'keep_both' | 'merge' | 'open_point'
+export const DISAGREEMENT_OUTCOMES: DisagreementOutcome[] = ['keep_both', 'merge', 'open_point']
+export interface DisTerm { id: string; term: string; synonyms?: string[]; not_confused_with?: string }
+export interface DisPoint { id: string; status: string; related_terms?: string[]; owner?: string; due?: string | null }
+/** Désaccord signalé à la main par le BA (pas encore tranché, gardé dans l'onglet) : même mot avec une autre définition, ou deux mots. */
+export interface ManualDisagreement { key: string; kind: DisagreementKind; aId: string; bId?: string | null; definition?: string; author?: string; reason?: string }
+export interface Disagreement {
+  key: string; kind: DisagreementKind; aId: string; bId: string | null
+  /** deux fiches portent le même nom (doublon) ; deux mots repérés par un synonyme ; ou signalé à la main */
+  why: 'same_name' | 'synonym' | 'manual'
+  definition?: string; author?: string; reason?: string
+  /** désaccord signalé enregistré sur le serveur (son identifiant), sinon repéré par Krakie */
+  reported?: string
+  /** point ouvert encore ouvert qui cite les termes en cause */
+  point: DisPoint | null
+}
+const mentions = (field: string | undefined, name: string) => {
+  const k = norm(name)
+  return !!k && (field ?? '').split(/[;,\n]/).some(p => norm(p) === k)
+}
+/** Désaccords à trancher, calculés sur le glossaire (même règle que Krakie, sans IA) et les signalements du BA :
+ *  deux fiches de même nom, ou un synonyme d'un terme qui est un autre terme. Une paire déjà tranchée « deux choses »
+ *  (chacun « à ne pas confondre avec » l'autre) disparaît ; une fusion fait disparaître l'autre fiche, donc la paire. */
+export function disagreements(terms: DisTerm[], points: DisPoint[], manual: ManualDisagreement[] = []): Disagreement[] {
+  const byId = new Map(terms.map(t => [t.id, t]))
+  const out: Disagreement[] = []
+  const pairKey = (a: string, b: string) => [a, b].sort().join('|')
+  const seen = new Set<string>()
+  const pointFor = (ids: string[]) => points.find(p => p.status === 'open' && ids.every(i => (p.related_terms ?? []).includes(i))) ?? null
+  const settled = (a: DisTerm, b: DisTerm) => mentions(a.not_confused_with, b.term) && mentions(b.not_confused_with, a.term)
+  const push = (a: DisTerm, b: DisTerm, why: Disagreement['why'], m?: ManualDisagreement) => {
+    const k = pairKey(a.id, b.id)
+    if (m) {   // un signalement l'emporte sur le repérage de Krakie pour la même paire
+      const i = out.findIndex(x => x.key === 'tw:' + k)
+      if (i >= 0) out.splice(i, 1)
+      else if (seen.has(k)) return
+      seen.add(k)
+      out.push({ key: m.key, kind: 'two_words', aId: a.id, bId: b.id, why, reason: m.reason, author: m.author, reported: m.key, point: pointFor([a.id, b.id]) })
+      return
+    }
+    if (seen.has(k) || settled(a, b)) return
+    seen.add(k)
+    out.push({ key: 'tw:' + k, kind: 'two_words', aId: a.id, bId: b.id, why, point: pointFor([a.id, b.id]) })
+  }
+  const byName = new Map<string, DisTerm>()
+  for (const t of terms) {
+    const k = norm(t.term); if (!k) continue
+    const o = byName.get(k)
+    if (o) push(o, t, 'same_name'); else byName.set(k, t)
+  }
+  for (const t of terms) for (const s of t.synonyms ?? []) {
+    const o = byName.get(norm(s))
+    if (o && o.id !== t.id) push(t, o, 'synonym')
+  }
+  for (const m of manual) {
+    const a = byId.get(m.aId); if (!a) continue
+    if (m.kind === 'two_words') {
+      const b = m.bId ? byId.get(m.bId) : undefined
+      if (b && b.id !== a.id) push(a, b, 'manual', m)
+      continue
+    }
+    if (!(m.definition ?? '').trim()) continue
+    out.push({ key: m.key, kind: 'same_word', aId: a.id, bId: null, why: 'manual', definition: m.definition, author: m.author, reason: m.reason, reported: m.key, point: pointFor([a.id]) })
+  }
+  return out
+}
+/** Signalements ouverts du serveur → entrées de `disagreements` (termes encore présents). */
+export function reportedToManual(list: { id: string; kind: DisagreementKind; term_id: string | null; other_term_id: string | null; definition: string; said_by: string; reason: string; status: string }[] | undefined): ManualDisagreement[] {
+  return (list ?? []).filter(d => d.status === 'open' && d.term_id).map(d => ({ key: d.id, kind: d.kind, aId: d.term_id!, bId: d.other_term_id, definition: d.definition, author: d.said_by || undefined, reason: d.reason || undefined }))
+}
+/** Date AAAA-MM-JJ lisible dans la langue de l'écran (« 20 déc. 2026 », « 20 Dec 2026 ») ; telle quelle si elle n'est pas valide. */
+export function fmtDay(iso: string | null | undefined, lang: string): string {
+  if (!iso) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); if (!m) return iso
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
+  return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+/** Corps de `POST …/glossary/{id}/disagreement` : seulement les champs utiles à l'issue choisie. */
+export function disagreementBody(d: Pick<Disagreement, 'kind' | 'aId' | 'bId'> & { reported?: string }, outcome: DisagreementOutcome,
+  o: { keep?: 'a' | 'b'; definition?: string; term?: string; owner?: string; due?: string; text?: string; session_id?: string | null } = {}): { termId: string; body: Record<string, unknown> } {
+  const body: Record<string, unknown> = { kind: d.kind, outcome }
+  if (o.session_id) body.session_id = o.session_id
+  if (d.reported) body.disagreement_id = d.reported   // le serveur passe le signalement « tranché »
+  let termId = d.aId
+  if (d.kind === 'two_words') {
+    // fusion : le terme gardé reçoit l'autre en synonyme ; le serveur attend le terme gardé dans le chemin
+    if (outcome === 'merge' && o.keep === 'b' && d.bId) { termId = d.bId; body.other_term_id = d.aId } else body.other_term_id = d.bId
+    if (outcome === 'merge' && (o.definition ?? '').trim()) body.definition = o.definition!.trim()
+  } else {
+    if (outcome === 'keep_both') { body.term = (o.term ?? '').trim(); body.definition = (o.definition ?? '').trim() }
+    if (outcome === 'merge') body.definition = (o.definition ?? '').trim()
+    if (outcome === 'open_point' && (o.definition ?? '').trim()) body.definition = o.definition!.trim()
+  }
+  if (outcome === 'open_point') {
+    if ((o.owner ?? '').trim()) body.owner = o.owner!.trim()
+    if (o.due) body.due = o.due
+    if ((o.text ?? '').trim()) body.text = o.text!.trim()
+  }
+  return { termId, body }
+}

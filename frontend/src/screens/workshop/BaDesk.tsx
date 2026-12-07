@@ -4,9 +4,10 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { api, labelOf, type Project } from '../../api'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
-import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip } from './common'
+import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip, useAsk } from './common'
 import { glossaryHints, levelCounts, PROMO_KINDS, REACTIONS, statusCounts, type PromoKind, type TermStatus } from './logic'
 import { KrakiePanel, krakieOf } from './Krakie'
+import { ParticipantsPanel } from './Participants'
 import { wapi, type Contribution, type InboxView, type OpenPoint, type Question, type Rule, type Session, type Term, type WorkshopView } from './wapi'
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
@@ -104,6 +105,7 @@ function TermCard(props: Props) {
   const { pid, view, scribe, act, selected, setSelected, session } = props
   const { t } = useI18n()
   const x = view.glossary.find(g => g.id === selected) ?? null
+  const [askNode, ask] = useAsk()
   if (!x) return <section className="card ws-fiche"><div className="bd muted" style={{ padding: 16 }}>{t('ws.pickTerm')}</div></section>
   const onScreen = session.focus?.kind === 'term' && session.focus.id === x.id
   const save = (field: string, value: unknown) => act(() => wapi.update(pid, 'glossary', x.id, { [field]: value }))
@@ -112,6 +114,7 @@ function TermCard(props: Props) {
   const who = (arr?: string[]) => (arr && arr.length ? arr.join(', ') : '')
   return (
     <>
+      {askNode}
       <section className="card ws-fiche" aria-labelledby="ws-f-h" data-testid="ws-term-card" key={x.id}>
         <div className="top">
           <div className="grow" style={{ minWidth: 0 }}>
@@ -120,7 +123,7 @@ function TermCard(props: Props) {
           </div>
           <div className="ws-stepper" role="group" aria-label={t('ws.statusLabel')}>
             {(['heard', 'defined', 'validated'] as const).map(s => (
-              <button key={s} type="button" aria-pressed={x.status === s} disabled={!scribe} onClick={() => void save('status', s)}>{s === 'validated' && <Icon name="check" />} {t('ws.status.' + s)}</button>))}
+              <button key={s} type="button" aria-pressed={x.status === s} disabled={!scribe} title={t('ws.statusHelp.' + s)} onClick={() => void save('status', s)}>{s === 'validated' && <Icon name="check" />} {t('ws.status.' + s)}</button>))}
           </div>
           <button type="button" className={'ws-onscreen' + (onScreen ? '' : ' off')} disabled={!scribe} aria-pressed={onScreen} data-testid="ws-focus"
             onClick={() => void act(() => wapi.updateSession(pid, session.id, { focus: onScreen ? null : { kind: 'term', id: x.id } }))}>
@@ -141,7 +144,7 @@ function TermCard(props: Props) {
           <span className="grow" />
           <button className="btn sm" type="button" disabled={!scribe} onClick={() => void act(() => wapi.create(pid, 'open-points', { text: t('ws.opFromTerm', { term: x.term }), origin: { session_id: session.id } }), t('ws.opAdded'))}><Icon name="flag" />{t('ws.toOpenPoint')}</button>
           <button className="btn sm ghost danger" type="button" disabled={!scribe} aria-label={t('ws.deleteTerm')} title={t('ws.deleteTerm')}
-            onClick={() => { if (confirm(t('ws.deleteTermQ', { term: x.term }))) void act(async () => { await wapi.remove(pid, 'glossary', x.id); setSelected(null) }) }}><Icon name="trash" /></button>
+            onClick={() => void ask({ message: t('ws.deleteTermQ', { term: x.term }), ok: t('common.delete'), danger: true }).then(v => { if (v) void act(async () => { await wapi.remove(pid, 'glossary', x.id); setSelected(null) }) })}><Icon name="trash" /></button>
         </div>
       </section>
       <Passport {...props} x={x} />
@@ -254,7 +257,7 @@ function Promote({ pid, p, x, scribe, act, reload, refreshProject }: Props & { x
           </div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="ws-phrase grow">{phrase()}</span>
-            <button className="btn primary" type="button" disabled={!scribe || !ready} onClick={() => void go()} data-testid="ws-promote-go"><Icon name="arrow-up" />{kind === 'link' ? t('ws.linkBtn') : t('ws.promoteBtn')}</button>
+            <button className="btn primary" type="button" disabled={!scribe || !ready} onClick={() => void go()} title={t('ws.promoteHelp')} data-testid="ws-promote-go"><Icon name="arrow-up" />{kind === 'link' ? t('ws.linkBtn') : t('ws.promoteBtn')}</button>
           </div>
         </>}
       </div>
@@ -400,10 +403,12 @@ function Inbox({ pid, scribe, act, fresh, pending, decided, setSelected }: Props
   const { t } = useI18n()
   const accept = (c: Contribution) => act(async () => { const r = await wapi.accept(pid, c.id); if (r.created && c.kind === 'term') setSelected(r.created.id) }, t('ws.accepted'))
   // une proposition de Krakie (D-L57-02, L58) passe par la même file : accepter ou rejeter, comme pour un humain
-  const reject = (c: Contribution) => { const reason = prompt(t('ws.rejectWhy')); if (reason === null) return; void act(() => wapi.reject(pid, c.id, reason.trim())) }
+  const [askNode, ask] = useAsk()
+  const reject = async (c: Contribution) => { const reason = await ask({ message: t('ws.rejectWhy'), input: true, allowEmpty: true, max: 300, ok: t('ws.reject') }); if (reason === null) return; void act(() => wapi.reject(pid, c.id, reason.trim())) }
   const recent = [...decided].reverse().slice(0, 5)
   return (
     <section className="card fill" aria-labelledby="ws-i-h" data-testid="ws-inbox">
+      {askNode}
       <div className="hd"><h2 id="ws-i-h">{t('ws.inbox')}</h2><span className={'ws-count' + (pending.length ? ' hot' : '')}>{pending.length}</span><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('ws.youDecide')}</span></div>
       <div className="bd" style={{ padding: 0 }}>
         <ul className="ws-inbox" aria-live="polite">
@@ -467,10 +472,10 @@ function KrakieHints({ pid, scribe, act, setSelected, terms }: Props & { terms: 
 
 // ---- panneaux de phase (revue scout it1) ---------------------------------------------------------------------------------
 /** Cadrage : objectif, périmètre et hors périmètre, modifiables en séance. */
-function FramingPanel({ pid, session, scribe, act }: Props) {
+function FramingPanel({ pid, view, session, scribe, act }: Props) {
   const { t } = useI18n()
   const save = (field: string, v: string) => act(() => wapi.updateSession(pid, session.id, { [field]: v }))
-  return (
+  return (<>
     <section className="card ws-fiche" aria-labelledby="ws-fr-h" data-testid="ws-panel-framing">
       <div className="top"><h1 id="ws-fr-h" style={{ fontSize: 18 }}>{t('ws.fr.title')}</h1><span className="muted" style={{ fontSize: 12 }}>{t('ws.fr.hint')}</span></div>
       <div className="ws-fields">
@@ -479,5 +484,7 @@ function FramingPanel({ pid, session, scribe, act }: Props) {
         <Txt label={t('ws.fr.outOfScope')} value={session.out_of_scope} multi disabled={!scribe} onSave={v => save('out_of_scope', v)} />
       </div>
     </section>
+    <ParticipantsPanel pid={pid} view={view} session={session} scribe={scribe} act={act} />
+    </>
   )
 }

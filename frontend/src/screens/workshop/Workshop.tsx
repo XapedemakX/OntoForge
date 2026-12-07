@@ -6,25 +6,28 @@ import type { ScreenProps } from '../../shell/types'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { useReadOnly } from '../../collab/readonly'
+import { useMobile } from '../../shell/sidePref'
 import { RELOAD } from '../../collab/Banners'
 import { BaDesk, BaSide } from './BaDesk'
 import { BaBoard, ParticipantBoard } from './Board'
 import { TimelineView } from './Timeline'
 import { RuleCards } from './RuleCards'
 import { SourceMatrix } from './Sources'
+import { Disagreements } from './Disagreements'
 import { Participant } from './Participant'
 import { Wrapup } from './Wrapup'
-import { errText, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
+import { TipBanner } from './Krakie'
+import { errText, useAsk, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
 import { useLive, useResilientLoad } from './live'
-import { batcher, clockOffset, normPhase, phaseOrder, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
+import { batcher, clockOffset, disagreements, normPhase, phaseOrder, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
 import { lastWriteAt, seat, wapi, WorkshopError, type InboxView, type Session, type WorkshopView } from './wapi'
 import './workshop.css'
 
 const sidKey = (pid: string) => 'of.ws.sid.' + pid
 /** Vues du poste du BA (L58) et vue par défaut de chaque phase Data Therapy. */
-type DeskView = 'board' | 'timeline' | 'glossary' | 'sources' | 'rules'
-const DESK_VIEWS: DeskView[] = ['board', 'timeline', 'glossary', 'sources', 'rules']
-const VIEW_ICON: Record<DeskView, string> = { board: 'note-sticky', timeline: 'timeline', glossary: 'book', sources: 'database', rules: 'scale-balanced' }
+type DeskView = 'board' | 'timeline' | 'glossary' | 'disagreements' | 'sources' | 'rules'
+const DESK_VIEWS: DeskView[] = ['board', 'timeline', 'glossary', 'disagreements', 'sources', 'rules']
+const VIEW_ICON: Record<DeskView, string> = { board: 'note-sticky', timeline: 'timeline', glossary: 'book', disagreements: 'not-equal', sources: 'database', rules: 'scale-balanced' }
 const DEFAULT_VIEW: Record<Phase, DeskView> = { framing: 'glossary', discovery: 'board', draft_modeling: 'board', source_mapping: 'sources', rules_capture: 'rules', wrap_up: 'glossary' }
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
@@ -36,8 +39,10 @@ export function Workshop({ p, setP }: ScreenProps) {
   const { t } = useI18n()
   const toast = useToast()
   const ro = useReadOnly()
-  const [mode, setMode] = useState<'ba' | 'participant'>(ro ? 'participant' : 'ba')
-  useEffect(() => { if (ro) setMode('participant') }, [ro])
+  const [askNode, ask] = useAsk()
+  const phone = useMobile()   // L58 : sur téléphone, tout le monde participe ; le poste du BA est sur tablette ou ordinateur
+  const [mode, setMode] = useState<'ba' | 'participant'>(ro || phone ? 'participant' : 'ba')
+  useEffect(() => { if (ro || phone) setMode('participant') }, [ro, phone])
   const [view, setView] = useState<WorkshopView | null>(null)
   const [inbox, setInbox] = useState<InboxView | null>(null)
   const [sid, setSid] = useState<string | null>(() => store.get(sidKey(pid)))
@@ -119,13 +124,15 @@ export function Workshop({ p, setP }: ScreenProps) {
   const setPhase = async (ph: string) => { if (await act(() => wapi.updateSession(pid, session.id, { phase: ph }))) setDeskView(null) }
   const timer = (a: 'start' | 'pause' | 'reset') => act(() => wapi.updateSession(pid, session.id, { timer: a }))
   const participants = session.participants.length
-  const viewSwitch = !ro && <div className="seg ws-viewsw" role="group" aria-label={t('ws.viewAs')}>
+  const nDis = disagreements(view.glossary, view.open_points).filter(d => !d.point).length
+  const viewSwitch = !ro && !phone && <div className="seg ws-viewsw" role="group" aria-label={t('ws.viewAs')}>
     <button type="button" aria-pressed={mode === 'ba'} onClick={() => setMode('ba')}>{t('ws.asBa')}</button>
     <button type="button" aria-pressed={mode === 'participant'} onClick={() => setMode('participant')}>{t('ws.asParticipant')}</button>
   </div>
 
   return (
     <div className="ws collab-keep" data-testid="ws-screen" data-mode={mode}>
+      {askNode}
       <header className="ws-bar">
         <div className="sess">
           <small>{p.name} · {t('ws.mode')}</small>
@@ -146,7 +153,7 @@ export function Workshop({ p, setP }: ScreenProps) {
         {mode === 'ba' && (holds
           ? <>
             <span className="ws-seat" role="status" data-testid="ws-seat"><Icon name="pen" />{t('ws.youHold')}</span>
-            <button className="btn sm" type="button" onClick={() => { if (confirm(t('ws.releaseQ'))) void release() }} title={t('ws.releaseTitle')} data-testid="ws-release">{t('ws.release')}</button>
+            <button className="btn sm" type="button" onClick={() => void ask({ message: t('ws.releaseQ'), ok: t('ws.release') }).then(v => { if (v) void release() })} title={t('ws.releaseTitle')} data-testid="ws-release">{t('ws.release')}</button>
           </>
           : !ro && <>
             {view.scribe?.active && <span className="ws-seat other" title={t('ws.heldBy', { who: view.scribe.login })}><Icon name="pen" />{t('ws.heldBy', { who: view.scribe.login })}</span>}
@@ -155,6 +162,7 @@ export function Workshop({ p, setP }: ScreenProps) {
         <a className="btn sm primary" href={projUrl} target="_blank" rel="noopener" data-testid="ws-open-projection"><Icon name="display" />{t('ws.openProjection')}</a>
         {mode === 'participant' && !ro && viewSwitch}
       </header>
+      {phone && !ro && <DeskHint />}
       {mode === 'ba' && <nav className="ws-phases" aria-label={t('ws.phases')}>
         {phases.map((ph, i) => (
           <button key={ph} type="button" className={i < phaseIdx ? 'done' : undefined} aria-current={ph === curPhase ? 'step' : undefined} disabled={!holds}
@@ -166,10 +174,11 @@ export function Workshop({ p, setP }: ScreenProps) {
             onClick={() => void act(() => wapi.updateSession(pid, session.id, { show_reactions: !session.show_reactions }))} /></label>
         {viewSwitch}
         {curPhase !== 'wrap_up' && <div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
-          {DESK_VIEWS.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span></button>)}
+          {DESK_VIEWS.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span>{v === 'disagreements' && nDis > 0 && <span className="ws-count hot" aria-label={t('dz.nOpen', { n: nDis })}>{nDis}</span>}</button>)}
         </div>}
       </nav>}
       {mode === 'ba' && <PhaseGuide phase={curPhase} planned={session.timer.phases[session.phase]?.planned_min ?? 0} />}
+      {mode === 'ba' && <TipBanner pid={pid} session={session} scribe={holds} />}
       {mode === 'ba' && session.timer.break?.due && <div className="notice soon ws-break" role="status" data-testid="ws-break"><Icon name="mug-hot" />{t('ws.breakDue', { min: session.timer.break.minutes, every: session.timer.break.every_min })}</div>}
       {mode === 'ba' && !holds && !ro && <div className="notice soon" style={{ margin: '10px 12px 0' }} role="status"><Icon name="circle-info" />{view.scribe?.active ? t('ws.watching', { who: view.scribe.login }) : t('ws.takeHint')}</div>}
       {res.failing && <div className="notice warn" style={{ margin: '10px 12px 0' }} role="status" data-testid="ws-stale"><Icon name="triangle-exclamation" /><span className="grow">{t('ws.stale')}</span><button className="btn sm" type="button" onClick={() => void res.retryNow()}>{t('ws.retry')}</button></div>}
@@ -180,7 +189,9 @@ export function Workshop({ p, setP }: ScreenProps) {
           ? <BaBoard pid={pid} view={view} session={session} rev={rev} scribe={holds} act={act}
             aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba' && dv === 'sources'
-          ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={holds} act={act} />
+          ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={holds} act={act} glossary={view.glossary} />
+        : mode === 'ba' && dv === 'disagreements'
+          ? <Disagreements pid={pid} view={view} session={session} scribe={holds} act={act} />
         : mode === 'ba' && dv === 'rules'
           ? <RuleCards pid={pid} view={view} session={session} scribe={holds} act={act} />
         : mode === 'ba' && dv === 'timeline'
@@ -189,6 +200,12 @@ export function Workshop({ p, setP }: ScreenProps) {
         : mode === 'ba'
           ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
           : <>
+            {/* cadre pour le participant (revue scout U4) : la phase, la question posée au groupe, la durée prévue */}
+            <section className="ws-pframe" aria-label={t('ws.pframe.label')} data-testid="ws-pframe">
+              <b>{t('ws.pj.phaseOf', { n: phaseIdx + 1, of: phases.length })} · {t('ws.phaseLong.' + curPhase)}</b>
+              <span className="muted">{t('ws.guide.goalH', { min: session.timer.phases[session.phase]?.planned_min ?? 0 })}</span>
+              <p>{t('ws.guide.' + curPhase + '.ask')}</p>
+            </section>
             <div className="ws-pviews"><div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
               <button type="button" aria-pressed={pView === 'board'} onClick={() => setPView('board')} data-testid="ws-pview-board"><Icon name="note-sticky" />{t('ws.view.board')}</button>
               <button type="button" aria-pressed={pView === 'glossary'} onClick={() => setPView('glossary')} data-testid="ws-pview-glossary"><Icon name="book" />{t('ws.view.glossaryQ')}</button>
@@ -204,11 +221,12 @@ export function Workshop({ p, setP }: ScreenProps) {
 function Setup({ pid, holds, ro, scribeLogin, take, act, onCreated }: { pid: string; holds: boolean; ro: boolean; scribeLogin: string | null; take: (force?: boolean) => Promise<void>; act: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>; onCreated: (id: string) => void }) {
   const { t } = useI18n()
   const [title, setTitle] = useState(''), [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [objective, setObjective] = useState(''), [people, setPeople] = useState('')
+  const nPeople = people.split('\n').filter(l => l.trim()).length
   if (ro) return <div className="ws-setup"><div className="empty"><b>{t('ws.noSession')}</b>{t('ws.noSessionReader')}</div></div>
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const participants = people.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [first_name, ...role] = l.split(/\s+[-–—,:]\s+|,\s*/); return { first_name: first_name.trim(), role: role.join(' ').trim() } })
-    await act(async () => { const s = await wapi.createSession(pid, { title: title.trim(), date: date || null, objective: objective.trim(), participants } as never); onCreated(s.id) })
+    await act(async () => { const s = await wapi.createSession(pid, { title: title.trim(), date: date || null, objective: objective.trim(), participants }); onCreated(s.id) })
   }
   return (
     <form className="ws-setup ws" onSubmit={submit} data-testid="ws-setup">
@@ -220,9 +238,24 @@ function Setup({ pid, holds, ro, scribeLogin, take, act, onCreated }: { pid: str
       <label className="f"><span>{t('ws.s.date')}</span><input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
       <label className="f"><span>{t('ws.s.objective')}</span><textarea value={objective} onChange={e => setObjective(e.target.value)} rows={2} maxLength={1000} /></label>
       <label className="f"><span>{t('ws.s.people')}</span><textarea value={people} onChange={e => setPeople(e.target.value)} rows={4} placeholder={t('ws.s.peoplePh')} /></label>
+      {nPeople > 6 && <div className="notice soon" role="status" data-testid="ws-s-over"><Icon name="circle-info" />{t('pa.over', { n: nPeople, max: 6 })} {t('pa.soft')}</div>}
+      <small className="muted">{t('pa.setupRoles')}</small>
       <small className="muted">{t('ws.s.privacy')}</small>
       <div><button className="btn primary" type="submit" disabled={!holds || !title.trim()} data-testid="ws-s-create"><Icon name="play" />{t('ws.s.create')}</button></div>
     </form>
+  )
+}
+
+/** Téléphone (L58) : l'éditeur participe comme les autres ; le poste du BA est annoncé sur tablette ou ordinateur. Masquable. */
+function DeskHint() {
+  const { t } = useI18n()
+  const [gone, setGone] = useState(() => { try { return sessionStorage.getItem('of.ws.deskhint') === '1' } catch { return false } })
+  if (gone) return null
+  return (
+    <div className="ws-deskhint" role="note" data-testid="ws-desk-hint">
+      <Icon name="tablet-screen-button" /><span className="grow">{t('ws.deskHint')}</span>
+      <button type="button" className="btn ghost iconly" aria-label={t('common.close')} onClick={() => { try { sessionStorage.setItem('of.ws.deskhint', '1') } catch { /* indisponible */ } setGone(true) }}><Icon name="xmark" /></button>
+    </div>
   )
 }
 

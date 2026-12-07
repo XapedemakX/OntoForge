@@ -2,6 +2,45 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L58 and L59: Data Therapy workshop, Word and PDF exports, .krk archive (Dec 2026) {#l58-l59-data-therapy}
+
+The Data Therapy workshop (D-L58-03 to D-L58-10), from the API to the documents. Contracts: CONTRACTS §22, §22.1, §22.2, §23, §23.1; mock-ups `docs/explorations/atelier-metier/maquettes-l58/`; reviews `journal/L58/revue-*.md`. Guide: "Data Therapy: disagreements, participants, links, Krakie", "The business workshop on phone and tablet", "Exporting a rule sheet or the report", "Exporting or importing a complete project (.krk)". API: "Data Therapy workshop", "Project archive", "Workshop exports".
+
+**Run and wall (server and screens)**
+- Six-phase run: framing, the four framework phases (discovery and glossary, draft modelling, sources, business rules), wrap-up. L56 and L57 sessions are migrated; the old "priorities" phase is attached to phase 1 (decision of 06/12).
+- Sticky-note whiteboard: five natures (thing, event, rule, question, irritant), groups, dots (3 per person per phase by default), event timeline. Participants' sticky notes go straight to the wall, Krakie's to the scribe's "pending" tray. A group, note or link can become terms, questions, open points, rules or candidate relations, with provenance.
+- Named links between cards: dragged from the handle of a note or group, named in the middle of the line (Enter, Esc), renamed, reversed or deleted; any participant can draw them. By keyboard and finger: "Link to…".
+- Rule sheet (Rule Capture Sheet): statement, IF / AND IF / THEN logic (`becomes` inference or `must_*` check), sources, rationale, impact, severity, classification (four default levels, configurable), computed completeness and Data Gap; JSON export (RuleCard) and SHACL / SPARQL draft to review, never applied.
+- Source matrix (system, pivot identifier, owner, classification) and the "passport or stamp" test per term.
+- Disagreements: Krakie spots some without AI; the BA reports those heard in the room (stored on the server: they survive the tab and a change of scribe). Three outcomes (two things, one meaning, open point with owner and due date), "Ask the group" on the projected screen.
+- Participants: workshop role (domain expert, data owner, neophyte, semantic bridge, facilitator), comparison with the advised set-up, advice above six people, never blocking.
+- "Examples" and "Priorities" panels of the BA desk removed (D-L58-09).
+- Phone: sticky notes by thumb, dots, glossary, list-mode wall; tablet: BA desk in one column, 44 px targets.
+
+**Facilitator and AI Krakie (off by default)**
+- Facilitator tips: nine framework tips offered to the scribe with their reason, at most one every 3 minutes, the same one not before 15 minutes; thresholds validated on 06/12 (statement over 30 words, fewer than 5 rules after 5 minutes of phase 4, participant with no sticky notes).
+- AI Krakie: definitions, "what if", missing sticky notes, summary draft (at most 5 sticky notes), signed "Krakie (AI)" in the tray; the screen says what was sent. Data limited to business texts; nothing from an excluded classification level (confidential and restricted by default); 100 calls per day per project. Enabling stays with the BA and each change is traced in the activity log (SEC-L59-02, kept pending Jerem's confirmation). Only the demonstration provider was exercised (TO VERIFY with real providers).
+
+**Word and PDF exports (L59)**
+- Rule sheet in Word and PDF, one or all: identity, summary, statement, logic, sources, rationale and criticality, remarks; severity and classification as checkboxes; DRAFT mark when incomplete.
+- Data Therapy report: framing, glossary, sketched model, source matrix and Data Gaps, rules, open points, disagreements and outcomes, decisions derived from project data, coverage of competency questions. "Export" button active in the wrap-up.
+- OntoForge template per project: logo (PNG, JPEG, SVG; 512 KB; checked and re-encoded as PNG, an SVG is rasterised), colours, footer, language fr or en. Google Docs: the .docx is imported by hand (no Google API).
+- Rendering under a semaphore (503 + `Retry-After` while renders are running) and a per-revision cache.
+- Limits: the PDF has no ideographs (Vera font); an SVG logo is not vector in the document.
+
+**.krk project archive (L59)**
+- Projects screen: "Export (.krk)" and "Import a project (.krk)" (with or without the workshop); import always creates a new project owned by the importer; re-import without local datasets if the instance cannot take them.
+- Content: the whole project (ontology, shapes, decisions, business maps, versions, generations, undo / redo journal, editor text, sample data, local triplestore datasets, the complete workshop with board, proposals, votes, export template). Excluded: sharing, activity log, scribe's pen, accounts, settings and secrets, tip pacing. The workshop AI restarts off (warning).
+- Archive checked first: size, file count, compression ratio, names, links, SHA-256 hashes, format version, models, input bounds; caps `ONTOFORGE_KRK_*`. Format: decision D-L59K-01 (approved by Jerem on 06/12).
+
+**Security (L58-L59 review, findings SEC-L59-01 to 10, all fixed)**: per-account wall quota (100 sticky notes, 50 links), stream without first names, bounded SVG logo, exports under a semaphore, `.krk` with input bounds replayed, AI cap and classification filter; attack tests `test_l59_secu_*.py`.
+
+**Dependencies**: python-docx 1.2.0, reportlab 5.0.1, pillow 13.0.0, svglib 2.5.0, pypdfium2 5.14.0, defusedxml 0.7.1 (and their dependencies in `constraints.txt`); no LibreOffice in the image. No other.
+
+**Tests**: `backend/tests/test_l58_*.py`, `test_l59_*.py`; `frontend/tests/workshop_logic.test.mjs`, `krk_ui.test.mjs`; recipes `tools/recette/l58_atelier.mjs` and `mobile_l58.mjs`.
+
+**Not yet (planned L60)**: "≠" marker everywhere, ghost entity detected correctly, official reference on a term, "always / sometimes" on a link, guided mode, persisted tips.
+
 ## L57: business workshop, screens (29 Nov 2026) {#l57-atelier-metier-ecrans-29-nov-2026}
 
 Second lot of the business workshop: the screens, built on the L56 API and on the mock-ups Jerem approved (`docs/explorations/atelier-metier/maquettes/`). Jerem's choices: D-L57-01 to D-L57-04. Guide: "Running a business workshop". No dependency added.

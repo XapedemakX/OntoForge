@@ -108,6 +108,24 @@ Vocabulary of OntoForge, of the OWL/SHACL world and of the property graph world.
 | **Project version (`rev`, ETag)** | Number that grows with every save; every write sends it (`If-Match`) so that a conflict (409) is never silently overwritten. |
 | **Presence** | Initials of the accounts currently on the project, signalled about every 20 seconds, forgotten after 60 seconds. |
 
+## Data Therapy workshop {#atelier-data-therapy}
+
+| Term | Definition |
+|---|---|
+| **Data Therapy** | Name of the guided business workshop (Jerem's framework): framing, four phases (discovery and glossary, draft modelling, sources, business rules), wrap-up. |
+| **BA, scribe** | The business analyst facilitates; the scribe is the editor holding the pen (one at a time). |
+| **Wall, sticky note, group, link** | The session whiteboard: a sticky note has a nature (thing, event, rule, question, irritant); a group gathers sticky notes; a named link joins any two cards. |
+| **Dot** | Limited vote (3 per person per phase by default) placed on a sticky note or a group. |
+| **"Pending" tray** | Where Krakie's sticky notes wait for the scribe's agreement. |
+| **Passport or stamp** | Granularity test for a term: concept (has a life cycle) or attribute. |
+| **Rule sheet (Rule Capture Sheet)** | Structured business rule: statement, IF / AND IF / THEN logic, sources, rationale, impact, severity, classification. |
+| **Data Gap** | A rule whose condition source is missing, or whose linked matrix row has neither system nor pivot identifier. |
+| **Source matrix** | For each concept: source system, pivot identifier, owner, classification. |
+| **Disagreement** | Same word with two definitions, or two words for one thing; three outcomes: two things, one meaning, open point. |
+| **Facilitator tip** | Facilitation advice Krakie offers the scribe, with its reason (option off by default). |
+| **Krakie (AI)** | On-request roles (definitions, "what if", sticky notes, summary draft), off by default; proposals signed "Krakie (AI)" in the tray. |
+| **`.krk`** | Archive of a whole project (checked zip) to move it from one instance to another. |
+
 ## The agent team {#equipe-d-agents}
 
 | Term | Definition |

@@ -1,10 +1,11 @@
 // Frise d'événements (L58, maquette 3) : les post-it « événement » dans l'ordre du mur (gauche à droite), et les choses
 // manipulées qui en ressortent, une ligne de vie par chose ; une chose absente du glossaire est signalée (pointillé orange)
 // avec « Au glossaire » pour le scribe. Données : GET …/board/timeline (CONTRACTS §22).
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
-import { errText } from './common'
+import { FetchNote } from './common'
+import { useWorkshopFetch } from './live'
 import { norm } from './logic'
 import { NATURE_ICON, type Act } from './Board'
 import { wapi, type Session, type Timeline as TL } from './wapi'
@@ -26,18 +27,16 @@ export function thingLines(tl: TL): { key: string; text: string; inGlossary: boo
 
 export function TimelineView({ pid, session, rev, scribe, act, aside }: { pid: string; session: Session; rev: number; scribe: boolean; act: Act; aside?: React.ReactNode }) {
   const { t } = useI18n()
-  const [tl, setTl] = useState<TL | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const load = useCallback(async () => { try { setTl(await wapi.timeline(pid, session.id)); setErr(null) } catch (e) { setErr(errText(e)) } }, [pid, session.id])
-  useEffect(() => { void load() }, [load, rev])
+  const { data: tl, err, reload } = useWorkshopFetch(() => wapi.timeline(pid, session.id), pid + '/' + session.id, rev)
   const lines = useMemo(() => (tl ? thingLines(tl) : []), [tl])
-  if (!tl) return <div className="ws-work-board"><div className="card muted" style={{ padding: 16 }} role="status">{err ?? t('common.loading')}</div></div>
+  if (!tl) return <div className="ws-work-board"><FetchNote err={err} has={false} retry={() => void reload()} /></div>
   const n = tl.events.length
   const toGlossary = (text: string) => act(() => wapi.create(pid, 'glossary', { term: text, status: 'heard', origin: { session_id: session.id } }), t('tl.added', { term: text }))
   const cols = `200px repeat(${Math.max(1, n)}, minmax(130px, 170px))`
   return (
     <div className="ws-work-board">
       <section className="card tl-card" aria-labelledby="tl-h" data-testid="tl-view">
+        <FetchNote err={err} has retry={() => void reload()} />
         <div className="wb-tools"><h2 id="tl-h">{t('tl.title')}</h2><span className="muted" style={{ fontSize: 12 }}>{t('tl.sub')}</span><span className="grow" />
           <span className="wb-nat n-event"><span className="sw"><Icon name={NATURE_ICON.event} /></span>{t('wb.nature.event')} <b>{n}</b></span>
           <span className="wb-nat n-thing"><span className="sw"><Icon name={NATURE_ICON.thing} /></span>{t('wb.nature.thing')} <b>{lines.length}</b></span></div>

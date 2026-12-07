@@ -26,7 +26,7 @@ State verified on 23 November 2026 (lot L51, decision D-L51-01). The manual is p
 | 16 | [Cross-cutting security](16-securite.en.md) | netguard, CSP, hardening, subprocesses (no exploitable detail) |
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.en.md) | from source to production |
 | 18 | [Tests](18-tests.en.md) | pytest, oracle, Playwright recipes, screenshots |
-| 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions |
+| 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions, Data Therapy wall, rule sheet, facilitator and AI Krakie, Word and PDF exports, .krk archive |
 
 Each chapter also exists in French (`NN-subject.md`, same anchors).
 

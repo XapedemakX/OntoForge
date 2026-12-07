@@ -114,3 +114,21 @@ export function useResilientLoad(load: () => Promise<void>, key: string) {
   const retryNow = useCallback(() => run.current(0), [])
   return { failing, attempt, nextAt, retryNow, reload: retryNow }
 }
+
+/** Chargement d'une vue de l'atelier (tableau, frise, matrice ; revue devfront C5) : relancé à chaque `rev` ; une réponse qui
+ *  n'est plus la dernière demandée est ignorée ; la donnée d'une autre clé (autre séance) n'est jamais rendue ; l'erreur est
+ *  gardée pour l'afficher avec « Réessayer » (premier chargement) ou un bandeau « peut-être périmé » (rechargement). */
+export function useWorkshopFetch<T>(load: () => Promise<T>, key: string, rev: number) {
+  const [state, setState] = useState<{ key: string; data: T | null; err: string | null }>({ key, data: null, err: null })
+  const seq = useRef(0)
+  const loadRef = useRef(load); loadRef.current = load
+  const keyRef = useRef(key); keyRef.current = key
+  const reload = useCallback(async () => {
+    const n = ++seq.current, k = keyRef.current
+    try { const data = await loadRef.current(); if (n === seq.current) setState({ key: k, data, err: null }) }
+    catch (e) { if (n === seq.current) setState(s => ({ key: k, data: s.key === k ? s.data : null, err: e instanceof Error ? e.message : String(e) })) }
+  }, [])
+  useEffect(() => { void reload() }, [key, rev, reload])
+  const mine = state.key === key
+  return { data: mine ? state.data : null, err: mine ? state.err : null, reload }
+}

@@ -3,17 +3,29 @@
 // (`sessionStorage`, jamais `localStorage`) et envoyé en `X-Workshop-Seat` sur chaque écriture d'atelier et sur `GET …/workshop`.
 import { request, jsonOrEmpty, type Failure } from '../../lib/http'
 import { tr } from '../../i18n'
-import { errorKey, errorParams, seatKey, streamUrl, type Clause, type LiveEvent, type Level, type Phase, type PromoKind, type Reaction, type TermStatus, type TimerView } from './logic'
+import { errorKey, errorParams, seatKey, streamUrl, type Clause, type LiveEvent, type Level, type Phase, type CardEnd, type PromoKind, type RuleSheetServer, type Reaction, type TermStatus, type TimerView } from './logic'
 
-export interface Participant { id: string; first_name: string; role: string; kind?: 'human' | 'krakie' }   // kind : L58 (Krakie participante, D-L57-02)
-export interface Focus { kind: 'term' | 'question' | 'open_point' | 'rule'; id: string }
+export type FrameworkRole = 'domain_expert' | 'data_owner' | 'neophyte' | 'semantic_bridge' | 'facilitator'
+export interface Participant { id: string; first_name: string; role: string; kind?: 'human' | 'krakie'; framework_role?: FrameworkRole | null }   // kind, framework_role : L58 (Krakie participante, rôle du framework)
+export interface Focus { kind: 'term' | 'question' | 'open_point' | 'rule' | 'disagreement'; id: string; other_id?: string | null }   // L58 : deux mots, désaccord signalé
 export interface Session {
   id: string; title: string; objective: string; scope: string; out_of_scope: string; date: string | null; phase: Phase
   phase_started_at: string | null; participants: Participant[]; focus: Focus | null; timer: TimerView; created_at: string; updated_at: string
   show_reactions?: boolean   // D-L57-04 : réactions visibles de tous (sinon scribe seul)
   dots_per_person?: number   // L58 : gommettes par personne et par phase (3 par défaut)
   krakie?: KrakieSettings    // L58 : volume et rôle animateur de Krakie (D-L57-03)
+  participants_check?: ParticipantsCheck   // L58 : alerte douce du framework (6 personnes au plus, rôles)
 }
+export interface ParticipantsCheck { count: number; max: number; over: boolean; roles: Record<string, number>; ideal: Record<string, number>; missing: string[]; unassigned: number }
+export interface Framework {
+  participant_roles: { id: FrameworkRole; label: string }[]; group_max: number; ideal_group: Record<string, number>; granularity_questions: { id: string; text: string }[]; disagreement_outcomes: string[]
+  facilitator_tips?: { id: string; title: string; ask: string; phases: string[]; triggers: string[] }[]   // L58 : astuces de l'animateur (CONTRACTS §22.2)
+  ai_roles?: { id: AiRole; label: string }[]; ai_signature?: string                                       // L58 : rôles de Krakie avec IA
+}
+export type AiRole = 'definitions' | 'what_if' | 'notes' | 'summary_draft'
+export interface Tip { id: string; title: string; ask: string; trigger: string; because: string; phase: string; targets: { kind: string; id: string }[]; at: string }
+export interface TipsResponse { session_id: string; phase: string; enabled: boolean; reason: null | 'facilitator_off' | 'volume_silent' | 'interval' | 'none'; tip: Tip | null; waiting: number; next_in_s: number }
+export interface AiResponse { session_id: string; role: AiRole; signature: string; provider: { name: string; model: string }; sent: Record<string, number>; proposed: Note[]; ignored: number }
 export type KrakieVolume = 'silent' | 'discreet' | 'active'
 export interface KrakieSettings { volume: KrakieVolume; facilitator: boolean }
 export interface Origin { session_id: string | null; phase: Phase | null; author: string; at: string | null }
@@ -32,7 +44,7 @@ export interface Question {
   id: string; text: string; sample_answer: string; priority: 'must' | 'should' | 'later'; use_case: string; origin: Origin
   covered: boolean; level: Level; terms: string[]; glossary_hints: GlossaryHint[]
 }
-export interface OpenPoint { id: string; text: string; owner: string; status: 'open' | 'resolved' | 'dropped'; resolution: string; origin: Origin }
+export interface OpenPoint { id: string; text: string; owner: string; status: 'open' | 'resolved' | 'dropped'; resolution: string; origin: Origin; due?: string | null; related_terms?: string[]; sources?: SourceRef[] }
 export interface Rule {
   id: string; text: string; category: string | null; about?: { kind: 'term' | 'question'; id: string } | null; origin: Origin
   // L58 : fiche de règle (Rule Capture Sheet), contrat journal/L58/rulecard-contrat.md
@@ -42,7 +54,23 @@ export interface Rule {
   impact?: string; severity?: 'low' | 'medium' | 'critical' | null; classification?: string | null; remarks?: string; related_terms?: string[]
   sources?: SourceRef[]; completeness?: Completeness; data_gap?: boolean
 }
+/** Brouillon SHACL / SPARQL d'une fiche (`GET …/rules/{id}/draft`), jamais appliqué. */
+export interface RuleDraft { rule_id: string; internal_id: string; status: string; applied: boolean; kind: 'inference' | 'constraint'; label: string; shacl: string; sparql: string
+  resolved?: { kind: string; text: string; iri: string; in_model: boolean }[]; warnings?: { code: string; message: string }[] }
+/** Désaccord signalé, enregistré sur le serveur (journal/L58/desaccords-contrat.md). */
+export interface ReportedDisagreement {
+  id: string; session_id: string; kind: 'same_word' | 'two_words'; term_id: string | null; other_term_id: string | null; term_text: string; other_term_text: string
+  definition: string; reason: string; said_by: string; status: 'open' | 'resolved'; outcome: null | 'keep_both' | 'merge' | 'open_point'; open_point_id: string | null
+  created_at: string; updated_at: string
+}
 export interface Completeness { status: 'complete' | 'incomplete' | string; missing: string[]; filled: number; total: number }
+/** Ligne de la matrice des sources (`GET …/data-sources/matrix`) : `gaps` = colonnes vides parmi système, pivot, responsable, classification. */
+export interface SourceLine { id: string; concept: string; term_id?: string | null; system: string; pivot_id: string; owner: string; classification?: string | null; gaps: string[] }
+export interface SourceMatrixView {
+  rows: { term_id: string; concept: string; sources: SourceLine[]; covered: boolean; missing_pivot: boolean }[]
+  unlinked: SourceLine[]; data_gaps: { id: string; rule_id: string; text: string }[]
+  classification_levels: { id: string; label: string }[]; counts: { concepts: number; covered: number; data_gaps: number }
+}
 export interface DataSourceRow { id: string; concept: string; term_id?: string | null; system: string; pivot_id: string; owner: string; classification?: string | null }
 export interface Scribe { login: string; since: string | null; last_at: string | null; active: boolean; you: boolean; idle_seconds: number }
 export type Names = { votes: string[] } & Record<Reaction, string[]>
@@ -53,6 +81,9 @@ export interface WorkshopView {
   limits: Record<string, unknown> & { text: Record<string, number> }
   name?: string; settings?: { ai_enabled: boolean; classification_levels?: { id: string; label: string }[] }   // L58 : « Data Therapy », réglages par projet
   data_sources?: DataSourceRow[]   // L58 : matrice des sources
+  disagreements?: ReportedDisagreement[]   // L58 : désaccords signalés (revue scout B1)
+  rule_sheet?: RuleSheetServer     // L58 : méta de l'éditeur de fiche (opérateurs, sévérités, limites)
+  framework?: Framework            // L58 : rôles des participants, questions d'or, issues d'un désaccord
 }
 
 // ---- tableau blanc (L58, CONTRACTS §22) ------------------------------------------------------------------------------------
@@ -63,9 +94,13 @@ export interface Note {
   id: string; session_id: string; phase: string; nature: Nature; text: string; x: number; y: number; group_id: string | null
   status: 'wall' | 'pending' | 'rejected'; author: { kind: 'human' | 'krakie'; login?: string | null; name: string }
   result: BoardResult | null; created_at: string; updated_at: string
+  ai_role?: string | null; ai_target?: { kind: 'term'; id: string } | null; signature?: string   // L58 : post-it proposé par Krakie avec IA
 }
 export interface Group { id: string; session_id: string; phase: string; name: string; x: number; y: number; result: BoardResult | null }
-export interface Link { id: string; session_id: string; source: string; target: string; label: string; result: BoardResult | null }
+export interface Link {
+  id: string; session_id: string; source: string; target: string; label: string; result: BoardResult | null
+  source_kind?: 'note' | 'group'; target_kind?: 'note' | 'group'; created_by?: string | null   // L58 : liens entre cartes (journal/L58/liens-contrat.md)
+}
 export interface MyDot { id: string; target: { kind: 'note' | 'group'; id: string }; phase: string }
 export interface BoardView {
   session_id: string; phase: string; notes: Note[]; pending: Note[]; groups: Group[]; links: Link[]
@@ -101,7 +136,8 @@ export interface Projection {
   title: string; objective: string; date: string | null
   phase: { id: Phase; label: string; index: number; count: number; running: boolean } & { planned_min: number; elapsed_s: number; remaining_s: number }
   participants: { first_name: string; role: string }[]
-  focus: { kind: Focus['kind']; id: string; text: string; definition?: string; votes?: number; reactions?: Record<Reaction, number> } | null
+  focus: { kind: Focus['kind']; id: string; text: string; definition?: string; votes?: number; reactions?: Record<Reaction, number>
+    terms?: { id: string; term: string; definition: string }[]; other_definition?: string; disagreement_kind?: 'same_word' | 'two_words' } | null   // L58 : deux mots à l'écran
   glossary: { id: string; term: string; definition: string; synonyms: string[]; status: TermStatus; votes: number }[]
   questions: { id: string; text: string; priority: 'must' | 'should' | 'later'; covered: boolean; level: Level; votes: number }[]
   open_points: { id: string; text: string; owner: string }[]; rules: { id: string; text: string }[]
@@ -160,7 +196,7 @@ export const wapi = {
     seat.set(pid, r.seat); return r
   },
   release: async (pid: string) => { const r = await call<{ scribe: null }>(pid, 'DELETE', '/scribe'); seat.set(pid, null); return r },
-  createSession: (pid: string, body: Partial<Session> & { title: string }) => call<Session>(pid, 'POST', '/sessions', body),
+  createSession: (pid: string, body: Omit<Partial<Session>, 'participants'> & { title: string; participants?: Omit<Participant, 'id'>[] }) => call<Session>(pid, 'POST', '/sessions', body),
   updateSession: (pid: string, sid: string, body: Record<string, unknown>) => call<Session>(pid, 'PUT', `/sessions/${encodeURIComponent(sid)}`, body),
   create: <T>(pid: string, seg: Seg, body: Record<string, unknown>) => call<T>(pid, 'POST', '/' + seg, body),
   update: <T>(pid: string, seg: Seg, id: string, body: Record<string, unknown>) => call<T>(pid, 'PUT', `/${seg}/${encodeURIComponent(id)}`, body),
@@ -182,8 +218,10 @@ export const wapi = {
   addGroup: (pid: string, body: { session_id: string; name: string; x?: number; y?: number; note_ids?: string[] }) => call<Group>(pid, 'POST', '/board/groups', body),
   updateGroup: (pid: string, id: string, body: { name?: string; x?: number; y?: number }) => call<Group>(pid, 'PUT', `/board/groups/${encodeURIComponent(id)}`, body),
   deleteGroup: (pid: string, id: string) => call<{ deleted: string }>(pid, 'DELETE', `/board/groups/${encodeURIComponent(id)}`),
-  addLink: (pid: string, body: { session_id: string; source: string; target: string; label?: string }) => call<Link>(pid, 'POST', '/board/links', body),
-  updateLink: (pid: string, id: string, body: { label: string }) => call<Link>(pid, 'PUT', `/board/links/${encodeURIComponent(id)}`, body),
+  /** Lien entre deux cartes ; deux groupes : identifiants seuls (compatible avec un serveur antérieur aux liens entre post-it). */
+  addLink: (pid: string, body: { session_id: string; source: CardEnd; target: CardEnd; label?: string }) => call<Link>(pid, 'POST', '/board/links',
+    body.source.kind === 'group' && body.target.kind === 'group' ? { ...body, source: body.source.id, target: body.target.id } : body),
+  updateLink: (pid: string, id: string, body: { label?: string; reverse?: boolean }) => call<Link>(pid, 'PUT', `/board/links/${encodeURIComponent(id)}`, body),
   deleteLink: (pid: string, id: string) => call<{ deleted: string }>(pid, 'DELETE', `/board/links/${encodeURIComponent(id)}`),
   addDot: (pid: string, body: { session_id: string; target: { kind: 'note' | 'group'; id: string } }) => call<{ id: string }>(pid, 'POST', '/board/dots', body),
   deleteDot: (pid: string, id: string) => call<{ deleted: string }>(pid, 'DELETE', `/board/dots/${encodeURIComponent(id)}`),
@@ -192,12 +230,20 @@ export const wapi = {
   promoteCandidate: (pid: string, tid: string, body: Record<string, unknown> = {}) => call<{ term: Term }>(pid, 'POST', `/glossary/${encodeURIComponent(tid)}/promote-candidate`, body),
   noteToItem: (pid: string, id: string, as?: 'term' | 'question' | 'open_point' | 'rule') => call<{ kind: string; item: { id: string } }>(pid, 'POST', `/board/notes/${encodeURIComponent(id)}/to-item`, as ? { as } : {}),
   krakieOpinion: (pid: string, sid: string, propose = true) => call<KrakieOpinion>(pid, 'POST', '/krakie/opinion', { session_id: sid, propose }),
-  sourceMatrix: (pid: string) => call<Record<string, unknown>>(pid, 'GET', '/data-sources/matrix'),
+  sourceMatrix: (pid: string) => call<SourceMatrixView>(pid, 'GET', '/data-sources/matrix'),
   validateRule: (pid: string, body: Record<string, unknown>, ruleId?: string) => call<{ completeness: Completeness; data_gap: boolean }>(pid, 'POST', '/rules/validate' + (ruleId ? '?rule_id=' + encodeURIComponent(ruleId) : ''), body),
   linkRuleTerm: (pid: string, rid: string, termId: string) => call<Rule>(pid, 'POST', `/rules/${encodeURIComponent(rid)}/terms`, { term_id: termId }),
   unlinkRuleTerm: (pid: string, rid: string, termId: string) => call<Rule>(pid, 'DELETE', `/rules/${encodeURIComponent(rid)}/terms/${encodeURIComponent(termId)}`),
   ruleCard: (pid: string, rid: string) => call<Record<string, unknown>>(pid, 'GET', `/rules/${encodeURIComponent(rid)}/rulecard`),
   ruleCards: (pid: string) => call<Record<string, unknown>>(pid, 'GET', '/rules/rulecards'),
-  ruleDraft: (pid: string, rid: string) => call<Record<string, unknown>>(pid, 'GET', `/rules/${encodeURIComponent(rid)}/draft`),
+  ruleDraft: (pid: string, rid: string) => call<RuleDraft>(pid, 'GET', `/rules/${encodeURIComponent(rid)}/draft`),
+  reportDisagreement: (pid: string, body: { session_id: string; kind: 'same_word' | 'two_words'; term_id: string; other_term_id?: string | null; definition?: string; reason?: string; said_by?: string }) =>
+    call<ReportedDisagreement>(pid, 'POST', '/disagreements', body),
+  deleteDisagreement: (pid: string, id: string) => call<{ deleted: string }>(pid, 'DELETE', `/disagreements/${encodeURIComponent(id)}`),
+  disagreement: (pid: string, tid: string, body: Record<string, unknown>) =>
+    call<{ kind: string; outcome: string; term: Term; other: Term | null; created: Term | null; deleted: string | null; open_point: OpenPoint | null }>(pid, 'POST', `/glossary/${encodeURIComponent(tid)}/disagreement`, body),
+  tips: (pid: string, sid: string) => call<TipsResponse>(pid, 'POST', '/krakie/tips', { session_id: sid }),
+  dismissTip: (pid: string, sid: string, tip: string) => call<{ dismissed: boolean }>(pid, 'POST', `/krakie/tips/${encodeURIComponent(tip)}/dismiss`, { session_id: sid }),
+  krakieAi: (pid: string, sid: string, role: AiRole) => call<AiResponse>(pid, 'POST', '/krakie/ai', { session_id: sid, role }),
   settings: (pid: string, body: { ai_enabled: boolean }) => call<{ ai_enabled: boolean }>(pid, 'PUT', '/settings', body),
 }

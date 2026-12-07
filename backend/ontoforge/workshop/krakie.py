@@ -8,9 +8,9 @@ facilitator role (silent participant, round table, pace).
 Rules shared with humans (D-L57-02): Krakie proposes, the scribe decides. Its notes go to the scribe's bin
 (``board.add_note(krakie=True)``); Krakie never writes the workshop nor the model.
 
-AI roles: only if ``WorkshopState.settings.ai_enabled`` is true for the project. They are **not implemented** in this
-version (À VÉRIFIER: provider and prompts to be specified); this module never imports ``assistant.providers``, so no
-data leaves the server, whatever the setting.
+AI roles: only if ``WorkshopState.settings.ai_enabled`` is true for the project, and only on request through
+``workshop.krakie_ai`` (``POST …/krakie/ai``). This module never imports ``assistant.providers``: « ton avis ? » stays
+deterministic and sends nothing, whatever the setting. Facilitator tips of the framework: ``workshop.tips``.
 """
 from __future__ import annotations
 
@@ -184,18 +184,28 @@ def opinion(pid: str, p: Project, body: Any) -> dict:
             created.append(bd.add_note(pid, ws, {"session_id": s.id, **f["note"]}, krakie=True))
     ai = {"enabled": ws.settings.ai_enabled, "used": False}
     if ws.settings.ai_enabled:
-        ai["reason"] = "ai_roles_not_available"   # À VÉRIFIER : rôles avec IA (fournisseur, consignes) à spécifier
+        from .krakie_ai import ROLES
+        ai.update(reason="ai_on_request", roles=list(ROLES))   # l'IA ne part que par POST …/krakie/ai (krakie_ai.py)
     return {"session_id": s.id, "volume": s.krakie.volume, "facilitator": s.krakie.facilitator, "findings": fs,
             "proposed": [n.model_dump(mode="json") for n in created], "ai": ai,
             "bubbles": [f["message"] for f in fs][:MAX_BUBBLES] if s.krakie.volume == "active" else []}
 
 
 def update_settings(ws: WorkshopState, body: Any) -> dict:
-    body = body_dict(body, {"ai_enabled", "classification_levels"})
+    body = body_dict(body, {"ai_enabled", "classification_levels", "ai_excluded_levels"})
     if "ai_enabled" in body and not isinstance(body["ai_enabled"], bool):
         raise WorkshopError(422, "bad_type", field="ai_enabled", expected="booléen" if service.lang() == "fr" else "boolean")
     if "classification_levels" in body:   # L58 : niveaux de classification des données, par projet
         service.update_classification_levels(ws, body["classification_levels"])
+    if "ai_excluded_levels" in body:   # SEC-L59-04 : ce qui ne part jamais chez le fournisseur d'IA
+        raw = body["ai_excluded_levels"]
+        known = [x.id for x in ws.settings.classification_levels]
+        if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+            raise WorkshopError(422, "bad_type", field="ai_excluded_levels", expected="liste" if service.lang() == "fr" else "list")
+        bad = next((x for x in raw if x not in known), None)
+        if bad is not None:
+            raise WorkshopError(422, "bad_value", field="ai_excluded_levels", value=bad[:40], allowed=", ".join(known))
+        ws.settings.ai_excluded_levels = list(dict.fromkeys(raw))
     if "ai_enabled" in body:
         ws.settings.ai_enabled = body["ai_enabled"]
     return ws.settings.model_dump(mode="json")

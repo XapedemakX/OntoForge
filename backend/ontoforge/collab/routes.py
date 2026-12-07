@@ -17,6 +17,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("POST", P + "/dsl"): (W, "ontology"),
     # L48 : import déterministe SQL / CSV / JSON Schema ; l'aperçu est réservé à qui peut écrire (même contrat que l'import)
     ("POST", P + "/import/schema/preview"): (W, ""), ("POST", P + "/import/schema/apply"): (W, "import"),
+    ("GET", P + "/export.krk"): (R, ""),   # L59 : archive complète .krk ; un lecteur reçoit ce qu'il voit (CONTRACTS §23)
     ("GET", P + "/export/ontology"): (R, ""), ("GET", P + "/export/shapes"): (R, ""),
     ("GET", P + "/conformance"): (R, ""), ("POST", P + "/reason"): (R, ""),
     ("POST", P + "/shacl/generate"): (W, "shapes"), ("POST", P + "/shacl/validate"): (R, ""),
@@ -73,8 +74,9 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("POST", P + "/workshop/board/notes/{item_id}/accept"): (W, "workshop"), ("POST", P + "/workshop/board/notes/{item_id}/reject"): (W, "workshop"),
     ("POST", P + "/workshop/board/groups"): (W, "workshop"), ("PUT", P + "/workshop/board/groups/{item_id}"): (W, "workshop"),
     ("DELETE", P + "/workshop/board/groups/{item_id}"): (W, "workshop"),
-    ("POST", P + "/workshop/board/links"): (W, "workshop"), ("PUT", P + "/workshop/board/links/{item_id}"): (W, "workshop"),
-    ("DELETE", P + "/workshop/board/links/{item_id}"): (W, "workshop"),
+    # L58 : liens nommés entre cartes (post-it ou groupe) : tout membre, comme un post-it ; l'auteur ou le scribe modifie ou retire
+    ("POST", P + "/workshop/board/links"): (C, ""), ("PUT", P + "/workshop/board/links/{item_id}"): (C, ""),
+    ("DELETE", P + "/workshop/board/links/{item_id}"): (C, ""),
     # passage au modèle : éléments de l'atelier ; la promotion d'une relation candidate écrit l'ontologie (apply_ops)
     ("POST", P + "/workshop/board/groups/{item_id}/to-term"): (W, "workshop"),
     ("POST", P + "/workshop/board/links/{item_id}/to-relation"): (W, "ontology"),
@@ -85,10 +87,18 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     # L58 : fiche de règle ; contrôle sans enregistrement ouvert à tout membre (lecture seule)
     ("POST", P + "/workshop/rules/validate"): (R, ""),
     ("GET", P + "/workshop/data-sources/matrix"): (R, ""), ("POST", P + "/workshop/glossary/{item_id}/disagreement"): (W, "workshop"),
+    # L58 (revue scout B1) : désaccords signalés, enregistrés dans le projet ; lecture pour tout membre, écriture : scribe
+    ("GET", P + "/workshop/disagreements"): (R, ""), ("POST", P + "/workshop/disagreements"): (W, "workshop"),
+    ("PUT", P + "/workshop/disagreements/{item_id}"): (W, "workshop"), ("DELETE", P + "/workshop/disagreements/{item_id}"): (W, "workshop"),
     ("GET", P + "/workshop/rules/rulecards"): (R, ""), ("GET", P + "/workshop/rules/drafts"): (R, ""),
     ("GET", P + "/workshop/rules/{item_id}/rulecard"): (R, ""), ("GET", P + "/workshop/rules/{item_id}/draft"): (R, ""),
     ("POST", P + "/workshop/rules/{item_id}/terms"): (W, "workshop"), ("DELETE", P + "/workshop/rules/{item_id}/terms/{term_id}"): (W, "workshop"),
     ("POST", P + "/workshop/board/dots"): (C, ""), ("DELETE", P + "/workshop/board/dots/{item_id}"): (C, ""),
+    # L58 (§22.2) : astuces de l'animateur et rôles de Krakie avec IA. Niveau contribute au garde (ni verrou d'écriture du projet ni
+    # If-Match : rien n'est écrit dans project.json, et l'appel au modèle ne doit pas bloquer les autres écritures) ; la route exige
+    # elle-même le rôle éditeur et la main du scribe (api/workshop.py::_scribe_light).
+    ("POST", P + "/workshop/krakie/tips"): (C, ""), ("POST", P + "/workshop/krakie/tips/{item_id}/dismiss"): (C, ""),
+    ("POST", P + "/workshop/krakie/ai"): (C, ""),
 }
 
 # Routes dont l'identifiant de projet est dans le corps JSON (assistant) : le handler appelle ``access.enforce`` / ``load_project``.
@@ -103,6 +113,7 @@ NO_PROJECT: set[tuple[str, str]] = {
     ("GET", "/api/auth/session"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/password"), ("PUT", "/api/auth/preferences"),   # L42 : le garde d'authentification les laisse passer, ils contrôlent la session eux-mêmes
     ("GET", "/api/projects"), ("POST", "/api/projects"),
+    ("POST", "/api/projects/import-krk"),   # L59 : crée toujours un NOUVEAU projet, propriété de l'importeur
     ("POST", "/api/import/schema/preview"),   # L48 : calcul pur, aucun projet touché ; sert l'écran Projets avant la création
     ("POST", "/api/import/schema/preview"),   # L48 : calcul pur, aucun projet touché ; sert l'écran Projets avant la création
     ("GET", "/api/assistant/status"), ("POST", "/api/assistant/draft"), ("POST", "/api/assistant/upload"),

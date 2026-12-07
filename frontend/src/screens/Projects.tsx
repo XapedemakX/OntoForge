@@ -7,6 +7,7 @@ import { ErrorView, Spin, useLoad, useToast } from '../ui'
 import { useAuth } from '../auth/AuthGate'
 import { aapi, type UploadedFile } from './assistant/aapi'
 import { SchemaImport } from './import/SchemaImport'
+import { KrkExportButton, KrkImport } from './projects/KrkActions'
 
 const ASSISTANT_EXT = /\.(csv|tsv|sql|txt|md|markdown)$/i
 const SCHEMA_EXT = /\.(sql|ddl|csv|tsv)$/i   // L48 : import déterministe ; les .json passent d'abord un essai (JSON Schema ou JSON-LD ?)
@@ -108,6 +109,7 @@ export function Projects() {
           </div>
         </Card>
         {zone}
+        <KrkImport onDone={id => open(id)} />
       </div></BottomSheet> : <>
       <Card title={t('proj.new')}>
         <div className="row">
@@ -121,6 +123,7 @@ export function Projects() {
         </div>
       </Card>
       {zone}
+      <KrkImport onDone={id => open(id)} />
       </>}
       {list.loading && <Spin />}
       <ErrorView error={list.error} what={t('proj.list')} />
@@ -174,7 +177,7 @@ function ProjectCard({ pr, date, open, reload, fail }: { pr: ProjectSummary; dat
           <div><b>{t('proj.delete.ask', { name: pr.name })}</b>
             <div className="row" style={{ marginTop: 8 }}><Button size="sm" variant="danger" onClick={del}>{t('proj.delete.yes')}</Button><Button size="sm" variant="ghost" onClick={() => setAsk(false)}>{t('proj.staged.cancel')}</Button></div></div>
         </div>
-      ) : <div className="row"><span className="grow" /><Button size="sm" variant="ghost" icon="trash" onClick={e => { stop(e); setAsk(true) }}>{t('proj.delete')}</Button></div>}
+      ) : <div className="row"><KrkExportButton id={pr.id} /><span className="grow" /><Button size="sm" variant="ghost" icon="trash" onClick={e => { stop(e); setAsk(true) }}>{t('proj.delete')}</Button></div>}
     </div>
   )
 }

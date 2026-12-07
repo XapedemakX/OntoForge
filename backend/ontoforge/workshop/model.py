@@ -14,9 +14,10 @@ from pydantic import BaseModel, Field, model_validator
 PHASES: tuple[str, ...] = ("framing", "discovery", "draft_modeling", "source_mapping", "rules_capture", "wrap_up")
 PHASE_MINUTES: dict[str, int] = {"framing": 15, "discovery": 45, "draft_modeling": 30, "source_mapping": 30, "rules_capture": 45,
                                  "wrap_up": 20}
-# L56/L57 phases -> Data Therapy phases (migration on load, and accepted on input for older clients).
+# L56/L57 phases -> Data Therapy phases (migration on load, and accepted on input for older clients). ``prioritization`` goes to
+# phase 1, where the competency questions live (Jerem's decision, 06/12).
 LEGACY_PHASES: dict[str, str] = {"glossary": "discovery", "use_cases": "discovery", "entities": "draft_modeling",
-                                 "examples": "rules_capture", "rules": "rules_capture", "prioritization": "wrap_up"}
+                                 "examples": "rules_capture", "rules": "rules_capture", "prioritization": "discovery"}
 BREAK_EVERY_MIN = 45   # playbook: a 5-minute break suggested every 45 minutes
 BREAK_MIN = 5
 
@@ -47,7 +48,7 @@ Priority = Literal["must", "should", "later"]
 OpenPointStatus = Literal["open", "resolved", "dropped"]
 RuleCategory = Literal["mandatory", "unique", "closed_list", "format", "range", "other"]
 PromotionKind = Literal["class", "attribute", "relation", "enum_value", "link"]
-FocusKind = Literal["term", "question", "open_point", "rule"]
+FocusKind = Literal["term", "question", "open_point", "rule", "disagreement"]
 
 
 # Participant roles of the Data Therapy framework (L58); « facilitator » is the BA running the session.
@@ -69,9 +70,11 @@ class PhaseTimer(BaseModel):
 
 
 class Focus(BaseModel):
-    """Item under discussion, shown in large on the projected view."""
+    """Item under discussion, shown in large on the projected view. L58 (« Demander au groupe ») : ``kind: disagreement``
+    (a reported disagreement), or ``kind: term`` with ``other_id`` (two words shown side by side)."""
     kind: FocusKind
     id: str
+    other_id: Optional[str] = None
 
 
 class KrakieSettings(BaseModel):
@@ -289,6 +292,8 @@ class WorkshopSettings(BaseModel):
     ``classification_levels``: data classification levels offered by the rule sheets and the source matrix."""
     ai_enabled: bool = False
     classification_levels: list[ClassificationLevel] = Field(default_factory=_default_levels)
+    # SEC-L59-04 : niveaux dont les fiches, lignes de matrice et termes liés ne partent jamais chez le fournisseur d'IA
+    ai_excluded_levels: list[str] = Field(default_factory=lambda: ["confidential", "restricted"])
 
 
 class DataSource(BaseModel):
@@ -308,6 +313,30 @@ class DataSource(BaseModel):
     created_by: Optional[str] = None
 
 
+class Disagreement(BaseModel):
+    """L58 (revue scout B1): a disagreement heard in the session and reported by the scribe, kept on the server until it is
+    settled (``workshop.disagreements``). ``term_text`` / ``other_term_text``: labels at report time, kept readable after
+    a term disappears."""
+    id: str
+    session_id: Optional[str] = None
+    kind: Literal["same_word", "two_words"]
+    term_id: Optional[str] = None
+    other_term_id: Optional[str] = None
+    term_text: str = ""
+    other_term_text: str = ""
+    definition: str = ""                 # same_word: the competing definition heard
+    reason: str = ""
+    said_by: str = ""                    # first name or role of who raised it (indication only)
+    status: Literal["open", "resolved"] = "open"
+    outcome: Optional[Literal["keep_both", "merge", "open_point"]] = None
+    open_point_id: Optional[str] = None
+    resolved_at: Optional[str] = None
+    resolved_by: Optional[str] = None
+    created_at: str
+    updated_at: str
+    created_by: Optional[str] = None
+
+
 class WorkshopState(BaseModel):
     settings: WorkshopSettings = Field(default_factory=WorkshopSettings)
     sessions: list[Session] = Field(default_factory=list)
@@ -316,3 +345,4 @@ class WorkshopState(BaseModel):
     open_points: list[OpenPoint] = Field(default_factory=list)
     rules: list[BusinessRule] = Field(default_factory=list)
     data_sources: list[DataSource] = Field(default_factory=list)   # L58 : matrice des sources
+    disagreements: list[Disagreement] = Field(default_factory=list)   # L58 : désaccords signalés (revue scout B1)

@@ -98,8 +98,14 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
         <aside className="wsp-side">
           {f && <section className="wsp-focus" aria-live="polite" data-testid="wsp-focus">
             <div className="eyebrow"><Icon name="comments" /> {t('ws.discussing')}</div>
-            <h1>{f.text}</h1>
-            {f.definition && <p>{f.definition}</p>}
+            {f.terms && f.terms.length > 0
+              ? <div className="wsp-pair" data-testid="wsp-pair">   {/* L58 : deux mots, ou un mot et deux définitions, côte à côte */}
+                <h1>{f.terms.length > 1 ? t('ws.pj.sameThing', { a: f.terms[0].term, b: f.terms[1].term }) : t('ws.pj.twoMeanings', { w: f.terms[0].term })}</h1>
+                <div className="defs">
+                  {f.terms.map(x => <div key={x.id} className="def"><b>{x.term}</b><p>{x.definition || t('ws.noDef')}</p></div>)}
+                  {f.other_definition && <div className="def"><b>{f.terms[0].term}</b><p>{f.other_definition}</p></div>}
+                </div></div>
+              : <><h1>{f.text}</h1>{f.definition && <p>{f.definition}</p>}</>}
             <div className="wsp-rx" aria-label={t('ws.reactions')}>
               <span><Icon name="thumbs-up" /><b>{f.votes ?? 0}</b></span>
               {f.reactions && <>{/* D-L57-04 : seulement si le BA a rendu les réactions publiques */}

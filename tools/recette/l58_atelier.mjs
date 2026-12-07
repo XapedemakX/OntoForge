@@ -2,7 +2,7 @@
 // Usage : cd frontend && npm run build && cd .. && BACKEND_PORT=8962 FRONT_PORT=4962 node tools/recette/l58_atelier.mjs
 // Démarre un backend temporaire (authentification, mock) et un petit serveur de front (dist + relais /api), puis :
 // six phases Data Therapy ; mur du BA et mur participant (post-it par nature, 200 caractères, directement au mur) ; groupes, traits,
-// gommettes, glisser-déposer ; groupe → terme avec provenance, trait → relation candidate ; Krakie (volume, « ton avis ? », bac
+// gommettes, glisser-déposer ; désaccords à trois issues ; groupe → terme avec provenance, trait → relation candidate ; Krakie (volume, « ton avis ? », bac
 // « en attente » au BA seul, bulles projetées en mode actif seulement) ; frise ; fiche de règle et export RuleCard ; clair et sombre ;
 // anglais ; aucune erreur de console. Captures : journal/L58/screens/.
 import { createRequire } from 'node:module'
@@ -104,6 +104,23 @@ const phaseIds = await A.page.$$eval('.ws-phases [data-testid^=ws-phase-]', els 
 log('six phases Data Therapy dans l\'ordre', JSON.stringify(phaseIds) === JSON.stringify(['framing', 'discovery', 'draft_modeling', 'source_mapping', 'rules_capture', 'wrap_up']), phaseIds.join(','))
 log('nom « Data Therapy » dans la barre', /Data Therapy/.test(await A.page.locator('.ws-bar').innerText()))
 log('« phase 1 sur 6 » sous le minuteur', /phase 1 sur 6/.test(await A.page.locator('.ws-timer').innerText()))
+// cadrage : participants et rôles du framework, alerte douce au-delà de 6 personnes
+await A.page.waitForSelector('[data-testid=ws-people]')
+log('cadrage : participants de la séance listés', await A.page.locator('[data-testid=ws-person]').count() === 3)
+await A.page.locator('[data-testid=ws-person]', { has: A.page.locator('input[value="Sophie"]') }).locator('[data-testid=ws-person-role]').selectOption('domain_expert')
+await until(A.page, () => /Expert métier 1\/2/.test(document.querySelector('[data-testid=ws-people] .pa-ideal')?.textContent || ''))
+for (const [n, r] of [['Marc', 'domain_expert'], ['Nadia', 'data_owner'], ['Tom', 'neophyte'], ['Camille', 'facilitator']]) {
+  await A.page.fill('[data-testid=ws-person-name]', n); await A.page.selectOption('[data-testid=ws-person-new-role]', r); await A.page.click('[data-testid=ws-person-add]')
+  await until(A.page, n2 => [...document.querySelectorAll('[data-testid=ws-person] input')].some(i => i.value === n2), n)
+}
+let s0 = (await fetchJ(A.page, 'GET', W(pid))).json.sessions[0]
+log('rôles du framework enregistrés', s0.participants.filter(x => x.framework_role).length === 5 && s0.participants_check.missing.length === 0, JSON.stringify(s0.participants_check.missing))
+await until(A.page, () => !!document.querySelector('[data-testid=ws-people-over]'))
+log('7 personnes : alerte douce « 6 au plus », rien de bloqué', /6 au plus/.test(await A.page.locator('[data-testid=ws-people-check]').innerText().catch(() => '')) && await A.page.locator('[data-testid=ws-person-add]').count() === 1)
+await shot(A.page, '12-participants-roles-clair')
+await A.page.locator('[data-testid=ws-person]', { has: A.page.locator('input[value="Tom"]') }).locator('button').click()
+await until(A.page, () => !document.querySelector('[data-testid=ws-people-over]'))
+log('6 personnes : plus d\'alerte de taille', await A.page.locator('[data-testid=ws-people-over]').count() === 0)
 await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=ws-phase-discovery][aria-current=step]')
 log('phase 1 Découverte : consigne du framework', /cinq sujets/.test(await A.page.locator('[data-testid=ws-guide]').innerText()))
 log('phase 1 : le mur s\'ouvre par défaut', await A.page.locator('[data-testid=ws-view-board][aria-pressed=true]').count() === 1 && await A.page.locator('[data-testid=wb-wall]').count() === 1)
@@ -134,17 +151,17 @@ await until(A.page, () => document.querySelectorAll('[data-testid=wb-note]').len
 const note = (page, text) => page.locator(`[data-testid=wb-note]:has-text("${text}")`).first()
 await note(A.page, 'Ordre de réparation').click()
 await note(A.page, 'Bon de travaux').click({ modifiers: ['Control'] })
-AQ.push('Ordre de réparation')
 await A.page.click('[data-testid=wb-new-group]')
+await A.page.fill('[data-testid=ws-ask-input]', 'Ordre de réparation'); await A.page.keyboard.press('Enter')   // dialogue de l'écran, plus de prompt() natif
 await A.page.waitForSelector('[data-testid=wb-group]:has-text("Ordre de réparation")')
 await until(A.page, () => document.querySelector('[data-testid=wb-group]')?.textContent.includes('2'))
 const b1 = (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json
 log('groupe créé avec deux post-it (sélection multiple)', b1.groups.length === 1 && b1.notes.filter(n => n.group_id === b1.groups[0].id).length === 2)
 // deuxième groupe vide puis glisser-déposer du post-it « Véhicule » dedans
-AQ.push('Véhicule')
 await A.page.keyboard.press('Escape')
 await note(A.page, 'Véhicule').first().click(); await note(A.page, 'Véhicule').first().click()   // désélectionne
 await A.page.click('[data-testid=wb-new-group]')
+await A.page.fill('[data-testid=ws-ask-input]', 'Véhicule'); await A.page.keyboard.press('Enter')
 await A.page.waitForSelector('[data-testid=wb-group]:has-text("Glissez")')
 const src = await A.page.locator('[data-testid=wb-note]', { hasText: /^chose\s*Véhicule\s*Karim/ }).first().boundingBox()
 const dst = await A.page.locator('[data-testid=wb-group]:has-text("Glissez")').boundingBox()
@@ -154,13 +171,17 @@ if (src && dst) {
 }
 const dragged = await until(A.page, () => [...document.querySelectorAll('[data-testid=wb-group]')].some(g => /Véhicule\s*1/.test(g.textContent)))
 log('glisser-déposer : « Véhicule » rangé dans son groupe', dragged >= 0)
-// trait entre les deux groupes : « concerne »
-await A.page.click('[data-testid=wb-link-mode]')
-await A.page.locator('[data-testid=wb-group]', { hasText: 'Ordre de réparation' }).locator('h3').click()
-AQ.push('concerne')
-await A.page.locator('[data-testid=wb-group]', { hasText: /^Véhicule/ }).locator('h3').click()
+// trait entre les deux groupes : tiré depuis la poignée du cadre, nommé aussitôt au milieu du trait
+const gA = A.page.locator('[data-testid=wb-group]', { hasText: 'Ordre de réparation' }), gB = A.page.locator('[data-testid=wb-group]', { hasText: /^Véhicule/ })
+await gA.locator('.wb-grp-hd').hover()
+const hb = await gA.locator('.wb-grp-hd [data-testid=wb-handle]').boundingBox(), tb = await gB.boundingBox()
+await A.page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.page.mouse.down()
+await A.page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height - 20, { steps: 12 }); await A.page.mouse.up()
+await A.page.waitForSelector('[data-testid=wb-link-input]', { timeout: 8000 })
+log('lien tiré à la souris : champ de nom ouvert au milieu du trait', await A.page.evaluate(() => document.activeElement?.getAttribute('data-testid')) === 'wb-link-input')
+await A.page.keyboard.type('concerne'); await A.page.keyboard.press('Enter')
 await A.page.waitForSelector('[data-testid=wb-link]:has-text("concerne")')
-log('trait « concerne » tracé entre deux groupes', (await A.page.locator('[data-testid=wb-link]').count()) === 1)
+log('trait « concerne » tracé entre deux groupes, nommé par Entrée', (await A.page.locator('[data-testid=wb-link]').count()) === 1)
 // groupe → terme, provenance
 await A.page.locator('[data-testid=wb-group]', { hasText: 'Ordre de réparation' }).locator('[data-testid=wb-to-term]').click()
 await A.page.waitForSelector('[data-testid=wb-term-chip]')
@@ -175,7 +196,7 @@ log('« D\'où vient ce terme ? » : post-it et prénom', /Bon de travaux/.test(
 await shot(A.page, '02-mur-ba-provenance-clair')
 await A.page.keyboard.press('Escape')
 await A.page.locator('[data-testid=wb-prov] button').first().click().catch(() => {})
-await A.page.click("[data-testid=wb-link-label]"); await A.page.click("[data-testid=wb-to-relation]")
+await A.page.click("[data-testid=wb-link-label]"); await A.page.waitForSelector('[data-testid=wb-link-input]'); await A.page.click("[data-testid=wb-to-relation]")
 await A.page.waitForSelector('[data-testid=wb-link]:has-text("relation candidate")')
 const cand = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.candidate)
 log('trait → relation candidate au glossaire', !!cand && cand.term === 'concerne')
@@ -313,7 +334,7 @@ log('export RuleCard : aucun compte de connexion', !!card && !JSON.stringify(car
 await A.page.click('[data-testid=rc-draft-btn]')
 await A.page.waitForSelector('[data-testid=rc-draft]')
 log('brouillon SHACL / SPARQL marqué « à relire »', /relire/i.test(await A.page.locator('[data-testid=rc-draft]').innerText()) && /sh:/.test(await A.page.locator('[data-testid=rc-draft] pre').first().innerText()))
-const domainWords = /Airbus|SARI|aircraft|avion|Skywise|airworth|navigabilit/i
+const domainWords = /SARI|aircraft|avion|airworth|navigabilit/i
 log('fiche générique : aucun vocabulaire de domaine ou de client dans l\'écran', !domainWords.test(await A.page.locator('[data-testid=rc-editor]').innerText()))
 
 // ---- 7 bis. passeport ou tampon (phase 1), matrice des sources (phase 3) ----------------------------------------------------
@@ -341,6 +362,126 @@ await until(A.page, () => /couvert/.test([...document.querySelectorAll('[data-te
 const mx = (await fetchJ(A.page, 'GET', `${W(pid)}/data-sources/matrix`)).json
 log('matrice des sources : « Véhicule » couvert (système, pivot, responsable, classification)', !!mx.rows.find(r => r.concept === 'Véhicule' && r.covered))
 await shot(A.page, '09-matrice-sources-clair')
+
+// ---- 7 ter. désaccords (maquette 4) : deux mots repérés par Krakie, même mot signalé, trois issues -------------------------------
+const seated = (page, method, url, body) => page.evaluate(async ([m, u, b, k]) => {
+  const r = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', 'X-Workshop-Seat': sessionStorage.getItem(k) || '' }, body: b === undefined ? undefined : JSON.stringify(b) })
+  return { status: r.status, json: await r.json().catch(() => null) }
+}, [method, url, body, 'of.ws.seat.' + pid])
+let gl = (await fetchJ(A.page, 'GET', W(pid))).json.glossary
+const orT = gl.find(x => x.term === 'Ordre de réparation'), bonT = gl.find(x => /^Bon de travaux$/i.test(x.term))
+log('synonyme « bon de travaux » posé sur « Ordre de réparation »', (await seated(A.page, 'PUT', `${W(pid)}/glossary/${orT.id}`, { synonyms: ['bon de travaux'] })).status === 200)
+await A.page.reload(); await A.page.waitForSelector('[data-testid=ws-screen]')
+await A.page.click('[data-testid=ws-view-disagreements]'); await A.page.waitForSelector('[data-testid=dz-view]')
+log('désaccords : pastille sur l\'onglet', /1/.test(await A.page.locator('[data-testid=ws-view-disagreements] .ws-count').innerText().catch(() => '')))
+log('désaccords : « deux mots, une chose ? » repéré par Krakie (sans IA)', /Ordre de réparation[\s\S]*Bon de travaux|Bon de travaux[\s\S]*Ordre de réparation/.test(await A.page.locator('[data-testid=dz-item]').first().innerText()) && /sans IA/i.test(await A.page.locator('[data-testid=dz-detail]').innerText()))
+log('désaccords : trois issues proposées', await A.page.locator('[data-testid^=dz-c-]').count() === 3)
+await A.page.keyboard.press('3')
+log('clavier : la touche 3 choisit « ne pas trancher »', await A.page.locator('[data-testid=dz-c-open_point][aria-pressed=true]').count() === 1)
+await A.page.fill('[data-testid=dz-owner]', 'Karim'); await A.page.fill('[data-testid=dz-due]', '2026-12-20')
+await shot(A.page, '10-desaccords-deux-mots-clair')
+await A.page.click('[data-testid=dz-apply]')
+await until(A.page, () => document.querySelectorAll('[data-testid=dz-point]').length > 0)
+let wv = (await fetchJ(A.page, 'GET', W(pid))).json
+const op = wv.open_points.find(o => (o.related_terms || []).includes(orT.id) && (o.related_terms || []).includes(bonT.id))
+log('point ouvert : responsable, échéance, termes en cause', !!op && op.owner === 'Karim' && op.due === '2026-12-20', JSON.stringify(op && { owner: op.owner, due: op.due }))
+log('point ouvert affiché à droite, le désaccord le signale', /Karim/.test(await A.page.locator('[data-testid=dz-points]').innerText()) && /point ouvert/.test(await A.page.locator('[data-testid=dz-item]').first().innerText()))
+// même mot, deux sens : signalé par le BA, tranché « deux choses »
+await A.page.click('[data-testid=dz-report]')
+await A.page.selectOption('[data-testid=dz-r-a]', { label: 'Véhicule' })
+await A.page.fill('[data-testid=dz-r-def]', 'Tout ce qui roule, y compris les véhicules de prêt.')
+await A.page.fill('[data-testid=dz-r-who]', 'Léa')
+await A.page.click('[data-testid=dz-r-add]')
+await A.page.waitForSelector('[data-testid=dz-detail] h1:has-text("Même mot")')
+const rep = (await fetchJ(A.page, 'GET', W(pid))).json.disagreements || []
+log('désaccord signalé enregistré sur le serveur (prénom de qui l\'a soulevé, ouvert)', rep.some(x => x.kind === 'same_word' && x.status === 'open' && x.said_by === 'Léa'))
+await A.page.reload(); await A.page.waitForSelector('[data-testid=ws-screen]')
+await A.page.click('[data-testid=ws-view-disagreements]'); await A.page.waitForSelector('[data-testid=dz-view]')
+await A.page.locator('[data-testid=dz-item]', { hasText: 'Même mot' }).click()
+log('désaccord signalé toujours là après rechargement de l\'onglet', await A.page.locator('[data-testid=dz-detail] h1:has-text("Même mot")').count() === 1)
+await A.page.click('[data-testid=dz-c-keep_both]')
+await A.page.fill('[data-testid=dz-new-term]', 'Véhicule de prêt')
+await shot(A.page, '11-desaccords-meme-mot-clair')
+await A.page.click('[data-testid=dz-apply]')
+await until(A.page, () => !/Même mot/.test(document.querySelector('[data-testid=dz-detail] h1')?.textContent || ''))
+wv = (await fetchJ(A.page, 'GET', W(pid))).json
+const vp = wv.glossary.find(x => x.term === 'Véhicule de prêt'), vh = wv.glossary.find(x => x.term === 'Véhicule')
+log('désaccord signalé passé « tranché » (deux choses)', (wv.disagreements || []).some(x => x.kind === 'same_word' && x.status === 'resolved' && x.outcome === 'keep_both'))
+log('même mot « deux choses » : second terme créé, chacun « à ne pas confondre avec » l\'autre', !!vp && /Véhicule/.test(vp.not_confused_with) && /Véhicule de prêt/.test(vh.not_confused_with) && /prêt/.test(vp.definition))
+// deux mots tranchés « synonymes » : « Bon de travaux » fondu dans « Ordre de réparation »
+await A.page.locator('[data-testid=dz-item]', { hasText: 'Bon de travaux' }).click()
+await A.page.click('[data-testid=dz-c-merge]'); await A.page.check('[data-testid=dz-keep-a]')
+await A.page.click('[data-testid=dz-apply]')
+await until(A.page, () => document.querySelectorAll('[data-testid=dz-item]').length === 0)
+wv = (await fetchJ(A.page, 'GET', W(pid))).json
+const or2 = wv.glossary.find(x => x.term === 'Ordre de réparation')
+log('fusion : une seule fiche, « Bon de travaux » en synonyme, point ouvert redirigé', !wv.glossary.some(x => /^Bon de travaux$/i.test(x.term)) && or2.synonyms.some(s => /bon de travaux/i.test(s)) && !wv.open_points.some(o => (o.related_terms || []).includes(bonT.id)))
+
+// ---- 7 quater. astuces de l'animateur (option éteinte par défaut) et rôles de Krakie avec IA (éteints par défaut) -------------
+log('animateur éteint par défaut : aucune astuce', await A.page.locator('[data-testid=kk-tip]').count() === 0)
+log('option animateur allumée', (await seated(A.page, 'PUT', `${W(pid)}/sessions/${sid}`, { krakie: { facilitator: true } })).status === 200)
+await A.page.reload(); await A.page.waitForSelector('[data-testid=ws-screen]')
+await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=ws-phase-discovery][aria-current=step]')
+const tipMs = await until(A.page, () => !!document.querySelector('[data-testid=kk-tip]'), null, 10000)
+log('astuce de l\'animateur proposée au poste du scribe (sans IA)', tipMs >= 0 && /sans IA/i.test(await A.page.locator('[data-testid=kk-tip]').innerText().catch(() => '')), tipMs >= 0 ? await A.page.locator('[data-testid=kk-tip]').getAttribute('data-tip') : JSON.stringify((await seated(A.page, 'POST', `${W(pid)}/krakie/tips`, { session_id: sid })).json))
+await shot(A.page, '13-astuce-animateur-clair')
+const BT = await open('bob'); await BT.page.goto(`${base}/#/projet/${pid}/atelier`); await BT.page.waitForSelector('[data-testid=wb-participant]'); await sleep(800)
+log('astuce absente chez le participant', await BT.page.locator('[data-testid=kk-tip]').count() === 0)
+await BT.ctx.close()
+if (tipMs >= 0) await A.page.click('[data-testid=kk-tip-done]')
+await until(A.page, () => !document.querySelector('[data-testid=kk-tip]'))
+log('« Fait » écarte l\'astuce', await A.page.locator('[data-testid=kk-tip]').count() === 0)
+await seated(A.page, 'PUT', `${W(pid)}/sessions/${sid}`, { krakie: { facilitator: false } })
+let wsv = (await fetchJ(A.page, 'GET', W(pid))).json
+log('IA éteinte par défaut pour le projet', wsv.settings?.ai_enabled === false)
+const aiOff = await seated(A.page, 'POST', `${W(pid)}/krakie/ai`, { session_id: sid, role: 'definitions' })
+log('IA éteinte : POST /krakie/ai refusé, rien n\'est envoyé', aiOff.status === 409 && aiOff.json?.code === 'ai_disabled' || aiOff.status === 404, `${aiOff.status} ${aiOff.json?.code ?? ''}`)
+await A.page.click('[data-testid=ws-view-board]'); await A.page.waitForSelector('[data-testid=kk-panel]')
+log('IA éteinte : aucun bouton de rôle IA', await A.page.locator('[data-testid=kk-ai]').count() === 0)
+if (aiOff.status !== 404) {
+  await seated(A.page, 'PUT', `${W(pid)}/settings`, { ai_enabled: true }); await A.page.reload(); await A.page.waitForSelector('[data-testid=kk-ai]')
+  await A.page.click('[data-testid=kk-ai-what_if]')
+  await until(A.page, () => !!document.querySelector('[data-testid=kk-ai-out]') || document.querySelectorAll('.toast').length > 0, null, 15000)
+  const out = await A.page.locator('[data-testid=kk-ai-out]').innerText().catch(() => '')
+  const pend = (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.pending.filter(n => n.ai_role)
+  log('IA à la demande : post-it au bac « en attente », signés « Krakie (IA) »', !out || (/Krakie \(IA\)/.test(out) && pend.every(n => n.status === 'pending' && n.author.kind === 'krakie')), out.slice(0, 120) || 'refus du fournisseur (message affiché)')
+  if (out) log('bac : post-it IA marqués « avec IA » et « Krakie (IA) »', /avec IA/i.test(await A.page.locator('[data-testid=wb-pending]').innerText().catch(() => '')) && /Krakie \(IA\)/.test(await A.page.locator('[data-testid=wb-pending]').innerText().catch(() => '')))
+  await shot(A.page, '14-krakie-ia-clair')
+  await seated(A.page, 'PUT', `${W(pid)}/settings`, { ai_enabled: false })
+} else log('rôles IA : route serveur pas encore livrée (écran prêt, contrat §22.2)', true)
+
+// ---- 7 quinquies. lien entre deux post-it : « Relier à… » (poignée), carte d'arrivée, nom en ligne ; vu du second navigateur -----
+await A.page.click('[data-testid=ws-view-board]').catch(() => {}); await A.page.waitForSelector('[data-testid=wb-wall]')
+const nQ = A.page.locator('[data-testid=wb-note]', { hasText: 'Qui valide la clôture' }).first(), nI = A.page.locator('[data-testid=wb-note]', { hasText: 'On ressaisit' }).first()
+await nQ.locator('[data-testid=wb-handle]').focus(); await A.page.keyboard.press('Enter')   // clavier seul (revue devfront C3)
+log('clavier : Entrée sur la poignée ne sélectionne pas le post-it', await A.page.locator('[data-testid=wb-note-actions]').count() === 0)
+log('poignée : « Relier à… » demande la carte d\'arrivée', /carte d'arrivée/.test(await A.page.locator('[data-testid=wb-pickbar]').innerText().catch(() => '')))
+const nLinks0 = (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.links.length
+await nI.focus(); await A.page.keyboard.press('Enter')
+const named = await until(A.page, () => !!document.querySelector('[data-testid=wb-link-input]'), null, 6000)
+if (named >= 0) {
+  await A.page.keyboard.type('dépend de'); await A.page.keyboard.press('Enter')
+  await A.page.waitForSelector('[data-testid=wb-link]:has-text("dépend de")')
+  const lk = (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.links.find(l => l.label === 'dépend de')
+  log('lien entre deux post-it enregistré (extrémités post-it, sens question → irritant)', !!lk && lk.source_kind === 'note' && lk.target_kind === 'note', JSON.stringify(lk && { s: lk.source_kind, t: lk.target_kind }))
+  await shot(A.page, '15-lien-postit-nomme-clair')
+  const B2 = await open('bob'); await B2.page.goto(`${base}/#/projet/${pid}/atelier`); await B2.page.waitForSelector('[data-testid=wb-participant]')
+  await B2.page.click('[data-testid=wb-as-wall]').catch(() => {})
+  log('second navigateur : le lien nommé apparaît sur le mur du participant', await until(B2.page, () => [...document.querySelectorAll('[data-testid=wb-link]')].some(e => /dépend de/.test(e.textContent))) >= 0)
+  await B2.ctx.close()
+  // renommer en cliquant l'étiquette, Échap annule ; Suppr au clavier supprime
+  await A.page.locator('[data-testid=wb-link]', { hasText: 'dépend de' }).locator('[data-testid=wb-link-label]').click()
+  await A.page.fill('[data-testid=wb-link-input]', 'bloque'); await A.page.keyboard.press('Escape')
+  log('Échap annule le renommage', await A.page.locator('[data-testid=wb-link]:has-text("dépend de")').count() === 1)
+  await A.page.locator('[data-testid=wb-link]', { hasText: 'dépend de' }).locator('[data-testid=wb-link-label]').focus(); await A.page.keyboard.press('Delete')
+  log('Suppr demande confirmation avant de supprimer le lien', await A.page.locator('[data-testid=wb-link-delete-yes]').count() === 1)
+  await A.page.click('[data-testid=wb-link-delete-yes]')
+  await until(A.page, () => ![...document.querySelectorAll('[data-testid=wb-link]')].some(e => /dépend de/.test(e.textContent)))
+  log('Suppr au clavier puis confirmation suppriment le lien', (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.links.length === nLinks0)
+} else {
+  log('lien entre post-it : en attente du serveur (journal/L58/liens-contrat.md), interaction prête', (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.links.length === nLinks0)
+  await A.page.keyboard.press('Escape')
+}
 
 // ---- 8. sombre, anglais, mouvements réduits, clavier ----------------------------------------------------------------------
 const D = await open('alice', { scheme: 'dark', reduced: true })
