@@ -26,27 +26,27 @@ importants et plusieurs mineurs ont été corrigés dans cette branche, avec tes
 
 ## Vérifié sans défaut
 
-- **XSS et texte d'utilisateur.** Toute saisie (texte d'une demande, libellé d'instantané, message de pause, noms de phases, états de
+- XSS et texte d'utilisateur. Toute saisie (texte d'une demande, libellé d'instantané, message de pause, noms de phases, états de
   cycle de vie, termes) est rendue par React comme texte. `translate()` (`i18n/index.tsx:15`) remplace par `split/join` : un texte
   contenant `$&` ou `{x}` ne produit rien d'inattendu. `cleanText` (`requests.ts`) retire contrôles et marques bidi (test présent).
-- **Aucun prénom sur la projection.** `Projection.tsx` n'utilise ni `participants` ni `first_name` ; `RequestsBand` n'affiche que les
+- Aucun prénom sur la projection : `Projection.tsx` n'utilise ni `participants` ni `first_name` ; `RequestsBand` n'affiche que les
   nombres et le libellé du sujet en cours (un terme ou une fiche, contenu public). Le serveur retire aussi `text` de la file projetée
   (`requests.py:273`). La recette `l58_atelier` le contrôle (« L61 projection : aucun prénom ni compte »). L'instantané consulté
   (`SnapshotView`) passe `showAuthors={false}` et n'affiche aucun auteur.
-- **États pause, clôture, lecture seule.** `canWrite = holds && status !== 'closed'` est passé à tous les écrans du poste du BA ;
+- États pause, clôture, lecture seule : `canWrite = holds && status !== 'closed'` est passé à tous les écrans du poste du BA ;
   le participant reçoit `frozen` (`frozenReason`) sur le mur (gommettes, glisser, composeur, suppression de ses post-it), le glossaire
   (votes, réactions) et la proposition ; le scribe garde la main en pause (voulu par le serveur). Les boutons du minuteur ne sont plus
   proposés hors séance en cours. Bandeaux distincts pour le BA et le participant.
-- **Flux et reprise.** Le nouvel événement `request.*` ne passe plus par `scribeNeedsReload` mais par son propre compteur ; `reset`
+- Flux et reprise. Le nouvel événement `request.*` ne passe plus par `scribeNeedsReload` mais par son propre compteur ; `reset`
   (reprise après trou du tampon d'événements, flux ou sondage) recharge l'atelier, donc `rev` change et les demandes se relisent.
   Aucun type d'événement émis par le backend n'est absent de `EVENT_TYPES` (comparaison faite).
-- **Dialogues empilés.** La pile `DIALOGS` de `useDialog` fait que seul le dernier dialogue réagit à Échap et Tab (question posée
+- Dialogues empilés. La pile `DIALOGS` de `useDialog` fait que seul le dernier dialogue réagit à Échap et Tab (question posée
   au-dessus du tiroir, instantané au-dessus du tiroir) ; le focus revient à l'élément d'origine.
-- **Glisser du déroulé.** Poignée en `touch-action: none`, déplacement lu sous le pointeur une fois par image, équivalent clavier
+- Glisser du déroulé. Poignée en `touch-action: none`, déplacement lu sous le pointeur une fois par image, équivalent clavier
   (flèches haut et bas) avec annonce `aria-live`, cibles de 44 px.
-- **Réduction des animations.** `requests.css` et les ajouts de `workshop.css` placent toute animation sous
+- Réduction des animations : `requests.css` et les ajouts de `workshop.css` placent toute animation sous
   `prefers-reduced-motion: no-preference`.
-- **Contrastes (calculés).** Clair : texte muet sur `--panel2` 5,08:1 ; `--review` sur `--review-soft` 5,17:1 ; blanc sur `--alerte`
+- Contrastes (calculés). Clair : texte muet sur `--panel2` 5,08:1 ; `--review` sur `--review-soft` 5,17:1 ; blanc sur `--alerte`
   (disque ≠) 6,57:1 ; blanc sur `--accent` 6,05:1. Sombre : muet sur `--panel2` 5,84:1 ; `--review` sur `--review-soft` 7,36:1 ;
   encre sur `--accent` 7,96:1. Le marqueur ≠ n'est jamais la couleur seule (glyphe, légende, libellé accessible).
 

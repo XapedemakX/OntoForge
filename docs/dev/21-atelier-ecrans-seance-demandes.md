@@ -22,11 +22,11 @@ Trois ensembles d'écrans, tous branchés dans `frontend/src/screens/workshop/Wo
 
 `Workshop.tsx` charge la séance, puis place `SessionButtons` dans la barre, `StatusBanner` sous elle et `SessionDrawer` quand le tiroir est ouvert. Le bandeau n'a pas le même texte pour le BA et pour le participant. Un participant pendant une pause voit le message de pause du scribe s'il en a écrit un.
 
-`frozenReason` donne la raison pour laquelle un participant ne peut pas écrire (pause ou clôture) : les champs de saisie du mur, des liens et des propositions se grisent avec cette phrase, au lieu de laisser envoyer puis d'afficher une erreur. Le serveur reste la garde (409 `session_paused`, `session_closed`) ; l'écran n'est qu'une courtoisie.
+`frozenReason` donne la raison pour laquelle un participant ne peut pas écrire (pause ou clôture) : les champs de saisie du mur, des liens et des propositions se grisent avec cette phrase, au lieu de laisser envoyer puis d'afficher une erreur. Le serveur reste la garde (409 `session_paused`, `session_closed`) ; l'écran ne fait que prévenir.
 
 Deux pauses, deux libellés, deux icônes (D-L60-08) : « Mettre la séance en pause » et « Reprendre la séance » pour la séance ; « Pause du minuteur » et « Lancer le minuteur » pour l'horloge de la phase. Pendant une pause de séance, les boutons du minuteur sont masqués.
 
-La clôture passe par `CloseDialog` (confirmation avec résumé, libellé facultatif de l'instantané). Le résumé n'est pas dans la barre, mais dans le dialogue, pour que la barre reste lisible sur tablette.
+La clôture passe par `CloseDialog` (confirmation avec résumé, libellé facultatif de l'instantané). Le résumé est dans le dialogue pour que la barre reste lisible sur tablette.
 
 Les instantanés (`Snapshots`, `SnapshotView`) se listent à partir de `wapi.snapshots` et s'ouvrent en lecture seule ; l'instantané de clôture n'a pas de bouton de suppression.
 
@@ -36,7 +36,7 @@ Les instantanés (`Snapshots`, `SnapshotView`) se listent à partir de `wapi.sna
 
 L'éditeur travaille sur une copie locale de l'agenda et ne l'envoie qu'à « Enregistrer le déroulé » (`PUT /sessions/{sid}` avec `agenda`). Avant l'envoi, `agendaProblem` reprend les contrôles du serveur (phase intégrée manquante, plus de trois personnalisées, aucune phase active, phase en cours désactivée) pour afficher une phrase claire sans aller-retour ; `agendaBody` retire les champs d'affichage. Les phases personnalisées nouvelles portent un identifiant provisoire (`tmp`) que le serveur remplace par `x-<8 hex>`.
 
-Réordonner : `moveItem` déplace un élément ; le glisser est géré à la main (`dragRef` dans `AgendaEditor`) pour fonctionner au doigt, à la souris et au stylet sans bibliothèque : les écouteurs `pointermove`, `pointerup` et `pointercancel` sont posés sur la fenêtre pendant le glisser, si bien que le geste ne dépend ni de la capture du pointeur ni du rendu. La poignée répond aussi aux flèches haut et bas au clavier, et l'écran annonce la nouvelle position aux lecteurs d'écran.
+Réordonner : `moveItem` déplace un élément ; le glisser est géré à la main (`dragRef` dans `AgendaEditor`) pour fonctionner au doigt, à la souris et au stylet sans bibliothèque. Les écouteurs `pointermove`, `pointerup` et `pointercancel` sont posés sur la fenêtre pendant le glisser : le geste ne dépend ni de la capture du pointeur ni du rendu. La poignée répond aussi aux flèches haut et bas au clavier, et l'écran annonce la nouvelle position aux lecteurs d'écran.
 
 Le fil des phases, « Phase n sur N », les minuteurs, la vue projetée et la vue participant lisent `agenda` et `timer.order` : n'écrivez plus de liste de phases en dur. Utilisez `activeOrder`, `phaseName` et `builtinOf`.
 
@@ -72,6 +72,6 @@ Les clés sont dans `frontend/src/i18n/fr.json` et `en.json` (préfixes `ses.` p
 
 ## Comment ajouter… {#comment-ajouter}
 
-- **Un onglet du tiroir de séance** : ajouter la clé dans `DrawerTab` et dans `tabs` de `SessionDrawer` (en le masquant sur téléphone s'il est dense), la clé `ses.tab.<nom>`, une capture.
-- **Un type de demande** : l'ajouter à `RequestKind` et `REQUEST_KINDS` dans `requests.ts`, l'icône dans `KIND_ICON`, les clés `rq.*` en fr et en, le poids dans `sortForDesk`, un test dans `frontend/tests/workshop_requests.test.mjs`.
-- **Un code d'erreur** : `ERROR_CODES` dans `logic.ts`, puis `ws.err.<code>` en fr et en.
+- Un onglet du tiroir de séance : ajouter la clé dans `DrawerTab` et dans `tabs` de `SessionDrawer` (en le masquant sur téléphone s'il est dense), la clé `ses.tab.<nom>`, une capture.
+- Un type de demande : l'ajouter à `RequestKind` et `REQUEST_KINDS` dans `requests.ts`, l'icône dans `KIND_ICON`, les clés `rq.*` en fr et en, le poids dans `sortForDesk`, un test dans `frontend/tests/workshop_requests.test.mjs`.
+- Un code d'erreur : `ERROR_CODES` dans `logic.ts`, puis `ws.err.<code>` en fr et en.

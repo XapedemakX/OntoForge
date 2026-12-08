@@ -1,6 +1,6 @@
 # 20. Atelier : déroulé souple, cycle de vie, pause et clôture, instantanés, demandes des participants {#atelier-seance}
 
-Suite du chapitre 19 pour les lots L60 et L61 (décembre 2026). Le chapitre explique comment une séance reçoit un déroulé modifiable, un statut (en cours, en pause, close), un cycle de vie optionnel sur les termes promus, des instantanés immuables et un panneau de demandes des participants ; et pourquoi chacune de ces pièces vit là où elle vit. Les écrans correspondants sont au chapitre 21. Les contrats d'interface complets sont dans `docs/CONTRACTS.md` §22.3 (L60) et §22.4 (L61) ; ce chapitre ne les recopie pas.
+Suite du chapitre 19, pour les lots L60 et L61 (décembre 2026). Une séance reçoit un déroulé modifiable, un statut (en cours, en pause, close), un cycle de vie optionnel sur les termes promus, des instantanés immuables et un panneau de demandes des participants. Ce chapitre dit comment c'est construit et pourquoi chaque pièce est rangée où elle est. Les écrans sont au chapitre 21. Les contrats d'interface complets sont dans `docs/CONTRACTS.md` §22.3 (L60) et §22.4 (L61) ; ce chapitre ne les recopie pas.
 
 Sources lues : `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/snapshots.py`, `backend/ontoforge/workshop/requests.py`, `backend/ontoforge/workshop/tips.py`, `backend/ontoforge/workshop/disagreements.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/projects/krk.py`, `backend/tests/test_l60_workshop.py`, `backend/tests/test_l61_requests.py`, `journal/L60/contrat.md`, `journal/L61/contrat.md`.
 
@@ -26,9 +26,9 @@ L60 répond à trois besoins de Jerem : tous les concepts n'ont pas de cycle de 
 
 `Session.status` vaut `live`, `paused` ou `closed`. Les quatre transitions (`pause`, `resume`, `close`, `reopen`) sont dans `backend/ontoforge/workshop/snapshots.py` (table `TRANSITIONS`, contrôle `_check`) ; une transition interdite répond 409 `session_bad_transition`. Elles exigent le rôle éditeur et la main du scribe.
 
-La garde est une seule fonction, `backend/ontoforge/workshop/service.py::check_writable` : séance close, 409 `session_closed` pour tout le monde ; séance en pause, 409 `session_paused` pour tout le monde sauf le scribe. Elle est appelée avant chaque écriture qui porte un `session_id` (post-it, liens, gommettes, propositions, votes, réactions, désaccords, éléments créés avec une origine, suppression de la séance). Pour ajouter une écriture à l'atelier, appelez-la : l'oublier laisse un participant écrire pendant une pause. Sans `session_id`, la boîte des contributions passe par `inbox._check_session_state` (séance d'origine de la cible, sinon refus si une séance est en pause ou toutes closes, SEC-L60-01) ; la modification et la suppression d'un désaccord contrôlent la séance du désaccord (`disagreements._check_session`, SEC-L60-09).
+La garde est une seule fonction, `backend/ontoforge/workshop/service.py::check_writable` : séance close, 409 `session_closed` pour tout le monde ; séance en pause, 409 `session_paused` pour tout le monde sauf le scribe. Elle est appelée avant chaque écriture qui porte un `session_id` (post-it, liens, gommettes, propositions, votes, réactions, désaccords, éléments créés avec une origine, suppression de la séance). Pour ajouter une écriture à l'atelier, appelez-la : l'oublier laisse un participant écrire pendant une pause. Sans `session_id`, la boîte des contributions passe par `inbox._check_session_state` (séance d'origine de la cible, sinon refus si une séance est en pause ou toutes closes, SEC-L60-01). La modification et la suppression d'un désaccord contrôlent la séance du désaccord (`disagreements._check_session`, SEC-L60-09).
 
-La pause arrête l'horloge de la phase (`paused_running` retient si elle tournait, pour la relancer à la reprise) ; la pause suggérée du minuteur ne s'applique ni en pause ni après la clôture (`timer_view`). Ne la confondez pas avec « pause du minuteur », qui n'arrête que l'horloge de la phase et ne bloque aucune écriture.
+La pause arrête l'horloge de la phase (`paused_running` retient si elle tournait, pour la relancer à la reprise) ; la pause suggérée du minuteur ne s'applique ni en pause ni après la clôture (`timer_view`). La « pause du minuteur » est autre chose : elle n'arrête que l'horloge de la phase et ne bloque aucune écriture.
 
 La clôture (`snapshots.close`) arrête l'horloge, passe le statut à `closed` et construit l'instantané `closing` (voir plus bas) ; tout ou rien : si l'instantané ne peut pas être stocké (trop gros, limites), l'état de la séance est restauré et rien n'est écrit. La réouverture remet `live` sans effacer l'instantané.
 
@@ -36,14 +36,14 @@ La clôture (`snapshots.close`) arrête l'horloge, passe le statut à `closed` e
 
 Avant L60, les six phases étaient une constante. Désormais `Session.agenda` est une liste ordonnée d'`AgendaPhase` : les six phases intégrées (`builtin` renseigné, identifiant = nom de la phase) et jusqu'à trois phases personnalisées (`x-<8 hex>`, libellé et consigne). Trois modèles de départ sont dans `AGENDA_TEMPLATES` (`full`, `concept_mapping`, `express`).
 
-- **Migration.** Le validateur de `Session` donne à une séance sans `agenda` les six phases actives, avec les durées de ses minuteurs (`default_agenda`). Un projet de L59 se charge sans perte : minuteurs, temps passé et phase en cours restent.
-- **Validation.** `service._agenda` refuse une phase intégrée manquante ou en double, plus de trois personnalisées, un libellé vide, un déroulé sans phase active, et la désactivation de la phase en cours (409 `agenda_current_phase`). `Session.phase` accepte n'importe quelle entrée active de l'agenda (409 `phase_disabled` sinon).
-- **Navigation libre.** Aucune phase n'en bloque une autre ; « phase n sur N » se calcule sur les phases actives (`timer_view`).
-- **Ce qui suit le déroulé.** Minuteurs, astuces (dans une phase personnalisée, seules les astuces dont `phases` contient `custom` sortent), vue projetée (`phase.label`, `phase.instruction`, `agenda`), compte rendu, instantanés. Un élément né d'une phase retirée reste lisible (« Phase retirée »).
+- Migration : Le validateur de `Session` donne à une séance sans `agenda` les six phases actives, avec les durées de ses minuteurs (`default_agenda`). Un projet de L59 se charge sans perte : minuteurs, temps passé et phase en cours restent.
+- Validation : `service._agenda` refuse une phase intégrée manquante ou en double, plus de trois personnalisées, un libellé vide, un déroulé sans phase active, et la désactivation de la phase en cours (409 `agenda_current_phase`). `Session.phase` accepte n'importe quelle entrée active de l'agenda (409 `phase_disabled` sinon).
+- Navigation libre : Aucune phase n'en bloque une autre ; « phase n sur N » se calcule sur les phases actives (`timer_view`).
+- Ce qui suit le déroulé : Minuteurs, astuces (dans une phase personnalisée, seules les astuces dont `phases` contient `custom` sortent), vue projetée (`phase.label`, `phase.instruction`, `agenda`), compte rendu, instantanés. Un élément né d'une phase retirée reste lisible (« Phase retirée »).
 
 ## Cycle de vie optionnel {#cycle-de-vie}
 
-`Session.lifecycle_enabled` est faux par défaut. Un terme promu peut alors porter `GlossaryTerm.lifecycle` (états ordonnés, 12 au plus, transitions nommées, 30 au plus) par `PUT /glossary/{id}/lifecycle` (`set_lifecycle`), retiré par `DELETE` (`clear_lifecycle`). Le principe de conception est « éteint, rien n'est exposé, rien n'est perdu » : le cycle saisi reste dans `project.json`, mais n'est ni envoyé (`lifecycle` absent de `GET …/workshop` et de la vue projetée si aucune séance n'a l'option), ni compté, ni signalé.
+`Session.lifecycle_enabled` est faux par défaut. Un terme promu peut alors porter `GlossaryTerm.lifecycle` (états ordonnés, 12 au plus, transitions nommées, 30 au plus) par `PUT /glossary/{id}/lifecycle` (`set_lifecycle`), retiré par `DELETE` (`clear_lifecycle`). Le principe est « éteint, rien n'est exposé, rien n'est perdu » : le cycle saisi reste dans `project.json`, mais n'est ni envoyé (`lifecycle` absent de `GET …/workshop` et de la vue projetée si aucune séance n'a l'option), ni compté, ni signalé.
 
 Ce que l'option commande, côté serveur :
 - le signal Krakie « entité fantôme » : terme promu en classe (ou relié à une classe) sans cycle de vie (D-L60-07) ; attribut, relation et valeur de liste ne sont pas visés ;
@@ -55,7 +55,9 @@ Ce que l'option commande, côté serveur :
 
 Un instantané est une photo sérialisée de la séance (`Snapshot.content` : séance, post-it au mur, groupes, liens, gommettes, glossaire, règles, désaccords, minuteur, demandes). `snapshots.build` retire tout compte et tout prénom (`_public_note`). Ils vivent dans `workshop-snapshots.json`, jamais dans `project.json`, supprimés avec la séance (`purge_session`).
 
-Limites (`LIMITS` et `max_bytes`) : 20 par séance, 100 par projet, 1 Mio chacun (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`), 8 Mio en tout (`ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`), 10 créations par minute et par compte. Lecture (SEC-L60-05) : la liste vient de `snapshots._index`, métadonnées tenues en cache selon la date et la taille du fichier (lu et validé une fois par révision, 64 projets au plus en mémoire) ; le détail (`get`) ne valide que l'instantané demandé ; liste et détail : 60 lectures par minute, par compte et par projet (429 `snapshot_read_rate`). À la clôture, si la limite par séance est atteinte, le plus ancien instantané manuel est retiré et listé dans `dropped` ; l'instantané de clôture n'est jamais supprimable (409 `snapshot_protected`).
+Limites (`LIMITS` et `max_bytes`) : 20 par séance, 100 par projet, 1 Mio chacun (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`), 8 Mio en tout (`ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`), 10 créations par minute et par compte.
+
+Lecture (SEC-L60-05) : la liste vient de `snapshots._index`, métadonnées tenues en cache selon la date et la taille du fichier (lu et validé une fois par révision, 64 projets au plus en mémoire). Le détail (`get`) ne valide que l'instantané demandé. Liste et détail : 60 lectures par minute, par compte et par projet (429 `snapshot_read_rate`). À la clôture, si la limite par séance est atteinte, le plus ancien instantané manuel est retiré et listé dans `dropped` ; l'instantané de clôture n'est jamais supprimable (409 `snapshot_protected`).
 
 Les routes d'instantanés sont classées `contribute` au garde de l'API (pas de verrou d'écriture du projet, pas d'`If-Match`) : la lecture est ouverte à tout membre, et la création ou la suppression exigent elles-mêmes le rôle éditeur et la main du scribe.
 
@@ -65,7 +67,7 @@ Les routes d'instantanés sont classées `contribute` au garde de l'API (pas de 
 
 ## Marqueur ≠ {#marqueur}
 
-`disagreements.markers` renvoie, pour chaque désaccord ouvert, un marqueur par terme et par carte du mur concernés (identifiants et libellés, jamais de prénom, de motif ni de compte). Il est calculé à la lecture (vue projetée, `GET /board`, `GET …/workshop`) et annoncé par l'événement `markers.changed {count, ids, truncated}` (`disagreements.markers_event` : 50 identifiants `kind:id` au plus, aucun libellé, SEC-L60-07 ; l'écran relit la vue) à chaque création, mise à jour, résolution ou suppression d'un désaccord (`_markers_changed` dans l'API).
+`disagreements.markers` renvoie, pour chaque désaccord ouvert, un marqueur par terme et par carte du mur concernés (identifiants et libellés, jamais de prénom, de motif ni de compte). Il est calculé à la lecture (vue projetée, `GET /board`, `GET …/workshop`). Chaque création, mise à jour, résolution ou suppression d'un désaccord l'annonce par l'événement `markers.changed {count, ids, truncated}` (`_markers_changed` dans l'API). L'événement (`disagreements.markers_event`) porte 50 identifiants `kind:id` au plus et aucun libellé (SEC-L60-07) ; l'écran relit la vue.
 
 ## Demandes des participants {#demandes}
 
@@ -75,7 +77,7 @@ Les routes d'instantanés sont classées `contribute` au garde de l'API (pas de 
 
 **File.** Une main levée active reçoit un rang d'arrivée `seq` posé par le serveur (`created_at` n'a que la seconde) ; `queue_of` trie les mains levées actives par `seq` et `rank` se calcule à la lecture. Donner la parole passe la main levée précédente qui l'avait à `done`.
 
-**Pause.** Une demande de pause n'arrête rien (D-L61-03) : `POST /requests/{id}/pause-session` met la séance en pause et passe la demande à `done`. Faite pendant une pause, la demande porte `resume: true` et le même geste reprend la séance. Pause permise pour demander ; séance close, 409 `session_closed` (D-L61-04).
+**Pause.** Une demande de pause n'arrête rien (D-L61-03) : `POST /requests/{id}/pause-session` met la séance en pause et passe la demande à `done`. Faite pendant une pause, la demande porte `resume: true` et le même geste reprend la séance. On peut demander pendant une pause ; séance close, 409 `session_closed` (D-L61-04).
 
 **Ce qui sort, et ce qui ne sort pas.** La vue projetée (`requests.projection`) ne porte que les compteurs, la file (rang, statut, parole, sujet en libellé), la parole en cours et l'astuce d'attente : ni compte, ni `participant_id`, ni prénom, ni texte libre (D-L61-07). Le texte n'est dans `queue_item` que pour le scribe ; `projection` le retire explicitement. Les événements `request.created` et `request.updated` n'ont ni texte ni prénom. Le test `test_no_first_name_or_account_on_projection_events_or_for_others` (`backend/tests/test_l61_requests.py`) parcourt la vue projetée et les événements à la recherche d'un compte ou d'un prénom : gardez-le vert quand vous ajoutez un champ.
 
@@ -104,7 +106,7 @@ D-L60-01 à D-L60-08 et D-L58-05 (cycle de vie optionnel, déroulé souple, paus
 
 ## Comment ajouter… {#comment-ajouter}
 
-- **Une écriture de séance** : appeler `check_writable` avec le statut de la séance et le rôle de scribe ; ajouter un test dans `backend/tests/test_l60_workshop.py` (pause et clôture).
-- **Un modèle de déroulé** : une entrée dans `AGENDA_TEMPLATES`, son libellé dans `backend/ontoforge/workshop/messages.py` (`AGENDA_TEMPLATE_LABELS`), la clé i18n côté écran, un test.
-- **Un type de demande** : `KINDS` dans `requests.py`, le modèle, les messages, la vue projetée (sans texte), l'événement, l'instantané, l'archive et le compte rendu ; puis le chapitre 21.
-- **Un fichier annexe d'atelier** : l'ajouter à l'inventaire de `backend/ontoforge/projects/krk.py`, à la purge de la séance et à la signature du cache des exports.
+- Une écriture de séance : appeler `check_writable` avec le statut de la séance et le rôle de scribe ; ajouter un test dans `backend/tests/test_l60_workshop.py` (pause et clôture).
+- Un modèle de déroulé : une entrée dans `AGENDA_TEMPLATES`, son libellé dans `backend/ontoforge/workshop/messages.py` (`AGENDA_TEMPLATE_LABELS`), la clé i18n côté écran, un test.
+- Un type de demande : `KINDS` dans `requests.py`, le modèle, les messages, la vue projetée (sans texte), l'événement, l'instantané, l'archive et le compte rendu ; puis le chapitre 21.
+- Un fichier annexe d'atelier : l'ajouter à l'inventaire de `backend/ontoforge/projects/krk.py`, à la purge de la séance et à la signature du cache des exports.

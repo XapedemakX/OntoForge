@@ -1,6 +1,6 @@
 # 20. Workshop: flexible agenda, lifecycle, pause and closing, snapshots, participant requests {#atelier-seance}
 
-Sequel to chapter 19 for lots L60 and L61 (December 2026). The chapter explains how a session gets an editable agenda, a status (live, paused, closed), an optional lifecycle on promoted terms, immutable snapshots and a panel of participant requests; and why each piece lives where it does. The matching screens are in chapter 21. The full interface contracts are in `docs/CONTRACTS.md` §22.3 (L60) and §22.4 (L61); this chapter does not copy them.
+Sequel to chapter 19, for lots L60 and L61 (December 2026). A session gets an editable agenda, a status (live, paused, closed), an optional lifecycle on promoted terms, immutable snapshots and a panel of participant requests. This chapter says how it is built and why each piece sits where it does. The screens are in chapter 21. The full interface contracts are in `docs/CONTRACTS.md` §22.3 (L60) and §22.4 (L61); this chapter does not copy them.
 
 Sources read: `backend/ontoforge/workshop/model.py`, `backend/ontoforge/workshop/service.py`, `backend/ontoforge/workshop/snapshots.py`, `backend/ontoforge/workshop/requests.py`, `backend/ontoforge/workshop/tips.py`, `backend/ontoforge/workshop/disagreements.py`, `backend/ontoforge/api/workshop.py`, `backend/ontoforge/projects/krk.py`, `backend/tests/test_l60_workshop.py`, `backend/tests/test_l61_requests.py`, `journal/L60/contrat.md`, `journal/L61/contrat.md`.
 
@@ -26,9 +26,9 @@ L60 answers three needs from Jerem: not every concept has a lifecycle (so an opt
 
 `Session.status` is `live`, `paused` or `closed`. The four transitions (`pause`, `resume`, `close`, `reopen`) are in `backend/ontoforge/workshop/snapshots.py` (table `TRANSITIONS`, check `_check`); a forbidden transition answers 409 `session_bad_transition`. They require the editor role and the scribe's pen.
 
-The guard is a single function, `backend/ontoforge/workshop/service.py::check_writable`: closed session, 409 `session_closed` for everyone; paused session, 409 `session_paused` for everyone but the scribe. It is called before every write that carries a `session_id` (sticky notes, links, dots, suggestions, votes, reactions, disagreements, items created with an origin, session deletion). When you add a write to the workshop, call it: forgetting it lets a participant write during a pause. Without `session_id`, the contribution inbox goes through `inbox._check_session_state` (origin session of the target, otherwise refused while a session is paused or when all are closed, SEC-L60-01); updating and deleting a disagreement check the disagreement's session (`disagreements._check_session`, SEC-L60-09).
+The guard is a single function, `backend/ontoforge/workshop/service.py::check_writable`: closed session, 409 `session_closed` for everyone; paused session, 409 `session_paused` for everyone but the scribe. It is called before every write that carries a `session_id` (sticky notes, links, dots, suggestions, votes, reactions, disagreements, items created with an origin, session deletion). When you add a write to the workshop, call it: forgetting it lets a participant write during a pause. Without `session_id`, the contribution inbox goes through `inbox._check_session_state` (origin session of the target, otherwise refused while a session is paused or when all are closed, SEC-L60-01). Updating and deleting a disagreement check the disagreement's session (`disagreements._check_session`, SEC-L60-09).
 
-A pause stops the phase clock (`paused_running` remembers whether it was running, to restart it on resume); the timer's suggested break does not apply while paused or after closing (`timer_view`). Do not confuse it with "timer pause", which only stops the phase clock and blocks no write.
+A pause stops the phase clock (`paused_running` remembers whether it was running, to restart it on resume); the timer's suggested break does not apply while paused or after closing (`timer_view`). "Timer pause" is something else: it only stops the phase clock and blocks no write.
 
 Closing (`snapshots.close`) stops the clock, sets the status to `closed` and builds the `closing` snapshot (see below); all or nothing: if the snapshot cannot be stored (too big, limits), the session's state is restored and nothing is written. Reopening sets `live` again without deleting the snapshot.
 
@@ -36,14 +36,14 @@ Closing (`snapshots.close`) stops the clock, sets the status to `closed` and bui
 
 Before L60 the six phases were a constant. Now `Session.agenda` is an ordered list of `AgendaPhase`: the six built-in phases (`builtin` set, id = phase name) and up to three custom phases (`x-<8 hex>`, label and instruction). Three starting templates are in `AGENDA_TEMPLATES` (`full`, `concept_mapping`, `express`).
 
-- **Migration.** The `Session` validator gives a session without an `agenda` the six active phases, with the durations of its timers (`default_agenda`). An L59 project loads without loss: timers, time spent and current phase stay.
-- **Validation.** `service._agenda` rejects a missing or duplicate built-in phase, more than three custom ones, an empty label, an agenda with no active phase, and turning off the current phase (409 `agenda_current_phase`). `Session.phase` accepts any active entry of the agenda (409 `phase_disabled` otherwise).
-- **Free navigation.** No phase blocks another; "phase n of N" is computed over the active phases (`timer_view`).
-- **What follows the agenda.** Timers, tips (in a custom phase, only the tips whose `phases` contains `custom` come out), projected view (`phase.label`, `phase.instruction`, `agenda`), report, snapshots. An item born in a removed phase stays readable ("Removed phase").
+- Migration: The `Session` validator gives a session without an `agenda` the six active phases, with the durations of its timers (`default_agenda`). An L59 project loads without loss: timers, time spent and current phase stay.
+- Validation: `service._agenda` rejects a missing or duplicate built-in phase, more than three custom ones, an empty label, an agenda with no active phase, and turning off the current phase (409 `agenda_current_phase`). `Session.phase` accepts any active entry of the agenda (409 `phase_disabled` otherwise).
+- Free navigation: No phase blocks another; "phase n of N" is computed over the active phases (`timer_view`).
+- What follows the agenda: Timers, tips (in a custom phase, only the tips whose `phases` contains `custom` come out), projected view (`phase.label`, `phase.instruction`, `agenda`), report, snapshots. An item born in a removed phase stays readable ("Removed phase").
 
 ## Optional lifecycle {#cycle-de-vie}
 
-`Session.lifecycle_enabled` is false by default. A promoted term may then carry `GlossaryTerm.lifecycle` (ordered states, at most 12, named transitions, at most 30) through `PUT /glossary/{id}/lifecycle` (`set_lifecycle`), removed by `DELETE` (`clear_lifecycle`). The design principle is "off, nothing is exposed, nothing is lost": the entered lifecycle stays in `project.json`, but is neither sent (`lifecycle` is absent from `GET …/workshop` and from the projected view if no session has the option), nor counted, nor flagged.
+`Session.lifecycle_enabled` is false by default. A promoted term may then carry `GlossaryTerm.lifecycle` (ordered states, at most 12, named transitions, at most 30) through `PUT /glossary/{id}/lifecycle` (`set_lifecycle`), removed by `DELETE` (`clear_lifecycle`). The principle is "off, nothing is exposed, nothing is lost": the entered lifecycle stays in `project.json`, but is neither sent (`lifecycle` is absent from `GET …/workshop` and from the projected view if no session has the option), nor counted, nor flagged.
 
 What the option controls, on the server:
 - Krakie's "ghost entity" sign: a term promoted to a class (or linked to a class) with no lifecycle (D-L60-07); attributes, relations and list values are not targeted;
@@ -55,7 +55,9 @@ What the option controls, on the server:
 
 A snapshot is a serialised photo of the session (`Snapshot.content`: session, wall notes, groups, links, dots, glossary, rules, disagreements, timer, requests). `snapshots.build` removes every account and first name (`_public_note`). They live in `workshop-snapshots.json`, never in `project.json`, and are deleted with the session (`purge_session`).
 
-Limits (`LIMITS` and `max_bytes`): 20 per session, 100 per project, 1 MiB each (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`), 8 MiB in all (`ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`), 10 creations per minute per account. Reading (SEC-L60-05): the list comes from `snapshots._index`, metadata cached by the file's date and size (read and validated once per revision, at most 64 projects in memory); the detail (`get`) validates only the snapshot asked for; list and detail: 60 reads per minute, per account and per project (429 `snapshot_read_rate`). On closing, if the per-session limit is reached, the oldest manual snapshot is removed and listed in `dropped`; the closing snapshot can never be deleted (409 `snapshot_protected`).
+Limits (`LIMITS` and `max_bytes`): 20 per session, 100 per project, 1 MiB each (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`), 8 MiB in all (`ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`), 10 creations per minute per account.
+
+Reading (SEC-L60-05): the list comes from `snapshots._index`, metadata cached by the file's date and size (read and validated once per revision, at most 64 projects in memory). The detail (`get`) validates only the snapshot asked for. List and detail: 60 reads per minute, per account and per project (429 `snapshot_read_rate`). On closing, if the per-session limit is reached, the oldest manual snapshot is removed and listed in `dropped`; the closing snapshot can never be deleted (409 `snapshot_protected`).
 
 The snapshot routes are classed `contribute` at the API guard (no project write lock, no `If-Match`): reading is open to any member, and creating or deleting require the editor role and the scribe's pen themselves.
 
@@ -65,7 +67,7 @@ The snapshot routes are classed `contribute` at the API guard (no project write 
 
 ## ≠ marker {#marqueur}
 
-`disagreements.markers` returns, for each open disagreement, one marker per concerned term and wall card (identifiers and labels, never a first name, a reason or an account). It is computed on read (projected view, `GET /board`, `GET …/workshop`) and announced by the `markers.changed {count, ids, truncated}` event (`disagreements.markers_event`: at most 50 `kind:id` identifiers, no label, SEC-L60-07; the screen reads the view again) at each creation, update, resolution or deletion of a disagreement (`_markers_changed` in the API).
+`disagreements.markers` returns, for each open disagreement, one marker per concerned term and wall card (identifiers and labels, never a first name, a reason or an account). It is computed on read (projected view, `GET /board`, `GET …/workshop`). Each creation, update, resolution or deletion of a disagreement announces it with the `markers.changed {count, ids, truncated}` event (`_markers_changed` in the API). The event (`disagreements.markers_event`) carries at most 50 `kind:id` identifiers and no label (SEC-L60-07); the screen reads the view again.
 
 ## Participant requests {#demandes}
 
@@ -104,7 +106,7 @@ D-L60-01 to D-L60-08 and D-L58-05 (optional lifecycle, flexible agenda, pause an
 
 ## How to add… {#comment-ajouter}
 
-- **A session write**: call `check_writable` with the session's status and the scribe role; add a test in `backend/tests/test_l60_workshop.py` (pause and closing).
-- **An agenda template**: an entry in `AGENDA_TEMPLATES`, its label in `backend/ontoforge/workshop/messages.py` (`AGENDA_TEMPLATE_LABELS`), the i18n key on the screen side, a test.
-- **A request type**: `KINDS` in `requests.py`, the model, the messages, the projected view (without text), the event, the snapshot, the archive and the report; then chapter 21.
-- **A workshop annex file**: add it to the inventory of `backend/ontoforge/projects/krk.py`, to the session purge and to the export cache signature.
+- A session write: call `check_writable` with the session's status and the scribe role; add a test in `backend/tests/test_l60_workshop.py` (pause and closing).
+- An agenda template: an entry in `AGENDA_TEMPLATES`, its label in `backend/ontoforge/workshop/messages.py` (`AGENDA_TEMPLATE_LABELS`), the i18n key on the screen side, a test.
+- A request type: `KINDS` in `requests.py`, the model, the messages, the projected view (without text), the event, the snapshot, the archive and the report; then chapter 21.
+- A workshop annex file: add it to the inventory of `backend/ontoforge/projects/krk.py`, to the session purge and to the export cache signature.

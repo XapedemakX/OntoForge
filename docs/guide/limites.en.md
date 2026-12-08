@@ -199,11 +199,11 @@ No: it is refused with "update OntoForge". An older archive is migrated on impor
 
 ### Flexible session, breaks and requests: limits {#limites-seance-demandes}
 
-- **Phone.** You can read the agenda and change phase, nothing more: the agenda editor, the session options and the snapshots open on a tablet or a computer (D-L60-08).
-- **Two breaks, two effects.** "Pause timer" stops the phase clock only; "Pause the session" stops participants from writing and freezes the timers. The scribe keeps the pen in both cases.
-- **A break request stops nothing.** The scribe decides (D-L61-03): the "Pause the session" gesture from the request pauses the session and marks the request "Handled". While paused, the same request becomes a request to resume.
-- **Closing.** A closed session is read-only for everyone, scribe included; only the scribe can reopen it. The closing snapshot cannot be deleted. Requests are refused after closing (409 `session_closed`) and allowed during a pause (D-L61-04).
-- **Snapshots.** 20 per session, 100 per project, 1 MiB each and 8 MiB in all (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`, `ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`); on closing, the oldest manual snapshot is dropped if the limit is reached. They hold no account and no first name.
-- **Lifecycle.** Off by default, set session by session. When off, nothing is lost: the lifecycles and the "passport or stamp" answers are kept, only hidden. The ghost entity only targets terms promoted to a class (D-L60-07).
-- **Participant requests.** One active request per type and per account, ten active per session, six created per minute, a one-line note of 120 characters. These bounds are provisional: `À CONFIRMER` by Jerem after a real session (D-L61-02). A request's text is never shown on the projected view (D-L61-07); the scribe sees the first name only if the participant gave it and is on the session list. No sound announces a request.
-- **Suggested break.** The timer only suggests a break if the active phases plan more than 45 minutes; never during a session pause or after closing.
+- Phone. You can read the agenda and change phase. The agenda editor, the session options and the snapshots open on a tablet or a computer (D-L60-08).
+- Two breaks, two effects. "Pause timer" stops the phase clock only; "Pause the session" stops participants from writing and freezes the timers. The scribe keeps the pen in both cases.
+- A break request stops nothing. The scribe decides (D-L61-03): the "Pause the session" gesture from the request pauses the session and marks the request "Handled". While paused, the same request becomes a request to resume.
+- Closing. A closed session is read-only for everyone, scribe included; only the scribe can reopen it. The closing snapshot cannot be deleted. Requests are refused after closing (409 `session_closed`) and allowed during a pause (D-L61-04).
+- Snapshots. 20 per session, 100 per project, 1 MiB each and 8 MiB in all (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`, `ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`); on closing, the oldest manual snapshot is dropped if the limit is reached. They hold no account and no first name.
+- Lifecycle. Off by default, set session by session. When off, nothing is lost: the lifecycles and the "passport or stamp" answers are kept, only hidden. The ghost entity only targets terms promoted to a class (D-L60-07).
+- Participant requests. One active request per type and per account, ten active per session, six created per minute, a one-line note of 120 characters. These bounds are provisional: `À CONFIRMER` by Jerem after a real session (D-L61-02). A request's text is never shown on the projected view (D-L61-07); the scribe sees the first name only if the participant gave it and is on the session list. No sound announces a request.
+- Suggested break. The timer only suggests a break if the active phases plan more than 45 minutes; never during a session pause or after closing.

@@ -22,11 +22,11 @@ Three sets of screens, all wired in `frontend/src/screens/workshop/Workshop.tsx`
 
 `Workshop.tsx` loads the session, then places `SessionButtons` in the bar, `StatusBanner` under it and `SessionDrawer` when the drawer is open. The banner does not have the same text for the BA and for a participant. A participant during a pause sees the scribe's pause message if one was written.
 
-`frozenReason` gives the reason a participant cannot write (pause or closing): the input fields of the wall, links and suggestions grey out with that sentence, instead of letting the send go through and then showing an error. The server remains the guard (409 `session_paused`, `session_closed`); the screen is only a courtesy.
+`frozenReason` gives the reason a participant cannot write (pause or closing): the input fields of the wall, links and suggestions grey out with that sentence, instead of letting the send go through and then showing an error. The server remains the guard (409 `session_paused`, `session_closed`); the screen only warns.
 
 Two pauses, two labels, two icons (D-L60-08): "Pause the session" and "Resume the session" for the session; "Pause timer" and "Start timer" for the phase clock. During a session pause, the timer buttons are hidden.
 
-Closing goes through `CloseDialog` (confirmation with summary, optional snapshot label). The summary is not in the bar but in the dialog, so the bar stays readable on a tablet.
+Closing goes through `CloseDialog` (confirmation with summary, optional snapshot label). The summary is in the dialog so the bar stays readable on a tablet.
 
 Snapshots (`Snapshots`, `SnapshotView`) are listed from `wapi.snapshots` and open read-only; the closing snapshot has no delete button.
 
@@ -36,7 +36,7 @@ On a phone (`phone` is true) `SessionDrawer` opens only the Agenda tab and shows
 
 The editor works on a local copy of the agenda and only sends it on "Save the agenda" (`PUT /sessions/{sid}` with `agenda`). Before sending, `agendaProblem` repeats the server's checks (missing built-in phase, more than three custom ones, no active phase, current phase turned off) to show a clear sentence without a round trip; `agendaBody` strips the display fields. New custom phases carry a temporary identifier (`tmp`) that the server replaces with `x-<8 hex>`.
 
-Reordering: `moveItem` moves an element; dragging is handled by hand (`dragRef` in `AgendaEditor`) to work with a finger, a mouse and a stylus without a library: the `pointermove`, `pointerup` and `pointercancel` listeners are set on the window during the drag, so the gesture depends neither on pointer capture nor on rendering. The handle also answers the up and down arrows on a keyboard, and the screen announces the new position to screen readers.
+Reordering: `moveItem` moves an element; dragging is handled by hand (`dragRef` in `AgendaEditor`) to work with a finger, a mouse and a stylus without a library. The `pointermove`, `pointerup` and `pointercancel` listeners are set on the window during the drag: the gesture depends neither on pointer capture nor on rendering. The handle also answers the up and down arrows on a keyboard, and the screen announces the new position to screen readers.
 
 The phase strip, "Phase n of N", the timers, the projected view and the participant view read `agenda` and `timer.order`: do not write a hard-coded list of phases any more. Use `activeOrder`, `phaseName` and `builtinOf`.
 
@@ -72,6 +72,6 @@ The keys are in `frontend/src/i18n/fr.json` and `en.json` (prefixes `ses.` for t
 
 ## How to add… {#comment-ajouter}
 
-- **A tab in the session drawer**: add the key to `DrawerTab` and to `tabs` of `SessionDrawer` (hiding it on a phone if it is dense), the `ses.tab.<name>` key, a screenshot.
-- **A request type**: add it to `RequestKind` and `REQUEST_KINDS` in `requests.ts`, the icon in `KIND_ICON`, the `rq.*` keys in fr and en, the weight in `sortForDesk`, a test in `frontend/tests/workshop_requests.test.mjs`.
-- **An error code**: `ERROR_CODES` in `logic.ts`, then `ws.err.<code>` in fr and en.
+- A tab in the session drawer: add the key to `DrawerTab` and to `tabs` of `SessionDrawer` (hiding it on a phone if it is dense), the `ses.tab.<name>` key, a screenshot.
+- A request type: add it to `RequestKind` and `REQUEST_KINDS` in `requests.ts`, the icon in `KIND_ICON`, the `rq.*` keys in fr and en, the weight in `sortForDesk`, a test in `frontend/tests/workshop_requests.test.mjs`.
+- An error code: `ERROR_CODES` in `logic.ts`, then `ws.err.<code>` in fr and en.

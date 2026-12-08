@@ -310,6 +310,32 @@ Auteur : éclaireur produit (agent `scout`), lot L55. Détail, état de l'art so
 
 ---
 
+## Sources 7/12 : corpus NotebookLM « Semantic approach »
+
+Auteur : agent `sources`. Mention « sources ». Détail, notes et justifications : [`docs/veille/sources-semantic-approach/rapport.md`](veille/sources-semantic-approach/rapport.md). Gain 1-5, effort S / M / L. Identifiants SRC-xx pour ne heurter ni P-xx ni V-xx. Rien n'est codé : une idée retenue devient un lot relu par l'expert indiqué.
+
+| # | Idée | Gain | Effort | Source | Détail |
+|---|---|---|---|---|---|
+| SRC-01 | D06 piloté par `sh:languageIn` et `sh:uniqueLang` | 4 | S | S44, S45 | Aujourd'hui les langues viennent des littéraux observés, sinon `fr`, `en`. `sh:languageIn` donne des plages de langue BCP47 (`langMatches` : `en` accepte `en-GB`, `*` permis, à normaliser), `sh:uniqueLang` (forme de propriété seulement) dit qu'il y a une valeur par langue. Corrigé à la relecture W3C. Expert : shacl. |
+| SRC-02 | N02 : nom tiré de `skos:prefLabel` / `rdfs:label` quand le nom local de l'IRI est opaque | 4 | S | S06, S32 | Ontologies à identifiants codés (OBO, BFO, guides d'entreprise) : noms de types illisibles sinon. IRI gardée en clé. Experts : w3c, curiosity, neo4j. |
+| SRC-03 | Détecter les propriétés « type / catégorie / niveau / statut » à valeurs texte et proposer une liste de référence | 4 | S-M | S42 | Nom + portée `xsd:string` + peu de valeurs observées → C08 / D08, avec règles de conversion des valeurs (phase 3 de Data Therapy). Expert : w3c. |
+| SRC-04 | Avertissements de conception : union de classes éloignées en domaine ou portée, restriction `min 0`, restriction locale qui répète le domaine | 3 | S | S42, S07 | Proposer la correction : super-classe commune, scission de la propriété, ou domaine ouvert + restriction `only`. « Répète le domaine » à reformuler (seule la portée se répète par `only`) ; `min 0` = tautologie. Expert : w3c. |
+| SRC-05 | Contrôles OOPS! P25, P26, P05, P27 (P13 en information) et règles de taxinomie (au moins deux enfants, un terme préféré par langue, conflit `broader` + `related`) | 3 | S | S04, S07, S13 | Complète BP01 à BP16 (codes BP17+). P05 : avertissement (intersection, pas incohérence) ; P27 : heuristique ; préférence et conflit SKOS = conditions S14 et S27 de la SKOS Reference. Expert : w3c. |
+| SRC-06 | Portée des règles sur la fiche de règle et les validations du PGModel : structurelle ou métier, source seule ou en contexte | 4 | S-M | S44 | Décide où la règle s'exécute (connecteur Curiosity à l'ingestion, requête après chargement) et le type de brouillon. Experts : shacl, query, curiosity. |
+| SRC-07 | Règle dédiée aux règles SWRL (aujourd'hui G01) | 3 | M | S15, S24 | Matérialisation à l'ingestion ou requête ; brouillon `CONSTRUCT` à relire, comme `becomes` (D-L58-06). SWRL = soumission de membre 2004, hors OWL 2 ; couverture partielle. Experts : w3c, query. |
+| SRC-08 | Table de correspondance SHACL 1.2 → PG préparée, non codée | 3 | S | S43 | `sh:reifierShape` → propriétés d'arête, contraintes de liste → `LIST<T>`, `sh:closed sh:ByTypes`. Attendre la stabilité (P-29) ; listes SHACL (`rdf:List`) ≠ `LIST<T>` sauf littéraux homogènes. Experts : shacl, neo4j. |
+| SRC-09 | Citer la règle OWL 2 RL de chaque matérialisation dans le rapport | 2 | S | S40 | prp-trp (O06), prp-spo1 (O07, D11), prp-spo2 (O08), prp-inv1/2 (O04), cax-sco (C02). Traçabilité normative. Expert : w3c. |
+| SRC-10 | Modules « métier » et « extension » pour la promotion depuis l'atelier | 3 | M-L | S42, S02 | Le métier voit toujours sa vision ; l'architecte ajoute la sienne par `owl:imports`. Touche M02 et le diff. Experts : w3c, scout. |
+| SRC-11 | Propriétaire de terme (personne + équipe) dans le glossaire Data Therapy | 2 | S | S17 | La matrice des sources en a un, le glossaire non. Expert : scout. |
+| SRC-12 | Politique de qualité par projet : ignorer, signaler, bloquer la publication d'une version | 3 | M | S13 | En tension avec D-L49-01 (BP jamais des erreurs) : à décider par Jerem. |
+| SRC-13 | Test de réversibilité : retrouver l'OntoModel depuis le PGModel généré et lister où l'on perd | 3 | M | S18 | Inspiré des conversions réversibles prouvées de la thèse. Experts : neo4j, curiosity. |
+| SRC-14 | Proposer des shapes à partir des données d'exemple du triplestore local | 3 | M | S23, S19 | Outils existants : sheXer, RDFminer (À VÉRIFIER). Expert : shacl. |
+| SRC-15 | Import de profils en tableur (DCTAP, ou tableur en syntaxe Manchester) pour les analystes métier | 3 | M | S23, S42 | Complète l'import déterministe L48. Experts : shacl, scout. |
+| SRC-16 | Question « classe ou valeur de liste ? » en phase 1 de Data Therapy | 2 | S | S50 | Se décide d'après les questions posées au graphe ; à côté de « passeport ou tampon ». Expert : scout. |
+| SRC-17 | Causes typiques d'insatisfiabilité dans les explications (P-28) | 2 | S | S10 | `and` et `or` confondus, fonctionnelle utilisée deux fois, disjonction violée, domaine ou portée. Expert : w3c. |
+
+---
+
 ## 7. Sources
 
 1. Neo4j, « Discover AuraDB Free: week 16 – the CSV data importer tool » — https://neo4j.com/developer-blog/discover-auradb-free-week-16-the-csv-data-importer-tool
