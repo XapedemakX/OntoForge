@@ -51,6 +51,18 @@
 1280,
 800
 ],
+"en/atelier-demandes-participant.png": [
+1280,
+800
+],
+"en/atelier-demandes-volet.png": [
+1280,
+800
+],
+"en/atelier-deroule.png": [
+1280,
+800
+],
 "en/atelier-participant.png": [
 1440,
 900
@@ -387,9 +399,41 @@
 1280,
 800
 ],
+"fr/atelier-cycle-de-vie.png": [
+1280,
+800
+],
+"fr/atelier-demandes-participant.png": [
+1280,
+800
+],
+"fr/atelier-demandes-projection.png": [
+1280,
+720
+],
+"fr/atelier-demandes-volet.png": [
+1280,
+800
+],
+"fr/atelier-deroule.png": [
+1280,
+800
+],
+"fr/atelier-mobile-demander.png": [
+480,
+1039
+],
+"fr/atelier-mobile-deroule.png": [
+480,
+1039
+],
 "fr/atelier-participant.png": [
 1440,
 900
+],
+"fr/atelier-pause-participant.png": [
+1280,
+800
 ],
 "fr/atelier-poste-ba.png": [
 1440,

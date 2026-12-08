@@ -2,6 +2,30 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L61: participant requests (Dec 2026) {#l61-demandes}
+
+Jerem's request: a small panel to ask for a break, a clarification or the floor without interrupting aloud. Decisions D-L61-01 to D-L61-07; contracts: `docs/CONTRACTS.md` §22.4, `journal/L61/contrat.md`. Guide: “Participant requests: break, clarification, raised hand”, “The business workshop on phone and tablet”.
+
+- **Participant** (phone first): “Ask…” button bottom left; three choices (“A break”, “A clarification”, “Raise my hand”), a topic (current topic, term, wall group or sticky note, rule, “Other topic”), a one-line note of 120 characters. Progress is shown (Sent, Acknowledged, Handled, “You have the floor”, Set aside) and the request can be cancelled. During a session pause, “To resume” replaces “A break”; closed session: “Requests closed”.
+- **Scribe**: “Requests” badge in the session bar, panel filterable by type (break, current floor, clarifications, then raised hands in order of arrival); “Acknowledge”, “Handled”, “Set aside”, “Give the floor”, and “Pause the session” (or “Resume the session”) in one gesture from a break request. A break request stops nothing by itself.
+- **Projected view**: plain strip below the wall (“2 raised hands · 1 break request”, topic of the current floor), with no first name, no account and no free text (D-L61-07). After a clarification has waited 3 minutes, the strip says so and Krakie offers the scribe a tenth tip.
+- **Server**: annex file `workshop-requests.json` (a reader can ask without touching the model), queue of raised hands by arrival rank, 8 translated error codes, `request.created` and `request.updated` events without text or first name; requests are carried into snapshots, the `.krk` archive (other people's authors pseudonymised for a reader) and the report (section 11). Fixed on the way: the Word and PDF export cache did not see a new snapshot.
+- **Provisional bounds** (D-L61-02, `À CONFIRMER` by Jerem after a real session): one active request per type and per account, ten active per session, six created per minute, 300 kept per session.
+- **Acceptance scripts**: `l57_atelier`, `l58_atelier`, `mobile_l58` extended (phone 390 × 844, tablet 820 × 1180, light and dark, closed session); screenshots in `journal/L61/screens/`.
+
+**Security (L60-L61 review, SEC-L60-01 to 09 fixed, 10 accepted)**: pause and close enforced even without a session given, owner's AI exclusions protected, snapshot reads cached and rate-limited, .krk of an editor without the pen pseudonymised, participant identity bound to the account, session bounds replayed on import, lighter disagreement-marker event, disagreements of a closed session read-only; attack tests `test_l60_secu_attack.py`.
+
+## L60: flexible sessions, optional lifecycle, owner-only AI (Dec 2026) {#l60-seance-souple}
+
+Jerem's decisions of 7 December (D-L60-01 to D-L60-08, D-L58-05 delivered). Contracts: `docs/CONTRACTS.md` §22.3, `journal/L60/contrat.md`. Guide: “Session: agenda, pause, closing, snapshots, lifecycle”, “The business workshop on phone and tablet”.
+
+- **Flexible agenda**: “Session” button (Agenda, Options, Snapshots tabs). Three templates (“Full workshop”, “Concept mapping”, “Express”), phases on or off, reordered (handle by finger, mouse or arrow keys), durations, labels, up to three custom phases with instructions; “Phase n of N”, timers, projected view and participant view follow; free navigation. A session saved before L60 loads with its six phases and its timers. On a phone: read the agenda and change phase only.
+- **Pause, closing, snapshots**: “Pause the session” (optional message) is separate from “Pause timer”; while paused, participants cannot write (409 `session_paused`) and the scribe keeps the pen. Closing makes the session read-only for everyone (409 `session_closed`) with a closing snapshot; the scribe can reopen. Manual snapshots (20 per session, 100 per project), viewable without first names, carried into the `.krk` archive (`workshop-snapshots.json`) and the report (section 10).
+- **Optional lifecycle**, off by default, per session: ordered states and named transitions on a promoted term, event timeline, “ghost entity” sign (term promoted to a class with no lifecycle). Off: nothing is shown, including the “passport or stamp” questions and the “passport” tip (D-L60-06); nothing is lost, everything returns when turned on again.
+- **Owner-only AI**: `ai_enabled` and `ai_excluded_levels` can only be set by the project owner (403 `ai_owner_only`); another editor sees the switch greyed out, “Ask the project owner”; the activity-log trace stays (replaces D-L59-01).
+- **≠ marker** on the projected view and the participant view for each open disagreement (identifiers and labels, never a first name); `markers.changed` event.
+- 18 translated error codes; tests `test_l60_workshop.py`; acceptance scripts `l57_atelier`, `l58_atelier`, `mobile_l58` extended; screenshots in `journal/L60/screens/`.
+
 ## L58 and L59: Data Therapy workshop, Word and PDF exports, .krk archive (Dec 2026) {#l58-l59-data-therapy}
 
 The Data Therapy workshop (D-L58-03 to D-L58-10), from the API to the documents. Contracts: CONTRACTS §22, §22.1, §22.2, §23, §23.1; mock-ups `docs/explorations/atelier-metier/maquettes-l58/`; reviews `journal/L58/revue-*.md`. Guide: "Data Therapy: disagreements, participants, links, Krakie", "The business workshop on phone and tablet", "Exporting a rule sheet or the report", "Exporting or importing a complete project (.krk)". API: "Data Therapy workshop", "Project archive", "Workshop exports".

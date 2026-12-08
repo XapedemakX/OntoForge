@@ -144,7 +144,7 @@ There is no Makefile and no front-end linter configured: `tsc -b` (strict mode, 
 
 ## 8. Pitfalls {#pieges}
 
-- The `ref/` folder is not published (`tools/git/publish.sh`), nor is `journal/securite/`: do not cite them in the manual.
+- The "ref/" folder is not published (`tools/git/publish.sh`), nor is "journal/securite/": do not cite them in the manual.
 - `docs/guide/*.md` is **compiled into the front end** (`import.meta.glob`): editing the guide requires rebuilding the front end. `docs/dev/` is not embedded.
 - The CI venv paths are hard-coded in the recipes (`/home/claude/venv/bin/python`, see chapter 18).
 - Test data never goes into the repository: generic examples only.

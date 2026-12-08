@@ -2,7 +2,7 @@
 
 Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles librairies (en version exacte) et pourquoi, comment les pièces se parlent, quels pièges attendent le prochain développeur et comment ajouter un écran, une règle, une route ou une recette. Il s'adresse à une personne qui reprend le projet sans les agents qui l'ont écrit. Pour *utiliser* OntoForge, lire le guide utilisateur (`docs/guide/utilisateur.md`) ; pour le catalogue des règles, `docs/guide/regles.md`. English version: [README.en.md](README.en.md).
 
-État vérifié le 23 novembre 2026 (lot L51, décision D-L51-01). Le manuel est publié sur GitHub avec le reste du dépôt et **n'est pas embarqué dans l'application**.
+État vérifié le 23 novembre 2026 (lot L51, décision D-L51-01 ; chapitres 20 et 21 : 8 décembre 2026, lots L60 et L61). Le manuel est publié sur GitHub avec le reste du dépôt et **n'est pas embarqué dans l'application**.
 
 ## 1. Sommaire {#sommaire}
 
@@ -27,6 +27,8 @@ Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.md) | de la source à la production |
 | 18 | [Tests](18-tests.md) | pytest, oracle, recettes Playwright, captures |
 | 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions, mur Data Therapy, fiche de règle, Krakie animateur et IA, exports Word et PDF, archive .krk |
+| 20 | [Atelier : déroulé, cycle de vie, pause, instantanés, demandes](20-atelier-seance-demandes.md) | statut de séance et garde d'écriture, déroulé souple, cycle de vie optionnel, instantanés, droits de l'IA, marqueur ≠, demandes des participants (L60, L61) |
+| 21 | [Atelier, écrans : séance, déroulé, demandes](21-atelier-ecrans-seance-demandes.md) | bandeaux, tiroir de séance, éditeur de déroulé, cycle de vie, panneau et volet des demandes, vue projetée |
 
 Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
@@ -42,6 +44,7 @@ Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 | **ajouter un écran** | 15 §13, 02 §9, 18 §11 |
 | ajouter une langue ou un texte | 15 §6, `skills/i18n-ecriture-sure/SKILL.md` |
 | comprendre les sessions, le partage, les conflits | 12, 02 §4, 13 |
+| **toucher à l'atelier** (séance, pause, demandes) | 19, puis 20 (serveur) et 21 (écrans) |
 | comprendre l'assistant et ses garde-fous | 11, 16, 15 §5 |
 | toucher à l'import / export | 04, 14, 03 |
 | déployer ou corriger la CI | 17, 16, `deploy/cloudrun/README.md` |
@@ -52,7 +55,7 @@ Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
 - Plan de chaque chapitre : rôle ; fichiers et responsabilités ; flux (schéma Mermaid) ; librairies avec version exacte et raison ; structures clés ; décisions (D-xxx) ; pièges ; « comment ajouter… ».
 - Citer le code : un chemin depuis la racine du dépôt entre backquotes, par exemple `backend/ontoforge/ratelimit.py`. Un symbole se cite `chemin::symbole` (fonction, classe ou constante de module ; `chemin::Classe.méthode` pour un membre ; `chemin::objet.membre` en TypeScript). Pas de numéros de ligne (ils bougent).
-- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 19 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
+- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 21 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
 - Exemples : un chemin ou symbole qui n'existe pas encore (fichier à créer, nom hypothétique) se préfixe par `exemple:` dans les backquotes (`exemple:frontend/src/screens/Nouveau.tsx`) ; les motifs contenant `<n>`, `*`, `…`, `{x}` ou une espace ne sont pas contrôlés non plus.
 - Ancres : chaque titre de niveau 1 ou 2 porte une ancre `{#id}` ; l'ancre ne se traduit pas. Les liens internes visent ces ancres (`02-communication-front-back.md#if-match`).
 - Ce qui n'est pas vérifié est marqué `À CONFIRMER` et listé au §5 [Points ouverts](#points-ouverts) ; une API externe non confirmée dans le code est marquée `À VÉRIFIER`.

@@ -306,3 +306,47 @@ Archive zip à liste blanche exacte de chemins, version de format entière (1), 
 
 ## D-L59-01 (07/12, devback, provisoire ; À CONFIRMER par Jerem) : activation de l'IA de l'atelier par un éditeur, avec trace (SEC-L59-02)
 En attendant la décision de Jerem, l'activation reste au choix du BA (D-L55-01) : tout éditeur qui tient la main peut activer ou désactiver l'IA du projet, et chaque changement est inscrit au journal d'activité (`ai_enabled`, `ai_disabled`) avec le compte. Autre option, non retenue pour l'instant : la réserver au propriétaire. Le projet importé d'un `.krk` repart avec l'IA éteinte (`krk_ai_reset`). CONTRACTS §23.1 ; question ouverte à Jerem dans `journal/L58/echanges.md`.
+
+## D-L60-01 (07/12, Jerem) : cycle de vie optionnel, activable par séance
+L'atelier sert d'abord à cartographier des concepts ; tous n'ont pas de cycle de vie. `Session.lifecycle_enabled` (faux par défaut). Option active : un terme promu porte des états ordonnés et des transitions nommées, la frise d'événements est disponible, le signal « entité fantôme » se lit comme un terme promu sans cycle de vie (et non plus un groupe vide). Option éteinte : ni signal, ni champ exposé, ni astuce qui en parle ; rien n'est perdu. Réalisation : CONTRACTS §22.3, `journal/L60/contrat.md`.
+
+## D-L60-02 (07/12, Jerem) : phases souples et adaptables
+Un déroulé par séance (`Session.agenda`) : activer, désactiver, réordonner, durées, libellés, 3 phases personnalisées avec consigne ; modèles « Atelier complet », « Cartographie des concepts », « Express » ; navigation libre ; « Phase n sur N » parmi les phases actives ; migration sans perte (6 phases par défaut).
+
+## D-L60-03 (07/12, Jerem) : pause, clôture, reprise, instantanés (réalise D-L58-05)
+Statut `live|paused|closed` ; pause : minuteurs figés, participants suspendus, le scribe garde la main ; clôture : lecture seule et instantané immuable ; réouverture par le scribe ; instantanés manuels, limités, dans le `.krk` et le compte rendu.
+
+## D-L60-04 (07/12, Jerem) : activation de l'IA réservée au propriétaire (remplace D-L59-01)
+`ai_enabled` et `ai_excluded_levels` : propriétaire du projet seulement (403 `ai_owner_only`), trace au journal d'activité conservée. Clôt SEC-L59-02 et Q-DOC-16.
+
+## D-L60-05 (07/12, Jerem) : marqueur ≠
+Un désaccord ouvert expose sur la vue projetée et la vue participant un marqueur par terme ou carte du mur concernés (identifiants et libellés, jamais de prénom) ; il disparaît à la résolution.
+
+## D-L60-06 (07/12, Jerem) : questions « passeport ou tampon » masquées quand le cycle de vie est éteint
+Option éteinte : ces questions du framework n'apparaissent plus (animateur, guide de séance, astuces). Option allumée : inchangées.
+
+## D-L60-07 (07/12, Jerem) : périmètre de l'entité fantôme
+Retenu : terme promu en classe (ou relié à une classe) sans cycle de vie, seulement option active. Attribut, relation et valeur de liste ne sont pas visés.
+
+## D-L60-08 (07/12, Jerem) : libellés des deux pauses et déroulé sur téléphone
+« Mettre la séance en pause » / « Reprendre la séance » pour la séance ; « Pause du minuteur » / « Lancer le minuteur » pour la phase. Téléphone : lecture du déroulé et changement de phase ; l'édition reste sur tablette et ordinateur.
+## D-L61-01 (07/12, demande de Jerem ; forme prise par devback dans le lot) : demandes des participants dans un fichier annexe
+Un participant demande une pause, une clarification ou lève la main sur un sujet (terme, post-it, groupe, règle ou sujet libre). Les demandes vivent dans `workshop-requests.json` (comme le tableau blanc), jamais dans `project.json` : un lecteur peut demander sans toucher au modèle ni prendre le verrou d'écriture. Auteur posé par le serveur (compte), `participant_id` facultatif ; statuts `open`, `acknowledged`, `done`, `dismissed` ; file des mains levées par ordre d'arrivée (rang `seq` posé par le serveur). CONTRACTS §22.4, `journal/L61/contrat.md`.
+
+## D-L61-02 (07/12, devback, À CONFIRMER par Jerem) : bornes des demandes
+Une demande active (`open` ou `acknowledged`) par type, par compte et par séance ; dix actives par séance ; six créations par minute et par compte ; texte d'une ligne de 120 caractères ; 300 demandes gardées par séance (les plus anciennes terminées partent d'abord). Chiffres choisis pour une salle de 5 à 6 personnes (framework) ; à ajuster après une séance réelle.
+
+## D-L61-03 (07/12, Jerem) : une demande de pause n'arrête rien toute seule
+Le BA décide. Depuis la demande, un geste (`POST /requests/{id}/pause-session`) met la séance en pause et passe la demande « traitée ». Une demande de pause faite pendant la pause signifie « reprendre » (`resume: true`) : le même geste reprend la séance.
+
+## D-L61-04 (07/12, Jerem) : demandes autorisées pendant la pause, refusées après la clôture
+Pendant la pause de séance, les participants demandent encore (reprise, clarification) et le scribe traite ; le mur reste suspendu (L60). Séance close : 409 `session_closed` pour tous, lecture conservée.
+
+## D-L61-05 (07/12, devback) : astuce « une clarification attend »
+Dixième astuce de l'animateur, déterministe : une demande de clarification active depuis plus de 3 minutes. Priorité la plus haute, toutes phases y compris personnalisées, cible `{kind: request}`. La vue projetée signale aussi l'attente (`requests.tip`), par calcul pur, sans dépendre du réglage de Krakie.
+
+## D-L61-06 (07/12, devback) : demandes dans les instantanés, le `.krk` et le compte rendu, sans nom
+Instantané : demandes de la séance sans compte ni identifiant de participant. `.krk` : `workshop/requests.json`, modèle validé et bornes rejouées ; un lecteur reçoit ses demandes en clair et celles d'autrui sous pseudonyme. Compte rendu : section « 11. Demandes des participants » (nombres par type et statut, liste avec cible en libellé, texte, statut, heure ; jamais de prénom ni de compte). Le cache des exports suit désormais aussi les fichiers des instantanés et des demandes.
+
+## D-L61-07 (07/12, Jerem) : le texte d'une main levée n'est jamais affiché sur la projection
+La vue projetée ne porte que les compteurs, le rang, le statut et le sujet visé (libellé) ; le texte libre de la demande reste visible du scribe seulement. Clôt le « À CONFIRMER » de D-L61-02 sur ce point.

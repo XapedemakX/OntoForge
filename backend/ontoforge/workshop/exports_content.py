@@ -178,6 +178,23 @@ L: dict[str, tuple[str, str]] = {
     "dk_two_words": ("deux mots, une chose", "two words, one thing"),
     "o_keep_both": ("deux choses distinctes", "two distinct things"), "o_merge": ("un seul sens", "one meaning"),
     "o_open_point": ("point ouvert", "open point"), "other_def": ("autre définition", "other definition"),
+    # L60 : déroulé souple, statut de séance, cycle de vie, instantanés
+    "disabled": ("désactivée", "disabled"), "instruction": ("Consigne", "Instruction"), "s_status": ("Statut de la séance", "Session status"),
+    "closed_on": ("close le {d}", "closed on {d}"), "lifecycle": ("Cycle de vie", "Life cycle"),
+    "s_snapshots": ("Instantanés", "Snapshots"), "snap_kind": ("Type", "Type"), "snap_label": ("Libellé", "Label"),
+    "snap_at": ("Pris le", "Taken on"), "snap_counts": ("Contenu", "Content"),
+    "sk_manual": ("manuel", "manual"), "sk_closing": ("clôture", "closing"),
+    # L61 : demandes des participants (jamais de prénom ni de compte)
+    "s_requests": ("Demandes des participants", "Participants' requests"), "rq_kind": ("Type", "Type"), "rq_target": ("Sujet", "Subject"),
+    "rq_text": ("Texte", "Text"), "rq_at": ("Heure", "Time"),
+    "rk_pause": ("pause", "break"), "rk_resume": ("reprise", "resume"), "rk_clarification": ("clarification", "clarification"),
+    "rk_raise_hand": ("main levée", "raised hand"),
+    "rs_open": ("en attente", "waiting"), "rs_acknowledged": ("prise en compte", "acknowledged"), "rs_done": ("traitée", "done"),
+    "rs_dismissed": ("écartée", "dismissed"), "rs_cancelled": ("annulée par son auteur", "cancelled by its author"),
+    "rt_term": ("terme", "term"), "rt_note": ("post-it", "sticky note"), "rt_group": ("groupe", "group"), "rt_rule": ("règle", "rule"),
+    "rq_free": ("sujet libre", "free subject"),
+    "rq_sum": ("{n} demande(s) : {k}. Statuts : {st}.", "{n} request(s): {k}. Statuses: {st}."),
+    "snap_counts_v": ("{n} post-it, {g} groupes, {l} liens, {t} termes, {r} règles", "{n} notes, {g} groups, {l} links, {t} terms, {r} rules"),
 }
 
 OPS: dict[str, tuple[str, str]] = {
@@ -337,20 +354,34 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
         b.append(Table([t(lang, "first_name"), t(lang, "role")],
                        [[safe(x.first_name), safe(" · ".join(v for v in (x.role, roles.get(x.framework_role or "", "")) if v)) or "—"]
                         for x in s.participants], [2, 4]))
-    if s.timers:
+    st = messages.SESSION_STATUS_LABELS[s.status][i]
+    if s.status == "closed" and s.closed_at:
+        st = t(lang, "closed_on", d=s.closed_at[:10])
+    b.append(KV([(t(lang, "s_status"), st)]))
+    if s.agenda:   # L60 : le déroulé suit l'agenda de la séance (ordre, libellés, phases désactivées, consignes)
         b.append(H(2, t(lang, "phases")))
-        b.append(Table([t(lang, "phase"), t(lang, "planned"), t(lang, "elapsed")],
-                       [[messages.PHASE_LABELS[ph][i], str(tm.planned_min), str(round(tm.elapsed_s / 60))]
-                        for ph, tm in s.timers.items() if ph in messages.PHASE_LABELS], [4, 1.5, 1.5]))
+        rows = []
+        for a in s.agenda:
+            tm = s.timers.get(a.id)
+            name = safe(svc.phase_label(s, a.id, lang)) + ("" if a.enabled else f" ({t(lang, 'disabled')})")
+            if a.instruction:
+                name += f" · {t(lang, 'instruction')} : {safe(a.instruction, 300)}"
+            rows.append([name, str(a.planned_min), str(round((tm.elapsed_s if tm else 0) / 60))])
+        b.append(Table([t(lang, "phase"), t(lang, "planned"), t(lang, "elapsed")], rows, [4, 1.5, 1.5]))
 
     # 2 glossary
     b.append(H(1, f"2. {t(lang, 's_glossary')}"))
     rows = []
+    lc = s.lifecycle_enabled   # L60 : colonne « Cycle de vie » seulement si l'option de la séance est active
     for g in terms:
         dec = g.granularity.decision if g.granularity else None
-        rows.append([safe(g.term), safe(g.definition) or "—", safe(", ".join(g.synonyms)) or "—", t(lang, f"st_{g.status}"),
-                     t(lang, f"d_{dec}") if dec else "—"])
-    b.append(Table([t(lang, "term"), t(lang, "definition"), t(lang, "synonyms"), t(lang, "status"), t(lang, "decision")], rows, [1.6, 4, 1.6, 1.1, 1.6]))
+        row = [safe(g.term), safe(g.definition) or "—", safe(", ".join(g.synonyms)) or "—", t(lang, f"st_{g.status}"),
+               t(lang, f"d_{dec}") if dec else "—"]
+        if lc:
+            row.append(safe(" → ".join(x.label for x in g.lifecycle.states), 300) if g.lifecycle and g.lifecycle.states else "—")
+        rows.append(row)
+    head = [t(lang, "term"), t(lang, "definition"), t(lang, "synonyms"), t(lang, "status"), t(lang, "decision")]
+    b.append(Table(head + ([t(lang, "lifecycle")] if lc else []), rows, [1.6, 4, 1.6, 1.1, 1.6] + ([2] if lc else [])))
 
     # 3 draft model
     b.append(H(1, f"3. {t(lang, 's_model')}"))
@@ -448,6 +479,37 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
             issue = t(lang, "open")
         rows.append([safe(what), t(lang, f"dk_{d.kind}"), safe(detail, 400) or "—", safe(issue, 300)])
     b.append(Table([t(lang, "disagreement"), t(lang, "kind"), t(lang, "reason"), t(lang, "outcome")], rows, [2.6, 1.8, 3, 2.4]))
+
+    # 10 snapshots (L60, D-L58-05)
+    from . import snapshots as sn
+    b.append(H(1, f"10. {t(lang, 's_snapshots')}"))
+    b.append(Table([t(lang, "snap_kind"), t(lang, "snap_label"), t(lang, "snap_at"), t(lang, "snap_counts")],
+                   [[t(lang, f"sk_{x.kind}"), safe(x.label) or "—", x.taken_at[:16].replace("T", " "),
+                     t(lang, "snap_counts_v", n=x.counts.notes, g=x.counts.groups, l=x.counts.links, t=x.counts.terms, r=x.counts.rules)]
+                    for x in sn.load(p.id).snapshots if x.session_id == s.id][:MAX_ROWS], [1.4, 2.6, 2, 4]))
+
+    # 11 participants' requests (L61, D-L61-06) : nombres et liste, cible en libellé, jamais de prénom ni de compte
+    from . import requests as rq
+    b.append(H(1, f"11. {t(lang, 's_requests')}"))
+    reqs = sorted((x for x in rq.load(p.id).requests if x.session_id == s.id), key=lambda x: (x.created_at, x.id))
+    if reqs:
+        kinds: dict[str, int] = {}
+        stats: dict[str, int] = {}
+        for x in reqs:
+            k = "rk_resume" if x.resume else f"rk_{x.kind}"
+            kinds[k] = kinds.get(k, 0) + 1
+            st_k = "rs_cancelled" if x.cancelled else f"rs_{x.status}"
+            stats[st_k] = stats.get(st_k, 0) + 1
+        b.append(P(t(lang, "rq_sum", n=len(reqs), k=", ".join(f"{t(lang, k)} {v}" for k, v in kinds.items()),
+                     st=", ".join(f"{t(lang, k)} {v}" for k, v in stats.items()))))
+    rows = []
+    for x in reqs[:MAX_ROWS]:
+        tg = rq.fresh_target(p.id, ws, x)
+        subject = f"{t(lang, 'rt_' + tg['kind'])} : {safe(tg['label'], 120)}" if tg else t(lang, "rq_free")
+        rows.append([t(lang, "rk_resume" if x.resume else f"rk_{x.kind}"), subject, safe(x.text, 120) or "—",
+                     t(lang, "rs_cancelled" if x.cancelled else f"rs_{x.status}"), x.created_at[11:16]])
+    b.append(Table([t(lang, "rq_kind"), t(lang, "rq_target"), t(lang, "rq_text"), t(lang, "status"), t(lang, "rq_at")], rows,
+                   [1.5, 2.8, 3, 1.8, 1]))
 
     date = s.date or ""
     meta = [(t(lang, "project"), safe(p.name)), (t(lang, "session"), safe(s.title))]

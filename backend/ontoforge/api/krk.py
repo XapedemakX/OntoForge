@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse, Response
 from ..collab import access
 from ..localstore import store as ls
 from ..projects import krk
+from ..workshop import service as ws_svc
 from ._common import load_project
 from .projects import summary
 
@@ -31,9 +32,15 @@ def export_krk(pid: str, workshop: bool = Query(True), local_data: bool = Query(
     c = access.current()
     role = access.role_for(pid, c.identity) if c is not None else "owner"
     user = c.identity.user if c is not None else None
+    role = role or "reader"
+    # SEC-L60-03 : comme GET …/requests, qui ne tient pas la main ne reçoit en clair que ses propres demandes (propriétaire excepté)
+    full = role == "owner" or (role == "editor" and (ws_svc.scribe_view(pid) or {}).get("login") == user)
     try:
         with ls.load_slot():
-            data = krk.export_archive(p, role=role or "reader", user=user, include_workshop=workshop, include_local_data=local_data)
+            data = krk.export_archive(p, role=role, user=user, include_workshop=workshop, include_local_data=local_data,
+                                      requests_full=full)
+    except krk.KrkError as exc:
+        return _refuse(exc)
     except ls.StoreError as exc:
         return _busy(exc)
     return Response(content=data, media_type=krk.MEDIA_TYPE, headers={

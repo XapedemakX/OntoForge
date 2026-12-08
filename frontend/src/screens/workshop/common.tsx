@@ -100,14 +100,16 @@ export function LoadState({ failing, nextAt, message, retry }: { failing: boolea
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 /** Dialogue modal (L58, revue devfront C4 et M7) : focus sur le premier élément, piège à focus (Tab reste dedans), Échap ferme,
  *  focus rendu à l'élément d'origine à la fermeture. `onClose` peut changer à chaque rendu : l'effet ne se rejoue pas. */
+const DIALOGS: HTMLElement[] = []   // L60 : dialogues empilés (question posée au-dessus du tiroir de la séance) : seul le dernier réagit
 export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => void) {
   const close = useRef(onClose); close.current = onClose
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const el = ref.current
+    if (el) DIALOGS.push(el)
     el?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (!el) return
+      if (!el || DIALOGS[DIALOGS.length - 1] !== el) return
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close.current(); return }
       if (e.key !== 'Tab') return
       const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement)
@@ -118,7 +120,7 @@ export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => voi
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKey, true)
-    return () => { document.removeEventListener('keydown', onKey, true); prev?.focus?.() }
+    return () => { document.removeEventListener('keydown', onKey, true); const i = el ? DIALOGS.lastIndexOf(el) : -1; if (i >= 0) DIALOGS.splice(i, 1); prev?.focus?.() }
   }, [ref])
 }
 /** Un dialogue modal est ouvert : les raccourcis à une touche de l'écran se taisent (WCAG 2.1.4). */

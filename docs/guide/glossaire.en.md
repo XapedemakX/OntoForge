@@ -117,7 +117,16 @@ Vocabulary of OntoForge, of the OWL/SHACL world and of the property graph world.
 | **Wall, sticky note, group, link** | The session whiteboard: a sticky note has a nature (thing, event, rule, question, irritant); a group gathers sticky notes; a named link joins any two cards. |
 | **Dot** | Limited vote (3 per person per phase by default) placed on a sticky note or a group. |
 | **"Pending" tray** | Where Krakie's sticky notes wait for the scribe's agreement. |
-| **Passport or stamp** | Granularity test for a term: concept (has a life cycle) or attribute. |
+| **Passport or stamp** | Granularity test for a term: concept (has a life cycle) or attribute. Its questions only appear when the session's lifecycle option is on. |
+| **Agenda** | Ordered list of a session's phases (L60): phases on or off, durations, labels, up to three custom phases with instructions; three starting templates. |
+| **Lifecycle (option)** | Session option, off by default: a promoted term carries ordered states and named transitions; opens the event timeline and the "ghost entity" sign. |
+| **Ghost entity** | A term promoted to a class that has no lifecycle, when the option is on. |
+| **Session pause / timer pause** | The first stops participants from writing and freezes the timers; the second stops only the phase clock. |
+| **Closing, reopening** | A closed session is read-only for everyone and keeps a closing snapshot; the scribe can reopen it. |
+| **Snapshot** | Immutable photo of a session (wall, glossary, rules, disagreements), with no account and no first name; manual or closing. |
+| **≠ marker** | Sign on a term or wall card with an open disagreement, on the projected view and the participant view; disappears on resolution. |
+| **Participant request** | Break, clarification or raised hand sent by a participant; the scribe acknowledges, handles, sets aside or gives the floor. |
+| **Raised hand** | Request to speak on a topic; raised hands form a queue in order of arrival. |
 | **Rule sheet (Rule Capture Sheet)** | Structured business rule: statement, IF / AND IF / THEN logic, sources, rationale, impact, severity, classification. |
 | **Data Gap** | A rule whose condition source is missing, or whose linked matrix row has neither system nor pivot identifier. |
 | **Source matrix** | For each concept: source system, pivot identifier, owner, classification. |

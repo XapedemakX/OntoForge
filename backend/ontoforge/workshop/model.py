@@ -84,6 +84,67 @@ class KrakieSettings(BaseModel):
     facilitator: bool = False
 
 
+# L60 (D-L60-02) : déroulé souple par séance. Modèles de départ : phases intégrées actives et minutes prévues.
+AGENDA_TEMPLATES: dict[str, dict[str, Optional[int]]] = {
+    "full": dict(PHASE_MINUTES),
+    "concept_mapping": {"framing": 15, "discovery": 45, "draft_modeling": 30, "source_mapping": None, "rules_capture": None,
+                        "wrap_up": 20},
+    "express": {"framing": 5, "discovery": 25, "draft_modeling": 20, "source_mapping": None, "rules_capture": None, "wrap_up": 10},
+}
+AGENDA_CUSTOM_MAX = 3
+SessionStatus = Literal["live", "paused", "closed"]
+
+
+class AgendaPhase(BaseModel):
+    """One step of a session's run. ``builtin``: one of ``PHASES`` (its id is the phase id), or None for a custom phase
+    (id ``x-<8 hex>``, ``label`` required, ``instruction`` = what the group is asked to do)."""
+    id: str
+    builtin: Optional[Phase] = None
+    label: str = ""
+    enabled: bool = True
+    planned_min: int = 30
+    instruction: str = ""
+
+
+def default_agenda(timers: Any = None, template: str = "full") -> list[dict]:
+    """The six built-in phases in order; planned minutes from the session's timers when known (migration), else the template."""
+    tpl = AGENDA_TEMPLATES[template]
+    out = []
+    for ph in PHASES:
+        m = tpl.get(ph)
+        planned = m if m is not None else PHASE_MINUTES[ph]
+        t = timers.get(ph) if isinstance(timers, dict) else None
+        if template == "full" and isinstance(t, dict) and isinstance(t.get("planned_min"), int):
+            planned = t["planned_min"]
+        elif template == "full" and isinstance(t, PhaseTimer):
+            planned = t.planned_min
+        out.append({"id": ph, "builtin": ph, "label": "", "enabled": m is not None, "planned_min": planned, "instruction": ""})
+    return out
+
+
+class Lifecycle(BaseModel):
+    """L60 (D-L60-01): life cycle of a promoted term, only when the session option is on. Short texts only."""
+    states: list["LifecycleState"] = Field(default_factory=list)
+    transitions: list["LifecycleTransition"] = Field(default_factory=list)
+    updated_at: Optional[str] = None
+    updated_by: Optional[str] = None
+
+
+class LifecycleState(BaseModel):
+    id: str
+    label: str
+
+
+class LifecycleTransition(BaseModel):
+    id: str
+    name: str
+    source: str   # state id
+    target: str   # state id
+
+
+Lifecycle.model_rebuild()
+
+
 class Session(BaseModel):
     id: str
     title: str
@@ -91,7 +152,7 @@ class Session(BaseModel):
     scope: str = ""
     out_of_scope: str = ""
     date: Optional[str] = None  # YYYY-MM-DD
-    phase: Phase = "framing"
+    phase: str = "framing"   # L60 : id d'une entrée de ``agenda`` (phase intégrée ou personnalisée)
     phase_started_at: Optional[str] = None  # ISO 8601 UTC; None = timer stopped
     timers: dict[str, PhaseTimer] = Field(default_factory=dict)  # phase -> timer
     participants: list[Participant] = Field(default_factory=list)
@@ -99,6 +160,16 @@ class Session(BaseModel):
     show_reactions: bool = False  # D-L57-04 : totaux des réactions visibles de tous (participants, écran projeté) ; sinon scribe seul
     dots_per_person: int = 3  # D-L58-01 : gommettes par personne et par phase, réglables par le BA
     krakie: KrakieSettings = Field(default_factory=KrakieSettings)  # L58 : volume et rôle animateur de Krakie
+    agenda: list[AgendaPhase] = Field(default_factory=list)  # L60 : déroulé de la séance (ordre, actives, durées, personnalisées)
+    lifecycle_enabled: bool = False  # L60 (D-L60-01) : cycle de vie des termes promus, frise, signal « entité fantôme »
+    status: SessionStatus = "live"  # L60 (D-L58-05) : en cours, en pause, close
+    status_changed_at: Optional[str] = None
+    status_changed_by: Optional[str] = None
+    pause_message: str = ""
+    paused_running: bool = False  # l'horloge tournait au moment de la pause (elle repart à la reprise)
+    closed_at: Optional[str] = None
+    closed_by: Optional[str] = None
+    reopened_at: Optional[str] = None
     created_at: str
     updated_at: str
     created_by: Optional[str] = None
@@ -106,16 +177,27 @@ class Session(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _legacy(cls, data: Any) -> Any:
-        """L58 migration: a session saved with the L56/L57 phases loads with the Data Therapy phases."""
+        """L58 migration: a session saved with the L56/L57 phases loads with the Data Therapy phases. L60: a session saved
+        without an agenda gets the six built-in phases, planned minutes taken from its timers."""
         if isinstance(data, dict) and (data.get("phase") in LEGACY_PHASES or any(k in LEGACY_PHASES for k in (data.get("timers") or {}))):
             data = {**data, "phase": canon_phase(data.get("phase")), "timers": _migrate_timers(data.get("timers"))}
+        if isinstance(data, dict) and not data.get("agenda"):
+            data = {**data, "agenda": default_agenda(data.get("timers"))}
         return data
+
+    def entry(self, ph: str) -> Optional[AgendaPhase]:
+        return next((a for a in self.agenda if a.id == ph), None)
+
+    def builtin_of(self, ph: Optional[str] = None) -> Optional[str]:
+        """Built-in phase behind an agenda entry (None for a custom phase or an unknown id)."""
+        a = self.entry(ph if ph is not None else self.phase)
+        return a.builtin if a else (ph if ph in PHASES else None)
 
 
 class Origin(BaseModel):
     """Where an item comes from: session, phase, who said it (first name or role, free text), when."""
     session_id: Optional[str] = None
-    phase: Optional[Phase] = None
+    phase: Optional[str] = None   # L60 : phase intégrée ou personnalisée de la séance
     author: str = ""
     at: Optional[str] = None
 
@@ -176,6 +258,7 @@ class GlossaryTerm(BaseModel):
     candidate: Optional[Candidate] = None  # L58 : relation candidate née d'un trait du tableau
     granularity: Optional[Granularity] = None  # L58 : test « passeport ou tampon »
     promoted: Optional[Promotion] = None
+    lifecycle: Optional[Lifecycle] = None  # L60 : cycle de vie (option de séance), gardé même option éteinte
     created_at: str
     updated_at: str
     created_by: Optional[str] = None

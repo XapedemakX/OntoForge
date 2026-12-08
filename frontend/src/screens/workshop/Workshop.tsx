@@ -19,7 +19,9 @@ import { Wrapup } from './Wrapup'
 import { TipBanner } from './Krakie'
 import { errText, useAsk, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
 import { useLive, useResilientLoad } from './live'
-import { batcher, clockOffset, disagreements, normPhase, phaseOrder, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
+import { activeOrder, batcher, builtinOf, guideOutKey, phaseName, clockOffset, disagreements, normPhase, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
+import { agendaOf, frozenReason, reopenSession, resumeSession, SessionButtons, SessionDrawer, StatusBanner, statusOf, type DrawerTab } from './Session'
+import { AskButton, RequestsBadge, RequestsDesk, useDeskNotice, useRequests } from './Requests'
 import { lastWriteAt, seat, wapi, WorkshopError, type InboxView, type Session, type WorkshopView } from './wapi'
 import './workshop.css'
 
@@ -52,6 +54,9 @@ export function Workshop({ p, setP }: ScreenProps) {
   const [rev, setRev] = useState(0)   // L58 : change à chaque rechargement ; le tableau et la frise se rechargent avec
   const [deskView, setDeskView] = useState<DeskView | null>(null)   // null : vue par défaut de la phase
   const [pView, setPView] = useState<'board' | 'glossary'>('board')
+  const [drawer, setDrawer] = useState<DrawerTab | null>(null)   // L60 : tiroir de la séance (déroulé, options, instantanés)
+  const [reqRev, setReqRev] = useState(0)   // L61 : demandes des participants, relues à chaque événement `request.*`
+  const [deskOpen, setDeskOpen] = useState(false)
 
   /** Chargement de l'atelier et de la file ; lève en cas d'échec (reprise par useResilientLoad). */
   const loadAll = useCallback(async () => {
@@ -71,12 +76,16 @@ export function Workshop({ p, setP }: ScreenProps) {
   const holdsRef = useRef(holds); holdsRef.current = holds
   const batch = useMemo(() => batcher(() => { void reload() }, 400), [reload])
   useEffect(() => () => batch.cancel(), [batch])
+  // DF-L60-05 : une rafale d'événements `request.*` (toute la salle) ne relit la liste qu'une fois par fenêtre de 300 ms
+  const reqBatch = useMemo(() => batcher(() => setReqRev(n => n + 1), 300), [])
+  useEffect(() => () => reqBatch.cancel(), [reqBatch])
   const onEvent = useCallback((e: LiveEvent) => {
     const d = (e.data ?? {}) as { id?: string; target?: { id?: string } }
     if (e.type === 'contribution.added' || e.type === 'term.added' || e.type === 'question.added') fresh.mark(d.id)
     if (e.type === 'votes.changed') fresh.mark(d.target?.id)
+    if (e.type.startsWith('request.')) { reqBatch.push(); return }
     if (mode === 'participant' || scribeNeedsReload(e.type, holdsRef.current)) batch.push()
-  }, [batch, fresh, mode])
+  }, [batch, reqBatch, fresh, mode])
   const live = useLive(pid, view ? view.last_event_id : undefined, onEvent)
   // écart d'horloge dès le chargement (sinon minuteur faux jusqu'au premier battement du flux)
   const st0 = view?.sessions[0]?.timer?.server_time
@@ -108,6 +117,13 @@ export function Workshop({ p, setP }: ScreenProps) {
   }
   const release = async () => { try { await wapi.release(pid); await reload() } catch (e) { toast(errText(e)) } }
 
+  // L61 : séance courante connue avant tout retour anticipé (les crochets des demandes en dépendent)
+  const curSid = view ? ([...view.sessions].sort((a, b) => b.created_at.localeCompare(a.created_at)).find(s => s.id === sid) ?? [...view.sessions].sort((a, b) => b.created_at.localeCompare(a.created_at))[0])?.id ?? null : null
+  const rq = useRequests(pid, curSid, rev + reqRev)
+  const reloadRq = rq.reload
+  const pulse = useDeskNotice(mode === 'ba' ? rq.data : null, deskOpen)
+  const closeDesk = useCallback(() => setDeskOpen(false), [])
+
   if (!view) return <div className="page"><LoadState failing={res.failing} nextAt={res.nextAt} message={lastErr} retry={() => void res.retryNow()} /></div>
 
   const sessions = [...view.sessions].sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -116,12 +132,24 @@ export function Workshop({ p, setP }: ScreenProps) {
 
   if (!session) return <Setup pid={pid} holds={holds} ro={ro} scribeLogin={view.scribe?.active ? view.scribe.login : null} take={take} act={act} onCreated={pickSession} />
 
-  const phases = phaseOrder(view.phases)
+  // L60 : déroulé souple (phases actives dans l'ordre de la séance), statut, cycle de vie optionnel
+  const phases = activeOrder(session)
   const curPhase = normPhase(session.phase)
   const phaseIdx = Math.max(0, phases.indexOf(curPhase))
-  const dv: DeskView = deskView ?? DEFAULT_VIEW[curPhase]
+  const curBuiltin = builtinOf(curPhase, agendaOf(session))
+  const custom = agendaOf(session).find(a => a.id === curPhase && a.builtin === null)
+  const status = statusOf(session)
+  const canWrite = holds && status !== 'closed'   // séance close : lecture seule pour tous, scribe compris
+  const lifecycle = !!session.lifecycle_enabled
+  const deskViews = DESK_VIEWS.filter(v => v !== 'timeline' || lifecycle)
+  const dv0: DeskView = deskView ?? (curBuiltin ? DEFAULT_VIEW[curBuiltin] : 'board')
+  const dv: DeskView = deskViews.includes(dv0) ? dv0 : 'board'
+  const frozen = frozenReason(session, holds && mode === 'ba', t)
+  const phaseLabel = (id: string, long = false) => phaseName(id, agendaOf(session), b => t((long ? 'ws.phaseLong.' : 'ws.phase.') + b), t('ws.phaseRemoved'))
   const projUrl = `#/projection/${encodeURIComponent(pid)}/${encodeURIComponent(session.id)}`
   const setPhase = async (ph: string) => { if (await act(() => wapi.updateSession(pid, session.id, { phase: ph }))) setDeskView(null) }
+  const resume = () => void resumeSession(act, pid, session, t('ses.resumed'))
+  const reopen = () => void ask({ message: t('ses.reopenQ'), ok: t('ses.reopen') }).then(v => { if (v) void reopenSession(act, pid, session, t('ses.reopened')) })
   const timer = (a: 'start' | 'pause' | 'reset') => act(() => wapi.updateSession(pid, session.id, { timer: a }))
   const participants = session.participants.length
   const nDis = disagreements(view.glossary, view.open_points).filter(d => !d.point).length
@@ -144,12 +172,16 @@ export function Workshop({ p, setP }: ScreenProps) {
         <ParticipantsStrip people={session.participants} />
         <span className="grow" />
         <Timer timer={session.timer} phase={session.phase} offset={live.offset} sub={t('ws.phaseSub', { n: phaseIdx + 1, of: phases.length, min: session.timer.phases[session.phase]?.planned_min ?? 0 })} />
-        {mode === 'ba' && holds && <>
+        {/* minuteur de la phase (l'horloge seule) : distinct de la pause de la séance (SessionButtons) */}
+        {mode === 'ba' && holds && status === 'live' && <span className="ws-timerbtns" role="group" aria-label={t('ws.timerGroup')}>
           {session.timer.running
-            ? <button className="btn sm" type="button" onClick={() => void timer('pause')} data-testid="ws-pause"><Icon name="pause" />{t('ws.pause')}</button>
-            : <button className="btn sm" type="button" onClick={() => void timer('start')} data-testid="ws-start"><Icon name="play" />{t('ws.start')}</button>}
+            ? <button className="btn sm" type="button" onClick={() => void timer('pause')} data-testid="ws-pause" title={t('ws.pauseTitle')}><Icon name="stopwatch" />{t('ws.pause')}</button>
+            : <button className="btn sm" type="button" onClick={() => void timer('start')} data-testid="ws-start" title={t('ws.startTitle')}><Icon name="stopwatch" />{t('ws.start')}</button>}
           <button className="btn sm" type="button" aria-label={t('ws.resetTimer')} title={t('ws.resetTimer')} onClick={() => void timer('reset')}><Icon name="rotate-left" /></button>
-        </>}
+        </span>}
+        {mode === 'ba' && !ro && <RequestsBadge counts={rq.data?.counts} open={deskOpen} onToggle={() => setDeskOpen(v => !v)} pulse={pulse} />}
+        {mode === 'ba' && !ro && <SessionButtons pid={pid} session={session} view={view} holds={holds} act={act} ask={ask} openDrawer={tab => setDrawer(tab ?? 'agenda')} />}
+        {mode === 'participant' && phone && !ro && <button className="btn sm" type="button" onClick={() => setDrawer('agenda')} data-testid="ses-open-phone"><Icon name="list-ol" />{t('ses.ag.short')}</button>}
         {mode === 'ba' && (holds
           ? <>
             <span className="ws-seat" role="status" data-testid="ws-seat"><Icon name="pen" />{t('ws.youHold')}</span>
@@ -163,55 +195,60 @@ export function Workshop({ p, setP }: ScreenProps) {
         {mode === 'participant' && !ro && viewSwitch}
       </header>
       {phone && !ro && <DeskHint />}
+      <StatusBanner session={session} ba={mode === 'ba'} holds={holds} onResume={resume} onReopen={reopen} />
+      {drawer && <SessionDrawer pid={pid} view={view} session={session} holds={holds} phone={phone} act={act} ask={ask} rev={rev} tab0={drawer} close={() => setDrawer(null)} take={() => void take(!!view.scribe?.active)} />}
+      {mode === 'ba' && deskOpen && <RequestsDesk pid={pid} session={session} data={rq.data} err={rq.err} retry={() => void reloadRq()} holds={holds} act={async (fn, ok) => { const r = await act(fn, ok); await reloadRq(); return r }} close={closeDesk} />}
+      {mode === 'participant' && <AskButton pid={pid} view={view} session={session} data={rq.data} reload={reloadRq} />}
       {mode === 'ba' && <nav className="ws-phases" aria-label={t('ws.phases')}>
         {phases.map((ph, i) => (
-          <button key={ph} type="button" className={i < phaseIdx ? 'done' : undefined} aria-current={ph === curPhase ? 'step' : undefined} disabled={!holds}
-            title={t('ws.phaseLong.' + ph)} onClick={() => { if (ph !== curPhase) void setPhase(ph) }} data-testid={'ws-phase-' + ph}>
-            <span className="n">{i < phaseIdx ? <Icon name="check" /> : i + 1}</span>{t('ws.phase.' + ph)}</button>))}
+          <button key={ph} type="button" className={i < phaseIdx ? 'done' : undefined} aria-current={ph === curPhase ? 'step' : undefined} disabled={!canWrite}
+            title={phaseLabel(ph, true)} onClick={() => { if (ph !== curPhase) void setPhase(ph) }} data-testid={'ws-phase-' + ph}>
+            <span className="n">{i < phaseIdx ? <Icon name="check" /> : i + 1}</span>{phaseLabel(ph)}</button>))}
+        {!ro && <button type="button" className="ws-agenda-edit" onClick={() => setDrawer('agenda')} aria-label={t('ses.ag.edit')} title={t('ses.ag.edit')} data-testid="ws-agenda-edit"><Icon name="pen-to-square" /></button>}
         <span className="grow" />
         <label className="ws-aisw" title={t('ws.showReactionsTitle')}>
-          <span>{t('ws.showReactions')}</span><button type="button" className="ws-tog" role="switch" aria-checked={!!session.show_reactions} aria-label={t('ws.showReactionsTitle')} disabled={!holds} data-testid="ws-show-reactions"
+          <span>{t('ws.showReactions')}</span><button type="button" className="ws-tog" role="switch" aria-checked={!!session.show_reactions} aria-label={t('ws.showReactionsTitle')} disabled={!canWrite} data-testid="ws-show-reactions"
             onClick={() => void act(() => wapi.updateSession(pid, session.id, { show_reactions: !session.show_reactions }))} /></label>
         {viewSwitch}
-        {curPhase !== 'wrap_up' && <div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
-          {DESK_VIEWS.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span>{v === 'disagreements' && nDis > 0 && <span className="ws-count hot" aria-label={t('dz.nOpen', { n: nDis })}>{nDis}</span>}</button>)}
+        {curBuiltin !== 'wrap_up' && <div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
+          {deskViews.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span>{v === 'disagreements' && nDis > 0 && <span className="ws-count hot" aria-label={t('dz.nOpen', { n: nDis })}>{nDis}</span>}</button>)}
         </div>}
       </nav>}
-      {mode === 'ba' && <PhaseGuide phase={curPhase} planned={session.timer.phases[session.phase]?.planned_min ?? 0} />}
-      {mode === 'ba' && <TipBanner pid={pid} session={session} scribe={holds} />}
-      {mode === 'ba' && session.timer.break?.due && <div className="notice soon ws-break" role="status" data-testid="ws-break"><Icon name="mug-hot" />{t('ws.breakDue', { min: session.timer.break.minutes, every: session.timer.break.every_min })}</div>}
-      {mode === 'ba' && !holds && !ro && <div className="notice soon" style={{ margin: '10px 12px 0' }} role="status"><Icon name="circle-info" />{view.scribe?.active ? t('ws.watching', { who: view.scribe.login }) : t('ws.takeHint')}</div>}
+      {mode === 'ba' && <PhaseGuide phase={curBuiltin} lifecycle={lifecycle} custom={custom ? { name: phaseLabel(curPhase, true), instruction: custom.instruction } : null} planned={session.timer.phases[session.phase]?.planned_min ?? 0} />}
+      {mode === 'ba' && status !== 'closed' && <TipBanner pid={pid} session={session} scribe={canWrite} />}
+      {mode === 'ba' && status === 'live' && session.timer.break?.due && session.timer.break.applicable !== false && <div className="notice soon ws-break" role="status" data-testid="ws-break"><Icon name="mug-hot" />{t('ws.breakDue', { min: session.timer.break.minutes, every: session.timer.break.every_min })}</div>}
+      {mode === 'ba' && !holds && !ro && status !== 'closed' && <div className="notice soon" style={{ margin: '10px 12px 0' }} role="status"><Icon name="circle-info" />{view.scribe?.active ? t('ws.watching', { who: view.scribe.login }) : t('ws.takeHint')}</div>}
       {res.failing && <div className="notice warn" style={{ margin: '10px 12px 0' }} role="status" data-testid="ws-stale"><Icon name="triangle-exclamation" /><span className="grow">{t('ws.stale')}</span><button className="btn sm" type="button" onClick={() => void res.retryNow()}>{t('ws.retry')}</button></div>}
       {live.mode === 'stopped' && <div className="notice error" style={{ margin: '10px 12px 0' }} role="alert">{t('ws.accessLost')}</div>}
-      {mode === 'ba' && curPhase === 'wrap_up'
+      {mode === 'ba' && curBuiltin === 'wrap_up'
         ? <Wrapup pid={pid} p={p} view={view} session={session} />
         : mode === 'ba' && dv === 'board'
-          ? <BaBoard pid={pid} view={view} session={session} rev={rev} scribe={holds} act={act}
-            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
+          ? <BaBoard pid={pid} view={view} session={session} rev={rev} scribe={canWrite} act={act}
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba' && dv === 'sources'
-          ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={holds} act={act} glossary={view.glossary} />
+          ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={canWrite} act={act} glossary={view.glossary} />
         : mode === 'ba' && dv === 'disagreements'
-          ? <Disagreements pid={pid} view={view} session={session} scribe={holds} act={act} />
+          ? <Disagreements pid={pid} view={view} session={session} scribe={canWrite} act={act} />
         : mode === 'ba' && dv === 'rules'
-          ? <RuleCards pid={pid} view={view} session={session} scribe={holds} act={act} />
+          ? <RuleCards pid={pid} view={view} session={session} scribe={canWrite} act={act} />
         : mode === 'ba' && dv === 'timeline'
-          ? <TimelineView pid={pid} session={session} rev={rev} scribe={holds} act={act}
-            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
+          ? <TimelineView pid={pid} session={session} rev={rev} scribe={canWrite} act={act}
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba'
-          ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={holds} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
+          ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
           : <>
             {/* cadre pour le participant (revue scout U4) : la phase, la question posée au groupe, la durée prévue */}
             <section className="ws-pframe" aria-label={t('ws.pframe.label')} data-testid="ws-pframe">
-              <b>{t('ws.pj.phaseOf', { n: phaseIdx + 1, of: phases.length })} · {t('ws.phaseLong.' + curPhase)}</b>
+              <b>{t('ws.pj.phaseOf', { n: phaseIdx + 1, of: phases.length })} · {phaseLabel(curPhase, true)}</b>
               <span className="muted">{t('ws.guide.goalH', { min: session.timer.phases[session.phase]?.planned_min ?? 0 })}</span>
-              <p>{t('ws.guide.' + curPhase + '.ask')}</p>
+              <p>{curBuiltin ? t('ws.guide.' + curBuiltin + '.ask') : custom?.instruction}</p>
             </section>
             <div className="ws-pviews"><div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
               <button type="button" aria-pressed={pView === 'board'} onClick={() => setPView('board')} data-testid="ws-pview-board"><Icon name="note-sticky" />{t('ws.view.board')}</button>
               <button type="button" aria-pressed={pView === 'glossary'} onClick={() => setPView('glossary')} data-testid="ws-pview-glossary"><Icon name="book" />{t('ws.view.glossaryQ')}</button>
             </div></div>
-            {pView === 'board' ? <ParticipantBoard pid={pid} session={session} rev={rev} reload={reload} />
-              : <Participant pid={pid} view={view} inbox={inbox} session={session} reload={reload} fresh={fresh} />}
+            {pView === 'board' ? <ParticipantBoard pid={pid} session={session} rev={rev} reload={reload} frozen={frozen} />
+              : <Participant pid={pid} view={view} inbox={inbox} session={session} reload={reload} fresh={fresh} frozen={frozen} phaseLabel={phaseLabel(curPhase)} />}
           </>}
     </div>
   )
@@ -260,16 +297,22 @@ function DeskHint() {
 }
 
 /** Consigne de la phase (revue scout it1) : objectif, question à poser au groupe, ce qu'on doit avoir en sortant ; repliable. */
-function PhaseGuide({ phase, planned }: { phase: string; planned: number }) {
+function PhaseGuide({ phase, planned, custom, lifecycle }: { phase: string | null; planned: number; custom?: { name: string; instruction: string } | null; lifecycle: boolean }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(() => store.get('of.ws.guide') !== '0')
   const toggle = () => { const v = !open; setOpen(v); store.set('of.ws.guide', v ? null : '0') }
+  // L60 : phase personnalisée du déroulé : sa consigne tient lieu de guide
+  if (!phase) return (
+    <section className="ws-guide custom" aria-label={t('ws.guide.label')} data-testid="ws-guide">
+      <div><b>{t('ws.guide.goalH', { min: planned })}</b>{custom?.name}</div>
+      <div><b>{t('ses.ag.instr')}</b>{custom?.instruction || t('ses.ag.noInstr')}</div>
+    </section>)
   if (!open) return <div className="ws-guide closed"><span className="grow muted">{t('ws.guide.' + phase + '.short')}</span><button type="button" className="btn sm ghost" aria-expanded={false} onClick={toggle}>{t('ws.guide.show')}</button></div>
   return (
     <section className="ws-guide" aria-label={t('ws.guide.label')} data-testid="ws-guide">
       <div><b>{t('ws.guide.goalH', { min: planned })}</b>{t('ws.guide.' + phase + '.goal')}</div>
       <div><b>{t('ws.guide.askH')}</b>{t('ws.guide.' + phase + '.ask')}</div>
-      <div><b>{t('ws.guide.outH')}</b>{t('ws.guide.' + phase + '.out')}</div>
+      <div><b>{t('ws.guide.outH')}</b>{t(guideOutKey(phase, lifecycle))}</div>
       <button type="button" className="btn sm ghost" aria-expanded={true} onClick={toggle}>{t('ws.guide.hide')}</button>
     </section>
   )

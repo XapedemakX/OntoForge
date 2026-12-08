@@ -99,6 +99,20 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     # elle-même le rôle éditeur et la main du scribe (api/workshop.py::_scribe_light).
     ("POST", P + "/workshop/krakie/tips"): (C, ""), ("POST", P + "/workshop/krakie/tips/{item_id}/dismiss"): (C, ""),
     ("POST", P + "/workshop/krakie/ai"): (C, ""),
+    # L60 : cycle de vie (option de séance), statut de séance (pause, clôture), instantanés. Les instantanés manuels n'écrivent
+    # qu'un fichier annexe (workshop-snapshots.json) : classés contribute, rôle éditeur et main du scribe exigés dans la route.
+    ("PUT", P + "/workshop/glossary/{item_id}/lifecycle"): (W, "workshop"), ("DELETE", P + "/workshop/glossary/{item_id}/lifecycle"): (W, "workshop"),
+    ("POST", P + "/workshop/sessions/{sid}/pause"): (W, "workshop"), ("POST", P + "/workshop/sessions/{sid}/resume"): (W, "workshop"),
+    ("POST", P + "/workshop/sessions/{sid}/close"): (W, "workshop"), ("POST", P + "/workshop/sessions/{sid}/reopen"): (W, "workshop"),
+    ("GET", P + "/workshop/sessions/{sid}/snapshots"): (R, ""), ("POST", P + "/workshop/sessions/{sid}/snapshots"): (C, ""),
+    ("GET", P + "/workshop/sessions/{sid}/snapshots/{item_id}"): (R, ""), ("DELETE", P + "/workshop/sessions/{sid}/snapshots/{item_id}"): (C, ""),
+    # L61 : demandes des participants (fichier annexe workshop-requests.json). Création et annulation : tout membre (contribute) ;
+    # actions du scribe : contribute au garde, rôle éditeur et main du scribe exigés dans la route ; pause de séance depuis une
+    # demande : écriture (project.json change), comme POST …/sessions/{sid}/pause.
+    ("GET", P + "/workshop/requests"): (R, ""), ("POST", P + "/workshop/requests"): (C, ""),
+    ("DELETE", P + "/workshop/requests/{item_id}"): (C, ""),
+    **{("POST", P + "/workshop/requests/{item_id}/" + a): (C, "") for a in ("acknowledge", "done", "dismiss", "give-floor")},
+    ("POST", P + "/workshop/requests/{item_id}/pause-session"): (W, "workshop"),
 }
 
 # Routes dont l'identifiant de projet est dans le corps JSON (assistant) : le handler appelle ``access.enforce`` / ``load_project``.

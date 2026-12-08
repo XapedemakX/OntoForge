@@ -3,7 +3,8 @@
 // (`sessionStorage`, jamais `localStorage`) et envoyé en `X-Workshop-Seat` sur chaque écriture d'atelier et sur `GET …/workshop`.
 import { request, jsonOrEmpty, type Failure } from '../../lib/http'
 import { tr } from '../../i18n'
-import { errorKey, errorParams, seatKey, streamUrl, type Clause, type LiveEvent, type Level, type Phase, type CardEnd, type PromoKind, type RuleSheetServer, type Reaction, type TermStatus, type TimerView } from './logic'
+import type { ProjectionRequests, RequestKind, RequestsList, RequestView, TargetKind } from './requests'
+import { errorKey, errorParams, seatKey, streamUrl, type AgendaPhase, type AgendaLimits, type AgendaTemplate, type DisagreementMarker, type Lifecycle, type LcState, type LcTransition, type SessionStatus, type Clause, type LiveEvent, type Level, type Phase, type CardEnd, type PromoKind, type RuleSheetServer, type Reaction, type TermStatus, type TimerView } from './logic'
 
 export type FrameworkRole = 'domain_expert' | 'data_owner' | 'neophyte' | 'semantic_bridge' | 'facilitator'
 export interface Participant { id: string; first_name: string; role: string; kind?: 'human' | 'krakie'; framework_role?: FrameworkRole | null }   // kind, framework_role : L58 (Krakie participante, rôle du framework)
@@ -15,6 +16,11 @@ export interface Session {
   dots_per_person?: number   // L58 : gommettes par personne et par phase (3 par défaut)
   krakie?: KrakieSettings    // L58 : volume et rôle animateur de Krakie (D-L57-03)
   participants_check?: ParticipantsCheck   // L58 : alerte douce du framework (6 personnes au plus, rôles)
+  // L60 (journal/L60/contrat.md) : cycle de vie optionnel, déroulé souple, pause et clôture
+  lifecycle_enabled?: boolean
+  agenda?: AgendaPhase[]
+  status?: SessionStatus; status_changed_at?: string | null; status_changed_by?: string | null; pause_message?: string
+  closed_at?: string | null; closed_by?: string | null; reopened_at?: string | null
 }
 export interface ParticipantsCheck { count: number; max: number; over: boolean; roles: Record<string, number>; ideal: Record<string, number>; missing: string[]; unassigned: number }
 export interface Framework {
@@ -36,6 +42,7 @@ export interface Term {
   sources?: SourceRef[]   // L58 : post-it, groupes ou traits d'origine
   granularity?: Granularity | null   // L58 : test « passeport ou tampon »
   candidate?: { kind: 'relation'; domain_term: string; range_term: string } | null   // L58 : relation candidate née d'un trait
+  lifecycle?: Lifecycle | null   // L60 : présent seulement si une séance du projet a l'option « cycle de vie »
 }
 export interface Granularity { lifecycle: boolean | null; independent_links: boolean | null; decision: 'concept' | 'attribute' | null; attribute_of: string | null }
 export interface SourceRef { kind: 'note' | 'group' | 'link'; id: string; text: string; author: string; accepted_by?: string | null }
@@ -84,6 +91,9 @@ export interface WorkshopView {
   disagreements?: ReportedDisagreement[]   // L58 : désaccords signalés (revue scout B1)
   rule_sheet?: RuleSheetServer     // L58 : méta de l'éditeur de fiche (opérateurs, sévérités, limites)
   framework?: Framework            // L58 : rôles des participants, questions d'or, issues d'un désaccord
+  agenda_templates?: { id: AgendaTemplate; label: string; phases: { builtin: Phase; enabled: boolean; planned_min: number }[] }[]   // L60
+  settings_rights?: { ai: boolean }                 // L60 : le compte courant peut régler l'IA (propriétaire)
+  disagreement_markers?: DisagreementMarker[]       // L60 : marqueurs ≠ (termes)
 }
 
 // ---- tableau blanc (L58, CONTRACTS §22) ------------------------------------------------------------------------------------
@@ -106,9 +116,10 @@ export interface BoardView {
   session_id: string; phase: string; notes: Note[]; pending: Note[]; groups: Group[]; links: Link[]
   dots: { tallies: Record<string, number>; tallies_all: Record<string, number>; mine: MyDot[]; per_person: number; used: number; remaining: number }
   natures: Nature[]; limits: Record<string, number>
+  disagreement_markers?: DisagreementMarker[]   // L60 : cartes de la séance en désaccord ouvert
 }
 export interface Timeline {
-  session_id: string
+  session_id: string; enabled?: boolean   // L60 : faux quand l'option « cycle de vie » est éteinte (listes vides)
   events: { order: number; id: string; text: string; group_id: string | null; things: { id: string; text: string; in_glossary: boolean }[] }[]
   missing_from_glossary: { id: string; text: string }[]
 }
@@ -134,11 +145,15 @@ export interface MapNode { id: string; label: string; status: TermStatus | 'mode
 export interface MapEdge { id: string; from: string; to: string; label: string; status: TermStatus | 'model' }
 export interface Projection {
   title: string; objective: string; date: string | null
-  phase: { id: Phase; label: string; index: number; count: number; running: boolean } & { planned_min: number; elapsed_s: number; remaining_s: number }
+  phase: { id: Phase; label: string; index: number; count: number; running: boolean; instruction?: string; builtin?: Phase | null } & { planned_min: number; elapsed_s: number; remaining_s: number }
+  agenda?: { id: string; label: string; enabled: boolean; planned_min: number; builtin: Phase | null }[]   // L60
+  status?: SessionStatus; pause_message?: string                                                          // L60
+  disagreement_markers?: DisagreementMarker[]                                                             // L60
+  requests?: ProjectionRequests                                                                           // L61 : demandes, sans prénom
   participants: { first_name: string; role: string }[]
   focus: { kind: Focus['kind']; id: string; text: string; definition?: string; votes?: number; reactions?: Record<Reaction, number>
     terms?: { id: string; term: string; definition: string }[]; other_definition?: string; disagreement_kind?: 'same_word' | 'two_words' } | null   // L58 : deux mots à l'écran
-  glossary: { id: string; term: string; definition: string; synonyms: string[]; status: TermStatus; votes: number }[]
+  glossary: { id: string; term: string; definition: string; synonyms: string[]; status: TermStatus; votes: number; lifecycle?: { states: string[]; transitions: { name: string; source: string; target: string }[] } }[]
   questions: { id: string; text: string; priority: 'must' | 'should' | 'later'; covered: boolean; level: Level; votes: number }[]
   open_points: { id: string; text: string; owner: string }[]; rules: { id: string; text: string }[]
   map: { nodes: MapNode[]; edges: MapEdge[] }; pending: { id: string; kind: 'term' | 'question'; text: string }[]
@@ -147,6 +162,16 @@ export interface Projection {
   last_event_id: string | null; server_time: string
   counts: { terms: number; validated: number; questions: number; open_points: number; rules: number }
 }
+/** Instantané d'une séance (L60, contrat §3). */
+export interface SnapshotMeta {
+  id: string; session_id: string; kind: 'manual' | 'closing'; label: string; taken_at: string; taken_by?: string | null; session_status: SessionStatus; size: number
+  counts: { notes: number; groups: number; links: number; dots: number; terms: number; rules: number; disagreements: number }
+}
+export interface Snapshot extends SnapshotMeta {
+  content: { session: Session; notes: Note[]; groups: Group[]; links: Link[]; dots: Record<string, Record<string, number>>; glossary: Term[]; rules: Rule[]
+    disagreements: ReportedDisagreement[]; timer: TimerView }
+}
+export type { AgendaLimits }
 export interface PollResult { events: LiveEvent[]; reset: boolean; last_id: string | null; server_time: string; poll_ms: number }
 
 /** Erreur de l'API d'atelier : code stable, corps (paramètres du message) et message traduit par code. */
@@ -246,4 +271,22 @@ export const wapi = {
   dismissTip: (pid: string, sid: string, tip: string) => call<{ dismissed: boolean }>(pid, 'POST', `/krakie/tips/${encodeURIComponent(tip)}/dismiss`, { session_id: sid }),
   krakieAi: (pid: string, sid: string, role: AiRole) => call<AiResponse>(pid, 'POST', '/krakie/ai', { session_id: sid, role }),
   settings: (pid: string, body: { ai_enabled: boolean }) => call<{ ai_enabled: boolean }>(pid, 'PUT', '/settings', body),
+  // ---- L60 : cycle de vie, séance (pause, clôture, réouverture), instantanés ----
+  setLifecycle: (pid: string, tid: string, body: { session_id: string; states: LcState[]; transitions: LcTransition[] }) => call<Term>(pid, 'PUT', `/glossary/${encodeURIComponent(tid)}/lifecycle`, body),
+  deleteLifecycle: (pid: string, tid: string, sid: string) => call<Term>(pid, 'DELETE', `/glossary/${encodeURIComponent(tid)}/lifecycle?session_id=${encodeURIComponent(sid)}`),
+  pause: (pid: string, sid: string, message?: string) => call<Session>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/pause`, message ? { message } : {}),
+  resume: (pid: string, sid: string) => call<Session>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/resume`, {}),
+  close: (pid: string, sid: string, label?: string) => call<{ session: Session; snapshot: SnapshotMeta; dropped: string[] }>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/close`, label ? { label } : {}),
+  reopen: (pid: string, sid: string) => call<Session>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/reopen`, {}),
+  snapshots: (pid: string, sid: string) => call<{ snapshots: SnapshotMeta[]; limits?: Record<string, number> }>(pid, 'GET', `/sessions/${encodeURIComponent(sid)}/snapshots`),
+  snapshot: (pid: string, sid: string, id: string) => call<Snapshot>(pid, 'GET', `/sessions/${encodeURIComponent(sid)}/snapshots/${encodeURIComponent(id)}`),
+  takeSnapshot: (pid: string, sid: string, label?: string) => call<SnapshotMeta>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/snapshots`, label ? { label } : {}),
+  deleteSnapshot: (pid: string, sid: string, id: string) => call<{ deleted: string }>(pid, 'DELETE', `/sessions/${encodeURIComponent(sid)}/snapshots/${encodeURIComponent(id)}`),
+  // ---- L61 : demandes des participants (journal/L61/contrat.md) ----
+  requests: (pid: string, sid: string) => call<RequestsList>(pid, 'GET', `/requests?session_id=${encodeURIComponent(sid)}`),
+  askRequest: (pid: string, body: { session_id: string; kind: RequestKind; target?: { kind: TargetKind; id: string } | null; text?: string; participant_id?: string | null }) =>
+    call<RequestView>(pid, 'POST', '/requests', Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined && v !== null && v !== ''))),
+  cancelRequest: (pid: string, rid: string) => call<RequestView>(pid, 'DELETE', `/requests/${encodeURIComponent(rid)}`),
+  requestAction: (pid: string, rid: string, action: 'acknowledge' | 'done' | 'dismiss' | 'give-floor') => call<RequestView>(pid, 'POST', `/requests/${encodeURIComponent(rid)}/${action}`, {}),
+  requestPauseSession: (pid: string, rid: string, message?: string) => call<{ request: RequestView; session: Session }>(pid, 'POST', `/requests/${encodeURIComponent(rid)}/pause-session`, message ? { message } : {}),
 }

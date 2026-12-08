@@ -8,10 +8,11 @@ import { Icon } from '../../kit'
 import { useTheme } from '../../shell/theme'
 import { LiveBadge, LoadState, Timer } from './common'
 import { useLive, useResilientLoad } from './live'
-import { batcher, pushTicker, tickerLine, wrapLabel, type LiveEvent, type TickerItem, type TimerView } from './logic'
+import { batcher, builtinOf, markerIds, phaseName, pushTicker, tickerLine, wrapLabel, type AgendaPhase, type LiveEvent, type TickerItem, type TimerView } from './logic'
 import { wapi, type Projection as P } from './wapi'
-import { Wall } from './Board'
+import { NeLegend, NeMark, Wall } from './Board'
 import { KrakieStage } from './Krakie'
+import { RequestsBand } from './Requests'
 import './workshop.css'
 
 export function Projection({ pid, sid }: { pid: string; sid: string }) {
@@ -57,19 +58,27 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
 
   if (!data) return <div className="wsp"><div style={{ margin: 'auto', fontSize: '1rem' }}><LoadState failing={res.failing} nextAt={res.nextAt} message={err} retry={() => void res.retryNow()} /></div></div>
   const ph = data.phase
+  // L60 : déroulé souple (libellé et consigne de la phase), statut de la séance, marqueurs ≠
+  // le serveur résout le libellé (« 1 · Découverte et glossaire ») : seul un libellé renommé remplace celui de l'écran
+  const agenda = (data.agenda ?? []).map(a => ({ ...a, instruction: '', label: a.builtin && a.label.replace(/^\d+\s·\s/, '') === t('ws.phaseLong.' + a.builtin) ? '' : a.label })) as AgendaPhase[]
+  const builtin = ph.builtin !== undefined ? ph.builtin : builtinOf(ph.id, agenda)
+  const pLabel = (id: string) => phaseName(id, agenda, b => t('ws.phaseLong.' + b), t('ws.phaseRemoved'))
+  const curLabel = ph.label && !builtin ? ph.label : pLabel(ph.id)
+  const status = data.status ?? 'live'
+  const marks = markerIds(data.disagreement_markers)
   // la projection donne la phase avec son minuteur : on reconstruit la vue attendue par <Timer>
   const timer: TimerView = { phase: ph.id, index: ph.index, count: ph.count, running: ph.running, started_at: null, server_time: data.server_time, phases: { [ph.id]: { planned_min: ph.planned_min, elapsed_s: ph.elapsed_s, remaining_s: ph.remaining_s } } }
   const must = data.questions.filter(q => q.priority === 'must')
   const ordered = [...data.questions].sort((a, b) => ['must', 'should', 'later'].indexOf(a.priority) - ['must', 'should', 'later'].indexOf(b.priority) || b.votes - a.votes)
   const f = data.focus
   // L58 : le mur à l'écran pendant les phases de post-it (découverte, brouillon du modèle), sinon la carte
-  const showWall = !!data.board && data.board.notes.length > 0 && (ph.id === 'discovery' || ph.id === 'draft_modeling')
+  const showWall = !!data.board && data.board.notes.length > 0 && (builtin === 'discovery' || builtin === 'draft_modeling' || builtin === null)
   const label = (id: string) => data.board?.notes.find(n => n.id === id)?.text ?? data.board?.groups.find(g => g.id === id)?.name
   const topDots = Object.entries(data.board?.dots ?? {}).filter(([id]) => label(id)).sort((a, b) => b[1] - a[1]).slice(0, 3)
   // nombre de questions affichées : ce qui tient sans couper (moins quand des propositions attendent) ; le reste en « + N autres »
   const shownQ = Math.max(2, (f ? 4 : 6) - (data.pending.length ? 1 : 0) - (topDots.length ? 2 : 0))
   return (
-    <div className="wsp" data-testid="ws-projection">
+    <div className={'wsp' + (status !== 'live' ? ' st-' + status : '')} data-testid="ws-projection" data-status={status}>
       <header className="wsp-head">
         <div className="t"><small>{t('ws.pj.workshop')}{data.date ? ' · ' + data.date : ''}</small><b>{data.title}</b>
           <div className="wsp-ctl" data-testid="wsp-controls">
@@ -79,8 +88,8 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
           </div>
         </div>
         <div className="wsp-ph">
-          <div className="lbl">{t('ws.pj.phaseOf', { n: ph.index, of: ph.count })} · <span>{t('ws.phaseLong.' + ph.id)}</span></div>
-          <div className="wsp-ask" data-testid="wsp-guide">{t('ws.guide.' + ph.id + '.short')}</div>
+          <div className="lbl">{t('ws.pj.phaseOf', { n: ph.index, of: ph.count })} · <span>{curLabel}</span></div>
+          <div className="wsp-ask" data-testid="wsp-guide">{builtin ? t('ws.guide.' + builtin + '.short') : (ph.instruction || '')}</div>
           <div className="wsp-segs" aria-hidden="true">{Array.from({ length: ph.count }, (_, i) => <i key={i} className={i + 1 < ph.index ? 'd' : i + 1 === ph.index ? 'c' : ''} />)}</div>
         </div>
         <Timer className="wsp-timer" timer={timer} phase={ph.id} offset={live.offset} />
@@ -89,11 +98,12 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
         {showWall
           ? <section className="wsp-map wsp-wall" aria-label={t('wb.wall')} data-testid="wsp-wall">
             <h2>{t('wb.wall')}</h2>
-            <Wall notes={data.board!.notes} groups={data.board!.groups} links={data.board!.links} tallies={data.board!.dots} showAuthors={false} projected />
+            <Wall notes={data.board!.notes} groups={data.board!.groups} links={data.board!.links} tallies={data.board!.dots} showAuthors={false} projected disputed={marks.card} />
+            {marks.card.size > 0 && <NeLegend className="wsp-ne" />}
           </section>
           : <section className="wsp-map" aria-label={t('ws.pj.map')}>
             <h2>{t('ws.pj.map')}</h2>
-            <ConceptMap map={data.map} />
+            <ConceptMap map={data.map} disputed={marks.term} />
           </section>}
         <aside className="wsp-side">
           {f && <section className="wsp-focus" aria-live="polite" data-testid="wsp-focus">
@@ -102,10 +112,11 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
               ? <div className="wsp-pair" data-testid="wsp-pair">   {/* L58 : deux mots, ou un mot et deux définitions, côte à côte */}
                 <h1>{f.terms.length > 1 ? t('ws.pj.sameThing', { a: f.terms[0].term, b: f.terms[1].term }) : t('ws.pj.twoMeanings', { w: f.terms[0].term })}</h1>
                 <div className="defs">
-                  {f.terms.map(x => <div key={x.id} className="def"><b>{x.term}</b><p>{x.definition || t('ws.noDef')}</p></div>)}
+                  {f.terms.map(x => <div key={x.id} className="def"><b>{marks.term.has(x.id) && <NeMark inline />}{x.term}</b><p>{x.definition || t('ws.noDef')}</p></div>)}
                   {f.other_definition && <div className="def"><b>{f.terms[0].term}</b><p>{f.other_definition}</p></div>}
                 </div></div>
-              : <><h1>{f.text}</h1>{f.definition && <p>{f.definition}</p>}</>}
+              : <><h1>{f.kind === 'term' && marks.term.has(f.id) && <NeMark inline />}{f.text}</h1>{f.definition && <p>{f.definition}</p>}</>}
+            {((f.kind === 'term' && marks.term.has(f.id)) || (f.terms ?? []).some(x => marks.term.has(x.id))) && <NeLegend className="wsp-ne-focus" />}
             <div className="wsp-rx" aria-label={t('ws.reactions')}>
               <span><Icon name="thumbs-up" /><b>{f.votes ?? 0}</b></span>
               {f.reactions && <>{/* D-L57-04 : seulement si le BA a rendu les réactions publiques */}
@@ -137,12 +148,15 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
         </aside>
       </main>
       <KrakieStage bubbles={bubbles} />
+      {status !== 'live' && <div className="wsp-status" role="status" data-testid="wsp-status"><Icon name={status === 'paused' ? 'circle-pause' : 'flag-checkered'} />
+        <div><b>{t(status === 'paused' ? 'ses.pj.paused' : 'ses.pj.closed')}</b>{status === 'paused' && <span>{data.pause_message || t('ses.pj.pausedSub')}</span>}</div></div>}
       {res.failing && <div className="wsp-stale" role="status" data-testid="wsp-stale"><Icon name="triangle-exclamation" /> {t('ws.stale')}</div>}
       <footer className="wsp-ticker">
         <div className="feed" aria-live="polite" data-testid="wsp-ticker">
-          {feed.map(x => <span key={x.id} className="ws-arrive"><Icon name={x.key === 'ws.tick.vote' ? 'thumbs-up' : 'circle-check'} />{x.key === 'ws.tick.vote' ? t('ws.tick.votes', { n: x.n }) : t(x.key, x.key === 'ws.tick.phase' ? { phase: t('ws.phase.' + x.params.phase) } : x.params)}</span>)}
+          {feed.map(x => <span key={x.id} className="ws-arrive"><Icon name={x.key === 'ws.tick.vote' ? 'thumbs-up' : 'circle-check'} />{x.key === 'ws.tick.vote' ? t('ws.tick.votes', { n: x.n }) : t(x.key, x.key === 'ws.tick.phase' ? { phase: phaseName(x.params.phase, agenda, b => t('ws.phase.' + b), t('ws.phaseRemoved')) } : x.params)}</span>)}
           {!feed.length && <span>{t('ws.pj.counts', { terms: data.counts.terms, v: data.counts.validated, q: data.counts.questions })}</span>}
         </div>
+        <RequestsBand req={data.requests} />
         <span className="pts"><Icon name="flag" />{t('ws.openPoints')} : <b>{data.counts.open_points}</b></span>
       </footer>
     </div>
@@ -151,7 +165,7 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
 
 /** Carte des choses et de leurs liens : disposition dagre, libellés en texte SVG (échappés par React). Les nouvelles choses
  *  et les nouveaux liens apparaissent avec une courte animation (coupée par prefers-reduced-motion). */
-function ConceptMap({ map }: { map: P['map'] }) {
+function ConceptMap({ map, disputed }: { map: P['map']; disputed?: Set<string> }) {
   const { t } = useI18n()
   const seen = useRef<Set<string> | null>(null)
   const lay = useMemo(() => {
@@ -172,7 +186,7 @@ function ConceptMap({ map }: { map: P['map'] }) {
   return (
     <>
       <svg viewBox={`0 0 ${lay.w} ${lay.h}`} role="img" aria-label={t('ws.pj.map')} data-testid="wsp-map">
-        <desc>{map.nodes.map(n => n.label).join(', ')}{desc ? ' — ' + desc : ''}</desc>
+        <desc>{map.nodes.map(n => n.label + (disputed?.has(n.id) ? ' (' + t('ne.label') + ')' : '')).join(', ')}{desc ? ' — ' + desc : ''}</desc>
         <defs><marker id="wsp-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)" /></marker></defs>
         {map.edges.map(e => {
           const ed = lay.g.edge({ v: e.from, w: e.to, name: e.id }) as { points: { x: number; y: number }[]; x?: number; y?: number } | undefined
@@ -183,14 +197,16 @@ function ConceptMap({ map }: { map: P['map'] }) {
         {map.nodes.map(n => {
           const nd = lay.g.node(n.id) as { x: number; y: number; width: number; height: number }
           const ls = lay.lines.get(n.id)!
-          const cls = 'wsp-node' + (n.status === 'heard' || n.status === 'defined' ? ' todo' : '') + (n.status === 'model' ? ' model' : '') + (n.focus ? ' focus' : '') + (isNew(n.id) ? ' new' : '')
+          const ne = !!disputed?.has(n.id)
+          const cls = (ne ? 'wsp-node ne' : 'wsp-node') + (n.status === 'heard' || n.status === 'defined' ? ' todo' : '') + (n.status === 'model' ? ' model' : '') + (n.focus ? ' focus' : '') + (isNew(n.id) ? ' new' : '')
           return <g key={n.id} className={cls} data-node={n.label}>
             <rect x={nd.x - nd.width / 2} y={nd.y - nd.height / 2} width={nd.width} height={nd.height} rx={12} />
             {ls.map((l, i) => <text key={i} x={nd.x} y={nd.y + (i - (ls.length - 1) / 2) * 24}>{l}</text>)}
+            {ne && <g className="wsp-ne-badge" data-testid="ws-ne"><circle cx={nd.x + nd.width / 2 - 2} cy={nd.y - nd.height / 2 + 2} r={13} /><text x={nd.x + nd.width / 2 - 2} y={nd.y - nd.height / 2 + 3}>≠</text></g>}
           </g>
         })}
       </svg>
-      <div className="wsp-legend" aria-hidden="true"><span><span className="sw" />{t('ws.pj.lgValidated')}</span><span><span className="sw todo" />{t('ws.pj.lgTodo')}</span><span><span className="sw focus" />{t('ws.discussing')}</span></div>
+      <div className="wsp-legend" aria-hidden="true"><span><span className="sw" />{t('ws.pj.lgValidated')}</span><span><span className="sw todo" />{t('ws.pj.lgTodo')}</span><span><span className="sw focus" />{t('ws.discussing')}</span>{(disputed?.size ?? 0) > 0 && <span><span className="ws-ne inline">≠</span>{t('ne.legend')}</span>}</div>
     </>
   )
 }

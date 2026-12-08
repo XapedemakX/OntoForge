@@ -118,7 +118,7 @@ Le test `test_b13_cloudrun_env_sum_at_worst_fits_in_2_gib` relit `env.yaml`, ref
 Le dépôt de travail (`/home/claude/OntoForge`, avec ses lots, journaux et captures) n'est **pas** celui de GitHub. `tools/git/publish.sh "message" [--push]` :
 
 1. exporte l'état **commité** de `HEAD` (`git archive`), jamais l'arbre de travail ;
-2. retire `ref/`, `journal/securite/`, `journal/L18/video/` et les `*.whl` ;
+2. retire « ref/ », « journal/securite/ », « journal/L18/video/ » et les `*.whl` ;
 3. cherche des secrets (familles de clés d'API, blocs PEM, hachés de mots de passe, fichiers `.env`, clés d'API dans les `settings.json`) ; les motifs exacts et les exceptions restent dans le script ; une trouvaille **annule** la publication ;
 4. synchronise dans le clone de publication (`/home/claude/ontoforge-pub` par défaut, variables `ONTOFORGE_SRC`, `ONTOFORGE_PUB`, `PUBLISH_BRANCH`) puis committe avec les lignes d'attribution ;
 5. ne pousse que si `--push` est donné.

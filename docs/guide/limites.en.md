@@ -192,7 +192,18 @@ No: it is refused with "update OntoForge". An older archive is migrated on impor
 
 - Tips and AI roles are off by default; the workshop is complete without them. Krakie proposes and never decides: nothing reaches the wall or the model without the scribe.
 - The workshop AI has only been tried with the demonstration provider (`mock`); behaviour with Anthropic, an OpenAI-compatible service or Ollama is TO VERIFY (`À VÉRIFIER`).
-- Who can enable AI? For now any editor holding the pen (the BA's choice, D-L55-01); each enable or disable is written to the activity log with the account. Reserving it to the owner is an option, awaiting Jerem (D-L59-01, TO CONFIRM).
+- Who can enable AI? The project owner only (D-L60-04, which replaces D-L59-01): another editor sees the switch greyed out with "Ask the project owner" (403 `ai_owner_only` on the server). The excluded classification level is set the same way. Each enable or disable is still written to the activity log with the account. With authentication off there is no owner to tell apart: the switch is open to everyone.
 - Nothing from an excluded classification level (confidential and restricted by default, configurable per project) is sent to AI: neither a rule sheet of that level, nor its linked terms, nor the terms of a matrix row of that level. The filter only covers those items: the session objective and scope, sticky notes, questions and open points are not filtered by level. Write nothing classified in them, and read what the panel announces before launching.
 - Cap of 100 AI calls per day per project (`ONTOFORGE_WORKSHOP_AI_PER_DAY`), 10 per minute, one at a time.
-- Not yet: "≠" marker everywhere, reliable ghost-entity detection, official reference on a term, "always / sometimes" on a link, step-by-step guided mode, persisted tips (planned for L60).
+- Not yet: official reference on a term, "always / sometimes" on a link, step-by-step guided mode, persisted tips. The "≠" marker (L60) exists on the projected view and the participant view; the ghost entity only targets terms promoted to a class, when the lifecycle option is on (D-L60-07).
+
+### Flexible session, breaks and requests: limits {#limites-seance-demandes}
+
+- **Phone.** You can read the agenda and change phase, nothing more: the agenda editor, the session options and the snapshots open on a tablet or a computer (D-L60-08).
+- **Two breaks, two effects.** "Pause timer" stops the phase clock only; "Pause the session" stops participants from writing and freezes the timers. The scribe keeps the pen in both cases.
+- **A break request stops nothing.** The scribe decides (D-L61-03): the "Pause the session" gesture from the request pauses the session and marks the request "Handled". While paused, the same request becomes a request to resume.
+- **Closing.** A closed session is read-only for everyone, scribe included; only the scribe can reopen it. The closing snapshot cannot be deleted. Requests are refused after closing (409 `session_closed`) and allowed during a pause (D-L61-04).
+- **Snapshots.** 20 per session, 100 per project, 1 MiB each and 8 MiB in all (`ONTOFORGE_WORKSHOP_SNAPSHOT_KB`, `ONTOFORGE_WORKSHOP_SNAPSHOTS_TOTAL_MB`); on closing, the oldest manual snapshot is dropped if the limit is reached. They hold no account and no first name.
+- **Lifecycle.** Off by default, set session by session. When off, nothing is lost: the lifecycles and the "passport or stamp" answers are kept, only hidden. The ghost entity only targets terms promoted to a class (D-L60-07).
+- **Participant requests.** One active request per type and per account, ten active per session, six created per minute, a one-line note of 120 characters. These bounds are provisional: `À CONFIRMER` by Jerem after a real session (D-L61-02). A request's text is never shown on the projected view (D-L61-07); the scribe sees the first name only if the participant gave it and is on the session list. No sound announces a request.
+- **Suggested break.** The timer only suggests a break if the active phases plan more than 45 minutes; never during a session pause or after closing.

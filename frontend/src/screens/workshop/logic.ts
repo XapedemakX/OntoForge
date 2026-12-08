@@ -10,6 +10,7 @@ export const LEGACY_PHASES: Record<string, Phase> = { glossary: 'discovery', use
 /** Identifiant de phase connu, ancien identifiant rattaché, sinon le cadrage. */
 export function normPhase(ph: string | null | undefined): Phase {
   if (ph && (PHASES as string[]).includes(ph)) return ph as Phase
+  if (ph && isCustomPhase(ph)) return ph as Phase   // L60 : phase personnalisée du déroulé (« x-<8 hex> »), gardée telle quelle
   return (ph && LEGACY_PHASES[ph]) || 'framing'
 }
 /** Ordre des phases : celui du serveur s'il est fourni et valide, sinon la liste locale. */
@@ -24,9 +25,12 @@ export const PROMO_KINDS: PromoKind[] = ['class', 'attribute', 'relation', 'enum
 export const REACTIONS = ['agree', 'disagree', 'unclear', 'important'] as const
 export type Reaction = typeof REACTIONS[number]
 
-export interface TimerPhase { planned_min: number; elapsed_s: number; remaining_s: number }
-export interface TimerBreak { every_min: number; minutes: number; worked_s: number; next_at_s: number; due: boolean }
-export interface TimerView { phase: Phase; index: number; count: number; running: boolean; started_at: string | null; server_time: string; phases: Record<string, TimerPhase>; break?: TimerBreak }
+export interface TimerPhase { planned_min: number; elapsed_s: number; remaining_s: number; enabled?: boolean; label?: string; builtin?: Phase | null; position?: number | null }
+export interface TimerBreak { every_min: number; minutes: number; worked_s: number; next_at_s: number; due: boolean; applicable?: boolean }
+export interface TimerView {
+  phase: Phase; index: number; count: number; running: boolean; started_at: string | null; server_time: string; phases: Record<string, TimerPhase>; break?: TimerBreak
+  order?: string[]; status?: SessionStatus   // L60 : phases actives dans l'ordre du déroulé ; statut de la séance
+}
 
 // ---- erreurs : traduites par code stable (review devfront it1, point 10), `detail` en secours --------------------------------
 /** Codes de `backend/ontoforge/workshop/messages.py` (et deux codes du partage utiles à l'atelier). Clé i18n : `ws.err.<code>`. */
@@ -40,13 +44,20 @@ export const ERROR_CODES = [
   // L58 : tableau blanc et passage au modèle (CONTRACTS §22)
   'board_rate', 'board_limit', 'board_other_session', 'note_not_found', 'group_not_found', 'link_not_found', 'dot_not_found',
   'note_decided', 'note_not_on_wall', 'link_same_group', 'duplicate_link', 'dots_exhausted', 'already_handed_over',
-  'link_ends_not_terms', 'link_needs_label', 'not_a_candidate', 'candidate_ends_not_classes', 'link_self', 'board_author_limit', 'ai_daily',
+  'link_ends_not_terms', 'link_needs_label', 'not_a_candidate', 'candidate_ends_not_classes', 'link_self', 'board_author_limit', 'ai_daily', 'snapshot_read_rate',
   // L58 : fiche de règle et niveaux de classification
   'bad_rule_code', 'duplicate_rule_code', 'bad_level_id', 'duplicate_level', 'classification_in_use', 'data_source_not_found',
   'rule_logic_incomplete', 'merge_promoted',
   // L58 : astuces de l'animateur et rôles de Krakie avec IA (CONTRACTS §22.2)
   'disagreement_not_found', 'duplicate_disagreement', 'disagreement_mismatch',
   'tips_rate', 'tip_not_found', 'ai_disabled', 'ai_busy', 'ai_rate', 'ai_nothing_to_send', 'ai_provider_unavailable', 'ai_provider_error',
+  // L60 : cycle de vie, déroulé, pause et clôture, instantanés, IA du propriétaire (journal/L60/contrat.md)
+  'lifecycle_disabled', 'term_not_promoted', 'duplicate_state', 'agenda_builtin_missing', 'agenda_duplicate', 'agenda_too_many_custom',
+  'agenda_empty', 'agenda_current_phase', 'phase_disabled', 'session_paused', 'session_closed', 'session_bad_transition',
+  'snapshot_limit', 'snapshot_too_big', 'snapshot_rate', 'snapshot_protected', 'snapshot_not_found', 'ai_owner_only',
+  // L61 : demandes des participants (journal/L61/contrat.md §2)
+  'request_not_found', 'request_target_not_found', 'request_subject_required', 'request_already_open', 'request_limit', 'request_rate',
+  'request_bad_transition', 'request_not_author',
 ] as const
 const KNOWN = new Set<string>(ERROR_CODES)
 /** Clé i18n d'un code d'erreur, ou null (le message `detail` du serveur sert alors de secours). */
@@ -103,6 +114,9 @@ export const EVENT_TYPES = [
   'data_source.added', 'data_source.updated', 'data_source.deleted',
   'krakie.tip', 'krakie.tip_dismissed', 'krakie.ai_proposed',   // L58 : astuces de l'animateur, rôles avec IA (CONTRACTS §22.2)
   'disagreement.added', 'disagreement.updated', 'disagreement.deleted',   // L58 : désaccords signalés enregistrés (B1)
+  'session.paused', 'session.resumed', 'session.closed', 'session.reopened', 'snapshot.created', 'snapshot.deleted',   // L60
+  'term.lifecycle_changed', 'markers.changed',
+  'request.created', 'request.updated',   // L61 : demandes des participants (ni compte, ni prénom, ni texte)
   'tick', 'reset', 'bye',
 ] as const
 export type LiveEvent = { id?: string; type: string; at?: string; session_id?: string | null; data?: Record<string, unknown> }
@@ -515,4 +529,127 @@ export function disagreementBody(d: Pick<Disagreement, 'kind' | 'aId' | 'bId'> &
     if ((o.text ?? '').trim()) body.text = o.text!.trim()
   }
   return { termId, body }
+}
+
+// ---- L60 : déroulé souple (journal/L60/contrat.md §2) -----------------------------------------------------------------------
+export type SessionStatus = 'live' | 'paused' | 'closed'
+/** Entrée du déroulé d'une séance : phase intégrée (`builtin`) ou personnalisée (`builtin: null`, `id` « x-… »). */
+export interface AgendaPhase { id?: string; builtin: Phase | null; label: string; enabled: boolean; planned_min: number; instruction: string; tmp?: string }   // tmp : clé d'écran d'une phase pas encore enregistrée
+export const AGENDA_TEMPLATES = ['full', 'concept_mapping', 'express'] as const
+export type AgendaTemplate = typeof AGENDA_TEMPLATES[number]
+export interface AgendaLimits { custom: number; planned_min_max: number; label: number; instruction: number }
+export const AGENDA_LIMITS: AgendaLimits = { custom: 3, planned_min_max: 480, label: 80, instruction: 500 }
+export const isCustomPhase = (id: string | null | undefined) => !!id && /^x-[0-9a-f]{4,}$/i.test(id)
+/** Déroulé par défaut (séance d'avant L60 sans `agenda`) : les six phases, actives, durées du minuteur. */
+export function defaultAgenda(timer?: Pick<TimerView, 'phases'> | null): AgendaPhase[] {
+  const dflt: Record<Phase, number> = { framing: 15, discovery: 45, draft_modeling: 30, source_mapping: 30, rules_capture: 45, wrap_up: 20 }
+  return PHASES.map(p => ({ id: p, builtin: p, label: '', enabled: true, planned_min: timer?.phases?.[p]?.planned_min ?? dflt[p], instruction: '' }))
+}
+/** Identifiants des phases actives dans l'ordre : `timer.order` du serveur, sinon l'agenda, sinon les six phases. */
+export function activeOrder(s: { agenda?: AgendaPhase[] | null; timer?: Pick<TimerView, 'order'> | null }): string[] {
+  if (s.timer?.order?.length) return [...s.timer.order]
+  if (s.agenda?.length) return s.agenda.filter(a => a.enabled).map(a => a.id ?? '').filter(Boolean)
+  return [...PHASES]
+}
+/** Phase intégrée d'un identifiant de l'agenda (null pour une personnalisée). */
+export function builtinOf(id: string, agenda?: AgendaPhase[] | null): Phase | null {
+  const a = agenda?.find(x => x.id === id)
+  if (a) return a.builtin
+  if ((PHASES as string[]).includes(id)) return id as Phase
+  return LEGACY_PHASES[id] ?? null
+}
+/** Libellé d'une phase : celui du déroulé (renommée ou personnalisée), sinon le libellé par défaut (`fallback(builtin)`). */
+export function phaseName(id: string, agenda: AgendaPhase[] | null | undefined, fallback: (builtin: Phase) => string, removed = ''): string {
+  const a = agenda?.find(x => x.id === id)
+  if (a?.label.trim()) return a.label.trim()
+  const b = builtinOf(id, agenda)
+  return b ? fallback(b) : removed
+}
+/** Déplace l'élément `from` à la place `to` (copie). */
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= list.length) return [...list]
+  const out = [...list]; const [x] = out.splice(from, 1)
+  out.splice(Math.max(0, Math.min(out.length, to)), 0, x)
+  return out
+}
+/** Contrôles du déroulé avant envoi (mêmes règles que le serveur) : clé i18n du premier problème, ou null. */
+export function agendaProblem(list: AgendaPhase[], current: string | null, lim: AgendaLimits = AGENDA_LIMITS): string | null {
+  if (!list.some(a => a.enabled)) return 'agenda_empty'
+  if (list.filter(a => a.builtin === null).length > lim.custom) return 'agenda_too_many_custom'
+  if (current && list.some(a => a.id === current && !a.enabled)) return 'agenda_current_phase'
+  for (const a of list) {
+    if (!Number.isInteger(a.planned_min) || a.planned_min < 1 || a.planned_min > lim.planned_min_max) return 'agenda_minutes'
+    if (a.builtin === null && !a.label.trim()) return 'agenda_label'
+  }
+  return null
+}
+/** Corps `agenda` du `PUT …/sessions/{sid}` : une nouvelle phase n'a pas d'`id` ; textes rognés. */
+export function agendaBody(list: AgendaPhase[]): AgendaPhase[] {
+  return list.map(a => {
+    const o: AgendaPhase = { builtin: a.builtin, label: a.label.trim(), enabled: a.enabled, planned_min: a.planned_min, instruction: a.builtin ? '' : a.instruction.trim() }
+    if (a.id) o.id = a.id
+    return o
+  })
+}
+/** Durée totale des phases actives (minutes). */
+export const agendaMinutes = (list: AgendaPhase[]) => list.filter(a => a.enabled).reduce((n, a) => n + (a.planned_min || 0), 0)
+
+// ---- L60 : cycle de vie (contrat §1) ----------------------------------------------------------------------------------------
+export interface LcState { id?: string; label: string }
+export interface LcTransition { id?: string; name: string; source: string; target: string }
+export interface Lifecycle { states: LcState[]; transitions: LcTransition[]; updated_at?: string | null; updated_by?: string | null }
+/** Entité fantôme (signal du framework) : terme promu en classe (ou relié à une classe) sans cycle de vie. */
+export function isPhantom(x: { promoted?: { kind: string } | null; promotion_state?: string | null; lifecycle?: Lifecycle | null }): boolean {
+  return !!x.promoted && x.promotion_state === 'active' && (x.promoted.kind === 'class' || x.promoted.kind === 'link') && !(x.lifecycle?.states?.length)
+}
+/** Contrôles d'un cycle de vie avant envoi : clé du problème, ou null. Les transitions désignent leurs états par libellé. */
+export function lifecycleProblem(lc: Lifecycle, maxStates = 12, maxTr = 30): string | null {
+  const labels = lc.states.map(s => s.label.trim())
+  if (!labels.length || labels.some(l => !l)) return 'lc_state_required'
+  if (labels.length > maxStates || lc.transitions.length > maxTr) return 'too_many'
+  const low = labels.map(l => l.toLowerCase())
+  if (new Set(low).size !== low.length) return 'duplicate_state'
+  for (const tr of lc.transitions) {
+    if (!tr.name.trim()) return 'lc_transition_name'
+    if (!low.includes(tr.source.trim().toLowerCase()) || !low.includes(tr.target.trim().toLowerCase())) return 'lc_transition_ends'
+  }
+  return null
+}
+/** Corps du `PUT …/glossary/{tid}/lifecycle` : états dans l'ordre, transitions par libellé d'état (le serveur accepte les deux). */
+export function lifecycleBody(lc: Lifecycle, sessionId: string): { session_id: string; states: LcState[]; transitions: LcTransition[] } {
+  return {
+    session_id: sessionId,
+    states: lc.states.map(s => (s.id ? { id: s.id, label: s.label.trim() } : { label: s.label.trim() })),
+    transitions: lc.transitions.map(tr => ({ ...(tr.id ? { id: tr.id } : {}), name: tr.name.trim(), source: tr.source.trim(), target: tr.target.trim() })),
+  }
+}
+/** Cycle de vie du serveur (transitions par identifiant d'état) → forme d'édition (transitions par libellé). */
+export function lifecycleForEdit(lc: Lifecycle | null | undefined): Lifecycle {
+  if (!lc) return { states: [], transitions: [] }
+  const byId = new Map(lc.states.map(s => [s.id ?? '', s.label]))
+  return { states: lc.states.map(s => ({ ...s })), transitions: lc.transitions.map(tr => ({ ...tr, source: byId.get(tr.source) ?? tr.source, target: byId.get(tr.target) ?? tr.target })) }
+}
+
+// ---- L60 : marqueur ≠ (contrat §5) ------------------------------------------------------------------------------------------
+export interface DisagreementMarker { kind: 'term' | 'note' | 'group'; id: string; label?: string; disagreement_ids?: string[]; session_id?: string | null }
+/** Identifiants marqués « ≠ » (désaccord ouvert), par genre. */
+export function markerIds(list: DisagreementMarker[] | null | undefined): { term: Set<string>; card: Set<string> } {
+  const term = new Set<string>(), card = new Set<string>()
+  for (const m of list ?? []) (m.kind === 'term' ? term : card).add(m.id)
+  return { term, card }
+}
+
+// ---- L60 (D-L60-06) : questions « passeport ou tampon » masquées option cycle de vie éteinte ----------------------------------
+export const PASSPORT_QUESTIONS = ['lifecycle', 'independent_links'] as const
+export type PassportQuestion = typeof PASSPORT_QUESTIONS[number]
+/** Questions d'or à afficher et suggestion qui en découle ; option éteinte : aucune question, aucune suggestion (la décision reste). */
+export function passportView(g: { lifecycle?: boolean | null; independent_links?: boolean | null } | null | undefined, lifecycle: boolean):
+  { questions: readonly PassportQuestion[]; suggestion: 'concept' | 'attribute' | null } {
+  if (!lifecycle) return { questions: [], suggestion: null }
+  const v = g?.lifecycle ?? g?.independent_links ?? null
+  return { questions: PASSPORT_QUESTIONS, suggestion: v === null ? null : v ? 'concept' : 'attribute' }
+}
+/** Clé i18n de la sortie attendue d'une phase : la découverte ne parle pas du test « passeport ou tampon » option éteinte. */
+export function guideOutKey(phase: string, lifecycle: boolean): string {
+  return 'ws.guide.' + phase + '.out' + (phase === 'discovery' && !lifecycle ? 'NoLc' : '')
 }

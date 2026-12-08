@@ -152,6 +152,8 @@ function KrakieDrawer({ pid, view, session, scribe, act, close }: { pid: string;
   const { t } = useI18n()
   const k = krakieOf(session)
   const ai = !!view.settings?.ai_enabled
+  // L60 (D-L60-04) : seul le propriétaire du projet règle l'IA ; sans l'information (serveur antérieur), la main du scribe
+  const canAi = view.settings_rights ? view.settings_rights.ai : scribe
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, close)
   const dots = session.dots_per_person ?? 3
@@ -184,11 +186,12 @@ function KrakieDrawer({ pid, view, session, scribe, act, close }: { pid: string;
           </div>
           <div>
             <h3><span className="kb calc"><Icon name="calculator" />{t('kk.noAi')}</span>{t('kk.alwaysH')}</h3>
-            <ul className="kk-roles">{(['duplicates', 'disagreements', 'coverage', 'time', 'signals'] as const).map(r => <li key={r}><Icon name={ROLE_ICON[r]} /><span><b>{t('kk.role.' + r)}</b><small>{t('kk.roleSub.' + r)}</small></span></li>)}</ul>
+            <ul className="kk-roles">{(['duplicates', 'disagreements', 'coverage', 'time', 'signals'] as const).map(r => <li key={r}><Icon name={ROLE_ICON[r]} /><span><b>{t('kk.role.' + r)}</b><small>{t('kk.roleSub.' + r + (r === 'signals' && !session.lifecycle_enabled ? 'NoLc' : ''))}</small></span></li>)}</ul>
             <h3><span className="kb ia"><Icon name="wand-magic-sparkles" />{t('kk.withAi')}</span>{t('kk.aiH')}</h3>
             <div className="kk-caps"><div className="kk-cap"><span><b>{t('kk.aiToggle')}</b><small>{t('kk.aiSub')}</small></span>
-              <button type="button" className="ws-tog" role="switch" aria-checked={ai} aria-label={t('kk.aiToggle')} disabled={!scribe} data-testid="ws-ai"
-                onClick={() => void act(() => wapi.settings(pid, { ai_enabled: !ai }))} /></div></div>
+              <button type="button" className="ws-tog" role="switch" aria-checked={ai} aria-label={t('kk.aiToggle')} disabled={!canAi} data-testid="ws-ai"
+                aria-describedby={canAi ? undefined : 'kk-ai-owner'} onClick={() => void act(() => wapi.settings(pid, { ai_enabled: !ai }))} /></div></div>
+            {!canAi && <p className="kk-owner" id="kk-ai-owner" role="note" data-testid="kk-ai-owner"><Icon name="user-shield" />{t('kk.aiOwnerOnly')}</p>}
             {ai ? <p className="notice soon" role="status"><Icon name="circle-info" />{t('kk.aiOnRequest')}</p>
               : <p className="muted kk-aioff" data-testid="kk-ai-off">{t('kk.aiOffDefault')}</p>}
             <h3><Icon name="circle" />{t('kk.dotsH')}</h3>

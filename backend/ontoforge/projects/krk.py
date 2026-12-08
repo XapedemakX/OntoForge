@@ -59,10 +59,12 @@ BOARD = "workshop/board.json"     # workshop-board.json : post-it, groupes, trai
 INBOX = "workshop/inbox.json"     # workshop-inbox.json : propositions, votes, réactions
 TEMPLATE = "workshop/export-template.json"   # workshop-export-template.json : gabarit des exports Word / PDF (couleurs, pied, langue)
 LOGO = "workshop/export-logo.png"            # workshop-export-logo.png : logo du gabarit (PNG produit par exports_template)
+SNAPSHOTS = "workshop/snapshots.json"        # workshop-snapshots.json : instantanés de séance (L60, D-L58-05)
+REQUESTS = "workshop/requests.json"          # workshop-requests.json : demandes des participants (L61, D-L61-06)
 LS_META = "local-store/meta.json"
 LS_DATA_RE = re.compile(r"^local-store/data/(\d{3})\.nt$")
 READABLE = ("readable/onto.ttl", "readable/shapes.ttl")   # dérivés, pour un lecteur humain ; ignorés à l'import
-FIXED_PATHS = frozenset({MANIFEST, PROJECT, *ANNEX, BOARD, INBOX, TEMPLATE, LOGO, LS_META, *READABLE})
+FIXED_PATHS = frozenset({MANIFEST, PROJECT, *ANNEX, BOARD, INBOX, TEMPLATE, LOGO, SNAPSHOTS, REQUESTS, LS_META, *READABLE})
 
 # ---- inventaire (garde-fou de complétude : tests/test_l59_krk.py) ---------------------------------------------------------------
 
@@ -85,6 +87,8 @@ PROJECT_DIR_FILES: dict[str, str] = {
     "workshop-inbox.json": f"exporté ({INBOX}) sauf option « sans atelier » ; omis pour un lecteur",
     "workshop-export-template.json": f"exporté ({TEMPLATE}) sauf option « sans atelier » ; revalidé par exports_template.update_settings",
     "workshop-export-logo.png": f"exporté ({LOGO}) sauf option « sans atelier » ; revalidé et ré-encodé par exports_template.sanitize_logo",
+    "workshop-snapshots.json": f"exporté ({SNAPSHOTS}) sauf option « sans atelier », aussi pour un lecteur ; modèle validé et bornes rejouées (snapshots.problems)",
+    "workshop-requests.json": f"exporté ({REQUESTS}) sauf option « sans atelier » ; lecteur : auteurs d'autrui pseudonymisés ; modèle validé et bornes rejouées (requests.problems)",
     "triplestore": "jeux de données exportés en N-Triples (local-store/) ; ontologie, individus et inféré recalculés",
     "decisions.json": "dérivé de project.json, réécrit à l'import",
     "onto.ttl": "dérivé, copie lisible dans readable/ ; réécrit à l'import",
@@ -120,6 +124,7 @@ def limits() -> dict[str, int]:
         "per_minute": _env("ONTOFORGE_KRK_PER_MINUTE", 10),               # imports par compte et par minute
         # SEC-L59-09 : tableau et file de contributions plafonnés à part (leur JSON se déploie en ~20 fois plus d'objets Python)
         "max_workshop_mb": _env("ONTOFORGE_KRK_MAX_WORKSHOP_MB", 2),
+        "max_snapshots_mb": _env("ONTOFORGE_KRK_MAX_SNAPSHOTS_MB", 10),   # L60 : instantanés de séance (8 Mo par projet en service)
     }
 
 
@@ -303,7 +308,7 @@ def _kind(path: str) -> str:
         return "project"
     if path in ANNEX:
         return "annex"
-    if path in (BOARD, INBOX, TEMPLATE, LOGO):
+    if path in (BOARD, INBOX, TEMPLATE, LOGO, SNAPSHOTS):
         return "workshop"
     if path == LS_META or LS_DATA_RE.match(path):
         return "local_store"
@@ -333,8 +338,13 @@ def _reader_board(raw: bytes, me: Optional[str]) -> bytes:
 
 
 def export_archive(p: Project, *, role: str = "owner", user: Optional[str] = None, include_workshop: bool = True,
-                   include_local_data: bool = True) -> bytes:
-    """Archive ``.krk`` du projet ``p`` vue par un compte de rôle ``role`` (owner, editor, reader)."""
+                   include_local_data: bool = True, requests_full: Optional[bool] = None) -> bytes:
+    """Archive ``.krk`` du projet ``p`` vue par un compte de rôle ``role`` (owner, editor, reader).
+
+    ``requests_full`` : demandes des participants en clair (auteurs compris). Par défaut : tout rôle sauf lecteur ; l'API
+    le met à faux pour un éditeur qui ne tient pas la main (SEC-L60-03, même règle que ``GET …/requests``)."""
+    if requests_full is None:
+        requests_full = role != "reader"
     entries: dict[str, bytes] = {}
     proj = p if include_workshop else p.model_copy(update={"workshop": None})
     entries[PROJECT] = proj.model_dump_json(by_alias=True, indent=1).encode("utf-8")
@@ -354,6 +364,21 @@ def export_archive(p: Project, *, role: str = "owner", user: Optional[str] = Non
             raw = _annex_bytes(p.id, name)
             if raw:
                 entries[path] = raw
+        from ..workshop import snapshots as sn   # L60 : lisibles de tout membre (GET …/snapshots), exportés pour tous
+        raw = _annex_bytes(p.id, sn.FILE)
+        if raw:
+            entries[SNAPSHOTS] = raw
+        from ..workshop import requests as rq   # L61 : demandes ; un lecteur ne voit en clair que les siennes
+        raw = _annex_bytes(p.id, rq.FILE)
+        if raw and raw.strip():   # SEC-L60-08 : fichier vide traité comme absent
+            if requests_full:
+                entries[REQUESTS] = raw
+            else:
+                try:
+                    entries[REQUESTS] = rq.reader_bytes(raw, user)
+                except ValueError:   # SEC-L60-08 : fichier illisible, refus clair au lieu d'une erreur 500
+                    raise _bad("krk_requests_unreadable", "Les demandes des participants de ce projet sont illisibles : export impossible.",
+                               "This project's participants' requests cannot be read: export impossible.", 409)
     if include_local_data:
         from ..localstore import store as ls
         data = ls.export_data(p.id)
@@ -449,6 +474,9 @@ def read_archive(raw: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
             if info.filename in (BOARD, INBOX) and info.file_size > lim["max_workshop_mb"] * MB:
                 raise _bad("krk_too_big", f"Archive refusée : « {info.filename} » dépasse {lim['max_workshop_mb']} Mo décompressé.",
                            f"Archive refused: « {info.filename} » exceeds {lim['max_workshop_mb']} MB decompressed.", 413)
+            if info.filename == SNAPSHOTS and info.file_size > lim["max_snapshots_mb"] * MB:
+                raise _bad("krk_too_big", f"Archive refusée : « {info.filename} » dépasse {lim['max_snapshots_mb']} Mo décompressé.",
+                           f"Archive refused: « {info.filename} » exceeds {lim['max_snapshots_mb']} MB decompressed.", 413)
             if info.file_size > lim["max_entry_mb"] * MB:
                 raise _bad("krk_too_big", f"Archive refusée : « {info.filename} » dépasse {lim['max_entry_mb']} Mo décompressé.",
                            f"Archive refused: « {info.filename} » exceeds {lim['max_entry_mb']} MB decompressed.", 413)
@@ -466,7 +494,8 @@ def read_archive(raw: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
         total = 0
         try:
             for info in infos:
-                cap = (lim["max_workshop_mb"] if info.filename in (BOARD, INBOX) else lim["max_entry_mb"]) * MB
+                cap = (lim["max_workshop_mb"] if info.filename in (BOARD, INBOX)
+                       else lim["max_snapshots_mb"] if info.filename == SNAPSHOTS else lim["max_entry_mb"]) * MB
                 b = _read_entry(zf, info, cap)
                 total += len(b)
                 if total > lim["max_uncompressed_mb"] * MB:
@@ -566,6 +595,8 @@ class Bundle:
     board: Any = None                                              # workshop.board.Board
     inbox: Optional[list[dict[str, Any]]] = None
     template: Optional[dict[str, Any]] = None                      # réglages du gabarit des exports (validés à l'écriture)
+    snapshots: Any = None                                          # workshop.snapshots.Store (L60)
+    requests: Any = None                                           # workshop.requests.RequestStore (L61)
     logo: Optional[bytes] = None                                   # logo RÉ-ENCODÉ par exports_template.sanitize_logo
     local_files: list[dict[str, Any]] = field(default_factory=list)
     local_inference: Optional[str] = None
@@ -585,6 +616,9 @@ def _ws_limits(p: Project) -> None:
                        f"Workshop: too many « {key} » items (limit {ws.LIMITS[key]}).")
     if len(w.settings.classification_levels) > ws.LIMITS["classification_levels"]:
         raise _bad("krk_invalid", "Atelier : trop de niveaux de classification.", "Workshop: too many classification levels.")
+    bad = ws.agenda_problems(w) or ws.lifecycle_problems(w)   # L60 : déroulé et cycles de vie, bornes de saisie rejouées
+    if bad:
+        raise _bad("krk_invalid", f"Atelier : « {bad} » hors des bornes de saisie.", f"Workshop: « {bad} » outside the input bounds.")
 
 
 def validate(manifest_raw: dict[str, Any], files: dict[str, bytes]) -> Bundle:
@@ -654,6 +688,29 @@ def validate(manifest_raw: dict[str, Any], files: dict[str, bytes]) -> Bundle:
         if bad:
             raise _bad("krk_invalid", f"File de contributions : « {bad} » hors des bornes de saisie.",
                        f"Contribution queue: « {bad} » outside the input bounds.")
+    if SNAPSHOTS in files:   # L60 : instantanés de séance, modèle validé et bornes rejouées
+        from ..workshop import snapshots as sn
+        try:
+            st = sn.Store.model_validate_json(files[SNAPSHOTS])
+        except (ValidationError, ValueError) as exc:
+            raise _invalid(SNAPSHOTS, exc) from None
+        _check_texts(st.model_dump(mode="json"), SNAPSHOTS)
+        bad = sn.problems(st, project.workshop)
+        if bad:
+            raise _bad("krk_invalid", f"Instantanés : « {bad} » hors des bornes.", f"Snapshots: « {bad} » outside the bounds.")
+        b.snapshots = st
+    if REQUESTS in files:   # L61 : demandes des participants, modèle validé et bornes rejouées
+        from ..workshop import requests as rq
+        try:
+            rs = rq.RequestStore.model_validate_json(files[REQUESTS])
+        except (ValidationError, ValueError) as exc:
+            raise _invalid(REQUESTS, exc) from None
+        _check_texts(rs.model_dump(mode="json"), REQUESTS)
+        bad = rq.problems(rs, project.workshop)
+        if bad:
+            raise _bad("krk_invalid", f"Demandes des participants : « {bad} » hors des bornes.",
+                       f"Participants' requests: « {bad} » outside the bounds.")
+        b.requests = rs
     if TEMPLATE in files or LOGO in files:
         from ..workshop import exports_template as tpl
         if TEMPLATE in files:
@@ -787,6 +844,12 @@ def import_archive(raw: bytes, *, owner: Optional[str] = None, include_workshop:
             if b.inbox is not None:
                 from ..workshop import inbox as ib
                 store.write_file(pid, ib.FILE, json.dumps({"items": b.inbox}, ensure_ascii=False))
+            if b.snapshots is not None:
+                from ..workshop import snapshots as sn
+                sn.save(pid, b.snapshots)
+            if b.requests is not None:
+                from ..workshop import requests as rq
+                rq.save(pid, b.requests)
         if include_workshop and (b.template is not None or b.logo is not None):
             from ..workshop import exports_template as tpl
             if b.template is not None:

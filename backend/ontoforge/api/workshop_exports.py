@@ -63,9 +63,12 @@ _cache_lock = _threading.Lock()
 
 
 def _signature(pid: str) -> tuple:
-    """Révision des données qui font un export : project.json, gabarit et logo (date de modification et taille)."""
+    """Révision des données qui font un export : project.json, gabarit et logo, instantanés (section 10) et demandes des
+    participants (section 11, L61) : date de modification et taille."""
+    from ..workshop import requests as rq
+    from ..workshop import snapshots as sn
     out = []
-    for name in ("project.json", tpl.SETTINGS_FILE, tpl.LOGO_FILE):
+    for name in ("project.json", tpl.SETTINGS_FILE, tpl.LOGO_FILE, sn.FILE, rq.FILE):
         f = store.project_dir(pid) / name
         try:
             st = f.stat()

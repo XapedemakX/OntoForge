@@ -25,7 +25,8 @@ from ..core.onto_model import OntologyMeta, OntoModel, XSD
 from ..core.project import Project
 from . import messages
 from . import rulecard
-from .model import (ACTION_OPERATORS, FRAMEWORK_ROLES, DataSource, Granularity, BREAK_EVERY_MIN, BREAK_MIN, CONDITION_OPERATORS, LEGACY_PHASES, PHASE_MINUTES, PHASES, SEVERITIES,
+from .model import (AGENDA_CUSTOM_MAX, AGENDA_TEMPLATES, AgendaPhase, default_agenda,
+                    ACTION_OPERATORS, FRAMEWORK_ROLES, DataSource, Granularity, BREAK_EVERY_MIN, BREAK_MIN, CONDITION_OPERATORS, LEGACY_PHASES, PHASE_MINUTES, PHASES, SEVERITIES,
                     canon_phase, BusinessRule, CompetencyQuestion, Focus, GlossaryTerm, OpenPoint, Origin, Participant,
                     PhaseTimer, Promotion, RuleAbout, RuleClause, RuleLogic, Session, WorkshopState)
 
@@ -48,6 +49,10 @@ TEXT = {
     "impact": (1000, True), "remarks": (2000, True), "entity": (120, False), "attribute": (120, False), "clause_value": (200, False),
     "level_id": (40, False), "level_label": (60, False), "concept": (120, False), "system": (120, False), "pivot_id": (120, False),
     "security_notes": (1000, True), "interface_contract": (300, False),
+    # L60 : déroulé, cycle de vie, pause et instantanés
+    "phase_label": (80, False), "instruction": (500, True), "state_label": (60, False), "transition_name": (60, False),
+    "pause_message": (200, False), "snapshot_label": (120, False),
+    "request_text": (120, False),   # L61 : demande d'un participant (une ligne)
 }
 # Cc (controls, except tab and new lines), zero-width and bidirectional controls (Trojan Source), noncharacters.
 _BIDI = set("‪‫‬‭‮⁦⁧⁨⁩‎‏؜")
@@ -175,11 +180,15 @@ def origin(ws: WorkshopState, raw: Any, default_session: Optional[str] = None) -
     raw = body_dict(raw if raw is not None else {}, {"session_id", "phase", "author"})
     sid = raw.get("session_id", default_session)
     phase = canon_phase(raw.get("phase"))
+    allowed: tuple[str, ...] = PHASES
     if sid is not None:
         s = find(ws.sessions, sid, "session_not_found")
+        if s.status == "closed":   # L60 : rien ne naît dans une séance close
+            raise WorkshopError(409, "session_closed", title=s.title)
         phase = phase or s.phase
+        allowed = tuple(a.id for a in s.agenda) or PHASES
     if phase is not None:
-        choice(phase, "origin.phase", PHASES)
+        choice(phase, "origin.phase", allowed)
     return Origin(session_id=sid, phase=phase, author=clean(raw.get("author"), "origin.author", "author"), at=iso())
 
 
@@ -305,7 +314,105 @@ def release(pid: str, seat: Optional[str]) -> None:
 # ---- sessions -----------------------------------------------------------------------------------------------------------
 
 SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus", "show_reactions",
-                  "dots_per_person", "krakie"}
+                  "dots_per_person", "krakie", "agenda", "agenda_template", "lifecycle_enabled"}
+
+
+# ---- L60 : statut de séance, déroulé, libellés de phase ------------------------------------------------------------------
+
+def check_writable(s: Session, scribe: bool) -> None:
+    """L60 (D-L58-05): a closed session is read-only for everybody; a paused one for everybody but the scribe."""
+    if s.status == "closed":
+        raise WorkshopError(409, "session_closed", title=s.title)
+    if s.status == "paused" and not scribe:
+        raise WorkshopError(409, "session_paused", title=s.title, message=s.pause_message)
+
+
+def phase_label(s: Optional[Session], ph: Optional[str], lg: Optional[str] = None) -> str:
+    """Label of a phase in the interface language: the session's own label, the default label of a built-in phase, or
+    « Phase retirée » for a custom phase no longer in the agenda."""
+    i = 1 if (lg or lang()) == "en" else 0
+    a = s.entry(ph) if (s is not None and ph) else None
+    if a is not None and a.label:
+        return a.label
+    b = a.builtin if a is not None else (ph if ph in PHASES else None)
+    if b:
+        return messages.PHASE_LABELS[b][i]
+    return messages.REMOVED_PHASE[i] if ph else ""
+
+
+def planned(s: Session, ph: str) -> int:
+    a = s.entry(ph)
+    if a is not None:
+        return a.planned_min
+    tm = s.timers.get(ph)
+    return tm.planned_min if tm else PHASE_MINUTES.get(ph, 30)
+
+
+CUSTOM_ID_RE = re.compile(r"^x-[0-9a-f]{8}$")
+
+
+def _agenda(s: Session, raw: Any) -> list[AgendaPhase]:
+    """Full, ordered replacement of the agenda (D-L60-02). Built-in phases stay (disabled, never removed), 3 custom ones
+    at most, one enabled phase at least, the current phase stays enabled."""
+    if not isinstance(raw, list):
+        raise WorkshopError(422, "bad_type", field="agenda", expected="liste" if lang() == "fr" else "list")
+    if len(raw) > len(PHASES) + AGENDA_CUSTOM_MAX:
+        raise WorkshopError(422, "agenda_too_many_custom", max=AGENDA_CUSTOM_MAX)
+    known = {a.id: a for a in s.agenda}
+    out: list[AgendaPhase] = []
+    for i, x in enumerate(raw):
+        x = body_dict(x, {"id", "builtin", "label", "enabled", "planned_min", "instruction"})
+        f = f"agenda[{i}]"
+        b = x.get("builtin")
+        if b is not None:
+            b = choice(canon_phase(b), f + ".builtin", PHASES)
+            if x.get("id") not in (None, b):
+                raise WorkshopError(422, "bad_value", field=f + ".id", value=str(x.get("id"))[:40], allowed=b)
+            aid = b
+        elif x.get("id") in PHASES:
+            b = aid = x["id"]
+        elif x.get("id") is None:
+            aid = new_id("x")
+        else:
+            aid = x["id"]
+            if not isinstance(aid, str) or not CUSTOM_ID_RE.match(aid) or aid not in known:
+                raise WorkshopError(422, "bad_value", field=f + ".id", value=str(aid)[:40], allowed="id connu" if lang() == "fr" else "known id")
+        if any(o.id == aid for o in out):
+            raise WorkshopError(422, "agenda_duplicate", id=aid)
+        en = x.get("enabled", known[aid].enabled if aid in known else True)
+        if not isinstance(en, bool):
+            raise WorkshopError(422, "bad_type", field=f + ".enabled", expected="booléen" if lang() == "fr" else "boolean")
+        m = x.get("planned_min", known[aid].planned_min if aid in known else (PHASE_MINUTES[b] if b else 15))
+        if isinstance(m, bool) or not isinstance(m, int) or not 1 <= m <= 480:
+            raise WorkshopError(422, "bad_value", field=f + ".planned_min", value=str(m)[:10], allowed="1…480")
+        label = clean(x.get("label", known[aid].label if aid in known else ""), f + ".label", "phase_label", required=b is None)
+        instr = clean(x.get("instruction", known[aid].instruction if aid in known else ""), f + ".instruction", "instruction")
+        out.append(AgendaPhase(id=aid, builtin=b, label=label, enabled=en, planned_min=m, instruction=instr if b is None else ""))
+    missing = [ph for ph in PHASES if not any(a.builtin == ph for a in out)]
+    if missing:
+        raise WorkshopError(422, "agenda_builtin_missing", phase=missing[0])
+    if sum(a.builtin is None for a in out) > AGENDA_CUSTOM_MAX:
+        raise WorkshopError(422, "agenda_too_many_custom", max=AGENDA_CUSTOM_MAX)
+    if not any(a.enabled for a in out):
+        raise WorkshopError(422, "agenda_empty")
+    cur = next((a for a in out if a.id == s.phase), None)
+    if cur is None or not cur.enabled:
+        raise WorkshopError(409, "agenda_current_phase", phase=phase_label(s, s.phase))
+    return out
+
+
+def _sync_timers(s: Session) -> None:
+    for a in s.agenda:
+        s.timers.setdefault(a.id, PhaseTimer(planned_min=a.planned_min)).planned_min = a.planned_min
+
+
+def _set_phase(s: Session, ph: str, t: _dt.datetime) -> None:
+    if ph != s.phase:
+        running = s.phase_started_at is not None
+        _stop_clock(s, t)
+        s.phase = ph
+        if running:
+            s.phase_started_at = iso(t)
 
 
 def _participants(raw: Any) -> list[Participant]:
@@ -334,7 +441,7 @@ def _elapsed(s: Session, t: _dt.datetime) -> int:
 
 def _stop_clock(s: Session, t: _dt.datetime) -> None:
     if s.phase_started_at:
-        s.timers.setdefault(s.phase, PhaseTimer(planned_min=PHASE_MINUTES[s.phase])).elapsed_s = _elapsed(s, t)
+        s.timers.setdefault(s.phase, PhaseTimer(planned_min=planned(s, s.phase))).elapsed_s = _elapsed(s, t)
         s.phase_started_at = None
 
 
@@ -361,34 +468,47 @@ def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
             setattr(s, f, clean(body[f], f, required=(f == "title")))
     if "date" in body:
         s.date = check_date(body["date"])
+    if "agenda_template" in body:   # L60 : modèle de départ (phases personnalisées retirées)
+        tpl = choice(body["agenda_template"], "agenda_template", tuple(AGENDA_TEMPLATES))
+        s.agenda = [AgendaPhase(**x) for x in default_agenda(None, tpl)]
+        if not (s.entry(s.phase) and s.entry(s.phase).enabled):
+            _set_phase(s, next(a.id for a in s.agenda if a.enabled), t)
+        _sync_timers(s)
+    if "agenda" in body:   # L60 : déroulé complet et ordonné
+        s.agenda = _agenda(s, body["agenda"])
+        _sync_timers(s)
     if "phase_minutes" in body:
         pm = body["phase_minutes"]
         if not isinstance(pm, dict):
             raise WorkshopError(422, "bad_type", field="phase_minutes", expected="objet" if lang() == "fr" else "object")
         for ph, m in pm.items():
-            ph = choice(canon_phase(ph), "phase_minutes", PHASES)
+            ph = choice(canon_phase(ph), "phase_minutes", tuple(a.id for a in s.agenda))
             if isinstance(m, bool) or not isinstance(m, int) or not 1 <= m <= 480:
                 raise WorkshopError(422, "bad_value", field=f"phase_minutes.{ph}", value=str(m)[:10], allowed="1…480")
-            s.timers.setdefault(ph, PhaseTimer(planned_min=PHASE_MINUTES[ph])).planned_min = m
+            s.entry(ph).planned_min = m
+            s.timers.setdefault(ph, PhaseTimer(planned_min=m)).planned_min = m
     if "participants" in body:
         s.participants = _participants(body["participants"])
-    if "phase" in body:
-        ph = choice(canon_phase(body["phase"]), "phase", PHASES)
-        if ph != s.phase:
-            running = s.phase_started_at is not None
-            _stop_clock(s, t)
-            s.phase = ph   # type: ignore[assignment]
-            if running:
-                s.phase_started_at = iso(t)
+    if "phase" in body:   # L60 : navigation libre entre les phases actives de l'agenda
+        ph = choice(canon_phase(body["phase"]), "phase", tuple(a.id for a in s.agenda))
+        if not s.entry(ph).enabled:
+            raise WorkshopError(409, "phase_disabled", phase=phase_label(s, ph))
+        _set_phase(s, ph, t)
+    if "lifecycle_enabled" in body:   # L60 (D-L60-01)
+        if not isinstance(body["lifecycle_enabled"], bool):
+            raise WorkshopError(422, "bad_type", field="lifecycle_enabled", expected="booléen" if lang() == "fr" else "boolean")
+        s.lifecycle_enabled = body["lifecycle_enabled"]
     if "timer" in body:
         action = choice(body["timer"], "timer", ("start", "pause", "reset"))
+        if action == "start" and s.status != "live":   # L60 : minuteurs figés pendant la pause
+            raise WorkshopError(409, "session_paused" if s.status == "paused" else "session_closed", title=s.title, message=s.pause_message)
         if action == "start" and not s.phase_started_at:
             s.phase_started_at = iso(t)
         elif action == "pause":
             _stop_clock(s, t)
         elif action == "reset":
             s.phase_started_at = None
-            s.timers.setdefault(s.phase, PhaseTimer(planned_min=PHASE_MINUTES[s.phase])).elapsed_s = 0
+            s.timers.setdefault(s.phase, PhaseTimer(planned_min=planned(s, s.phase))).elapsed_s = 0
     if "focus" in body:
         s.focus = _focus(ws, body["focus"])
     if "show_reactions" in body:
@@ -416,7 +536,7 @@ def create_session(ws: WorkshopState, body: Any) -> Session:
     _limit(ws.sessions, "sessions")
     t = iso()
     s = Session(id=new_id("s"), title="-", created_at=t, updated_at=t, created_by=user(),
-                timers={ph: PhaseTimer(planned_min=m) for ph, m in PHASE_MINUTES.items()})
+                timers={ph: PhaseTimer(planned_min=m) for ph, m in PHASE_MINUTES.items()}, agenda=default_agenda())
     if "title" not in body:
         raise WorkshopError(422, "required", field="title")
     apply_session(ws, s, body)
@@ -426,13 +546,16 @@ def create_session(ws: WorkshopState, body: Any) -> Session:
 
 def update_session(ws: WorkshopState, sid: str, body: Any) -> Session:
     s = find(ws.sessions, sid, "session_not_found")
-    apply_session(ws, s, body_dict(body, SESSION_FIELDS))
+    body = body_dict(body, SESSION_FIELDS)
+    check_writable(s, True)   # L60 : séance close en lecture seule
+    apply_session(ws, s, body)
     return s
 
 
 def delete_session(ws: WorkshopState, sid: str) -> None:
     """Deleting a session keeps the items it produced (their origin keeps the session id, shown as « séance supprimée »)."""
-    find(ws.sessions, sid, "session_not_found")
+    s = find(ws.sessions, sid, "session_not_found")
+    check_writable(s, True)
     ws.sessions = [x for x in ws.sessions if x.id != sid]
 
 
@@ -450,19 +573,32 @@ def participants_check(s: Session) -> dict:
 
 
 def timer_view(s: Session) -> dict:
+    """Timers of the agenda (L60): every phase of the agenda, enabled or not; « phase n of N » counts enabled phases only."""
     t = now()
     out = {}
-    for ph in PHASES:
-        tm = s.timers.get(ph) or PhaseTimer(planned_min=PHASE_MINUTES[ph])
-        el = _elapsed(s, t) if ph == s.phase else tm.elapsed_s
-        out[ph] = {"planned_min": tm.planned_min, "elapsed_s": el, "remaining_s": tm.planned_min * 60 - el}
-    # Playbook: a 5-minute break suggested every 45 minutes of work (all phases of the session added up).
+    order = [a.id for a in s.agenda if a.enabled]
+    for a in s.agenda:
+        tm = s.timers.get(a.id)
+        el = _elapsed(s, t) if a.id == s.phase else (tm.elapsed_s if tm else 0)
+        out[a.id] = {"planned_min": a.planned_min, "elapsed_s": el, "remaining_s": a.planned_min * 60 - el, "enabled": a.enabled,
+                     "label": phase_label(s, a.id), "builtin": a.builtin, "position": order.index(a.id) + 1 if a.enabled else None}
+    if s.phase not in out:   # phase absente de l'agenda (projet ancien abîmé) : vue lisible quand même
+        tm = s.timers.get(s.phase)
+        el = _elapsed(s, t)
+        pm = tm.planned_min if tm else PHASE_MINUTES.get(s.phase, 30)
+        out[s.phase] = {"planned_min": pm, "elapsed_s": el, "remaining_s": pm * 60 - el, "enabled": False,
+                        "label": phase_label(s, s.phase), "builtin": s.builtin_of(), "position": None}
+    # Playbook: a 5-minute break suggested every 45 minutes of work (all phases of the session added up), when the planned
+    # run is longer than that; never during a pause or after the close.
     worked = sum(v["elapsed_s"] for v in out.values())
     every = BREAK_EVERY_MIN * 60
+    applicable = sum(a.planned_min for a in s.agenda if a.enabled) > BREAK_EVERY_MIN
     brk = {"every_min": BREAK_EVERY_MIN, "minutes": BREAK_MIN, "worked_s": worked, "next_at_s": (worked // every + 1) * every,
-           "due": worked >= every and worked % every < BREAK_MIN * 60}
-    return {"phase": s.phase, "index": PHASES.index(s.phase) + 1, "count": len(PHASES), "running": s.phase_started_at is not None,
-            "started_at": s.phase_started_at, "server_time": iso(t), "phases": out, "break": brk}
+           "applicable": applicable,
+           "due": applicable and s.status == "live" and worked >= every and worked % every < BREAK_MIN * 60}
+    return {"phase": s.phase, "index": order.index(s.phase) + 1 if s.phase in order else None, "count": len(order), "order": order,
+            "running": s.phase_started_at is not None, "started_at": s.phase_started_at, "server_time": iso(t), "phases": out,
+            "break": brk, "status": s.status}
 
 
 # ---- glossary, questions, open points, rules ---------------------------------------------------------------------------
@@ -823,19 +959,20 @@ def rule_sheet_meta(ws: WorkshopState) -> dict:
             "limits": {k: LIMITS[k] for k in ("and_conditions", "clause_values", "related_terms")}}
 
 
-def framework_meta() -> dict:
+def framework_meta(lifecycle: bool = False) -> dict:
     en = 1 if lang() == "en" else 0
     return {"participant_roles": [{"id": r, "label": messages.FRAMEWORK_ROLE_LABELS[r][en]} for r in FRAMEWORK_ROLES],
             "group_max": GROUP_MAX, "ideal_group": dict(IDEAL_GROUP),
-            "granularity_questions": [{"id": k, "text": v[en]} for k, v in messages.GRANULARITY_QUESTIONS.items()],
+            # L60 (D-L60-06) : questions « passeport ou tampon » absentes option cycle de vie éteinte
+            "granularity_questions": [{"id": k, "text": v[en]} for k, v in messages.GRANULARITY_QUESTIONS.items()] if lifecycle else [],
             "disagreement_outcomes": list(DISAGREEMENT_OUTCOMES),
-            **_tips_and_ai_meta()}
+            **_tips_and_ai_meta(lifecycle)}
 
 
-def _tips_and_ai_meta() -> dict:
+def _tips_and_ai_meta(lifecycle: bool = False) -> dict:
     """L58 (§22.2) : astuces de l'animateur et rôles de Krakie avec IA (catalogues, pour les écrans)."""
     from . import krakie_ai, tips
-    return {"facilitator_tips": tips.catalogue(), **krakie_ai.meta()}
+    return {"facilitator_tips": tips.catalogue(lifecycle), **krakie_ai.meta()}
 
 
 def rule_view(ws: WorkshopState, x: BusinessRule) -> dict:
@@ -993,6 +1130,145 @@ def delete_item(ws: WorkshopState, segment: str, item_id: str) -> None:
             s.focus = None
 
 
+# ---- L60 : cycle de vie d'un terme promu (option de séance, D-L60-01) -------------------------------------------------------
+
+LIFECYCLE_LIMITS = {"states": 12, "transitions": 30}
+
+
+def lifecycle_public(x: GlossaryTerm) -> dict:
+    """Labels only, for the projected screen."""
+    lc = x.lifecycle
+    names = {st.id: st.label for st in lc.states}
+    return {"states": [st.label for st in lc.states],
+            "transitions": [{"name": tr.name, "source": names.get(tr.source, ""), "target": names.get(tr.target, "")} for tr in lc.transitions]}
+
+
+def _lifecycle_session(ws: WorkshopState, sid: Any) -> Session:
+    if sid is None:
+        raise WorkshopError(422, "required", field="session_id")
+    s = find(ws.sessions, sid, "session_not_found")
+    check_writable(s, True)
+    if not s.lifecycle_enabled:
+        raise WorkshopError(409, "lifecycle_disabled", title=s.title)
+    return s
+
+
+def set_lifecycle(p: Project, tid: str, body: Any) -> tuple[GlossaryTerm, Session]:
+    """Full replacement of a promoted term's life cycle: ordered states, then named transitions between them. A transition
+    end is a state id or a state label (case-insensitive), so states and transitions can be created in one call."""
+    from .model import Lifecycle, LifecycleState, LifecycleTransition
+    ws = state(p)
+    body = body_dict(body, {"session_id", "states", "transitions"})
+    s = _lifecycle_session(ws, body.get("session_id"))
+    x = find(ws.glossary, tid, "term_not_found")
+    if promotion_state(p.onto, x.promoted) != "active":
+        raise WorkshopError(409, "term_not_promoted", term=x.term)
+    raw_states, raw_tr = body.get("states"), body.get("transitions", [])
+    for f, v in (("states", raw_states), ("transitions", raw_tr)):
+        if not isinstance(v, list):
+            raise WorkshopError(422, "bad_type", field=f, expected="liste" if lang() == "fr" else "list")
+        if len(v) > LIFECYCLE_LIMITS[f]:
+            raise WorkshopError(422, "too_many", field=f, max=LIFECYCLE_LIMITS[f])
+    if not raw_states:
+        raise WorkshopError(422, "required", field="states")
+    known = {st.id for st in (x.lifecycle.states if x.lifecycle else [])}
+    known_tr = {tr.id for tr in (x.lifecycle.transitions if x.lifecycle else [])}
+    states: list[LifecycleState] = []
+    for i, r in enumerate(raw_states):
+        r = body_dict(r, {"id", "label"})
+        label = clean(r.get("label"), f"states[{i}].label", "state_label", required=True)
+        sid_ = r.get("id")
+        if sid_ is None:
+            sid_ = new_id("st")
+        elif sid_ not in known or any(o.id == sid_ for o in states):
+            raise WorkshopError(422, "bad_value", field=f"states[{i}].id", value=str(sid_)[:40], allowed="id connu" if lang() == "fr" else "known id")
+        if any(_fold(o.label) == _fold(label) for o in states):
+            raise WorkshopError(422, "duplicate_state", label=label)
+        states.append(LifecycleState(id=sid_, label=label))
+
+    def end(v: Any, field: str) -> str:
+        for o in states:
+            if v == o.id or (isinstance(v, str) and _fold(v) == _fold(o.label)):
+                return o.id
+        raise WorkshopError(422, "bad_value", field=field, value=str(v)[:40], allowed=", ".join(o.label for o in states)[:200])
+    trs: list[LifecycleTransition] = []
+    for i, r in enumerate(raw_tr):
+        r = body_dict(r, {"id", "name", "source", "target"})
+        tr_id = r.get("id")
+        if tr_id is None:
+            tr_id = new_id("tr")
+        elif tr_id not in known_tr or any(o.id == tr_id for o in trs):
+            raise WorkshopError(422, "bad_value", field=f"transitions[{i}].id", value=str(tr_id)[:40], allowed="id connu" if lang() == "fr" else "known id")
+        trs.append(LifecycleTransition(id=tr_id, name=clean(r.get("name"), f"transitions[{i}].name", "transition_name", required=True),
+                                       source=end(r.get("source"), f"transitions[{i}].source"),
+                                       target=end(r.get("target"), f"transitions[{i}].target")))
+    x.lifecycle = Lifecycle(states=states, transitions=trs, updated_at=iso(), updated_by=user())
+    x.updated_at = iso()
+    return x, s
+
+
+def clear_lifecycle(p: Project, tid: str, sid: Any) -> tuple[GlossaryTerm, Session]:
+    ws = state(p)
+    s = _lifecycle_session(ws, sid)
+    x = find(ws.glossary, tid, "term_not_found")
+    x.lifecycle = None
+    x.updated_at = iso()
+    return x, s
+
+
+def lifecycle_problems(ws: WorkshopState) -> Optional[str]:
+    """``.krk`` import: the input bounds of the life cycles replayed (counts, lengths, sound transition ends)."""
+    for t in ws.glossary:
+        lc = t.lifecycle
+        if lc is None:
+            continue
+        if len(lc.states) > LIFECYCLE_LIMITS["states"] or len(lc.transitions) > LIFECYCLE_LIMITS["transitions"]:
+            return "lifecycle.count"
+        ids = {st.id for st in lc.states}
+        if len(ids) != len(lc.states) or any(not st.label or len(st.label) > TEXT["state_label"][0] for st in lc.states):
+            return "lifecycle.states"
+        if any(not tr.name or len(tr.name) > TEXT["transition_name"][0] or tr.source not in ids or tr.target not in ids
+               for tr in lc.transitions):
+            return "lifecycle.transitions"
+    return None
+
+
+TIMERS_MAX = 64   # SEC-L60-06 : minuteurs d'une séance importée (phases de l'agenda et phases personnalisées retirées)
+
+
+def agenda_problems(ws: WorkshopState) -> Optional[str]:
+    """``.krk`` import: the agenda rules replayed on every session."""
+    for s in ws.sessions:
+        ids = [a.id for a in s.agenda]
+        if len(set(ids)) != len(ids) or sorted(a.builtin for a in s.agenda if a.builtin) != sorted(PHASES):
+            return "agenda.phases"
+        custom = [a for a in s.agenda if a.builtin is None]
+        if len(custom) > AGENDA_CUSTOM_MAX or any(not CUSTOM_ID_RE.match(a.id) or not a.label for a in custom):
+            return "agenda.custom"
+        if any(a.builtin and a.id != a.builtin for a in s.agenda):
+            return "agenda.ids"
+        if any(not 1 <= a.planned_min <= 480 or len(a.label) > TEXT["phase_label"][0] or len(a.instruction) > TEXT["instruction"][0]
+               for a in s.agenda):
+            return "agenda.bounds"
+        if not any(a.enabled for a in s.agenda) or len(s.pause_message) > TEXT["pause_message"][0]:
+            return "agenda.enabled"
+        # SEC-L60-06 : bornes de la séance rejouées (phase courante, minuteurs, participants)
+        if len(s.phase) > 40 or s.entry(s.phase) is None:
+            return "session.phase"
+        agenda_ids = set(ids)
+        # minuteurs : phases de l'agenda, plus celles d'une phase personnalisée retirée (gardées par _sync_timers), bornés
+        if len(s.timers) > TIMERS_MAX or any(k not in agenda_ids and k not in PHASES and not CUSTOM_ID_RE.match(k) for k in s.timers):
+            return "session.timers"
+        try:
+            _participants([x.model_dump() for x in s.participants])
+        except WorkshopError:
+            return "session.participants"
+    levels = {x.id for x in ws.settings.classification_levels}
+    if any(x not in levels for x in ws.settings.ai_excluded_levels):
+        return "settings.ai_excluded_levels"
+    return None
+
+
 # ---- promotion ----------------------------------------------------------------------------------------------------------
 
 def promotion_state(onto: OntoModel, pr: Optional[Promotion]) -> Optional[str]:
@@ -1011,7 +1287,7 @@ def promotion_state(onto: OntoModel, pr: Optional[Promotion]) -> Optional[str]:
 def source_text(ws: WorkshopState, x: GlossaryTerm) -> str:
     """Literal written in ``dcterms:source`` (French, the workshop language; the bracket keeps machine-readable ids)."""
     s = next((y for y in ws.sessions if y.id == x.origin.session_id), None)
-    ph = messages.PHASE_LABELS[x.origin.phase][0] if x.origin.phase else None
+    ph = phase_label(s, x.origin.phase, "fr") if x.origin.phase else None
     head = f"Atelier « {s.title} »" + (f" du {s.date}" if s.date else "") if s else "Glossaire d'atelier"
     ref = f"[ontoforge:workshop/{x.origin.session_id or '-'}/term/{x.id}]"
     notes = sum(r.kind == "note" for r in x.sources)   # L58 : provenance tableau blanc
@@ -1263,20 +1539,56 @@ def coverage(p: Project) -> dict:
             "unused_terms": unused}
 
 
-def term_view(p: Project, x: GlossaryTerm) -> dict:
+def lifecycle_exposed(ws: WorkshopState) -> bool:
+    """L60 (D-L60-01): life cycles are shown project-wide only when at least one session has the option on."""
+    return any(s.lifecycle_enabled for s in ws.sessions)
+
+
+def term_view(p: Project, x: GlossaryTerm, lifecycle: Optional[bool] = None) -> dict:
     d = x.model_dump(mode="json")
     d["promotion_state"] = promotion_state(p.onto, x.promoted)
     d["granularity_suggestion"] = granularity_suggestion(x)   # L58 : passeport (concept) ou tampon (attribut)
+    if lifecycle is None:
+        lifecycle = lifecycle_exposed(p.workshop or WorkshopState())
+    if not lifecycle:   # L60 : option éteinte, champ absent (données gardées)
+        d.pop("lifecycle", None)
+        if d.get("granularity"):   # D-L60-06 : réponses aux questions « passeport ou tampon » absentes, décision gardée
+            d["granularity"].pop("lifecycle", None)
+            d["granularity"].pop("independent_links", None)
+        d["granularity_suggestion"] = None
     return d
 
 
+def session_out(s: Session) -> dict:
+    d = s.model_dump(mode="json")
+    d.pop("paused_running", None)
+    return {**d, "timer": timer_view(s), "participants_check": participants_check(s)}
+
+
+def ai_rights(pid: str) -> bool:
+    """L60 (D-L60-04): only the project owner turns the AI on or sets its excluded levels."""
+    from ..collab import access
+    c = access.current()
+    return c is None or access.role_for(pid, c.identity) == "owner"
+
+
+def agenda_templates_view() -> list[dict]:
+    en = 1 if lang() == "en" else 0
+    return [{"id": k, "label": messages.AGENDA_TEMPLATE_LABELS[k][en],
+             "phases": [{"builtin": ph, "enabled": m is not None, "planned_min": m if m is not None else PHASE_MINUTES[ph]} for ph, m in v.items()]}
+            for k, v in AGENDA_TEMPLATES.items()]
+
+
 def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
+    from . import disagreements as dz
     ws = p.workshop or WorkshopState()
     cov = {c["id"]: c for c in coverage(p)["questions"]} if ws.questions else {}
+    lc = lifecycle_exposed(ws)
     return {
         "settings": ws.settings.model_dump(mode="json"),   # L58 : réglage IA par projet (éteint par défaut)
-        "sessions": [{**s.model_dump(mode="json"), "timer": timer_view(s), "participants_check": participants_check(s)} for s in ws.sessions],
-        "glossary": [term_view(p, t) for t in ws.glossary],
+        "settings_rights": {"ai": ai_rights(pid)},   # L60 : l'IA se règle par le propriétaire seulement
+        "sessions": [session_out(s) for s in ws.sessions],
+        "glossary": [term_view(p, t, lc) for t in ws.glossary],
         "questions": [{**q.model_dump(mode="json"), "covered": cov[q.id]["covered"], "level": cov[q.id]["level"], "terms": cov[q.id]["terms"],
                        "glossary_hints": cov[q.id]["glossary_hints"]} for q in ws.questions],
         "open_points": [o.model_dump(mode="json") for o in ws.open_points],
@@ -1288,10 +1600,15 @@ def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
         "votes": visible_votes(pid, ws, holds_pen(pid, seat)),   # SEC-L57-01 (prénoms), D-L57-04 (réactions) : selon le rôle
         "name": messages.WORKSHOP_NAME[1 if lang() == "en" else 0],   # D-L58-03 : « Data Therapy »
         "phases": [{"id": ph, "label": messages.PHASE_LABELS[ph][1 if lang() == "en" else 0], "planned_min": PHASE_MINUTES[ph]} for ph in PHASES],
+        "agenda_templates": agenda_templates_view(),   # L60 : modèles de départ du déroulé
+        "disagreement_markers": dz.markers(ws, None, None),   # L60 : marqueurs ≠ des termes en désaccord ouvert
         "legacy_phases": dict(LEGACY_PHASES),   # L58 : anciennes phases L56/L57 encore acceptées en entrée
         "rule_sheet": rule_sheet_meta(ws),
-        "framework": framework_meta(),   # L58 : rôles des participants, questions d'or, issues d'un désaccord   # L58 : de quoi construire l'éditeur de fiche de règle
-        "limits": {**LIMITS, "text": {k: v[0] for k, v in TEXT.items()}},
+        "framework": framework_meta(lc),   # L58 : rôles des participants, questions d'or, issues d'un désaccord   # L58 : de quoi construire l'éditeur de fiche de règle
+        "limits": {**LIMITS, "text": {k: v[0] for k, v in TEXT.items()},
+                   "agenda": {"custom": AGENDA_CUSTOM_MAX, "planned_min_max": 480, "label": TEXT["phase_label"][0],
+                              "instruction": TEXT["instruction"][0]},
+                   "lifecycle": dict(LIFECYCLE_LIMITS)},
     }
 
 
@@ -1318,6 +1635,11 @@ def _events():
 def _board():
     from . import board
     return board
+
+
+def _requests():
+    from . import requests
+    return requests
 
 
 def _inbox():
@@ -1368,14 +1690,21 @@ def projection(p: Project, sid: str) -> dict:
         focus["votes"] = tl.get("votes", 0)
         if s.show_reactions:   # D-L57-04 : réactions projetées seulement si le BA l'a choisi pour cette séance
             focus["reactions"] = tl.get("reactions", {})
+    from . import disagreements as dz
+    cur = s.entry(s.phase)
     return {
         "title": s.title, "objective": s.objective, "date": s.date,
-        "phase": {"id": s.phase, "label": messages.PHASE_LABELS[s.phase][1 if en else 0], "index": tv["index"], "count": tv["count"],
-                  "running": tv["running"], **tv["phases"][s.phase]},
+        "status": s.status, "pause_message": s.pause_message,   # L60 : pause et clôture visibles sur l'écran projeté
+        "phase": {"id": s.phase, "index": tv["index"], "count": tv["count"], "running": tv["running"],
+                  **tv["phases"][s.phase], "label": phase_label(s, s.phase), "instruction": cur.instruction if cur else ""},
+        "agenda": [{"id": a.id, "label": phase_label(s, a.id), "enabled": a.enabled, "planned_min": a.planned_min, "builtin": a.builtin}
+                   for a in s.agenda],
+        "disagreement_markers": dz.markers(ws, _board().load(p.id), sid),   # L60 : marqueurs ≠ (jamais de prénom)
         "participants": [{"first_name": x.first_name, "role": x.role, "framework_role": x.framework_role} for x in s.participants],
         "focus": focus,
         "glossary": [{"id": t.id, "term": t.term, "definition": t.definition, "synonyms": t.synonyms, "status": t.status,
-                      "votes": votes.get(t.id, {}).get("votes", 0)} for t in ws.glossary],
+                      "votes": votes.get(t.id, {}).get("votes", 0),
+                      **({"lifecycle": lifecycle_public(t)} if s.lifecycle_enabled and t.lifecycle else {})} for t in ws.glossary],
         "questions": [{"id": q.id, "text": q.text, "priority": q.priority, "covered": cov.get(q.id, {}).get("covered", False),
                        "level": cov.get(q.id, {}).get("level", "none"),
                        "votes": votes.get(q.id, {}).get("votes", 0)} for q in ws.questions],
@@ -1384,6 +1713,7 @@ def projection(p: Project, sid: str) -> dict:
         "map": concept_map(p, s),
         "pending": _inbox().pending_brief(p.id),
         "board": _board().projection(p.id, sid, s.phase),   # L58 : mur de la séance, sans prénom humain ni bac de Krakie
+        "requests": _requests().projection(p.id, ws, sid),   # L61 : compteurs et file des mains levées, sans compte ni prénom
         "last_event_id": _events().last_id(p.id), "server_time": iso(),
         "counts": {"terms": len(ws.glossary), "validated": sum(t.status == "validated" for t in ws.glossary), "questions": len(ws.questions),
                    "open_points": sum(o.status == "open" for o in ws.open_points), "rules": len(ws.rules)},

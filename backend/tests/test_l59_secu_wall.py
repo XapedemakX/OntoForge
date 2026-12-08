@@ -274,17 +274,27 @@ def test_no_data_leaves_without_activation_even_for_the_scribe(room, provider_sp
     assert r.status_code == 409 and r.json()["code"] == "ai_disabled"
 
 
-def test_ai_enabled_toggle_is_reserved_to_the_scribe_and_logged(room):
+def test_ai_enabled_toggle_is_reserved_to_the_owner_and_logged(room):
+    """SEC-L59-02 tranché par D-L60-04 : seul le PROPRIÉTAIRE active l'IA ou règle ses niveaux exclus, avec ou sans la main."""
     carol, bob, alice = room.u["carol"], room.u["bob"], room.u["alice"]
-    assert bob.put("/settings", {"ai_enabled": True}).status_code == 403
-    assert carol.put("/settings", {"ai_enabled": True}).status_code == 409   # sans la main
-    alice.put("/settings", {"ai_enabled": False})
-    # comportement constaté : une éditrice qui prend la main peut activer l'IA du projet (voir SEC-L59-02, décision à prendre)
+    assert bob.put("/settings", {"ai_enabled": True}).status_code == 403                    # lecteur : garde
+    r = carol.put("/settings", {"ai_enabled": True})
+    assert r.status_code == 403 and r.json()["code"] == "ai_owner_only"                       # éditrice sans la main
     alice.delete("/scribe")
     assert carol.take().status_code == 200
-    assert carol.put("/settings", {"ai_enabled": True}).json()["ai_enabled"] is True
+    for body in ({"ai_enabled": True}, {"ai_excluded_levels": ["restricted"]}):
+        r = carol.put("/settings", body)                                                      # éditrice tenant la main
+        assert r.status_code == 403 and r.json()["code"] == "ai_owner_only", body
+    assert carol.put("/settings", {"classification_levels": [{"id": "public"}, {"id": "internal"}, {"id": "confidential"},
+                                                              {"id": "restricted"}]}).status_code == 200
+    assert alice.put("/settings", {"ai_enabled": True}).json()["ai_enabled"] is True           # propriétaire sans la main
+    assert alice.put("/settings", {"ai_excluded_levels": ["restricted"]}).status_code == 200
+    assert alice.get().json()["settings_rights"] == {"ai": True} and carol.get().json()["settings_rights"] == {"ai": False}
     log = alice.c.get(f"/api/projects/{room.pid}/activity", headers=alice.h).json()
-    assert any(e.get("user") == "carol" for e in (log if isinstance(log, list) else log.get("entries", log.get("events", []))))
+    entries = log if isinstance(log, list) else log.get("entries", log.get("events", []))
+    acts = [(e.get("user"), e.get("action")) for e in entries]
+    assert ("alice", "ai_enabled") in acts and ("alice", "ai_excluded_levels") in acts
+    assert not any(u == "carol" and a.startswith("ai_") for u, a in acts)
 
 
 def test_data_sent_is_business_text_only(room, provider_spy):

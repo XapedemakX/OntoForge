@@ -117,7 +117,16 @@ Vocabulaire d'OntoForge, du monde OWL/SHACL et du monde property graph. Les réf
 | **Mur, post-it, groupe, lien** | Tableau blanc de la séance : un post-it a une nature (chose, événement, règle, question, irritant) ; un groupe réunit des post-it ; un lien nommé relie deux cartes quelconques. |
 | **Gommette** | Vote limité (3 par personne et par phase par défaut) posé sur un post-it ou un groupe. |
 | **Bac « en attente »** | Où arrivent les post-it de Krakie, en attendant l'accord du scribe. |
-| **Passeport ou tampon** | Test de granularité d'un terme : concept (a un cycle de vie) ou attribut. |
+| **Passeport ou tampon** | Test de granularité d'un terme : concept (a un cycle de vie) ou attribut. Ses questions n'apparaissent que si l'option cycle de vie de la séance est allumée. |
+| **Déroulé** | Liste ordonnée des phases d'une séance (L60) : phases activées ou non, durées, libellés, jusqu'à trois phases personnalisées avec consigne ; trois modèles de départ. |
+| **Cycle de vie (option)** | Option de séance, éteinte par défaut : un terme promu porte des états ordonnés et des transitions nommées ; ouvre la frise d'événements et le signal « entité fantôme ». |
+| **Entité fantôme** | Terme promu en classe qui n'a pas de cycle de vie, quand l'option est allumée. |
+| **Pause de la séance / pause du minuteur** | La première arrête l'écriture des participants et fige les minuteurs ; la seconde arrête seulement l'horloge de la phase. |
+| **Clôture, réouverture** | Une séance close est en lecture seule pour tous et garde un instantané de clôture ; le scribe peut la rouvrir. |
+| **Instantané** | Photo immuable d'une séance (mur, glossaire, règles, désaccords), sans compte ni prénom ; manuel ou de clôture. |
+| **Marqueur ≠** | Signe porté par un terme ou une carte du mur en désaccord ouvert, sur la vue projetée et la vue participant ; disparaît à la résolution. |
+| **Demande de participant** | Pause, clarification ou main levée envoyée par un participant ; le scribe la prend en compte, la traite, l'écarte ou donne la parole. |
+| **Main levée** | Demande de la parole sur un sujet ; les mains levées forment une file par ordre d'arrivée. |
 | **Fiche de règle (Rule Capture Sheet)** | Règle métier structurée : énoncé, logique SI / ET SI / ALORS, sources, justification, impact, sévérité, classification. |
 | **Data Gap** | Règle dont la source de la condition manque, ou dont la ligne de la matrice liée n'a ni système ni identifiant pivot. |
 | **Matrice des sources** | Pour chaque concept : système source, identifiant pivot, responsable, classification. |

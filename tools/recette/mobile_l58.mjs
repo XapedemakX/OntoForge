@@ -14,6 +14,8 @@ let pw
 try { pw = require('playwright') } catch { pw = require('/opt/node22/lib/node_modules/playwright') }
 const { chromium } = pw
 const SHOTS = path.join(ROOT, 'journal/L58/screens'); mkdirSync(SHOTS, { recursive: true })
+const SHOTS60 = path.join(ROOT, 'journal/L60/screens'); mkdirSync(SHOTS60, { recursive: true })
+const SHOTS61 = path.join(ROOT, 'journal/L61/screens'); mkdirSync(SHOTS61, { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 let ko = 0
 const log = (name, ok, detail = '') => { if (!ok) ko++; console.log((ok ? 'OK  ' : 'KO  ') + name + (detail ? ' :: ' + detail : '')) }
@@ -52,6 +54,9 @@ try {
   await w('POST', '/data-sources', { concept: 'Véhicule', term_id: veh.id, system: 'Logiciel de gestion du parc', pivot_id: 'Immatriculation', owner: 'Sophie', classification: 'internal' })
   await w('POST', '/open-points', { text: 'Un véhicule de prêt fait-il partie du parc ?', owner: 'Sophie', origin: { session_id: sid } })
   log('données de séance posées par l\'API', !!sid && !!g1.id)
+  // L60 : la frise n'existe qu'avec l'option « cycle de vie » de la séance (éteinte par défaut) ; un terme promu pour le volet
+  log('L60 : option « cycle de vie » activée sur la séance', (await w('PUT', `/sessions/${sid}`, { lifecycle_enabled: true })).status === 200)
+  log('L60 : « Véhicule » promu en classe (volet cycle de vie)', (await w('POST', `/glossary/${veh.id}/promote`, { kind: 'class' })).status === 200)
   log('partage avec bob en lecteur', (await api.call('POST', `/api/projects/${pid}/access/members`, { login: 'bob', role: 'reader' })).status === 200)
 
   // ---- navigateur émulé ------------------------------------------------------------------------------------------------
@@ -169,6 +174,189 @@ try {
   log('tablette paysage : aucun débordement horizontal', await overflow(TL.page) <= 1, String(await overflow(TL.page)))
   await shot(TL.page, '35-tablette-paysage-mur-ba-clair')
   await TL.ctx.close()
+
+  // ---- 4. L60 : déroulé, pause, marqueur ≠, cycle de vie, instantanés, au téléphone (390 × 844) et à la tablette (820 × 1180) ----
+  // projet partagé : chaque écriture par l'API relit d'abord la version connue (sinon 428, If-Match)
+  const wl = async (m, u, b) => {
+    const r = await w(m, u, b)
+    return r.status === 428 && r.json?.current_rev !== undefined ? api.call(m, W + u, b, { ...S, 'if-match': `"${r.json.current_rev}"` }) : r
+  }
+  const shot60 = async (page, name) => { await sleep(600); await page.screenshot({ path: path.join(SHOTS60, name + '.png') }) }
+  const drawerSmall = page => page.evaluate(() => [...document.querySelectorAll('[data-testid=ses-drawer] button, [data-testid=ses-drawer] input:not([type=checkbox]), [data-testid=ses-drawer] select')]
+    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 40 || r.width < 40) }).map(e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 24) + ` ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`))
+  {
+    // téléphone, alice (tient la main) : lecture du déroulé et changement de phase ; l'édition est annoncée sur tablette ou ordinateur
+    const P = await open('alice', { vp: { width: 390, height: 844 } })
+    await P.page.locator('[data-testid=ses-open-phone]').tap(); await P.page.waitForSelector('[data-testid=ses-agenda-read]')
+    log('L60 téléphone : déroulé en lecture, éditeur annoncé sur tablette ou ordinateur', /tablette ou (un )?ordinateur/i.test(await P.page.locator('[data-testid=ses-agenda-phone]').innerText()) && await P.page.locator('[data-testid=ses-agenda]').count() === 0)
+    log('L60 téléphone : aucun débordement (déroulé)', await overflow(P.page) <= 1, String(await overflow(P.page)))
+    const sm = await drawerSmall(P.page)
+    log('L60 téléphone : cibles tactiles d\'au moins 40 px (déroulé)', sm.length === 0, sm.slice(0, 6).join(' | '))
+    await shot60(P.page, '60-mobile-deroule-clair')
+    await P.page.locator('[data-testid=ses-go-draft_modeling]').tap()
+    await P.page.waitForFunction(() => /en cours/.test([...document.querySelectorAll('.ses-ar li')].find(li => li.querySelector('[data-testid=ses-go-discovery]'))?.parentElement?.textContent || ''), null, { timeout: 8000 }).catch(() => {})
+    await sleep(600)
+    log('L60 téléphone : « Passer à cette phase » change la phase', (await api.call('GET', W, undefined, { 'x-ontoforge-load': '1' })).json.sessions.find(x => x.id === sid).phase === 'draft_modeling')
+    await P.ctx.close()
+    await wl('PUT', `/sessions/${sid}`, { phase: 'discovery' })
+    // téléphone, bob : séance en pause (bandeau, post-it désactivé) puis marqueur ≠ au glossaire
+    const pz = await wl('POST', `/sessions/${sid}/pause`, { message: 'On reprend après le café' })
+    log('L60 : séance mise en pause (API)', pz.status === 200 && pz.json?.status === 'paused', `${pz.status} ${JSON.stringify(pz.json).slice(0, 160)}`)
+    const Bp = await open('bob', { vp: { width: 390, height: 844 } })
+    await Bp.page.waitForSelector('[data-testid=ses-banner-paused]')
+    log('L60 téléphone : bandeau « Séance en pause » avec le message', /après le café/.test(await Bp.page.locator('[data-testid=ses-banner-paused]').innerText()))
+    log('L60 téléphone : écrire un post-it désactivé avec explication', await Bp.page.locator('fieldset.ws-fs[disabled] [data-testid=wb-text]').count() === 1)
+    log('L60 téléphone : aucun débordement (pause)', await overflow(Bp.page) <= 1)
+    await shot60(Bp.page, '61-mobile-seance-en-pause-clair')
+    await wl('POST', `/sessions/${sid}/resume`)
+    const ord = (await api.call('GET', W, undefined, { 'x-ontoforge-load': '1' })).json.glossary.find(x => x.term === 'Ordre de réparation')
+    const dz = (await wl('POST', '/disagreements', { session_id: sid, kind: 'same_word', term_id: ord.id, definition: 'Pour la compta, c\'est la facture.', reason: 'deux usages' })).json
+    await Bp.page.locator('[data-testid=ws-pview-glossary]').tap()
+    await Bp.page.waitForSelector('[data-testid=ws-p-glossary] [data-testid=ws-ne]', { timeout: 8000 }).then(() => log('L60 téléphone : marqueur ≠ et légende au glossaire', true), () => log('L60 téléphone : marqueur ≠ et légende au glossaire', false))
+    await Bp.page.locator('[data-testid=ws-p-glossary]').evaluate(e => e.scrollIntoView({ block: 'start' }))
+    await shot60(Bp.page, '62-mobile-marqueur-desaccord-clair')
+    if (dz?.id) await wl('DELETE', `/disagreements/${dz.id}`)
+    await Bp.ctx.close()
+    // tablette 820 × 1180, alice : éditeur du déroulé, volet cycle de vie, instantanés
+    const Tb = await open('alice', { vp: { width: 820, height: 1180 } })
+    await Tb.page.waitForSelector('.ws-phases')
+    await Tb.page.locator('[data-testid=ws-agenda-edit]').tap(); await Tb.page.waitForSelector('[data-testid=ses-agenda]')
+    log('L60 tablette : éditeur du déroulé sans débordement', await overflow(Tb.page) <= 1, String(await overflow(Tb.page)))
+    const tsm = await drawerSmall(Tb.page)
+    log('L60 tablette : cibles tactiles d\'au moins 40 px (éditeur du déroulé)', tsm.length === 0, tsm.slice(0, 6).join(' | '))
+    const tiny = await Tb.page.evaluate(() => [...document.querySelectorAll('[data-testid=ses-drawer] input, [data-testid=ses-drawer] textarea')].filter(e => e.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(e).fontSize) < 16).length)
+    log('L60 tablette : champs du déroulé à 16 px', tiny === 0, String(tiny))
+    // glisser au doigt : la poignée de « Restitution » remonte d'une place
+    const grip = Tb.page.locator('[data-testid=ses-row][data-phase=wrap_up] [data-testid=ses-grip]'), up = Tb.page.locator('[data-testid=ses-row][data-phase=rules_capture]')
+    const gb = await grip.boundingBox(), ub = await up.boundingBox()
+    const cdp = await Tb.ctx.newCDPSession(Tb.page)
+    const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    await tp('touchStart', gb.x + gb.width / 2, gb.y + gb.height / 2)
+    for (let i = 1; i <= 8; i++) { await tp('touchMove', gb.x + gb.width / 2, gb.y + gb.height / 2 + (ub.y + ub.height / 2 - gb.y - gb.height / 2) * i / 8); await sleep(30) }
+    await tp('touchEnd'); await sleep(300)
+    const ord2 = await Tb.page.$$eval('[data-testid=ses-row]', els => els.map(e => e.dataset.phase))
+    log('L60 tablette : réordonner au doigt (poignée)', ord2.indexOf('wrap_up') < ord2.indexOf('rules_capture'), ord2.join(','))
+    await shot60(Tb.page, '63-tablette-editeur-deroule-clair')
+    await Tb.page.locator('[data-testid=ses-tab-snapshots]').tap(); await Tb.page.waitForSelector('[data-testid=ses-snapshots]')
+    await Tb.page.locator('[data-testid=ses-snap-take]').tap(); await Tb.page.locator('[data-testid=ws-ask-ok]').tap()
+    await Tb.page.waitForSelector('[data-testid=ses-snap-item]', { timeout: 8000 }).catch(() => {})
+    await Tb.page.locator('[data-testid=ses-snap-open]').first().tap(); await Tb.page.waitForSelector('[data-testid=ses-snap-view]')
+    log('L60 tablette : instantané consulté en lecture seule', /lecture seule/.test(await Tb.page.locator('[data-testid=ses-snap-view]').innerText()))
+    await shot60(Tb.page, '64-tablette-instantane-clair')
+    await Tb.page.keyboard.press('Escape'); await sleep(200); await Tb.page.keyboard.press('Escape'); await sleep(200)
+    await Tb.page.locator('[data-testid=ws-view-glossary]').tap()
+    await Tb.page.locator('.ws-terms li', { has: Tb.page.locator('.t > span', { hasText: /^Véhicule$/ }) }).first().tap()
+    await Tb.page.waitForSelector('[data-testid=ws-lifecycle]', { timeout: 8000 }).then(() => log('L60 tablette : volet cycle de vie (entité fantôme) sur la fiche du terme promu', true), () => log('L60 tablette : volet cycle de vie sur la fiche du terme promu', false))
+    await Tb.page.locator('[data-testid=ws-lifecycle]').evaluate(e => e.scrollIntoView({ block: 'center' })).catch(() => {})
+    log('L60 tablette : aucun débordement (fiche et cycle de vie)', await overflow(Tb.page) <= 1)
+    await shot60(Tb.page, '65-tablette-cycle-de-vie-clair')
+    log('L60 tablette : aucune violation de CSP', await csp(Tb.page) === 0)
+    await Tb.ctx.close()
+    const Ts = await open('alice', { vp: { width: 820, height: 1180 }, scheme: 'dark' })
+    await Ts.page.locator('[data-testid=ses-open]').tap(); await Ts.page.waitForSelector('[data-testid=ses-agenda]')
+    await shot60(Ts.page, '63-tablette-editeur-deroule-sombre')
+    await Ts.ctx.close()
+  }
+
+  // ---- 5. L61 : demandes des participants : bob au téléphone (390 × 844) demande, alice à la tablette (820 × 1180) traite ---------
+  {
+    const shot61 = async (page, name) => { await sleep(600); await page.screenshot({ path: path.join(SHOTS61, name + '.png') }) }
+    const panelSmall = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s + ' button, ' + s + ' select, ' + s + ' input')]
+      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 40 || r.width < 40) }).map(e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 24) + ` ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`), sel)
+    await wl('PUT', `/sessions/${sid}`, { focus: { kind: 'term', id: veh.id } })
+    const B = await open('bob', { vp: { width: 390, height: 844 } })
+    await B.page.waitForSelector('[data-testid=rq-fab]')
+    const geo = await B.page.evaluate(() => {
+      const f = document.querySelector('[data-testid=rq-fab]').getBoundingClientRect(), tabs = document.querySelector('.mtabs')?.getBoundingClientRect()
+      return { h: Math.round(f.height), bottom: Math.round(f.bottom), right: Math.round(f.right), tabsTop: tabs ? Math.round(tabs.top) : innerHeight, w: innerWidth }
+    })
+    log('L61 téléphone : bouton « Demander… » de 44 px au moins, au-dessus de la barre d\'onglets', geo.h >= 44 && geo.bottom <= geo.tabsTop, JSON.stringify(geo))
+    log('L61 téléphone : bouton à gauche, laisse la droite à Krakie', geo.right < geo.w / 2 + 40, JSON.stringify(geo))
+    await shot61(B.page, '40-mobile-bouton-demander-clair')
+    await B.page.locator('[data-testid=rq-fab]').tap(); await B.page.waitForSelector('[data-testid=rq-panel]')
+    await sleep(400); const sheet = await B.page.locator('[data-testid=rq-panel]').boundingBox()
+    log('L61 téléphone : feuille qui monte du bas, pleine largeur', Math.round(sheet.x) === 0 && Math.round(sheet.width) === 390 && Math.round(sheet.y + sheet.height) === 844, JSON.stringify(sheet))
+    await B.page.locator('[data-testid=rq-kind-clarification]').tap()
+    log('L61 téléphone : sujet en cours proposé d\'abord', /Véhicule/.test(await B.page.locator('[data-testid=rq-topic] option').first().innerText()))
+    await B.page.fill('[data-testid=rq-text]', 'immatriculation ou numéro de parc ?')
+    log('L61 téléphone : aucun débordement (panneau)', await overflow(B.page) <= 1, String(await overflow(B.page)))
+    const ps = await panelSmall(B.page, '[data-testid=rq-panel]')
+    log('L61 téléphone : cibles tactiles d\'au moins 40 px (panneau)', ps.length === 0, ps.slice(0, 6).join(' | '))
+    const fs = await B.page.evaluate(() => [...document.querySelectorAll('[data-testid=rq-panel] input, [data-testid=rq-panel] select')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length)
+    log('L61 téléphone : champs du panneau à 16 px (pas de zoom iOS)', fs === 0, String(fs))
+    await shot61(B.page, '41-mobile-panneau-demander-clair')
+    await B.page.locator('[data-testid=rq-send]').tap()
+    await B.page.waitForSelector('[data-testid=rq-my][data-step=sent]', { timeout: 8000 }).then(() => log('L61 téléphone : demande envoyée, étape visible', true), () => log('L61 téléphone : demande envoyée, étape visible', false))
+    await B.page.locator('[data-testid=rq-kind-raise_hand]').tap(); await B.page.locator('[data-testid=rq-send]').tap()
+    await B.page.waitForFunction(() => document.querySelectorAll('[data-testid=rq-my]').length === 2, null, { timeout: 8000 }).catch(() => {})
+    await shot61(B.page, '42-mobile-demandes-en-cours-clair')
+    await B.page.locator('[data-testid=rq-close]').tap()
+    // tablette, alice : pastille, volet, traitement
+    const T = await open('alice', { vp: { width: 820, height: 1180 } })
+    await T.page.waitForSelector('[data-testid=rq-badge-n]', { timeout: 8000 }).catch(() => {})
+    log('L61 tablette : pastille « 2 » dans la barre de séance', (await T.page.locator('[data-testid=rq-badge-n]').innerText().catch(() => '')) === '2')
+    await T.page.locator('[data-testid=rq-badge]').tap(); await T.page.waitForSelector('[data-testid=rq-desk]')
+    log('L61 tablette : volet sans débordement', await overflow(T.page) <= 1, String(await overflow(T.page)))
+    const ds = await panelSmall(T.page, '[data-testid=rq-desk]')
+    log('L61 tablette : cibles tactiles d\'au moins 40 px (volet)', ds.length === 0, ds.slice(0, 6).join(' | '))
+    log('L61 tablette : clarification avant main levée', (await T.page.locator('[data-testid=rq-item]').first().getAttribute('data-kind')) === 'clarification')
+    await shot61(T.page, '50-tablette-volet-demandes-clair')
+    await T.page.locator('[data-testid=rq-item][data-kind=raise_hand] [data-testid=rq-a-give_floor]').tap()
+    await B.page.waitForFunction(() => document.querySelector('[data-testid=rq-fab]')?.classList.contains('floor'), null, { timeout: 8000 }).then(() => log('L61 : bob, au téléphone, a la parole', true), () => log('L61 : bob, au téléphone, a la parole', false))
+    await shot61(B.page, '43-mobile-vous-avez-la-parole-clair')
+    await T.page.locator('[data-testid=rq-item][data-kind=clarification] [data-testid=rq-a-done]').tap()
+    await T.page.locator('[data-testid=rq-item][data-kind=raise_hand] [data-testid=rq-a-done]').tap()
+    await T.page.waitForFunction(() => !document.querySelector('[data-testid=rq-badge-n]'), null, { timeout: 8000 }).then(() => log('L61 tablette : demandes traitées, pastille vide', true), () => log('L61 tablette : demandes traitées, pastille vide', false))
+    log('L61 tablette : aucune violation de CSP', await csp(T.page) === 0)
+    await T.ctx.close()
+    // séance close : bouton désactivé avec explication
+    await wl('POST', `/sessions/${sid}/close`, {})
+    await B.page.waitForFunction(() => document.querySelector('[data-testid=rq-fab]')?.classList.contains('off'), null, { timeout: 8000 }).catch(() => {})
+    await B.page.locator('[data-testid=rq-fab]').tap(); await B.page.waitForSelector('[data-testid=rq-panel]')
+    log('L61 téléphone : séance close, demandes fermées avec explication', /close/i.test(await B.page.locator('[data-testid=rq-closed]').innerText().catch(() => '')) && await B.page.locator('[data-testid=rq-kind-pause]').isDisabled())
+    await shot61(B.page, '44-mobile-seance-close-clair')
+    log('L61 téléphone : aucune violation de CSP', await csp(B.page) === 0)
+    await B.ctx.close()
+    await wl('POST', `/sessions/${sid}/reopen`)
+    // sombre : panneau au téléphone et volet à la tablette
+    await wl('POST', '/requests', { session_id: sid, kind: 'pause' })
+    const BD = await open('bob', { vp: { width: 390, height: 844 }, scheme: 'dark' })
+    await BD.page.locator('[data-testid=rq-fab]').tap(); await BD.page.waitForSelector('[data-testid=rq-panel]'); await BD.page.locator('[data-testid=rq-kind-raise_hand]').tap()
+    await shot61(BD.page, '41-mobile-panneau-demander-sombre'); await BD.ctx.close()
+    const TD = await open('alice', { vp: { width: 820, height: 1180 }, scheme: 'dark' })
+    await TD.page.locator('[data-testid=rq-badge]').tap(); await TD.page.waitForSelector('[data-testid=rq-desk]')
+    await shot61(TD.page, '50-tablette-volet-demandes-sombre'); await TD.ctx.close()
+  }
+
+  // ---- 6. revue L60 (DF-L60-08) : les écrans L60 et L61 au plus petit téléphone (360 × 780) ; cibles de 44 px au volet des demandes ------
+  {
+    const small44 = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s + ' button, ' + s + ' select, ' + s + ' input')]
+      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 43.5) }).map(e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 24) + ` ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`), sel)
+    const B6 = await open('bob', { vp: { width: 360, height: 780 } })
+    await B6.page.locator('[data-testid=rq-fab]').tap(); await B6.page.waitForSelector('[data-testid=rq-panel]'); await sleep(400)
+    await B6.page.locator('[data-testid=rq-kind-clarification]').tap()
+    const sh6 = await B6.page.locator('[data-testid=rq-panel]').boundingBox()
+    log('L61 téléphone 360 : feuille pleine largeur, collée en bas', Math.round(sh6.x) === 0 && Math.round(sh6.width) === 360 && Math.round(sh6.y + sh6.height) === 780, JSON.stringify(sh6))
+    log('L61 téléphone 360 : aucun débordement (panneau)', await overflow(B6.page) <= 1, String(await overflow(B6.page)))
+    log('L61 téléphone 360 : cibles de 44 px (panneau)', (await small44(B6.page, '[data-testid=rq-panel]')).length === 0, (await small44(B6.page, '[data-testid=rq-panel]')).slice(0, 5).join(' | '))
+    await B6.page.keyboard.press('Escape'); await sleep(300)
+    log('L61 téléphone 360 : Échap ferme la feuille', await B6.page.locator('[data-testid=rq-panel]').count() === 0)
+    await B6.ctx.close()
+    const A6 = await open('alice', { vp: { width: 360, height: 780 } })
+    await A6.page.locator('[data-testid=ses-open-phone]').tap(); await A6.page.waitForSelector('[data-testid=ses-agenda-read]')
+    log('L60 téléphone 360 : aucun débordement (déroulé)', await overflow(A6.page) <= 1, String(await overflow(A6.page)))
+    log('L60 téléphone 360 : cibles de 44 px (déroulé)', (await small44(A6.page, '[data-testid=ses-drawer]')).length === 0, (await small44(A6.page, '[data-testid=ses-drawer]')).slice(0, 5).join(' | '))
+    await A6.ctx.close()
+    // tablette : cibles du volet des demandes et d'un toast au-dessus du tiroir (DF-L60-02, DF-L60-06)
+    await wl('POST', '/requests', { session_id: sid, kind: 'raise_hand' })
+    const T6 = await open('alice', { vp: { width: 820, height: 1180 } })
+    await T6.page.locator('[data-testid=rq-badge]').tap(); await T6.page.waitForSelector('[data-testid=rq-desk]'); await sleep(400)
+    log('L61 tablette : cibles de 44 px (volet des demandes)', (await small44(T6.page, '[data-testid=rq-desk]')).length === 0, (await small44(T6.page, '[data-testid=rq-desk]')).slice(0, 6).join(' | '))
+    await T6.page.evaluate(() => document.querySelector('[data-testid=ses-open]').click()); await T6.page.waitForSelector('[data-testid=ses-drawer]'); await sleep(400)
+    const top = await T6.page.evaluate(() => { const d = document.querySelector('[data-testid=ses-drawer]').getBoundingClientRect(); const x = d.left + d.width - 60, y = d.top + 120; const el = document.elementFromPoint(x, y); return !!el && !!el.closest('[data-testid=ses-drawer]') })
+    log('L60 tablette : le volet des demandes ne recouvre pas le tiroir de la séance', top)
+    await T6.ctx.close()
+  }
 
   log('aucune erreur de page ni de console', errs.length === 0, errs.slice(0, 4).join(' | '))
 } finally {

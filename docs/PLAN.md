@@ -60,3 +60,5 @@ OntoForge/
 | L7 Recette + livraison | chef | tous + relecteur en aveugle | tout | jeu. soir–ven. |
 
 Démos pour Jerem : fin L3 (API + rapport d'analyse sur l'ontologie piège), fin L5 (appli complète).
+
+**État des lots récents (7/12/2026).** L56 à L59 (atelier métier Data Therapy, exports Word et PDF, archive `.krk`) : livrés. L60 (cycle de vie optionnel, déroulé souple, pause, clôture, instantanés, IA réservée au propriétaire, marqueur ≠) et L61 (demandes des participants : pause, clarification, main levée) : livrés, serveur et écrans, documentés dans `docs/CONTRACTS.md` §22.3 et §22.4 ; il reste à confirmer par Jerem les bornes de D-L61-02. Détail : `lots/L60.md`, `lots/L61.md`, `journal/decisions.md`.

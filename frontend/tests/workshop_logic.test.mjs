@@ -341,3 +341,91 @@ test('date d\'échéance au format de la langue', () => {
   assert.equal(fmtDay('2026-12-20', 'en'), '20 Dec 2026')
   assert.equal(fmtDay('', 'fr'), ''); assert.equal(fmtDay('demain', 'fr'), 'demain')
 })
+
+// ---- L60 : déroulé souple, cycle de vie, marqueur ≠ (journal/L60/contrat.md) ----------------------------------------------
+import {
+  activeOrder, agendaBody, agendaMinutes, agendaProblem, builtinOf, defaultAgenda, isCustomPhase, isPhantom, lifecycleBody, lifecycleForEdit,
+  lifecycleProblem, markerIds, moveItem, phaseName,
+} from '../src/screens/workshop/logic.ts'
+
+test('L60 déroulé : ordre des phases actives, phase personnalisée, libellés', () => {
+  const ag = defaultAgenda({ phases: { framing: { planned_min: 10 } } })
+  assert.equal(ag.length, 6); assert.equal(ag[0].planned_min, 10); assert.equal(ag[1].planned_min, 45)
+  assert.deepEqual(activeOrder({ timer: { order: ['discovery', 'x-1a2b3c4d'] } }), ['discovery', 'x-1a2b3c4d'], 'timer.order du serveur')
+  const custom = [...ag.map(a => (a.builtin === 'source_mapping' ? { ...a, enabled: false } : a)), { id: 'x-1a2b3c4d', builtin: null, label: 'Jeu de rôle', enabled: true, planned_min: 20, instruction: 'Rejouer' }]
+  assert.deepEqual(activeOrder({ agenda: custom }), ['framing', 'discovery', 'draft_modeling', 'rules_capture', 'wrap_up', 'x-1a2b3c4d'])
+  assert.ok(isCustomPhase('x-1a2b3c4d')); assert.ok(!isCustomPhase('framing'))
+  assert.equal(normPhase('x-1a2b3c4d'), 'x-1a2b3c4d', 'une phase personnalisée reste telle quelle')
+  assert.equal(builtinOf('x-1a2b3c4d', custom), null); assert.equal(builtinOf('framing', custom), 'framing'); assert.equal(builtinOf('glossary'), 'discovery')
+  const fb = b => 'D:' + b
+  assert.equal(phaseName('x-1a2b3c4d', custom, fb), 'Jeu de rôle')
+  assert.equal(phaseName('framing', custom, fb), 'D:framing')
+  assert.equal(phaseName('framing', [{ ...custom[0], label: 'Accueil' }], fb), 'Accueil', 'phase intégrée renommée')
+  assert.equal(phaseName('x-dead0000', custom, fb, 'retirée'), 'retirée')
+  assert.equal(agendaMinutes(custom), 10 + 45 + 30 + 45 + 20 + 20)
+})
+test('L60 déroulé : contrôles avant envoi (mêmes règles que le serveur), corps, déplacement', () => {
+  const ag = defaultAgenda()
+  assert.equal(agendaProblem(ag, 'framing'), null)
+  assert.equal(agendaProblem(ag.map(a => ({ ...a, enabled: false })), null), 'agenda_empty')
+  assert.equal(agendaProblem(ag.map(a => (a.id === 'discovery' ? { ...a, enabled: false } : a)), 'discovery'), 'agenda_current_phase')
+  const four = [...ag, ...[1, 2, 3, 4].map(i => ({ builtin: null, label: 'P' + i, enabled: true, planned_min: 5, instruction: '' }))]
+  assert.equal(agendaProblem(four, 'framing'), 'agenda_too_many_custom')
+  assert.equal(agendaProblem([...ag, { builtin: null, label: ' ', enabled: true, planned_min: 5, instruction: '' }], 'framing'), 'agenda_label')
+  assert.equal(agendaProblem(ag.map((a, i) => (i ? a : { ...a, planned_min: 0 })), 'framing'), 'agenda_minutes')
+  assert.equal(agendaProblem(ag.map((a, i) => (i ? a : { ...a, planned_min: 481 })), 'framing'), 'agenda_minutes')
+  const body = agendaBody([...ag, { builtin: null, label: ' Atelier ', enabled: true, planned_min: 5, instruction: ' Faire ' }])
+  assert.equal(body.length, 7); assert.equal(body[6].id, undefined, 'nouvelle phase : sans id'); assert.equal(body[6].label, 'Atelier'); assert.equal(body[6].instruction, 'Faire')
+  assert.equal(body[0].id, 'framing'); assert.equal(body[0].instruction, '')
+  assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd'])
+  assert.deepEqual(moveItem(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b'])
+  assert.deepEqual(moveItem(['a', 'b'], 5, 0), ['a', 'b'])
+})
+test('L60 cycle de vie : entité fantôme, contrôles, corps par libellé, retour à l\'édition', () => {
+  const promoted = { promoted: { kind: 'class' }, promotion_state: 'active' }
+  assert.ok(isPhantom(promoted)); assert.ok(isPhantom({ ...promoted, lifecycle: { states: [], transitions: [] } }))
+  assert.ok(!isPhantom({ ...promoted, lifecycle: { states: [{ label: 'Ouvert' }], transitions: [] } }))
+  assert.ok(!isPhantom({ promoted: { kind: 'attribute' }, promotion_state: 'active' }), 'un attribut n\'est pas une entité')
+  assert.ok(!isPhantom({ promoted: { kind: 'class' }, promotion_state: 'undone' }))
+  assert.ok(!isPhantom({ promoted: null }))
+  const lc = { states: [{ label: 'Ouvert' }, { label: 'Clos' }], transitions: [{ name: 'clore', source: 'ouvert', target: 'Clos' }] }
+  assert.equal(lifecycleProblem(lc), null, 'libellé comparé sans casse')
+  assert.equal(lifecycleProblem({ states: [], transitions: [] }), 'lc_state_required')
+  assert.equal(lifecycleProblem({ states: [{ label: 'A' }, { label: 'a' }], transitions: [] }), 'duplicate_state')
+  assert.equal(lifecycleProblem({ ...lc, transitions: [{ name: '', source: 'Ouvert', target: 'Clos' }] }), 'lc_transition_name')
+  assert.equal(lifecycleProblem({ ...lc, transitions: [{ name: 'x', source: 'Ouvert', target: 'Ailleurs' }] }), 'lc_transition_ends')
+  assert.equal(lifecycleProblem({ states: Array.from({ length: 13 }, (_, i) => ({ label: 'S' + i })), transitions: [] }), 'too_many')
+  const b = lifecycleBody({ states: [{ id: 'st-1', label: ' Ouvert ' }, { label: 'Clos' }], transitions: [{ name: ' clore ', source: 'Ouvert', target: 'Clos' }] }, 's1')
+  assert.deepEqual(b, { session_id: 's1', states: [{ id: 'st-1', label: 'Ouvert' }, { label: 'Clos' }], transitions: [{ name: 'clore', source: 'Ouvert', target: 'Clos' }] })
+  const ed = lifecycleForEdit({ states: [{ id: 'st-1', label: 'Ouvert' }, { id: 'st-2', label: 'Clos' }], transitions: [{ id: 'tr-1', name: 'clore', source: 'st-1', target: 'st-2' }] })
+  assert.equal(ed.transitions[0].source, 'Ouvert'); assert.equal(ed.transitions[0].target, 'Clos')
+  assert.deepEqual(lifecycleForEdit(null), { states: [], transitions: [] })
+})
+test('L60 marqueur ≠ : termes et cartes séparés ; codes d\'erreur et événements connus', () => {
+  const m = markerIds([{ kind: 'term', id: 't1' }, { kind: 'note', id: 'n1' }, { kind: 'group', id: 'g1' }])
+  assert.deepEqual([...m.term], ['t1']); assert.deepEqual([...m.card].sort(), ['g1', 'n1'])
+  assert.equal(markerIds(undefined).term.size, 0)
+  for (const c of ['session_paused', 'session_closed', 'ai_owner_only', 'agenda_current_phase', 'lifecycle_disabled', 'snapshot_protected']) assert.equal(errorKey(c), 'ws.err.' + c)
+  for (const e of ['session.paused', 'session.closed', 'snapshot.created', 'markers.changed', 'term.lifecycle_changed']) assert.ok(EVENT_TYPES.includes(e), e)
+})
+import { passportView, guideOutKey, PASSPORT_QUESTIONS } from '../src/screens/workshop/logic.ts'
+test('L60 (D-L60-06) : questions « passeport ou tampon » absentes option cycle de vie éteinte, inchangées allumée', () => {
+  const g = { lifecycle: false, independent_links: true, decision: null, attribute_of: null }
+  assert.deepEqual(passportView(g, false), { questions: [], suggestion: null })
+  assert.deepEqual(passportView(g, true), { questions: PASSPORT_QUESTIONS, suggestion: 'attribute' })
+  assert.equal(passportView({ lifecycle: null, independent_links: true }, true).suggestion, 'concept')
+  assert.equal(passportView({ decision: 'concept' }, true).suggestion, null, 'réponses masquées par le serveur : pas de suggestion inventée')
+  assert.equal(passportView(null, true).suggestion, null)
+  assert.equal(guideOutKey('discovery', false), 'ws.guide.discovery.outNoLc')
+  assert.equal(guideOutKey('discovery', true), 'ws.guide.discovery.out')
+  assert.equal(guideOutKey('rules_capture', false), 'ws.guide.rules_capture.out')
+  for (const lang of ['fr', 'en']) {
+    const d = JSON.parse(readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8'))
+    assert.ok(d['ws.guide.discovery.outNoLc'] && d['ws.pp.titleNoLc'], lang)
+    assert.ok(!/passeport|passport|tampon|stamp/i.test(d['ws.guide.discovery.outNoLc'] + d['ws.pp.titleNoLc']), lang)
+  }
+  const desk = readFileSync(new URL('../src/screens/workshop/BaDesk.tsx', import.meta.url), 'utf8')
+  assert.ok(/passportView\(g, lc\)/.test(desk) && !/\{yn\('lifecycle'\)\}/.test(desk), 'le poste du BA passe par passportView')
+  const guide = readFileSync(new URL('../src/screens/workshop/Workshop.tsx', import.meta.url), 'utf8')
+  assert.ok(/guideOutKey\(phase, lifecycle\)/.test(guide), 'le guide de séance suit l\'option')
+})

@@ -13,6 +13,7 @@
 | doc | Documentaliste | .claude/agents/documentaliste.md | skills/technical-documentation, skills/doc-bilingue-captures, skills/i18n-ecriture-sure |
 | scout | Éclaireur produit | .claude/agents/eclaireur-produit.md | skills/product-discovery |
 | veille | Veille technologique et normative | .claude/agents/veille-techno.md | skills/tech-watch |
+| sources | Analyse de corpus de sources et rapport de pertinence | .claude/agents/analyste-sources.md | — |
 | humain | Humaniseur (dernière passe de rédaction) | .claude/agents/humaniseur.md | skills/humanizer |
 | git | Versionnage, CI, livraisons | .claude/agents/git-release.md | skills/publication-github-securisee |
 | deploy | Déploiement (Cloud Run, ontoforge.ajlx.fr) | .claude/agents/deploiement.md | skills/deploiement-cloud-run-powershell |

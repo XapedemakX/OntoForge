@@ -208,7 +208,12 @@ def test_event_timeline(ws):
     g1 = ws.post("/board/groups", {"session_id": ws.sid, "name": "Déclaration", "note_ids": [e1, v]}).json()
     g2 = ws.post("/board/groups", {"session_id": ws.sid, "name": "Ordre", "note_ids": [o]}).json()
     ws.post("/board/links", {"session_id": ws.sid, "source": g1["id"], "target": g2["id"], "label": "ouvre"})
+    # L60 (D-L60-01) : frise liée à l'option cycle de vie de la séance, éteinte par défaut
+    off = ws.get(f"/board/timeline?session_id={ws.sid}").json()
+    assert off == {"session_id": ws.sid, "enabled": False, "events": [], "missing_from_glossary": []}
+    ws.put(f"/sessions/{ws.sid}", {"lifecycle_enabled": True})
     t = ws.get(f"/board/timeline?session_id={ws.sid}").json()
+    assert t["enabled"] is True
     assert [e["id"] for e in t["events"]] == [e1, e2] and t["events"][0]["order"] == 1
     things = {x["text"]: x["in_glossary"] for x in t["events"][0]["things"]}
     assert things == {"Véhicules": True, "Ordre de réparation": False}

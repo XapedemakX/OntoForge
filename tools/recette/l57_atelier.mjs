@@ -19,6 +19,8 @@ let chromium
 try { ({ chromium } = require('playwright')) } catch { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')) }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SHOTS = path.join(ROOT, 'journal/L57/screens'); mkdirSync(SHOTS, { recursive: true })
+const SHOTS60 = path.join(ROOT, 'journal/L60/screens'); mkdirSync(SHOTS60, { recursive: true })
+const SHOTS61 = path.join(ROOT, 'journal/L61/screens'); mkdirSync(SHOTS61, { recursive: true })
 const BP = process.env.BACKEND_PORT || 8958, FP = process.env.FRONT_PORT || 4958
 const PY = process.env.PYTHON || (existsSync('/home/claude/venv/bin/python') ? '/home/claude/venv/bin/python' : 'python3')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -77,6 +79,8 @@ const fetchJ = (page, method, url, body) => page.evaluate(async ([m, u, b]) => {
 }, [method, url, body])
 const calm = async page => { try { await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, null, { timeout: 7000 }) } catch {} await sleep(200) }
 const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
+const shot60 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS60, name + '.png') }) }
+const shot61 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS61, name + '.png') }) }
 /** Attend qu'une condition soit vraie dans la page ; renvoie la durée en ms (ou -1). */
 const until = async (page, fn, arg, timeout = 8000) => { const t0 = Date.now(); try { await page.waitForFunction(fn, arg, { timeout, polling: 50 }); return Date.now() - t0 } catch { return -1 } }
 
@@ -193,6 +197,94 @@ log('réactions publiques : totaux chez le participant', await until(B.page, () 
 log('réactions publiques : totaux sur l\'écran projeté', await until(P, () => /Pas d'accord\s*1/.test(document.querySelector('[data-testid=wsp-focus]')?.textContent || '')) >= 0)
 await A.page.click('[data-testid=ws-show-reactions]')
 await B.page.locator('[data-testid=ws-now] .ws-rbtn:has-text("Pas d\'accord")').click()   // retire la réaction (captures sans « pas d'accord »)
+
+// ---- 3 bis. L60 : pause du minuteur ≠ pause de la séance ; séance en pause vue du participant (PC portable) et de l'écran projeté --
+{
+  const tl = await A.page.locator('[data-testid=ws-pause], [data-testid=ws-start]').first().innerText()
+  log('L60 : bouton du minuteur nommé « minuteur », pause de séance à part', /minuteur/i.test(tl) && /séance en pause/i.test(await A.page.locator('[data-testid=ses-pause]').innerText()), tl)
+  await A.page.click('[data-testid=ses-pause]'); await A.page.fill('[data-testid=ws-ask-input]', 'Retour dans cinq minutes'); await A.page.click('[data-testid=ws-ask-ok]')
+  await A.page.waitForSelector('[data-testid=ses-banner-paused]')
+  log('L60 pause : bandeau participant avec le message', await until(B.page, () => /cinq minutes/.test(document.querySelector('[data-testid=ses-banner-paused]')?.textContent || '')) >= 0)
+  log('L60 pause : proposition désactivée, avec l\'explication', await B.page.locator('[data-testid=ws-propose] fieldset[disabled]').count() === 1 && /pause/i.test(await B.page.locator('[data-testid=ws-propose]').innerText()))
+  await B.page.click('[data-testid=ws-plus1]')
+  log('L60 pause : vote refusé à l\'écran, avec explication', await until(B.page, () => [...document.querySelectorAll('.toast')].some(x => /pause/i.test(x.textContent))) >= 0)
+  const fb = await fetchJ(B.page, 'POST', W + '/inbox', { kind: 'term', text: 'Essai pendant la pause', session_id: sid, name: 'Karim' })
+  log('L60 pause : le serveur refuse aussi (409 session_paused)', fb.status === 409 && fb.json?.code === 'session_paused', `${fb.status} ${fb.json?.code ?? ''}`)
+  log('L60 pause : écran projeté « Séance en pause »', await until(P, () => !!document.querySelector('[data-testid=wsp-status]')) >= 0)
+  await shot60(B.page, '55-participant-portable-seance-en-pause-clair')
+  await A.page.click('[data-testid=ses-resume]')
+  log('L60 reprise : bandeaux retirés', await until(B.page, () => !document.querySelector('[data-testid=ses-banner-paused]')) >= 0 && await until(P, () => !document.querySelector('[data-testid=wsp-status]')) >= 0)
+  log('L60 reprise : la proposition se rouvre', await until(B.page, () => !document.querySelector('[data-testid=ws-propose] fieldset[disabled]')) >= 0)
+}
+
+// ---- 3 ter. L61 : demandes des participants (main levée, pause, clarification) : bob demande, alice traite, projection sans prénom --
+{
+  await B.page.click('[data-testid=rq-fab]'); await B.page.waitForSelector('[data-testid=rq-panel]')
+  log('L61 : panneau « Demander… » à trois choix', (await B.page.locator('[data-testid^=rq-kind-]').count()) === 3)
+  log('L61 : « Lever la main » = demander la parole (≠ pause de la séance, ≠ minuteur)', /parole/i.test(await B.page.locator('[data-testid=rq-kind-raise_hand]').innerText()))
+  await B.page.click('[data-testid=rq-kind-raise_hand]')
+  const opt = await B.page.locator('[data-testid=rq-topic] option').first().innerText()
+  log('L61 : le sujet en cours est proposé d\'abord', /Ordre de travail/.test(opt), opt)
+  await B.page.fill('[data-testid=rq-text]', 'x'.repeat(130))
+  log('L61 : texte borné à 120 caractères, compteur', (await B.page.inputValue('[data-testid=rq-text]')).length === 120 && /120 \/ 120/.test(await B.page.locator('.rq-cnt').innerText()))
+  await B.page.fill('[data-testid=rq-text]', 'un cas de garantie oublié')
+  await shot61(B.page, '10-participant-portable-demander-clair')
+  const t0 = Date.now()
+  await B.page.click('[data-testid=rq-send]')
+  const ta = await until(A.page, () => document.querySelector('[data-testid=rq-badge-n]')?.textContent === '1')
+  log('L61 : pastille du scribe à 1 en moins de 2 s', ta >= 0 && Date.now() - t0 < 2000, `${Date.now() - t0} ms`)
+  log('L61 : étape « Envoyée » chez bob', await until(B.page, () => document.querySelector('[data-testid=rq-my]')?.dataset.step === 'sent') >= 0)
+  log('L61 : projection « 1 main levée », sans prénom', await until(P, () => /1 main levée/.test(document.querySelector('[data-testid=wsp-requests]')?.textContent || '')) >= 0
+    && !/Karim/.test(await P.locator('body').innerText()))
+  // pause demandée : n'arrête rien d'elle-même
+  await B.page.click('[data-testid=rq-kind-pause]'); await B.page.click('[data-testid=rq-send]')
+  log('L61 : deux demandes en cours chez bob', await until(B.page, () => document.querySelectorAll('[data-testid=rq-my]').length === 2) >= 0)
+  log('L61 : une demande de pause n\'arrête pas la séance', (await fetchJ(A.page, 'GET', W)).json.sessions[0].status === 'live')
+  const dup = await fetchJ(B.page, 'POST', W + '/requests', { session_id: sid, kind: 'pause' })
+  log('L61 : une seule demande active par type (409 request_already_open)', dup.status === 409 && dup.json?.code === 'request_already_open')
+  log('L61 : projection « 1 main levée · 1 demande de pause »', await until(P, () => /1 main levée · 1 demande de pause/.test(document.querySelector('[data-testid=wsp-requests]')?.textContent || '')) >= 0)
+  await B.page.click('[data-testid=rq-close]')
+  log('L61 : le panneau se ferme, focus rendu au bouton', await until(B.page, () => !document.querySelector('[data-testid=rq-panel]') && document.activeElement?.dataset.testid === 'rq-fab') >= 0)
+  // alice : volet « Demandes »
+  await A.page.click('[data-testid=rq-badge]'); await A.page.waitForSelector('[data-testid=rq-desk]')
+  log('L61 : volet du scribe, demande de pause en tête', (await A.page.locator('[data-testid=rq-item]').first().getAttribute('data-kind')) === 'pause')
+  log('L61 : le scribe voit le prénom et le sujet', /Karim/.test(await A.page.locator('[data-testid=rq-desk]').innerText()) && /Ordre de travail/.test(await A.page.locator('[data-testid=rq-desk]').innerText()))
+  await A.page.click('[data-testid=rq-f-raise_hand]')
+  log('L61 : filtre par type', (await A.page.locator('[data-testid=rq-item]').count()) === 1 && (await A.page.locator('[data-testid=rq-item]').getAttribute('data-kind')) === 'raise_hand')
+  await A.page.click('[data-testid=rq-f-all]')
+  await shot61(A.page, '20-poste-ba-volet-demandes-clair')
+  await shot61(P, '30-vue-projetee-bandeau-demandes-1920-clair')
+  await A.page.click('[data-testid=rq-item][data-kind=pause] [data-testid=rq-a-pause_session]')
+  log('L61 : « Mettre la séance en pause » en un geste', await until(A.page, () => !!document.querySelector('[data-testid=ses-banner-paused]')) >= 0)
+  log('L61 : bob voit sa demande de pause « Traitée » et la séance en pause', await until(B.page, () => !!document.querySelector('[data-testid=ses-banner-paused]')) >= 0)
+  // pendant la pause : bob peut encore demander (clarification sur un sujet libre, avec un mot)
+  await B.page.click('[data-testid=rq-fab]'); await B.page.waitForSelector('[data-testid=rq-panel]')
+  log('L61 pause : « La reprise » proposée à la place de la pause', /reprise/i.test(await B.page.locator('[data-testid=rq-kind-pause]').innerText()))
+  await B.page.click('[data-testid=rq-kind-clarification]'); await B.page.selectOption('[data-testid=rq-topic]', 'free')
+  log('L61 : clarification sans sujet ni mot : envoi impossible', await B.page.locator('[data-testid=rq-send]').isDisabled())
+  await B.page.fill('[data-testid=rq-text]', 'la différence entre immobilisation et arrêt')
+  await B.page.click('[data-testid=rq-send]')
+  log('L61 pause : clarification acceptée pendant la pause', await until(A.page, () => document.querySelector('[data-testid=rq-badge-n]')?.textContent === '2') >= 0)
+  await shot61(B.page, '11-participant-portable-demandes-en-cours-pause-clair')
+  await B.page.click('[data-testid=rq-close]')
+  await A.page.click('[data-testid=ses-resume]'); await A.page.waitForSelector('[data-testid=ses-banner-paused]', { state: 'detached' })
+  // parole donnée
+  await A.page.click('[data-testid=rq-item][data-kind=raise_hand] [data-testid=rq-a-give_floor]')
+  log('L61 : bob « a la parole »', await until(B.page, () => document.querySelector('[data-testid=rq-fab]')?.classList.contains('floor')) >= 0)
+  log('L61 : projection « Parole sur « Ordre de travail » », sans prénom', await until(P, () => /Parole sur « Ordre de travail »/.test(document.querySelector('[data-testid=wsp-floor]')?.textContent || '')) >= 0 && !/Karim/.test(await P.locator('[data-testid=wsp-requests]').innerText()))
+  await A.page.click('[data-testid=rq-item][data-kind=clarification] [data-testid=rq-a-acknowledge]')
+  log('L61 : clarification prise en compte, vue par bob', await until(B.page, () => [...document.querySelectorAll('.toast')].some(x => /prise en compte/i.test(x.textContent))) >= 0)
+  await A.page.click('[data-testid=rq-item][data-kind=raise_hand] [data-testid=rq-a-done]')
+  await A.page.click('[data-testid=rq-item][data-kind=clarification] [data-testid=rq-a-done]')
+  log('L61 : tout traité : pastille vide, bandeau projeté retiré', await until(A.page, () => !document.querySelector('[data-testid=rq-badge-n]')) >= 0 && await until(P, () => !document.querySelector('[data-testid=wsp-requests]')) >= 0)
+  // annulation par l'auteur
+  await B.page.click('[data-testid=rq-fab]'); await B.page.click('[data-testid=rq-kind-raise_hand]'); await B.page.click('[data-testid=rq-send]')
+  await B.page.waitForSelector('[data-testid=rq-cancel]'); await B.page.click('[data-testid=rq-cancel]')
+  log('L61 : bob annule sa main levée', await until(A.page, () => !document.querySelector('[data-testid=rq-badge-n]')) >= 0)
+  await B.page.click('[data-testid=rq-close]'); await A.page.click('[data-testid=rq-desk-close]')
+  const pj = (await fetchJ(A.page, 'GET', `${W}/sessions/${sid}/projection`)).json
+  log('L61 : vue projetée sans compte ni prénom dans « requests »', !!pj.requests && !/bob|Karim|participant_id|login/.test(JSON.stringify(pj.requests)))
+}
 
 // ---- 4. alice accepte, rejette, promeut ; la couverture change -----------------------------------------------------------
 await A.page.locator('[data-testid=ws-contrib]:has-text("Facture") [data-testid=ws-reject]').click()

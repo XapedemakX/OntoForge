@@ -68,6 +68,47 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "note_not_on_wall": ("Le post-it « {id} » n'est pas au mur.", "Sticky note “{id}” is not on the wall."),
     "link_same_group": ("Un trait relie deux groupes différents.", "A link joins two different groups."),
     "duplicate_link": ("Ce trait existe déjà entre ces deux groupes.", "This link already exists between these two groups."),
+    # L60 : cycle de vie, déroulé, pause, clôture, instantanés, IA du propriétaire
+    "lifecycle_disabled": ("Le cycle de vie n'est pas activé pour la séance « {title} » : activez l'option de la séance d'abord.",
+                           "Life cycles are not turned on for the session “{title}”: turn the session option on first."),
+    "term_not_promoted": ("« {term} » n'est pas porté au modèle : seul un terme promu peut avoir un cycle de vie.",
+                          "“{term}” is not in the model: only a promoted term can have a life cycle."),
+    "duplicate_state": ("Deux états portent le même nom : « {label} ».", "Two states have the same name: “{label}”."),
+    "agenda_builtin_missing": ("Le déroulé doit garder la phase « {phase} » : désactivez-la plutôt que de la retirer.",
+                               "The run must keep the phase “{phase}”: disable it rather than remove it."),
+    "agenda_duplicate": ("La phase « {id} » figure deux fois dans le déroulé.", "The phase “{id}” appears twice in the run."),
+    "agenda_too_many_custom": ("{max} phases personnalisées au plus.", "{max} custom phases at most."),
+    "agenda_empty": ("Gardez au moins une phase active dans le déroulé.", "Keep at least one enabled phase in the run."),
+    "agenda_current_phase": ("La phase en cours (« {phase} ») doit rester active : passez à une autre phase d'abord.",
+                             "The current phase (“{phase}”) must stay enabled: move to another phase first."),
+    "phase_disabled": ("La phase « {phase} » est désactivée dans le déroulé de cette séance.",
+                       "The phase “{phase}” is disabled in this session's run."),
+    "session_paused": ("La séance « {title} » est en pause : les contributions reprendront à la reprise. {message}",
+                       "The session “{title}” is paused: contributions resume when it starts again. {message}"),
+    "session_closed": ("La séance « {title} » est close : elle est en lecture seule. Le scribe peut la rouvrir.",
+                       "The session “{title}” is closed: it is read-only. The scribe can reopen it."),
+    "session_bad_transition": ("Impossible ({action}) : la séance est « {current} ».", "Not possible ({action}): the session is “{current}”."),
+    "snapshot_limit": ("{max} instantanés au plus pour cette séance : supprimez-en un manuel d'abord.",
+                       "{max} snapshots at most for this session: delete a manual one first."),
+    "snapshot_too_big": ("Instantané trop volumineux ({size} Kio, plafond {max} Kio).", "Snapshot too big ({size} KiB, limit {max} KiB)."),
+    "snapshot_rate": ("Trop d'instantanés en peu de temps ({max} par minute).", "Too many snapshots in a short time ({max} per minute)."),
+    "snapshot_read_rate": ("Trop de lectures d'instantanés en peu de temps ({max} par minute).", "Too many snapshot reads in a short time ({max} per minute)."),
+    "snapshot_protected": ("L'instantané de clôture est conservé : il ne se supprime pas.", "The closing snapshot is kept: it cannot be deleted."),
+    "snapshot_not_found": ("Instantané « {id} » introuvable.", "Snapshot “{id}” not found."),
+    # L61 : demandes des participants (pause, clarification, main levée)
+    "request_not_found": ("Demande « {id} » introuvable.", "Request “{id}” not found."),
+    "request_target_not_found": ("Cible introuvable ({kind} « {id} ») : elle a peut-être été retirée du mur ou de l'atelier.",
+                                 "Target not found ({kind} “{id}”): it may have been removed from the wall or the workshop."),
+    "request_subject_required": ("Une demande de clarification porte sur une cible ou un court texte.",
+                                 "A clarification request needs a target or a short text."),
+    "request_already_open": ("Vous avez déjà une demande de ce type en cours ({kind}) : annulez-la ou attendez qu'elle soit traitée.",
+                             "You already have a request of this kind in progress ({kind}): cancel it or wait until it is handled."),
+    "request_limit": ("{max} demandes en cours au plus dans cette séance : patientez un instant.",
+                      "{max} requests in progress at most in this session: please wait a moment."),
+    "request_rate": ("Trop de demandes en peu de temps ({max} par minute).", "Too many requests in a short time ({max} per minute)."),
+    "request_bad_transition": ("Impossible ({action}) : la demande est « {current} ».", "Not possible ({action}): the request is “{current}”."),
+    "request_not_author": ("Seul l'auteur de la demande peut l'annuler.", "Only the author of the request can cancel it."),
+    "ai_owner_only": ("Seul le propriétaire du projet peut activer ou régler l'IA.", "Only the project owner can turn on or set the AI."),
     "dots_exhausted": ("Plus de gommette pour cette phase ({max} par personne).", "No dot left for this phase ({max} per person)."),
     "already_handed_over": ("« {id} » a déjà été transformé en élément de l'atelier.", "“{id}” has already been turned into a workshop item."),
     "link_ends_not_terms": ("Transformez d'abord en termes du glossaire les cartes reliées par le trait « {id} » : {cards}.",
@@ -162,8 +203,8 @@ KRAKIE: dict[str, tuple[str, str]] = {
                            "Arrow without a verb: what does one do to the other? Name the link with a verb."),
     "catch_all_object": ("« {name} » ressemble à un objet fourre-tout ({n} post-it) : peut-on le découper ?",
                          "“{name}” looks like a catch-all object ({n} notes): can it be split?"),
-    "phantom_entity": ("« {name} » n'a aucun post-it : existe-t-il vraiment pour le métier ?",
-                       "“{name}” has no sticky note: does it really exist for the business?"),
+    "phantom_entity": ("« {name} » est porté au modèle sans cycle de vie : change-t-il vraiment, ou est-ce un attribut d'autre chose ?",
+                       "“{name}” is in the model without a life cycle: does it really change, or is it an attribute of something else?"),
     "technical_jargon": ("Jargon technique repéré (« {example} ») : quel mot le métier emploie-t-il ?",
                          "Technical jargon spotted (“{example}”): which word does the business use?"),
     "spreadsheet_syndrome": ("On parle du tableur (« {example} ») : de quelle chose métier s'agit-il ?",
@@ -208,7 +249,15 @@ TIPS: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
     "circles_first": (("D'abord les cercles, ensuite les attributs", "Circles first, attributes later"),
                       ("Mettez-vous d'accord sur les grandes choses du métier avant de lister leurs caractéristiques.",
                        "Agree on the main business things before listing their characteristics.")),
+    "clarification_waiting": (("Une clarification attend", "A clarification is waiting"),
+                              ("Une demande de clarification attend depuis plus de 3 minutes : prenez-la maintenant, ou dites quand vous y reviendrez.",
+                               "A clarification request has been waiting for more than 3 minutes: take it now, or say when you will come back to it.")),
 }
+
+REMOVED_PHASE = ("Phase retirée", "Removed phase")
+AGENDA_TEMPLATE_LABELS = {"full": ("Atelier complet", "Full workshop"), "concept_mapping": ("Cartographie des concepts", "Concept mapping"),
+                          "express": ("Express", "Express")}
+SESSION_STATUS_LABELS = {"live": ("en cours", "live"), "paused": ("en pause", "paused"), "closed": ("close", "closed")}
 
 # L58 (§22.2) : rôles de Krakie avec IA et signature de leurs propositions.
 AI_SIGNATURE = ("proposé par Krakie (IA)", "proposed by Krakie (AI)")
@@ -233,6 +282,8 @@ TIP_TRIGGERS: dict[str, tuple[str, str]] = {
     "term_without_definition": ("« {term} » (et {n} terme(s) en tout) n'a pas encore de définition.",
                                 "“{term}” ({n} term(s) in all) has no definition yet."),
     "link_to_check": ("Trait « {label} » à vérifier dans l'autre sens.", "Link “{label}” to check the other way round."),
+    "clarification_open": ("{n} demande(s) de clarification en attente depuis plus de {min} min.",
+                           "{n} clarification request(s) waiting for more than {min} min."),
     "few_rules": ("{n} règle(s) capturée(s) sur les {goal} visées.", "{n} rule(s) captured out of the {goal} aimed for."),
 }
 

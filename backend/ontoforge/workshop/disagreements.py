@@ -48,6 +48,8 @@ def brief(d: Disagreement) -> dict:
 def create(ws: WorkshopState, body: Any) -> Disagreement:
     body = body_dict(body, CREATE_FIELDS)
     s = find(ws.sessions, body.get("session_id"), "session_not_found")
+    from .service import check_writable
+    check_writable(s, True)   # L60 : séance close en lecture seule
     kind = choice(body.get("kind"), "kind", DISAGREEMENT_KINDS)
     a = find(ws.glossary, body.get("term_id"), "term_not_found")
     oid = body.get("other_term_id")
@@ -83,9 +85,17 @@ def resolve(d: Disagreement, outcome: str, open_point_id: Optional[str] = None) 
     d.updated_at = d.resolved_at
 
 
+def _check_session(ws: WorkshopState, d: Disagreement) -> None:
+    from .service import check_writable
+    s = next((x for x in ws.sessions if x.id == d.session_id), None)
+    if s is not None:
+        check_writable(s, True)
+
+
 def update(ws: WorkshopState, did: str, body: Any) -> Disagreement:
     body = body_dict(body, UPDATE_FIELDS)
     d = find(ws.disagreements, did, "disagreement_not_found")
+    _check_session(ws, d)   # SEC-L60-09 : séance close en lecture seule, modification comprise
     if "reason" in body:
         d.reason = _text(body["reason"], "reason", REASON_MAX)
     if "said_by" in body:
@@ -115,6 +125,7 @@ def update(ws: WorkshopState, did: str, body: Any) -> Disagreement:
 
 def delete(ws: WorkshopState, did: str) -> Disagreement:
     d = find(ws.disagreements, did, "disagreement_not_found")
+    _check_session(ws, d)   # SEC-L60-09 : séance close en lecture seule, suppression comprise
     ws.disagreements = [x for x in ws.disagreements if x.id != did]
     for s in ws.sessions:
         if s.focus and s.focus.kind == "disagreement" and s.focus.id == did:
@@ -164,3 +175,58 @@ def redirect_term(ws: WorkshopState, old: str, new: str) -> list[str]:
         if s.focus and s.focus.kind == "disagreement" and s.focus.id in gone:
             s.focus = None
     return gone
+
+
+# ---- L60 (D-L60-05) : marqueur ≠ ---------------------------------------------------------------------------------------------
+
+MAX_MARKERS = 300
+
+
+EVENT_IDS = 50   # SEC-L60-07 : identifiants au plus dans l'événement ``markers.changed``
+
+
+def markers_event(ms: list[dict]) -> dict:
+    """Payload of ``markers.changed`` (SEC-L60-07): ids and a count, never a label; bounded whatever the project size."""
+    ids = [f"{m['kind']}:{m['id']}" for m in ms]
+    return {"count": len(ids), "ids": ids[:EVENT_IDS], "truncated": len(ids) > EVENT_IDS}
+
+
+def markers(ws: WorkshopState, b: Any, sid: Optional[str]) -> list[dict]:
+    """One marker per term and per wall card concerned by an OPEN disagreement: ``{kind: term|note|group, id, label,
+    disagreement_ids, session_id}``. Ids and labels only: never a first name, a reason or an account. ``b`` (board) None:
+    terms only. ``sid`` None with a board: cards of every session."""
+    terms = {t.id: t for t in ws.glossary}
+    by_term: dict[str, list[str]] = {}
+    labels: dict[str, str] = {}
+    for d in ws.disagreements:
+        if d.status != "open":
+            continue
+        for tid, text in ((d.term_id, d.term_text), (d.other_term_id, d.other_term_text)):
+            if tid:
+                by_term.setdefault(tid, []).append(d.id)
+                labels[tid] = terms[tid].term if tid in terms else text
+    out: list[dict] = [{"kind": "term", "id": tid, "label": labels[tid], "disagreement_ids": ids, "session_id": None}
+                       for tid, ids in by_term.items()]
+    if b is not None and by_term:
+        cards: dict[tuple[str, str], dict] = {}
+
+        def add(kind: str, cid: str, label: str, session_id: str, dids: list[str]) -> None:
+            m = cards.setdefault((kind, cid), {"kind": kind, "id": cid, "label": label, "disagreement_ids": [], "session_id": session_id})
+            m["disagreement_ids"] = list(dict.fromkeys(m["disagreement_ids"] + dids))
+        notes = {n.id: n for n in b.notes if n.status == "wall" and (sid is None or n.session_id == sid)}
+        groups = {g.id: g for g in b.groups if sid is None or g.session_id == sid}
+        for n in notes.values():
+            if n.result and n.result.kind == "term" and n.result.id in by_term:
+                add("note", n.id, n.text, n.session_id, by_term[n.result.id])
+        for g in groups.values():
+            if g.result and g.result.kind == "term" and g.result.id in by_term:
+                add("group", g.id, g.name, g.session_id, by_term[g.result.id])
+        for tid, dids in by_term.items():
+            t = terms.get(tid)
+            for src in (t.sources if t else []):
+                if src.kind == "note" and src.id in notes:
+                    add("note", src.id, notes[src.id].text, notes[src.id].session_id, dids)
+                elif src.kind == "group" and src.id in groups:
+                    add("group", src.id, groups[src.id].name, groups[src.id].session_id, dids)
+        out += list(cards.values())
+    return out[:MAX_MARKERS]

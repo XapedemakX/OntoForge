@@ -30,7 +30,8 @@ def fresh(monkeypatch):
 
 
 def on(s, **krakie):
-    s.put(f"/sessions/{s.sid}", {"krakie": {"facilitator": True, **krakie}})
+    # D-L60-06 : l'astuce « passeport ou tampon » n'existe qu'option cycle de vie allumée (comportement L58 inchangé)
+    s.put(f"/sessions/{s.sid}", {"krakie": {"facilitator": True, **krakie}, "lifecycle_enabled": True})
 
 
 def ask(s):
@@ -42,8 +43,9 @@ def phase(s, ph):
 
 
 def test_catalogue_has_the_nine_tips(ws):  # noqa: F811
+    ws.put(f"/sessions/{ws.sid}", {"lifecycle_enabled": True})   # D-L60-06 : huit astuces option éteinte
     cat = ws.get().json()["framework"]["facilitator_tips"]
-    assert [t["id"] for t in cat] == list(tips.TIP_IDS) and len(cat) == 9
+    assert [t["id"] for t in cat] == list(tips.TIP_IDS) and len(cat) == 10   # L61 : + « une clarification attend »
     assert all(t["title"] and t["ask"] and t["phases"] and t["triggers"] for t in cat)
     # formulées génériquement : aucun vocabulaire du domaine d'exemple du framework
     words = " ".join(fr + en for (title, ask) in messages.TIPS.values() for fr, en in (title, ask)).lower()

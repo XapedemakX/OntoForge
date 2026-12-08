@@ -144,7 +144,7 @@ Il n'y a ni Makefile, ni linter de front configuré : `tsc -b` (mode strict, `fr
 
 ## 8. Pièges {#pieges}
 
-- Le dossier `ref/` n'est pas publié (`tools/git/publish.sh`), ni `journal/securite/` : ne les citez pas dans le manuel.
+- Le dossier « ref/ » n'est pas publié (`tools/git/publish.sh`), ni « journal/securite/ » : ne les citez pas dans le manuel.
 - `docs/guide/*.md` est **compilé dans le front** (`import.meta.glob`) : modifier le guide demande de reconstruire le front. `docs/dev/` n'est pas embarqué.
 - Les chemins du venv de la CI sont codés en dur dans les recettes (`/home/claude/venv/bin/python`, voir chapitre 18).
 - Les données de test ne vont jamais dans le dépôt : exemples génériques seulement.

@@ -24,6 +24,8 @@ from ..workshop import tips
 from ..workshop import inbox
 from ..workshop import rulecard
 from ..workshop import service as ws_svc
+from ..workshop import snapshots as snaps
+from ..workshop import requests as rq
 from ._common import load_project
 
 router = APIRouter(prefix="/api", tags=["workshop"])
@@ -132,7 +134,7 @@ def release_pen(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict
 # ---- séances ------------------------------------------------------------------------------------------------------------
 
 def _session_out(s) -> dict:
-    return {**s.model_dump(mode="json"), "timer": ws_svc.timer_view(s), "participants_check": ws_svc.participants_check(s)}
+    return ws_svc.session_out(s)
 
 
 @router.post(W + "/sessions", status_code=201)
@@ -157,8 +159,10 @@ def update_session(pid: str, sid: str, body: Any = Body(...), x_workshop_seat: O
         _pub(pid, "timer.changed", {"timer": timer}, sid)
     if s.focus != before.focus:
         _pub(pid, "focus.changed", {"focus": s.focus.model_dump() if s.focus else None}, sid)
-    if any(getattr(s, f) != getattr(before, f) for f in ("title", "objective", "scope", "out_of_scope", "date", "participants", "show_reactions", "dots_per_person", "krakie")):
-        _pub(pid, "session.updated", {"id": sid, "title": s.title}, sid)
+    if any(getattr(s, f) != getattr(before, f) for f in ("title", "objective", "scope", "out_of_scope", "date", "participants", "show_reactions",
+                                                         "dots_per_person", "krakie", "agenda", "lifecycle_enabled")):
+        _pub(pid, "session.updated", {"id": sid, "title": s.title, "lifecycle_enabled": s.lifecycle_enabled,
+                                      **({"agenda": True} if s.agenda != before.agenda else {})}, sid)
     return _session_out(s)
 
 
@@ -168,6 +172,8 @@ def delete_session(pid: str, sid: str, x_workshop_seat: Optional[str] = Header(N
     ws_svc.delete_session(ws_svc.state(p), sid)
     store.save(p)
     board.purge_session(pid, sid)   # L58 : le tableau de la séance part avec elle (les termes nés du tableau restent)
+    snaps.purge_session(pid, sid)   # L60 : ses instantanés aussi
+    rq.purge_session(pid, sid)   # L61 : ses demandes aussi
     _pub(pid, "session.deleted", {"id": sid}, sid)
     return {"deleted": sid}
 
@@ -243,6 +249,12 @@ def _dz_cascade(pid: str, gone: Any) -> None:
         _pub(pid, "disagreement.deleted", {"id": did, "cascade": True})
 
 
+def _markers_changed(pid: str, p) -> None:
+    """L60 (D-L60-05) : les marqueurs ≠ ont changé. SEC-L60-07 : événement allégé, sans libellé (l'écran relit la vue) ; au
+    plus ``dz.EVENT_IDS`` identifiants ``kind:id``, ``count`` le total, ``truncated`` s'il en manque."""
+    _pub(pid, "markers.changed", dz.markers_event(dz.markers(_ws(p), board.load(pid), None)))
+
+
 def _delete(segment: str):
     def handler(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
         p = _write(pid, x_workshop_seat)
@@ -250,6 +262,8 @@ def _delete(segment: str):
         ws_svc.delete_item(ws_svc.state(p), segment, item_id)
         store.save(p)
         _dz_cascade(pid, before - _dz_ids(p))   # L58 (B1) : désaccords ouverts emportés avec le terme
+        if before - _dz_ids(p):
+            _markers_changed(pid, p)
         if segment in ("glossary", "questions"):   # SEC-L56-02 : les votes et réactions d'un élément supprimé partent avec lui
             inbox.purge_target(pid, item_id)
         _after_write(pid, p, segment, "deleted", {"id": item_id})
@@ -347,6 +361,8 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
         d = out["disagreement"]
         _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
     _dz_cascade(pid, out["dropped_disagreements"])
+    if out["disagreement"] is not None or out["dropped_disagreements"]:
+        _markers_changed(pid, p)
     if out["deleted"]:
         inbox.purge_target(pid, out["deleted"])
         _after_write(pid, p, "glossary", "deleted", {"id": out["deleted"]})
@@ -379,6 +395,7 @@ def create_disagreement(pid: str, body: Any = Body(...), x_workshop_seat: Option
     d = dz.create(ws_svc.state(p), body)
     store.save(p)
     _pub(pid, "disagreement.added", dz.brief(d), d.session_id)
+    _markers_changed(pid, p)
     return d.model_dump(mode="json")
 
 
@@ -388,6 +405,7 @@ def update_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksho
     d = dz.update(ws_svc.state(p), item_id, body)
     store.save(p)
     _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
+    _markers_changed(pid, p)
     return d.model_dump(mode="json")
 
 
@@ -397,6 +415,7 @@ def delete_disagreement(pid: str, item_id: str, x_workshop_seat: Optional[str] =
     d = dz.delete(ws_svc.state(p), item_id)
     store.save(p)
     _pub(pid, "disagreement.deleted", {"id": item_id}, d.session_id)
+    _markers_changed(pid, p)
     return {"deleted": item_id}
 
 
@@ -432,10 +451,10 @@ def get_inbox(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
 
 
 @router.post(W + "/inbox", status_code=201)
-def contribute(pid: str, body: Any = Body(...)) -> dict:
+def contribute(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre du projet (lecteur compris) : proposition de terme ou de question, vote +1, réaction. Aucun scribe requis."""
     p = load_project(pid)
-    x = inbox.contribute(pid, ws_svc.state(p) if p.workshop else ws_svc.WorkshopState(), body)
+    x = inbox.contribute(pid, ws_svc.state(p) if p.workshop else ws_svc.WorkshopState(), body, ws_svc.holds_pen(pid, x_workshop_seat))
     if x["kind"] in ("vote", "reaction"):
         _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
     else:
@@ -446,9 +465,9 @@ def contribute(pid: str, body: Any = Body(...)) -> dict:
 
 @router.delete(W + "/inbox/{item_id}")
 def withdraw(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    load_project(pid)
+    p = load_project(pid)
     # SEC-L56-05 : lecture seule du bail (pas de renouvellement hors du verrou des écritures du projet)
-    x = inbox.withdraw(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
+    x = inbox.withdraw(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     if x["kind"] in ("vote", "reaction"):
         _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
     else:
@@ -516,17 +535,17 @@ def update_note(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: 
 
 @router.delete(W + "/board/notes/{item_id}")
 def delete_note(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    load_project(pid)
+    p = load_project(pid)
     gone: list[str] = []
-    n = board.delete_note(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), gone)
+    n = board.delete_note(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), gone, _ws(p))
     _pub(pid, "note.deleted", {"id": item_id}, n.session_id)
     _cascade_events(pid, gone, n.session_id)
     return {"deleted": item_id}
 
 
 def _decide_note(pid: str, item_id: str, accept: bool, body: Any, seat: Optional[str]) -> dict:
-    _write(pid, seat)
-    n = board.decide_note(pid, item_id, accept, body)
+    p = _write(pid, seat)
+    n = board.decide_note(pid, item_id, accept, body, _ws(p))
     _pub(pid, "note.decided", {"id": n.id, "status": n.status}, n.session_id)
     if accept:
         _pub(pid, "note.added", board.brief(n), n.session_id)
@@ -553,17 +572,17 @@ def add_group(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = 
 
 @router.put(W + "/board/groups/{item_id}")
 def update_group(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    _write(pid, x_workshop_seat)
-    g = board.update_group(pid, item_id, body)
+    p = _write(pid, x_workshop_seat)
+    g = board.update_group(pid, item_id, body, _ws(p))
     _pub(pid, "group.updated", {"id": g.id, "name": g.name, "x": g.x, "y": g.y}, g.session_id)
     return g.model_dump(mode="json")
 
 
 @router.delete(W + "/board/groups/{item_id}")
 def delete_group(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    _write(pid, x_workshop_seat)
+    p = _write(pid, x_workshop_seat)
     gone: list[str] = []
-    g = board.delete_group(pid, item_id, gone)
+    g = board.delete_group(pid, item_id, gone, _ws(p))
     _pub(pid, "group.deleted", {"id": item_id}, g.session_id)
     _cascade_events(pid, gone, g.session_id)
     return {"deleted": item_id}
@@ -586,16 +605,16 @@ def add_link(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = H
 @router.put(W + "/board/links/{item_id}")
 def update_link(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Renommer (``label``) ou inverser (``reverse``) : l'auteur du lien ou le scribe."""
-    load_project(pid)
-    ln = board.update_link(pid, item_id, body, ws_svc.holds_pen(pid, x_workshop_seat))
+    p = load_project(pid)
+    ln = board.update_link(pid, item_id, body, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _pub(pid, "link.updated", board.link_brief(ln), ln.session_id)
     return ln.model_dump(mode="json")
 
 
 @router.delete(W + "/board/links/{item_id}")
 def delete_link(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    load_project(pid)
-    ln = board.delete_link(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
+    p = load_project(pid)
+    ln = board.delete_link(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _pub(pid, "link.deleted", {"id": item_id}, ln.session_id)
     return {"deleted": item_id}
 
@@ -607,10 +626,10 @@ def _dots_event(pid: str, p, sid: str) -> None:
 
 
 @router.post(W + "/board/dots", status_code=201)
-def add_dot(pid: str, body: Any = Body(...)) -> dict:
+def add_dot(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre : une gommette dans la phase en cours, au plus ``dots_per_person`` par personne et par phase."""
     p = load_project(pid)
-    d = board.add_dot(pid, _ws(p), body)
+    d = board.add_dot(pid, _ws(p), body, ws_svc.holds_pen(pid, x_workshop_seat))
     _dots_event(pid, p, d.session_id)
     return d.model_dump(mode="json")
 
@@ -618,7 +637,7 @@ def add_dot(pid: str, body: Any = Body(...)) -> dict:
 @router.delete(W + "/board/dots/{item_id}")
 def delete_dot(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
     p = load_project(pid)
-    d = board.delete_dot(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat))
+    d = board.delete_dot(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _dots_event(pid, p, d.session_id)
     return {"deleted": item_id}
 
@@ -698,16 +717,33 @@ def krakie_opinion(pid: str, body: Any = Body(default=None), x_workshop_seat: Op
     return out
 
 
+AI_SETTINGS = ("ai_enabled", "ai_excluded_levels")
+
+
 @router.put(W + "/settings")
 def put_settings(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    """Réglage par projet : ``ai_enabled`` (rôles de Krakie avec IA), éteint par défaut ; remplace l'interrupteur du navigateur."""
-    p = _write(pid, x_workshop_seat)
-    before = ws_svc.state(p).settings.ai_enabled
-    out = krakie.update_settings(ws_svc.state(p), body)
+    """Réglage par projet. ``ai_enabled`` et ``ai_excluded_levels`` : PROPRIÉTAIRE du projet seulement (D-L60-04), sans la main
+    du scribe ; ``classification_levels`` : éditeur ou propriétaire tenant la main."""
+    from ..collab import access
+    p = load_project(pid, "write")
+    raw = ws_svc.body_dict(body, {"ai_enabled", "classification_levels", "ai_excluded_levels"})
+    if any(k in raw for k in AI_SETTINGS) and not ws_svc.ai_rights(pid):
+        raise ws_svc.WorkshopError(403, "ai_owner_only")
+    if "classification_levels" in raw or not raw:
+        ws_svc.require_scribe(pid, x_workshop_seat)
+    ws = ws_svc.state(p)
+    if "classification_levels" in raw and not ws_svc.ai_rights(pid) and isinstance(raw["classification_levels"], list):
+        # SEC-L60-02 : retirer un niveau exclu de l'IA viderait ai_excluded_levels (réglage du propriétaire) : refusé
+        kept = {x.get("id") for x in raw["classification_levels"] if isinstance(x, dict)}
+        if any(lv not in kept for lv in ws.settings.ai_excluded_levels):
+            raise ws_svc.WorkshopError(403, "ai_owner_only")
+    before = ws.settings.model_copy(deep=True)
+    out = krakie.update_settings(ws, raw)
     store.save(p)
-    if out["ai_enabled"] != before:   # SEC-L59-02 (décision provisoire : choix du BA, D-L55) : activation tracée avec le compte
-        from ..collab import access
+    if out["ai_enabled"] != before.ai_enabled:   # SEC-L59-02 : activation tracée avec le compte
         access.log(pid, ws_svc.user(), "ai_enabled" if out["ai_enabled"] else "ai_disabled")
+    if out["ai_excluded_levels"] != before.ai_excluded_levels:
+        access.log(pid, ws_svc.user(), "ai_excluded_levels", levels=out["ai_excluded_levels"])
     _pub(pid, "settings.changed", out)
     return out
 
@@ -745,3 +781,195 @@ def krakie_ai_role(pid: str, body: Any = Body(default=None), x_workshop_seat: Op
     if out.proposed:
         _pub(pid, "krakie.ai_proposed", {"role": out.role, "count": len(out.proposed)}, out.session_id)
     return out
+
+
+# ---- L60 : cycle de vie d'un terme promu (option de séance, D-L60-01) ---------------------------------------------------
+
+def _lifecycle_event(pid: str, p, x, sid: str) -> dict:
+    lc = x.lifecycle
+    _pub(pid, "term.lifecycle_changed", {"id": x.id, "term": x.term, "states": len(lc.states) if lc else 0,
+                                         "transitions": len(lc.transitions) if lc else 0}, sid)
+    return ws_svc.term_view(p, x, True)
+
+
+@router.put(W + "/glossary/{item_id}/lifecycle")
+def put_lifecycle(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """États ordonnés et transitions nommées d'un terme promu ; 409 ``lifecycle_disabled`` si l'option de la séance est éteinte."""
+    p = _write(pid, x_workshop_seat)
+    x, s = ws_svc.set_lifecycle(p, item_id, body)
+    store.save(p)
+    return _lifecycle_event(pid, p, x, s.id)
+
+
+@router.delete(W + "/glossary/{item_id}/lifecycle")
+def delete_lifecycle(pid: str, item_id: str, session_id: str = Query(..., max_length=40),
+                     x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _write(pid, x_workshop_seat)
+    x, s = ws_svc.clear_lifecycle(p, item_id, session_id)
+    store.save(p)
+    return _lifecycle_event(pid, p, x, s.id)
+
+
+# ---- L60 : pause, reprise, clôture, réouverture, instantanés (D-L58-05) ----------------------------------------------------
+
+@router.post(W + "/sessions/{sid}/pause")
+def pause_session(pid: str, sid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Minuteurs figés, écritures des participants suspendues ; le scribe garde la main."""
+    p = _write(pid, x_workshop_seat)
+    s = snaps.pause(ws_svc.state(p), sid, body)
+    store.save(p)
+    _pub(pid, "session.paused", {"id": sid, "status": s.status, "message": s.pause_message, "timer": ws_svc.timer_view(s)}, sid)
+    return _session_out(s)
+
+
+@router.post(W + "/sessions/{sid}/resume")
+def resume_session(pid: str, sid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _write(pid, x_workshop_seat)
+    s = snaps.resume(ws_svc.state(p), sid)
+    store.save(p)
+    _pub(pid, "session.resumed", {"id": sid, "status": s.status, "timer": ws_svc.timer_view(s)}, sid)
+    return _session_out(s)
+
+
+@router.post(W + "/sessions/{sid}/close")
+def close_session(pid: str, sid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Séance en lecture seule, instantané de clôture immuable enregistré."""
+    p = _write(pid, x_workshop_seat)
+    s, x, dropped = snaps.close(pid, ws_svc.state(p), sid, body)
+    store.save(p)
+    for did in dropped:
+        _pub(pid, "snapshot.deleted", {"id": did, "session_id": sid}, sid)
+    _pub(pid, "snapshot.created", _snap_brief(x), sid)
+    _pub(pid, "session.closed", {"id": sid, "status": s.status, "snapshot_id": x.id}, sid)
+    return {"session": _session_out(s), "snapshot": snaps.meta(x), "dropped": dropped}
+
+
+@router.post(W + "/sessions/{sid}/reopen")
+def reopen_session(pid: str, sid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _write(pid, x_workshop_seat)
+    s = snaps.reopen(ws_svc.state(p), sid)
+    store.save(p)
+    _pub(pid, "session.reopened", {"id": sid, "status": s.status}, sid)
+    return _session_out(s)
+
+
+def _snap_brief(x) -> dict:
+    return {"id": x.id, "session_id": x.session_id, "kind": x.kind, "label": x.label, "taken_at": x.taken_at,
+            "counts": x.counts.model_dump()}
+
+
+@router.get(W + "/sessions/{sid}/snapshots")
+def list_snapshots(pid: str, sid: str) -> dict:
+    return snaps.listing(pid, _ws(load_project(pid)), sid)
+
+
+@router.post(W + "/sessions/{sid}/snapshots", status_code=201)
+def take_snapshot(pid: str, sid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Instantané manuel (tout statut) : rien n'est écrit dans project.json (classé « contribute » au garde ; la route
+    exige elle-même le rôle éditeur ou propriétaire et la main du scribe)."""
+    p = _scribe_light(pid, x_workshop_seat)
+    x = snaps.take(pid, _ws(p), sid, body)
+    _pub(pid, "snapshot.created", _snap_brief(x), sid)
+    return snaps.meta(x)
+
+
+@router.get(W + "/sessions/{sid}/snapshots/{item_id}")
+def get_snapshot(pid: str, sid: str, item_id: str) -> dict:
+    return snaps.get(pid, _ws(load_project(pid)), sid, item_id)
+
+
+@router.delete(W + "/sessions/{sid}/snapshots/{item_id}")
+def delete_snapshot(pid: str, sid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    p = _scribe_light(pid, x_workshop_seat)
+    snaps.delete(pid, _ws(p), sid, item_id)
+    _pub(pid, "snapshot.deleted", {"id": item_id, "session_id": sid}, sid)
+    return {"deleted": item_id}
+
+
+# ---- L61 : demandes des participants (pause, clarification, main levée ; CONTRACTS §22.4, D-L61-01 à 06) -----------------
+
+def _request_events(pid: str, x, items: list, others: list) -> None:
+    for y in others:   # la main levée qui perd la parole
+        _pub(pid, "request.updated", rq.brief(pid, y, items, False), y.session_id)
+    _pub(pid, "request.updated", rq.brief(pid, x, items, False), x.session_id)
+
+
+def _request_out(pid: str, p, x, items: list, scribe: bool) -> dict:
+    ranks = {y.id: i for i, y in enumerate(rq.queue_of(items, x.session_id), 1)}
+    return rq.request_view(pid, _ws(p), x, ranks.get(x.id), scribe)
+
+
+@router.get(W + "/requests")
+def list_requests(pid: str, session_id: str = Query(..., max_length=40), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Scribe : toutes les demandes de la séance (prénom du participant résolu) ; autre membre : les siennes, plus la file publique."""
+    p = load_project(pid)
+    return rq.listing(pid, _ws(p), session_id, ws_svc.holds_pen(pid, x_workshop_seat))
+
+
+@router.post(W + "/requests", status_code=201)
+def create_request(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Tout membre, lecteur compris, y compris pendant la pause de séance ; séance close : 409 ``session_closed``."""
+    p = load_project(pid)
+    x, items = rq.create(pid, _ws(p), body)
+    _pub(pid, "request.created", rq.brief(pid, x, items, True), x.session_id)
+    return _request_out(pid, p, x, items, ws_svc.holds_pen(pid, x_workshop_seat))
+
+
+@router.delete(W + "/requests/{item_id}")
+def cancel_request(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Annulation par l'auteur : statut ``dismissed``, ``cancelled: true`` (gardée pour le compte rendu)."""
+    p = load_project(pid)
+    x, items, others = rq.act(pid, _ws(p), item_id, "cancel")
+    _request_events(pid, x, items, others)
+    return _request_out(pid, p, x, items, ws_svc.holds_pen(pid, x_workshop_seat))
+
+
+def _scribe_request(pid: str, item_id: str, action: str, seat: Optional[str]) -> dict:
+    p = _scribe_light(pid, seat)
+    x, items, others = rq.act(pid, _ws(p), item_id, action)
+    _request_events(pid, x, items, others)
+    return _request_out(pid, p, x, items, True)
+
+
+@router.post(W + "/requests/{item_id}/acknowledge")
+def acknowledge_request(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    return _scribe_request(pid, item_id, "acknowledge", x_workshop_seat)
+
+
+@router.post(W + "/requests/{item_id}/done")
+def done_request(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    return _scribe_request(pid, item_id, "done", x_workshop_seat)
+
+
+@router.post(W + "/requests/{item_id}/dismiss")
+def dismiss_request(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    return _scribe_request(pid, item_id, "dismiss", x_workshop_seat)
+
+
+@router.post(W + "/requests/{item_id}/give-floor")
+def give_floor(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Donner la parole à une main levée ; celle qui l'avait passe « traitée »."""
+    return _scribe_request(pid, item_id, "give_floor", x_workshop_seat)
+
+
+@router.post(W + "/requests/{item_id}/pause-session")
+def pause_from_request(pid: str, item_id: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """Le BA décide (D-L61-03) : met la séance en pause depuis une demande de pause (ou la reprend si la demande vient d'une
+    séance en pause), en un geste ; la demande passe « traitée »."""
+    p = _write(pid, x_workshop_seat)
+    ws = ws_svc.state(p)
+    x = rq.peek(pid, ws, item_id, "pause_session")
+    sid = x.session_id
+    if x.resume:
+        ws_svc.body_dict(body if body is not None else {}, set())
+        s = snaps.resume(ws, sid)
+    else:
+        s = snaps.pause(ws, sid, body)
+    store.save(p)
+    if x.resume:
+        _pub(pid, "session.resumed", {"id": sid, "status": s.status, "timer": ws_svc.timer_view(s)}, sid)
+    else:
+        _pub(pid, "session.paused", {"id": sid, "status": s.status, "message": s.pause_message, "timer": ws_svc.timer_view(s)}, sid)
+    x, items, others = rq.act(pid, ws, item_id, "pause_session")
+    _request_events(pid, x, items, others)
+    return {"request": _request_out(pid, p, x, items, True), "session": _session_out(s)}

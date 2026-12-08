@@ -5,6 +5,9 @@
 // gommettes, glisser-déposer ; désaccords à trois issues ; groupe → terme avec provenance, trait → relation candidate ; Krakie (volume, « ton avis ? », bac
 // « en attente » au BA seul, bulles projetées en mode actif seulement) ; frise ; fiche de règle et export RuleCard ; clair et sombre ;
 // anglais ; aucune erreur de console. Captures : journal/L58/screens/.
+// L60 : déroulé souple (éditeur, modèles, phase personnalisée, projection), cycle de vie optionnel (frise, volet, entité fantôme),
+// pause / reprise / instantané / clôture / réouverture (BA, participant, projection), marqueur ≠, IA réservée au propriétaire
+// (carol, éditrice non propriétaire). Captures L60 : journal/L60/screens/.
 import { createRequire } from 'node:module'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, existsSync, readFileSync, statSync } from 'node:fs'
@@ -18,6 +21,8 @@ let chromium
 try { ({ chromium } = require('playwright')) } catch { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')) }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SHOTS = path.join(ROOT, 'journal/L58/screens'); mkdirSync(SHOTS, { recursive: true })
+const SHOTS60 = path.join(ROOT, 'journal/L60/screens'); mkdirSync(SHOTS60, { recursive: true })
+const SHOTS61 = path.join(ROOT, 'journal/L61/screens'); mkdirSync(SHOTS61, { recursive: true })
 const BP = process.env.BACKEND_PORT || 8962, FP = process.env.FRONT_PORT || 4962
 const PY = process.env.PYTHON || (existsSync('/home/claude/venv/bin/python') ? '/home/claude/venv/bin/python' : 'python3')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -28,13 +33,13 @@ let ko = 0
 const log = (name, ok, detail = '') => { if (!ok) ko++; console.log((ok ? 'OK  ' : 'KO  ') + name + (detail ? ' :: ' + detail : '')) }
 
 // mots de passe de recette tirés au hasard à l'exécution (aucun secret en clair dans le dépôt)
-const PW = { alice: 'rc-' + randomBytes(9).toString('hex'), bob: 'rc-' + randomBytes(9).toString('hex') }
+const PW = { alice: 'rc-' + randomBytes(9).toString('hex'), bob: 'rc-' + randomBytes(9).toString('hex'), carol: 'rc-' + randomBytes(9).toString('hex') }
 const hashOf = u => execFileSync(PY, ['-m', 'ontoforge.auth', 'hash', '--stdin', '--user', u], { cwd: path.join(ROOT, 'backend'), input: PW[u] }).toString().trim()
 const secret = execFileSync(PY, ['-m', 'ontoforge.auth', 'secret'], { cwd: path.join(ROOT, 'backend') }).toString().trim()
 const data = mkdtempSync(path.join(tmpdir(), 'of-l58-'))
 run(PY, ['-m', 'uvicorn', 'ontoforge.main:app', '--port', String(BP), '--log-level', 'warning'], {
   cwd: path.join(ROOT, 'backend'), env: { ...process.env, ONTOFORGE_DATA: data, ONTOFORGE_LOCAL_STORE_DIR: path.join(data, 'ls'), ONTOFORGE_LLM_PROVIDER: 'mock',
-    ONTOFORGE_AUTH: 'password', ONTOFORGE_AUTH_USERS: `${hashOf('alice')};${hashOf('bob')}`, ONTOFORGE_SECRET_KEY: secret, ONTOFORGE_COOKIE_SECURE: '0' } })
+    ONTOFORGE_AUTH: 'password', ONTOFORGE_AUTH_USERS: `${hashOf('alice')};${hashOf('bob')};${hashOf('carol')}`, ONTOFORGE_SECRET_KEY: secret, ONTOFORGE_COOKIE_SECURE: '0' } })
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8' }
 const DIST = path.join(ROOT, 'frontend/dist')
 // relais /api sans tampon : le flux d'événements (Server-Sent Events) passe octet par octet
@@ -76,6 +81,8 @@ const fetchJ = (page, method, url, body) => page.evaluate(async ([m, u, b]) => {
 }, [method, url, body])
 const calm = async page => { try { await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, null, { timeout: 7000 }) } catch {} await sleep(200) }
 const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
+const shot60 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS60, name + '.png') }) }
+const shot61 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS61, name + '.png') }) }
 /** Attend qu'une condition soit vraie dans la page ; renvoie la durée en ms (ou -1). */
 const until = async (page, fn, arg, timeout = 8000) => { const t0 = Date.now(); try { await page.waitForFunction(fn, arg, { timeout, polling: 50 }); return Date.now() - t0 } catch { return -1 } }
 
@@ -255,7 +262,16 @@ log('actif : bulles de Krakie sur l\'écran projeté', bub >= 0)
 log('bulles projetées : aucun prénom humain', !/Karim|Sophie|Léa/.test(await P.locator('[data-testid=kk-stage]').innerText().catch(() => '')))
 await shot(P, '05-projection-actif-1920-clair')
 
-// ---- 6. frise d'événements ---------------------------------------------------------------------------------------------
+// ---- 6. frise d'événements (L60 : seulement quand la séance a l'option « cycle de vie », éteinte par défaut) -------------------
+log('L60 : onglet Frise absent tant que le cycle de vie est éteint', await A.page.locator('[data-testid=ws-view-timeline]').count() === 0)
+await A.page.click('[data-testid=ses-open]'); await A.page.waitForSelector('[data-testid=ses-drawer]')
+await A.page.click('[data-testid=ses-tab-options]')
+log('L60 : réglage « cycle de vie » éteint par défaut, avec la phrase qui dit pourquoi', (await A.page.locator('[data-testid=ses-lifecycle]').getAttribute('aria-checked')) === 'false' && /tous les concepts n'ont pas/i.test(await A.page.locator('.ses-opts').innerText()))
+await shot60(A.page, '40-reglages-seance-cycle-de-vie-clair')
+await A.page.click('[data-testid=ses-lifecycle]')
+await until(A.page, () => document.querySelector('[data-testid=ses-lifecycle]')?.getAttribute('aria-checked') === 'true')
+await A.page.keyboard.press('Escape')
+log('L60 : option active → onglet Frise', await until(A.page, () => !!document.querySelector('[data-testid=ws-view-timeline]')) >= 0)
 await post(B.page, 'event', 'Ordre de réparation ouvert')
 await until(A.page, () => [...document.querySelectorAll('[data-testid=wb-note]')].some(e => /Ordre de réparation ouvert/.test(e.textContent)))
 await note(A.page, 'Ordre de réparation ouvert').click()
@@ -348,6 +364,11 @@ await A.page.click('[data-testid=ws-pp-concept]')
 await until(A.page, () => !!document.querySelector('[data-testid=ws-pp-concept][aria-pressed=true]'))
 const veh = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.term === 'Véhicule')
 log('passeport ou tampon : « Véhicule » décidé concept (cycle de vie propre)', veh?.granularity?.decision === 'concept' && veh?.granularity?.lifecycle === true)
+{ // D-L60-06 : option cycle de vie allumée → questions « passeport ou tampon » présentes (fiche, framework, astuces)
+  const fw = (await fetchJ(A.page, 'GET', W(pid))).json.framework
+  log('L60 (D-L60-06) option allumée : questions « passeport ou tampon » présentes', await A.page.locator('[data-testid=ws-pp-lifecycle-yes]').count() === 1 && await A.page.locator('[data-testid=ws-pp-independent_links-yes]').count() === 1
+    && fw.granularity_questions.length === 2 && fw.facilitator_tips.some(x => x.id === 'passport'))
+}
 await shot(A.page, '08-passeport-tampon-clair')
 await A.page.click('[data-testid=ws-phase-source_mapping]'); await A.page.waitForSelector('[data-testid=sm-view]')
 log('phase 3 : la matrice des sources s\'ouvre par défaut', await A.page.locator('[data-testid=ws-view-sources][aria-pressed=true]').count() === 1)
@@ -483,6 +504,227 @@ if (named >= 0) {
   await A.page.keyboard.press('Escape')
 }
 
+// ---- 7 sexies. L60 : déroulé souple, cycle de vie, pause et clôture, instantanés, marqueur ≠, IA du propriétaire ---------------
+{
+  const ses = async () => (await fetchJ(A.page, 'GET', W(pid))).json.sessions.find(x => x.id === sid)
+  // déroulé : éditeur dans le tiroir de la séance
+  await A.page.click('[data-testid=ws-phase-discovery]').catch(() => {})
+  await A.page.click('[data-testid=ws-agenda-edit]'); await A.page.waitForSelector('[data-testid=ses-agenda]')
+  log('L60 déroulé : six phases dans l\'éditeur', await A.page.locator('[data-testid=ses-row]').count() === 6)
+  const row = id => A.page.locator(`[data-testid=ses-row][data-phase=${id}]`)
+  await row('source_mapping').locator('[data-testid=ses-enabled]').click()
+  await row('framing').locator('[data-testid=ses-name]').fill('Accueil et cadrage')
+  await row('draft_modeling').locator('[data-testid=ses-min]').fill('25')
+  await A.page.click('[data-testid=ses-add]')
+  const last = A.page.locator('[data-testid=ses-row]').last()
+  await last.locator('[data-testid=ses-name]').fill('Jeu de rôle')
+  await last.locator('[data-testid=ses-instr]').fill('Chacun rejoue une journée type et colle un post-it par geste.')
+  // clavier : la nouvelle phase remonte de quatre places (poignée + flèche haut)
+  await last.locator('[data-testid=ses-grip]').focus()
+  for (let i = 0; i < 4; i++) { await A.page.keyboard.press('ArrowUp'); await sleep(60) }
+  const order = await A.page.$$eval('[data-testid=ses-row] [data-testid=ses-name]', els => els.map(e => e.value || e.placeholder))
+  log('L60 déroulé : réordonner au clavier (flèches sur la poignée)', order[2] === 'Jeu de rôle', order.join(' | '))
+  // glisser à la souris : la dernière phase intégrée passe avant l'avant-dernière
+  const g = A.page.locator('[data-testid=ses-row]').nth(6).locator('[data-testid=ses-grip]'), tgt = A.page.locator('[data-testid=ses-row]').nth(5)
+  await tgt.evaluate(e => e.scrollIntoView({ block: 'center' })); await sleep(150)   // pas sous le pied collant du tiroir
+  const gb = await g.boundingBox(), tb = await tgt.boundingBox()
+  await A.page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await A.page.mouse.down()
+  for (let i = 1; i <= 6; i++) { await A.page.mouse.move(gb.x + gb.width / 2, gb.y + (tb.y + tb.height / 2 - gb.y) * i / 6); await sleep(30) }
+  await A.page.mouse.up(); await sleep(200)
+  const order2 = await A.page.$$eval('[data-testid=ses-row]', els => els.map(e => e.dataset.phase))
+  log('L60 déroulé : réordonner au glisser (poignée)', order2[5] === 'wrap_up' && order2[6] === 'rules_capture', order2.join(','))
+  await shot60(A.page, '43-editeur-deroule-clair')
+  await A.page.click('[data-testid=ses-save]')
+  await until(A.page, () => !document.querySelector('[data-testid=ses-save]:not([disabled])'))
+  let s1 = await ses()
+  const custom = s1.agenda.find(a => a.builtin === null)
+  log('L60 déroulé : enregistré (source désactivée, renommage, durée, phase personnalisée)', !!custom && s1.agenda.find(a => a.id === 'source_mapping')?.enabled === false && s1.agenda.find(a => a.id === 'framing')?.label === 'Accueil et cadrage' && s1.agenda.find(a => a.id === 'draft_modeling')?.planned_min === 25,
+    JSON.stringify(s1.agenda.map(a => [a.id, a.enabled, a.planned_min])))
+  await A.page.keyboard.press('Escape')
+  const rail = await A.page.$$eval('.ws-phases [data-testid^=ws-phase-]', els => els.map(e => e.textContent))
+  log('L60 déroulé : le fil de phases suit (6 actives, phase personnalisée, renommage)', rail.length === 6 && rail.some(x => /Jeu de rôle/.test(x)) && rail.some(x => /Accueil et cadrage/.test(x)) && !rail.some(x => /Sources/.test(x)), rail.join(' | '))
+  log('L60 déroulé : « phase n sur 6 » sous le minuteur', /phase \d sur 6/.test(await A.page.locator('.ws-timer').innerText()))
+  // phase personnalisée : consigne au poste du BA, chez le participant et sur l'écran projeté ; navigation libre
+  await A.page.click(`[data-testid=ws-phase-${custom.id}]`); await A.page.waitForSelector(`[data-testid=ws-phase-${custom.id}][aria-current=step]`)
+  log('L60 phase personnalisée : sa consigne tient lieu de guide', /journée type/.test(await A.page.locator('[data-testid=ws-guide]').innerText()))
+  const B6 = await open('bob'); await B6.page.goto(`${base}/#/projet/${pid}/atelier`); await B6.page.waitForSelector('[data-testid=ws-pframe]')
+  log('L60 phase personnalisée : cadre du participant (nom, « Phase n sur 6 », consigne)', /Jeu de rôle/.test(await B6.page.locator('[data-testid=ws-pframe]').innerText()) && /sur 6/.test(await B6.page.locator('[data-testid=ws-pframe]').innerText()) && /journée type/.test(await B6.page.locator('[data-testid=ws-pframe]').innerText()))
+  const P6 = await A.ctx.newPage(); await P6.setViewportSize({ width: 1920, height: 1080 })
+  P6.on('pageerror', e => errs.push('projection L60 pageerror: ' + String(e).slice(0, 200)))
+  await P6.goto(`${base}/#/projection/${pid}/${sid}`); await P6.waitForSelector('[data-testid=ws-projection]')
+  log('L60 projection : phase personnalisée, « sur 6 » et consigne', /Jeu de rôle/.test(await P6.locator('.wsp-ph').innerText()) && /sur 6/.test(await P6.locator('.wsp-ph').innerText()) && /journée type/.test(await P6.locator('[data-testid=wsp-guide]').innerText()))
+  // modèle « Express » : quatre phases, la projection suit ; retour au modèle complet
+  await A.page.click('[data-testid=ses-open]'); await A.page.waitForSelector('[data-testid=ses-agenda]')
+  await A.page.click('[data-testid=ses-tpl-express]'); await A.page.click('[data-testid=ws-ask-ok]')
+  await until(A.page, () => document.querySelectorAll('.ws-phases [data-testid^=ws-phase-]').length === 4)
+  log('L60 modèle Express : quatre phases au fil', await A.page.locator('.ws-phases [data-testid^=ws-phase-]').count() === 4)
+  log('L60 modèle Express : la projection affiche « sur 4 »', await until(P6, () => /sur 4/.test(document.querySelector('.wsp-ph')?.textContent || '')) >= 0)
+  await A.page.click('[data-testid=ses-tpl-full]'); await A.page.click('[data-testid=ws-ask-ok]')
+  await until(A.page, () => document.querySelectorAll('.ws-phases [data-testid^=ws-phase-]').length === 6)
+  await A.page.keyboard.press('Escape')
+  await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=ws-phase-discovery][aria-current=step]')
+
+  // cycle de vie : terme promu en classe sans cycle de vie → entité fantôme ; volet, états et transitions
+  const it = (await seated(A.page, 'POST', `${W(pid)}/glossary`, { term: 'Intervention', definition: 'Travail fait sur un engin.', status: 'validated', origin: { session_id: sid } })).json
+  const pr = await seated(A.page, 'POST', `${W(pid)}/glossary/${it.id}/promote`, { kind: 'class' })
+  log('L60 cycle de vie : terme promu en classe', pr.status === 200, `${pr.status} ${pr.json?.code ?? ''}`)
+  await A.page.reload(); await A.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
+  await A.page.click('[data-testid=ws-view-glossary]'); await A.page.click('.ws-terms li:has-text("Intervention")')
+  await A.page.waitForSelector('[data-testid=ws-lifecycle]')
+  log('L60 entité fantôme : pastille au glossaire et signal sur la fiche', await A.page.locator('.ws-terms li:has-text("Intervention") [data-testid=ws-phantom]').count() === 1 && await A.page.locator('[data-testid=lc-phantom]').count() === 1)
+  await A.page.click('[data-testid=lc-start]')
+  const st = A.page.locator('[data-testid=lc-state]')
+  await st.nth(0).fill('Demandée'); await st.nth(1).fill('Terminée')
+  await A.page.click('[data-testid=lc-add-state]'); await st.nth(2).fill('En cours')
+  await A.page.getByRole('button', { name: /Monter « En cours »/ }).click()
+  await A.page.click('[data-testid=lc-add-tr]')
+  await A.page.locator('[data-testid=lc-tr-name]').first().fill('démarrer')
+  await A.page.locator('[data-testid=lc-tr-from]').first().selectOption('Demandée'); await A.page.locator('[data-testid=lc-tr-to]').first().selectOption('En cours')
+  await A.page.click('[data-testid=lc-add-tr]')
+  await A.page.locator('[data-testid=lc-tr-name]').nth(1).fill('terminer')
+  await A.page.locator('[data-testid=lc-tr-from]').nth(1).selectOption('En cours'); await A.page.locator('[data-testid=lc-tr-to]').nth(1).selectOption('Terminée')
+  await shot60(A.page, '44-cycle-de-vie-edition-clair')
+  await A.page.click('[data-testid=lc-save]')
+  await until(A.page, () => !!document.querySelector('[data-testid=lc-states]'))
+  const itv = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.id === it.id)
+  log('L60 cycle de vie : états ordonnés et transitions nommées enregistrés', JSON.stringify(itv.lifecycle?.states.map(x => x.label)) === JSON.stringify(['Demandée', 'En cours', 'Terminée']) && itv.lifecycle?.transitions.length === 2, JSON.stringify(itv.lifecycle))
+  log('L60 cycle de vie : plus d\'entité fantôme', await A.page.locator('[data-testid=lc-phantom]').count() === 0 && await A.page.locator('.ws-terms li:has-text("Intervention") [data-testid=ws-phantom]').count() === 0)
+  await shot60(A.page, '45-cycle-de-vie-fiche-clair')
+  // option éteinte : plus rien de visible (volet, pastille, frise)
+  await A.page.click('[data-testid=ses-open]'); await A.page.click('[data-testid=ses-tab-options]'); await A.page.click('[data-testid=ses-lifecycle]')
+  await until(A.page, () => document.querySelector('[data-testid=ses-lifecycle]')?.getAttribute('aria-checked') === 'false')
+  await A.page.keyboard.press('Escape')
+  await until(A.page, () => !document.querySelector('[data-testid=ws-lifecycle]'))
+  log('L60 cycle de vie éteint : ni volet, ni frise, ni mention', await A.page.locator('[data-testid=ws-lifecycle]').count() === 0 && await A.page.locator('[data-testid=ws-view-timeline]').count() === 0 && await A.page.locator('[data-testid=ws-phantom]').count() === 0)
+  await A.page.click('[data-testid=kk-settings]').catch(() => {})
+  if (await A.page.locator('[data-testid=kk-drawer]').count()) { log('L60 cycle de vie éteint : les signaux de Krakie ne citent pas l\'entité fantôme', !/fantôme/i.test(await A.page.locator('[data-testid=kk-drawer]').innerText())); await A.page.keyboard.press('Escape') }
+  { // D-L60-06 : option éteinte → ni questions « passeport ou tampon » ni suggestion (fiche, consigne, framework, astuces) ; décision gardée
+    await A.page.waitForSelector('[data-testid=ws-passport]')
+    const w0 = (await fetchJ(A.page, 'GET', W(pid))).json
+    const g0 = await A.page.locator('[data-testid=ws-guide]').count() ? await A.page.locator('[data-testid=ws-guide]').innerText() : ''
+    const v0 = w0.glossary.find(x => x.term === 'Véhicule')
+    log('L60 (D-L60-06) option éteinte : questions « passeport ou tampon » absentes', await A.page.locator('[data-testid^=ws-pp-lifecycle-], [data-testid^=ws-pp-independent_links-]').count() === 0
+      && await A.page.locator('[data-testid=ws-pp-concept]').count() === 1 && !/passeport|tampon/i.test(g0) && /Concept ou attribut/.test(await A.page.locator('[data-testid=ws-passport]').innerText())
+      && w0.framework.granularity_questions.length === 0 && !w0.framework.facilitator_tips.some(x => x.id === 'passport')
+      && (!v0 || (v0.granularity?.decision === 'concept' && !('lifecycle' in (v0.granularity ?? {})))), JSON.stringify(v0?.granularity ?? null))
+  }
+
+  // marqueur ≠ : désaccord ouvert sur un terme, vu sur l'écran projeté et chez le participant, jamais avec un prénom
+  const veh = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.id === it.id)
+  const dz = await seated(A.page, 'POST', `${W(pid)}/disagreements`, { session_id: sid, kind: 'same_word', term_id: veh.id, definition: 'Pour certains, une simple visite compte.', reason: 'deux usages', said_by: 'Sophie' })
+  log('L60 ≠ : désaccord ouvert enregistré', dz.status === 201 || dz.status === 200, `${dz.status} ${dz.json?.code ?? ''}`)
+  await seated(A.page, 'PUT', `${W(pid)}/sessions/${sid}`, { focus: { kind: 'term', id: veh.id } })
+  log('L60 ≠ projection : marqueur et légende', await until(P6, () => !!document.querySelector('[data-testid=ws-ne]')) >= 0 && /désaccord ouvert/.test(await P6.locator('body').innerText()))
+  log('L60 ≠ projection : aucun prénom', !/Sophie/.test(await P6.locator('body').innerText()))
+  await shot60(P6, '46-projection-marqueur-desaccord-1920-clair')
+  await B6.page.click('[data-testid=ws-pview-glossary]'); await B6.page.waitForSelector('[data-testid=ws-p-glossary]')
+  log('L60 ≠ participant : marqueur sur le terme et légende', await until(B6.page, () => !!document.querySelector('[data-testid=ws-p-glossary] [data-testid=ws-ne]')) >= 0 && await B6.page.locator('[data-testid=ws-ne-legend]').count() >= 1)
+  await shot60(B6.page, '47-participant-marqueur-desaccord-clair')
+  if (dz.json?.id) await seated(A.page, 'DELETE', `${W(pid)}/disagreements/${dz.json.id}`)
+  log('L60 ≠ : disparaît quand le désaccord n\'est plus ouvert', await until(P6, () => !document.querySelector('[data-testid=ws-ne]')) >= 0)
+  await seated(A.page, 'PUT', `${W(pid)}/sessions/${sid}`, { focus: null })
+
+  // pause de la séance (≠ pause du minuteur) : BA, participant, projection
+  await A.page.click('[data-testid=ws-view-board]')
+  const tLabel = await A.page.locator('[data-testid=ws-pause], [data-testid=ws-start]').first().innerText()
+  log('L60 : le bouton du minuteur dit « minuteur », celui de la séance dit « séance »', /minuteur/i.test(tLabel) && /séance/i.test(await A.page.locator('[data-testid=ses-pause]').innerText()), tLabel)
+  await A.page.click('[data-testid=ses-pause]'); await A.page.fill('[data-testid=ws-ask-input]', 'On reprend dans dix minutes'); await A.page.click('[data-testid=ws-ask-ok]')
+  await A.page.waitForSelector('[data-testid=ses-banner-paused]')
+  log('L60 pause : bandeau du BA ; boutons du minuteur masqués', await A.page.locator('[data-testid=ws-pause], [data-testid=ws-start]').count() === 0 && await A.page.locator('[data-testid=ses-resume]').count() >= 1)
+  await shot60(A.page, '48-poste-ba-seance-en-pause-clair')
+  await B6.page.click('[data-testid=ws-pview-board]')
+  log('L60 pause : bandeau participant avec le message', await until(B6.page, () => /dix minutes/.test(document.querySelector('[data-testid=ses-banner-paused]')?.textContent || '')) >= 0)
+  await until(B6.page, () => !!document.querySelector('[data-testid=ws-frozen-compose]'))
+  log('L60 pause : écrire un post-it désactivé, avec l\'explication', await B6.page.locator('[data-testid=ws-frozen-compose]').count() === 1 && await B6.page.locator('fieldset.ws-fs[disabled] [data-testid=wb-text]').count() === 1)
+  const bw = await fetchJ(B6.page, 'POST', `${W(pid)}/board/notes`, { session_id: sid, nature: 'thing', text: 'pendant la pause' })
+  log('L60 pause : le serveur refuse aussi (409 session_paused)', bw.status === 409 && bw.json?.code === 'session_paused', `${bw.status} ${bw.json?.code ?? ''}`)
+  await shot60(B6.page, '49-participant-seance-en-pause-clair')
+  log('L60 pause : projection « Séance en pause »', await until(P6, () => !!document.querySelector('[data-testid=wsp-status]')) >= 0 && /dix minutes/.test(await P6.locator('[data-testid=wsp-status]').innerText()))
+  await shot60(P6, '50-projection-en-pause-1920-clair')
+  await A.page.click('[data-testid=ses-resume]')
+  log('L60 reprise : bandeaux retirés partout', await until(B6.page, () => !document.querySelector('[data-testid=ses-banner-paused]')) >= 0 && await until(P6, () => !document.querySelector('[data-testid=wsp-status]')) >= 0)
+
+  // instantané, puis clôture avec résumé, lecture seule, réouverture
+  await A.page.click('[data-testid=ses-snap]'); await A.page.fill('[data-testid=ws-ask-input]', 'Avant la clôture'); await A.page.click('[data-testid=ws-ask-ok]')
+  await sleep(500)
+  await A.page.click('[data-testid=ses-open]'); await A.page.click('[data-testid=ses-tab-snapshots]')
+  await until(A.page, () => document.querySelectorAll('[data-testid=ses-snap-item]').length >= 1)
+  log('L60 instantané : listé', /Avant la clôture/.test(await A.page.locator('[data-testid=ses-snapshots]').innerText()))
+  await A.page.locator('[data-testid=ses-snap-item]', { hasText: 'Avant la clôture' }).locator('[data-testid=ses-snap-open]').click()
+  await A.page.waitForSelector('[data-testid=ses-snap-view]')
+  const sv = await A.page.locator('[data-testid=ses-snap-view]').innerText()
+  log('L60 instantané : consultation en lecture seule (mur, glossaire), sans prénom', /lecture seule/.test(sv) && await A.page.locator('[data-testid=ses-snap-view] [data-testid=wb-note]').count() > 0 && /Intervention/.test(sv) && !/Karim|Sophie/.test(sv))
+  log('L60 instantané : aucun champ modifiable', await A.page.locator('[data-testid=ses-snap-view] input, [data-testid=ses-snap-view] textarea').count() === 0)
+  await shot60(A.page, '51-instantane-lecture-seule-clair')
+  await A.page.keyboard.press('Escape'); await sleep(200); await A.page.keyboard.press('Escape')
+  await A.page.click('[data-testid=ses-close]'); await A.page.waitForSelector('[data-testid=ses-close-dialog]')
+  log('L60 clôture : confirmation avec résumé', /Termes nés dans la séance/.test(await A.page.locator('[data-testid=ses-close-summary]').innerText()) && /lecture seule/.test(await A.page.locator('[data-testid=ses-close-dialog]').innerText()))
+  await shot60(A.page, '52-cloture-confirmation-clair')
+  await A.page.click('[data-testid=ses-close-ok]')
+  await A.page.waitForSelector('[data-testid=ses-banner-closed]')
+  log('L60 clôture : lecture seule (phases et écriture désactivées)', await A.page.locator('.ws-phases [data-testid^=ws-phase-]:not([disabled])').count() === 0 && (await ses()).status === 'closed')
+  log('L60 clôture : participant et projection informés', await until(B6.page, () => !!document.querySelector('[data-testid=ses-banner-closed]')) >= 0 && await until(P6, () => /clôturée/.test(document.querySelector('[data-testid=wsp-status]')?.textContent || '')) >= 0)
+  await shot60(A.page, '53-poste-ba-seance-close-clair')
+  const sn = (await fetchJ(A.page, 'GET', `${W(pid)}/sessions/${sid}/snapshots`)).json.snapshots
+  log('L60 clôture : instantané de clôture enregistré', sn.some(x => x.kind === 'closing'), sn.map(x => x.kind).join(','))
+  await A.page.click('[data-testid=ses-reopen]'); await A.page.click('[data-testid=ws-ask-ok]')
+  await until(A.page, () => !document.querySelector('[data-testid=ses-banner-closed]'))
+  log('L60 réouverture : séance de nouveau en cours', (await ses()).status === 'live' && await A.page.locator('[data-testid=ses-banner-closed]').count() === 0)
+  await B6.ctx.close(); await P6.close()
+
+  // IA : interrupteur actif pour le propriétaire seulement (carol, éditrice non propriétaire : lisible, désactivé, explication)
+  await A.page.click('[data-testid=kk-settings]'); await A.page.waitForSelector('[data-testid=kk-drawer]')
+  log('L60 IA : interrupteur actif pour la propriétaire', await A.page.locator('[data-testid=ws-ai]:not([disabled])').count() === 1 && await A.page.locator('[data-testid=kk-ai-owner]').count() === 0)
+  await A.page.keyboard.press('Escape')
+  log('partage avec carol en éditrice', (await fetchJ(A.page, 'POST', `/api/projects/${pid}/access/members`, { login: 'carol', role: 'editor' })).status === 200)
+  const C = await open('carol'); await C.page.goto(`${base}/#/projet/${pid}/atelier`); await C.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
+  await C.page.click('[data-testid=ws-view-board]').catch(() => {})
+  await C.page.click('[data-testid=kk-settings]'); await C.page.waitForSelector('[data-testid=kk-drawer]')
+  log('L60 IA : éditrice non propriétaire → interrupteur lisible, désactivé, « Demandez au propriétaire du projet »', await C.page.locator('[data-testid=ws-ai][disabled]').count() === 1 && /Demandez au propriétaire du projet/.test(await C.page.locator('[data-testid=kk-ai-owner]').innerText()))
+  await shot60(C.page, '54-ia-reservee-proprietaire-clair')
+  const ca = await fetchJ(C.page, 'PUT', `${W(pid)}/settings`, { ai_enabled: true })
+  log('L60 IA : le serveur refuse l\'éditrice (403 ai_owner_only), message traduit', ca.status === 403 && ca.json?.code === 'ai_owner_only', `${ca.status} ${ca.json?.code ?? ''}`)
+  await C.ctx.close()
+}
+
+// ---- 7 septies. L61 : demande depuis le mur (clavier seul), sujet = post-it ; le BA écarte ; bandeau projeté sous le mur ---------
+{
+  await A.page.click('[data-testid=ws-phase-discovery]').catch(() => {}); await A.page.click('[data-testid=ws-view-board]').catch(() => {})
+  const B7 = await open('bob'); await B7.page.goto(`${base}/#/projet/${pid}/atelier`); await B7.page.waitForSelector('[data-testid=wb-participant]')
+  const P7 = await A.ctx.newPage(); await P7.setViewportSize({ width: 1920, height: 1080 })
+  P7.on('pageerror', e => errs.push('projection L61 pageerror: ' + String(e).slice(0, 200)))
+  await P7.goto(`${base}/#/projection/${pid}/${sid}`); await P7.waitForSelector('[data-testid=wsp-wall]')
+  // clavier : le bouton se prend au clavier, le panneau garde le focus, les flèches passent d'un choix à l'autre, Échap ferme
+  await B7.page.focus('[data-testid=rq-fab]'); await B7.page.keyboard.press('Enter'); await B7.page.waitForSelector('[data-testid=rq-panel]')
+  log('L61 clavier : focus dans le panneau à l\'ouverture', await B7.page.evaluate(() => !!document.activeElement?.closest('[data-testid=rq-panel]')))
+  await B7.page.focus('[data-testid=rq-kind-pause]'); await B7.page.keyboard.press('ArrowRight'); await B7.page.keyboard.press('ArrowRight')
+  log('L61 clavier : flèches entre les trois choix (radio)', (await B7.page.getAttribute('[data-testid=rq-kind-raise_hand]', 'aria-checked')) === 'true')
+  const noteOpt = await B7.page.locator('[data-testid=rq-topic] optgroup[label="Post-it du mur"] option').first().getAttribute('value')
+  log('L61 : post-it du mur proposés comme sujet', !!noteOpt, String(noteOpt))
+  if (noteOpt) await B7.page.selectOption('[data-testid=rq-topic]', noteOpt)
+  await B7.page.focus('[data-testid=rq-text]'); await B7.page.keyboard.type('un exemple concret'); await B7.page.keyboard.press('Enter')
+  log('L61 clavier : Entrée envoie la demande', await until(B7.page, () => !!document.querySelector('[data-testid=rq-my]')) >= 0)
+  await B7.page.keyboard.press('Escape')
+  log('L61 clavier : Échap ferme le panneau', await until(B7.page, () => !document.querySelector('[data-testid=rq-panel]')) >= 0)
+  log('L61 : le BA est notifié (pastille, message discret)', await until(A.page, () => document.querySelector('[data-testid=rq-badge-n]')?.textContent === '1') >= 0
+    && await until(A.page, () => [...document.querySelectorAll('.toast')].some(x => /Nouvelle demande/.test(x.textContent))) >= 0)
+  const band = await until(P7, () => !!document.querySelector('[data-testid=wsp-requests]'))
+  const geo = await P7.evaluate(() => { const w = document.querySelector('[data-testid=wsp-wall]').getBoundingClientRect(), b = document.querySelector('[data-testid=wsp-requests]')?.getBoundingClientRect(); return b ? { wb: Math.round(w.bottom), bt: Math.round(b.top), bb: Math.round(b.bottom), h: innerHeight } : null })
+  log('L61 projection : bandeau sous le mur, dans le pied de page (ne gêne pas le mur)', band >= 0 && !!geo && geo.bt >= geo.wb && geo.bb <= geo.h, JSON.stringify(geo))
+  log('L61 projection : aucun prénom ni compte', !/bob|Karim|Tom/.test(await P7.locator('[data-testid=wsp-requests]').innerText()))
+  await shot61(P7, '31-vue-projetee-mur-bandeau-1920-clair')
+  await A.page.click('[data-testid=rq-badge]'); await A.page.waitForSelector('[data-testid=rq-desk]')
+  log('L61 : le BA voit le post-it en sujet', /Post-it « /.test(await A.page.locator('[data-testid=rq-item]').first().innerText()))
+  await A.page.click('[data-testid=rq-item] [data-testid=rq-a-dismiss]')
+  log('L61 : demande écartée, le participant le voit', await until(B7.page, () => [...document.querySelectorAll('.toast')].some(x => /écartée/.test(x.textContent))) >= 0)
+  log('L61 : bandeau projeté retiré', await until(P7, () => !document.querySelector('[data-testid=wsp-requests]')) >= 0)
+  await A.page.click('[data-testid=rq-show-done]')
+  log('L61 : « Traitées récemment » garde la trace', /Écartée/.test(await A.page.locator('.rq-done').innerText()))
+  await A.page.keyboard.press('Escape')
+  log('L61 : Échap ferme le volet du BA', await until(A.page, () => !document.querySelector('[data-testid=rq-desk]')) >= 0)
+  await B7.ctx.close(); await P7.close()
+}
+
 // ---- 8. sombre, anglais, mouvements réduits, clavier ----------------------------------------------------------------------
 const D = await open('alice', { scheme: 'dark', reduced: true })
 await D.page.goto(`${base}/#/projet/${pid}/atelier`)
@@ -496,6 +738,9 @@ log('mouvements réduits : aucune animation en cours sur le mur', anims === 0, S
 await shot(D.page, '01-mur-ba-sombre')
 await D.page.click('[data-testid=ws-view-rules]'); await D.page.waitForSelector('[data-testid=rc-editor]')
 await shot(D.page, '07-fiche-de-regle-sombre')
+await D.page.click('[data-testid=ws-agenda-edit]'); await D.page.waitForSelector('[data-testid=ses-agenda]')
+await shot60(D.page, '43-editeur-deroule-sombre')
+await D.page.keyboard.press('Escape')
 await D.ctx.close()
 const BD = await open('bob', { scheme: 'dark' })
 await BD.page.goto(`${base}/#/projet/${pid}/atelier`); await BD.page.waitForSelector('[data-testid=wb-participant]')
@@ -504,8 +749,31 @@ await BD.ctx.close()
 const E = await open('bob', { lang: 'en' })
 await E.page.goto(`${base}/#/projet/${pid}/atelier`); await E.page.waitForSelector('[data-testid=wb-participant]')
 const enTxt = await E.page.locator('[data-testid=wb-participant]').innerText()
+log('L61 : bouton « Ask… » en anglais', /Ask/.test(await E.page.locator('[data-testid=rq-fab]').innerText()))
+await E.page.click('[data-testid=rq-fab]'); await E.page.waitForSelector('[data-testid=rq-panel]')
+await E.page.click('[data-testid=rq-kind-raise_hand]'); await E.page.fill('[data-testid=rq-text]', 'a missing case')
+const enRq = await E.page.locator('[data-testid=rq-panel]').innerText()
+log('L61 : panneau en anglais', /Raise my hand/.test(enRq) && /Ask to speak/.test(enRq) && /Send to the scribe/.test(enRq) && !/Lever la main|Envoyer/.test(enRq))
+await shot61(E.page, '12-participant-demander-en')
+await E.page.click('[data-testid=rq-send]'); await E.page.waitForSelector('[data-testid=rq-my]'); await E.page.keyboard.press('Escape')
 log('version anglaise du mur participant', /The wall/.test(enTxt) && /Write a note/.test(enTxt) && /Stick on the wall/.test(enTxt) && !/Coller au mur|Le mur/.test(enTxt))
 await shot(E.page, '03-mur-participant-en')
+const EA = await open('alice', { lang: 'en' })
+await EA.page.goto(`${base}/#/projet/${pid}/atelier`); await EA.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
+await EA.page.click('[data-testid=ses-open]'); await EA.page.waitForSelector('[data-testid=ses-agenda]')
+const enAg = await EA.page.locator('[data-testid=ses-drawer]').innerText()
+log('L60 : tiroir de la séance en anglais', /Session settings/.test(enAg) && /Start from a template/i.test(enAg) && !/Déroulé|Partir d'un modèle/i.test(enAg))
+await shot60(EA.page, '43-editeur-deroule-en')
+await EA.page.keyboard.press('Escape')
+// même siège de scribe que l'onglet d'alice (sinon le volet est en lecture : « prenez la main »)
+const seatA = await A.page.evaluate(k => sessionStorage.getItem(k), 'of.ws.seat.' + pid)
+await EA.page.evaluate(([k, v]) => sessionStorage.setItem(k, v), ['of.ws.seat.' + pid, seatA]); await EA.page.reload(); await EA.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
+await EA.page.click('[data-testid=rq-badge]'); await EA.page.waitForSelector('[data-testid=rq-desk]')
+const enDesk = await EA.page.locator('[data-testid=rq-desk]').innerText()
+log('L61 : volet « Requests » en anglais', /Requests/.test(enDesk) && /Give the floor/.test(enDesk) && !/Donner la parole|Demandes/.test(enDesk))
+await shot61(EA.page, '21-poste-ba-volet-demandes-en')
+await EA.page.click('[data-testid=rq-item] [data-testid=rq-a-done]')
+await EA.ctx.close()
 await E.ctx.close()
 // clavier : un post-it se choisit et se déplace sans souris (poste du BA)
 await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=wb-wall]')

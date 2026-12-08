@@ -40,7 +40,9 @@ def test_defaults_and_settings(ws):  # noqa: F811
     assert ws.put(f"/sessions/{ws.sid}", {"krakie": {"facilitator": "yes"}}).json()["code"] == "bad_type"
     assert ws.put("/settings", {"ai_enabled": True}).json()["ai_enabled"] is True
     assert ws.put("/settings", {"provider": "x"}).json()["code"] == "unknown_field"
-    assert ws.c.put(ws.url("/settings"), json={"ai_enabled": False}).status_code == 409   # sans la main
+    # L60 (D-L60-04) : l'IA se règle par le propriétaire, sans la main ; les niveaux de classification exigent toujours la main
+    assert ws.c.put(ws.url("/settings"), json={"ai_enabled": False}).status_code == 200
+    assert ws.c.put(ws.url("/settings"), json={"classification_levels": [{"id": "public"}]}).status_code == 409
 
 
 def test_duplicates_and_disagreements(ws):  # noqa: F811
@@ -88,8 +90,10 @@ def test_signals(ws):  # noqa: F811
     note(ws, "Colonne id_vehicule de la table")
     note(ws, "Cliquer sur exporter dans l'onglet suivi")
     c = codes(ask(ws, propose=False))
-    for code in ("catch_all_object", "phantom_entity", "arrow_without_verb", "technical_jargon", "spreadsheet_syndrome", "how_not_what"):
+    for code in ("catch_all_object", "arrow_without_verb", "technical_jargon", "spreadsheet_syndrome", "how_not_what"):
         assert code in c, code
+    # L60 (D-L60-01) : l'entité fantôme est un terme promu sans cycle de vie (tests/test_l60_workshop.py), plus un groupe vide
+    assert "phantom_entity" not in c
     assert all(f["signal"] for f in ask(ws, propose=False).json()["findings"] if f["role"] == "signals")
 
 

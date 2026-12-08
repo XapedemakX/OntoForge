@@ -1153,19 +1153,22 @@ New `POST /ops` operations: `set_deprecated {iri, value, replaced_by?}`, `set_an
 
 Multipart form: `files[]`, `kind` (`auto|sql|csv|json-schema`), `options` (JSON), `base_iri` and, for apply, `expect_digest`. The preview outside a project is open to any signed-in account; preview and apply inside a project need write access. The preview returns classes, decisions, notices, ignored items and a `digest`. `apply` requires `expect_digest` (422 `missing_digest` otherwise) and answers 409 `stale_preview` if the project or files changed since the preview; the import can be undone with `POST /ops/undo`. Limits: 2 MB per file, 10 MB per request (413), 50 files, 400 tables. Details: `docs/CONTRACTS.md` §18.
 
-### Data Therapy workshop — `/api/projects/{pid}/workshop` (L56 to L58) {#atelier-data-therapy-api}
+### Data Therapy workshop — `/api/projects/{pid}/workshop` (L56 to L61) {#atelier-data-therapy-api}
 
-Exact contracts: `docs/CONTRACTS.md` §21 (sessions, glossary, queue, stream), §22 (wall, hand-over to the model, Krakie), §22.1 (rule sheet, matrix, disagreements), §22.2 (tips, AI). Here is the route map; bodies and stable error codes (`scribe_required`, `ai_disabled`, `board_author_limit`…) are in the contracts. Content writes require the editor role **and** the scribe's pen (`X-Workshop-Seat` header); the `contribute` level (any member, reader included) applies to the wall, proposals, votes and links.
+Exact contracts: `docs/CONTRACTS.md` §21 (sessions, glossary, queue, stream), §22 (wall, hand-over to the model, Krakie), §22.1 (rule sheet, matrix, disagreements), §22.2 (tips, AI), §22.3 (agenda, pause, closing, snapshots, lifecycle, L60), §22.4 (participant requests, L61). Here is the route map; bodies and stable error codes (`scribe_required`, `ai_disabled`, `board_author_limit`…) are in the contracts. Content writes require the editor role **and** the scribe's pen (`X-Workshop-Seat` header); the `contribute` level (any member, reader included) applies to the wall, proposals, votes and links.
 
 | Group | Routes (under `/api/projects/{pid}/workshop`) |
 |---|---|
-| Workshop, sessions, pen | `GET /`, `POST /sessions`, `PUT\|DELETE /sessions/{sid}`, `GET /sessions/{sid}/projection`, `POST\|DELETE /scribe`, `GET /events` (SSE stream or `poll=1`), `PUT /settings` (AI, classification levels, levels excluded from AI), `GET /coverage` |
+| Workshop, sessions, pen | `GET /`, `POST /sessions`, `PUT\|DELETE /sessions/{sid}`, `GET /sessions/{sid}/projection`, `POST\|DELETE /scribe`, `GET /events` (SSE stream or `poll=1`), `PUT /settings` (AI and AI-excluded levels: owner only, 403 `ai_owner_only`; classification levels: scribe), `GET /coverage` |
 | Glossary, questions, open points | `POST /glossary`, `PUT\|DELETE /glossary/{id}`, `POST /glossary/{id}/promote`, `…/promote-candidate`, `…/disagreement`; `POST /questions`, `POST /open-points` (and `PUT\|DELETE …/{id}`) |
 | Wall | `GET /board`, `GET /board/timeline`, `POST /board/notes`, `PUT\|DELETE /board/notes/{id}`, `…/accept`, `…/reject`, `…/to-item`, `POST /board/groups`, `…/to-term`, `POST /board/links`, `PUT\|DELETE /board/links/{id}`, `…/to-relation`, `POST /board/dots`, `DELETE /board/dots/{id}` |
 | Rule sheet | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST\|DELETE /rules/{id}/terms`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
 | Source matrix | `POST /data-sources`, `PUT\|DELETE /data-sources/{id}`, `GET /data-sources/matrix` |
 | Reported disagreements | `GET\|POST /disagreements`, `PUT\|DELETE /disagreements/{id}` |
 | Participant proposals | `GET\|POST /inbox`, `POST /inbox/{id}/accept\|reject`, `DELETE /inbox/{id}` |
+| Pause, closing, snapshots (L60) | `POST /sessions/{sid}/pause`, `…/resume`, `…/close`, `…/reopen` (editor and scribe's pen; 409 `session_bad_transition`); `GET\|POST /sessions/{sid}/snapshots`, `GET\|DELETE /sessions/{sid}/snapshots/{id}` |
+| Lifecycle (L60) | `PUT\|DELETE /glossary/{id}/lifecycle` (session option; 409 `lifecycle_disabled`) |
+| Participant requests (L61) | `GET\|POST /requests` (any member can create), `DELETE /requests/{id}` (author), `POST /requests/{id}/acknowledge\|done\|dismiss\|give-floor\|pause-session` (scribe) |
 | Krakie | `POST /krakie/opinion`, `POST /krakie/tips`, `POST /krakie/tips/{id}/dismiss`, `POST /krakie/ai` (409 `ai_disabled` until AI is enabled for the project) |
 
 Example: `curl -b cookies.txt -H "Content-Type: application/json" -H "X-Workshop-Seat: $SEAT" -d '{"session_id":"s-1","nature":"thing","text":"Order"}' http://localhost:8088/api/projects/atelier/workshop/board/notes` (an editor's sticky note goes to the wall; Krakie's goes to the tray).

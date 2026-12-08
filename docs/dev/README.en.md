@@ -2,7 +2,7 @@
 
 This manual describes how OntoForge is coded: where each function lives, which libraries (exact versions) and why, how the pieces talk to each other, which pitfalls await the next developer, and how to add a screen, a rule, a route or a recipe. It is written for someone taking over the project without the agents who wrote it. To *use* OntoForge, read the user guide (`docs/guide/utilisateur.en.md`); for the rule catalogue, `docs/guide/regles.en.md`. Version française : [README.md](README.md).
 
-State verified on 23 November 2026 (lot L51, decision D-L51-01). The manual is published on GitHub with the rest of the repository and is **not embedded in the application**.
+State verified on 23 November 2026 (lot L51, decision D-L51-01; chapters 20 and 21: 8 December 2026, lots L60 and L61). The manual is published on GitHub with the rest of the repository and is **not embedded in the application**.
 
 ## 1. Index {#sommaire}
 
@@ -27,6 +27,8 @@ State verified on 23 November 2026 (lot L51, decision D-L51-01). The manual is p
 | 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.en.md) | from source to production |
 | 18 | [Tests](18-tests.en.md) | pytest, oracle, Playwright recipes, screenshots |
 | 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions, Data Therapy wall, rule sheet, facilitator and AI Krakie, Word and PDF exports, .krk archive |
+| 20 | [Workshop: agenda, lifecycle, pause, snapshots, requests](20-atelier-seance-demandes.en.md) | session status and write guard, flexible agenda, optional lifecycle, snapshots, AI rights, ≠ marker, participant requests (L60, L61) |
+| 21 | [Workshop screens: session, agenda, requests](21-atelier-ecrans-seance-demandes.en.md) | banners, session drawer, agenda editor, lifecycle, requests panel and desk, projected view |
 
 Each chapter also exists in French (`NN-subject.md`, same anchors).
 
@@ -42,6 +44,7 @@ Each chapter also exists in French (`NN-subject.md`, same anchors).
 | **add a screen** | 15 §13, 02 §9, 18 §11 |
 | add a language or a text | 15 §6, `skills/i18n-ecriture-sure/SKILL.md` |
 | understand sessions, sharing, conflicts | 12, 02 §4, 13 |
+| **touch the workshop** (session, pause, requests) | 19, then 20 (server) and 21 (screens) |
 | understand the assistant and its guardrails | 11, 16, 15 §5 |
 | touch import / export | 04, 14, 03 |
 | deploy or fix CI | 17, 16, `deploy/cloudrun/README.md` |
@@ -52,7 +55,7 @@ Each chapter also exists in French (`NN-subject.md`, same anchors).
 
 - Plan of every chapter: role; files and responsibilities; flow (Mermaid diagram); libraries with exact version and reason; key structures; decisions (D-xxx); pitfalls; "how to add…".
 - Citing code: a path from the repository root in backquotes, for example `backend/ontoforge/ratelimit.py`. A symbol is cited `path::symbol` (function, class or module-level constant; `path::Class.method` for a member; `path::object.member` in TypeScript). No line numbers (they move).
-- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 19 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
+- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 21 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
 - Examples: a path or symbol that does not exist yet (file to create, hypothetical name) is prefixed with `exemple:` inside the backquotes (`exemple:frontend/src/screens/Nouveau.tsx`); patterns containing `<n>`, `*`, `…`, `{x}` or a space are not checked either.
 - Anchors: every level-1 or level-2 heading carries a `{#id}` anchor; the anchor is not translated. Internal links point to these anchors (`02-communication-front-back.en.md#if-match`).
 - What is not verified is marked `À CONFIRMER` (to be confirmed) and listed in §5 [Open points](#points-ouverts); an external API not confirmed in the code is marked `À VÉRIFIER`.

@@ -118,7 +118,7 @@ The test `test_b13_cloudrun_env_sum_at_worst_fits_in_2_gib` reads `env.yaml` bac
 The working repository (`/home/claude/OntoForge`, with its lots, journals and screenshots) is **not** the GitHub one. `tools/git/publish.sh "message" [--push]`:
 
 1. exports the **committed** state of `HEAD` (`git archive`), never the working tree;
-2. removes `ref/`, `journal/securite/`, `journal/L18/video/` and `*.whl`;
+2. removes "ref/", "journal/securite/", "journal/L18/video/" and `*.whl`;
 3. searches for secrets (families of API keys, PEM blocks, password hashes, `.env` files, API keys in `settings.json`); the exact patterns and exceptions stay in the script; a hit **cancels** the publication;
 4. synchronises into the publication clone (`/home/claude/ontoforge-pub` by default, variables `ONTOFORGE_SRC`, `ONTOFORGE_PUB`, `PUBLISH_BRANCH`) then commits with the attribution lines;
 5. pushes only if `--push` is given.

@@ -265,6 +265,7 @@ def run(pid: str, p: Project, body: Any) -> AiResponse:
     body = body_dict(body if body is not None else {}, {"session_id", "role", "provider_id"})
     ws = p.workshop or WorkshopState()
     s = find(ws.sessions, body.get("session_id"), "session_not_found")
+    service.check_writable(s, True)   # L60 : séance close en lecture seule
     role = choice(body.get("role"), "role", ROLES)
     provider_id = body.get("provider_id")
     if provider_id is not None and (not isinstance(provider_id, str) or not 0 < len(provider_id) <= 64):

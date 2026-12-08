@@ -1,7 +1,8 @@
 """Facilitator tips of the Data Therapy framework, proposed by Krakie at the right time (L58, CONTRACTS.md §22.2).
 
 The nine tooltips of the framework (passport or stamp, newcomer rule, naive question, reverse reading, magic question,
-sentence test, 30-second rule for synonyms, 45-minute brain break, circles first), worded generically (no domain or
+sentence test, 30-second rule for synonyms, 45-minute brain break, circles first), plus « a clarification is waiting »
+(L61, a participant's request open for more than 3 minutes), worded generically (no domain or
 customer vocabulary). Each tip has deterministic triggers computed from the session (phase, timer, glossary, board,
 rules); no language model is involved.
 
@@ -26,22 +27,24 @@ from .model import Session, WorkshopState
 from .service import WorkshopError, body_dict, find
 
 TIP_IDS: tuple[str, ...] = ("passport", "newcomer", "naive_question", "reverse_reading", "magic_question", "sentence_test",
-                            "synonyms_30s", "brain_break", "circles_first")
+                            "synonyms_30s", "brain_break", "circles_first", "clarification_waiting")
 WORK_PHASES = ("discovery", "draft_modeling", "source_mapping", "rules_capture")
 ALL_PHASES = ("framing",) + WORK_PHASES + ("wrap_up",)
 # tip -> phases where it may be proposed, triggers (catalogue order; see ``_candidates`` for the priority)
 CATALOGUE: dict[str, dict[str, tuple[str, ...]]] = {
     "passport": {"phases": ("discovery", "draft_modeling"), "triggers": ("term_granularity_open",)},
     "newcomer": {"phases": ("discovery", "draft_modeling", "rules_capture"), "triggers": ("term_without_definition", "rule_statement_long")},
-    "naive_question": {"phases": WORK_PHASES, "triggers": ("participant_silent",)},
+    "naive_question": {"phases": WORK_PHASES + ("custom",), "triggers": ("participant_silent",)},
     "reverse_reading": {"phases": ("draft_modeling",), "triggers": ("link_to_check",)},
     "magic_question": {"phases": ("rules_capture",), "triggers": ("few_rules",)},
     "sentence_test": {"phases": ("draft_modeling",), "triggers": ("arrow_without_verb",)},
     "synonyms_30s": {"phases": ("discovery", "draft_modeling"), "triggers": ("two_words", "duplicate_terms")},
-    "brain_break": {"phases": ALL_PHASES, "triggers": ("break_due", "phase_overrun")},
+    "brain_break": {"phases": ALL_PHASES + ("custom",), "triggers": ("break_due", "phase_overrun")},
     "circles_first": {"phases": ("discovery", "draft_modeling"), "triggers": ("attributes_first",)},
+    # L61 (D-L61-05) : une demande de clarification d'un participant attend depuis plus de 3 minutes
+    "clarification_waiting": {"phases": ALL_PHASES + ("custom",), "triggers": ("clarification_open",)},
 }
-PRIORITY = ("brain_break", "naive_question", "synonyms_30s", "sentence_test", "passport", "circles_first", "newcomer",
+PRIORITY = ("clarification_waiting", "brain_break", "naive_question", "synonyms_30s", "sentence_test", "passport", "circles_first", "newcomer",
             "reverse_reading", "magic_question")
 
 MIN_INTERVAL_S = 180      # one new tip per session every 3 minutes at most
@@ -51,7 +54,7 @@ LONG_RULE_WORDS = 30      # « newcomer » rule: a statement longer than this is
 GOLDEN_RULES = 5          # playbook: capture 5 golden rules
 FEW_RULES_AFTER_S = 300   # « magic question » once the phase has run for 5 minutes
 
-TargetKind = Literal["term", "rule", "link", "participant", "session"]
+TargetKind = Literal["term", "rule", "link", "participant", "session", "request"]
 
 
 class Target(BaseModel):
@@ -127,11 +130,22 @@ def _en() -> int:
     return 1 if service.lang() == "en" else 0
 
 
-def catalogue() -> list[dict]:
-    """The nine tips, for ``GET …/workshop`` → ``framework.facilitator_tips``."""
+def _ask(tip: str) -> str:
+    return messages.TIPS[tip][1][_en()]
+
+
+def tip_ids(lifecycle: bool) -> tuple[str, ...]:
+    """L60 (D-L60-06): with the life-cycle option off, the « passport or stamp » tip is not offered at all."""
+    return TIP_IDS if lifecycle else tuple(t for t in TIP_IDS if t != "passport")
+
+
+def catalogue(lifecycle: bool = False) -> list[dict]:
+    """The tips, for ``GET …/workshop`` → ``framework.facilitator_tips`` (nine, eight without the passport tip when the
+    life-cycle option is off). ``phases``: built-in phases, plus ``custom`` for the tips that may come out in a custom phase
+    of the agenda (L60)."""
     en = _en()
-    return [{"id": t, "title": messages.TIPS[t][0][en], "ask": messages.TIPS[t][1][en], "phases": list(CATALOGUE[t]["phases"]),
-             "triggers": list(CATALOGUE[t]["triggers"])} for t in TIP_IDS]
+    return [{"id": t, "title": messages.TIPS[t][0][en], "ask": _ask(t), "phases": list(CATALOGUE[t]["phases"]),
+             "triggers": list(CATALOGUE[t]["triggers"])} for t in tip_ids(lifecycle)]
 
 
 def _norm(s: str) -> str:
@@ -162,9 +176,17 @@ def _candidates(pid: str, p: Project, s: Session) -> list[tuple[str, str, str, l
     links = [x for x in b.links if x.session_id == s.id]
     found: dict[str, tuple[str, str, list[dict]]] = {}
 
+    kind = s.builtin_of() or "custom"   # L60 : phase de l'agenda -> phase intégrée, ou « custom »
+
     def hit(tip: str, trigger: str, targets: list[dict], **params: Any) -> None:
-        if tip not in found and s.phase in CATALOGUE[tip]["phases"]:
+        if tip not in found and kind in CATALOGUE[tip]["phases"]:
             found[tip] = (trigger, _because(trigger, **params), targets[:10])
+
+    from . import requests as rq   # L61 (D-L61-05)
+    waiting = rq.waiting_clarification(pid, s.id)
+    if waiting:
+        hit("clarification_waiting", "clarification_open", [{"kind": "request", "id": waiting["request_id"]}], n=waiting["count"],
+            min=rq.CLARIFICATION_WAIT_S // 60)
 
     tv = service.timer_view(s)
     cur = tv["phases"][s.phase]
@@ -196,7 +218,7 @@ def _candidates(pid: str, p: Project, s: Session) -> list[tuple[str, str, str, l
         hit("sentence_test", "arrow_without_verb", [{"kind": "link", "id": x.id} for x in unnamed], n=len(unnamed))
 
     open_g = [t for t in ws.glossary if not (t.granularity and t.granularity.decision)]
-    if open_g:
+    if open_g and s.lifecycle_enabled:   # L60 (D-L60-06) : pas de « passeport ou tampon » option éteinte
         hit("passport", "term_granularity_open", [{"kind": "term", "id": t.id} for t in open_g], term=open_g[0].term, n=len(open_g))
 
     decided = [t.granularity.decision for t in ws.glossary if t.granularity and t.granularity.decision]
@@ -205,7 +227,7 @@ def _candidates(pid: str, p: Project, s: Session) -> list[tuple[str, str, str, l
         hit("circles_first", "attributes_first", [{"kind": "term", "id": t.id} for t in ws.glossary
                                                    if t.granularity and t.granularity.decision == "attribute"], attrs=attrs, concepts=concepts)
 
-    if s.phase == "rules_capture":
+    if kind == "rules_capture":
         long_ = [r for r in ws.rules if len(r.text.split()) > LONG_RULE_WORDS]
         if long_:
             hit("newcomer", "rule_statement_long", [{"kind": "rule", "id": r.id} for r in long_], n=len(long_), words=LONG_RULE_WORDS)
@@ -218,7 +240,7 @@ def _candidates(pid: str, p: Project, s: Session) -> list[tuple[str, str, str, l
     if named:
         hit("reverse_reading", "link_to_check", [{"kind": "link", "id": named[-1].id}], label=named[-1].label)
 
-    if s.phase == "rules_capture" and cur["elapsed_s"] >= FEW_RULES_AFTER_S:
+    if kind == "rules_capture" and cur["elapsed_s"] >= FEW_RULES_AFTER_S:
         mine = [r for r in ws.rules if r.origin.session_id == s.id]
         if len(mine) < GOLDEN_RULES:
             hit("magic_question", "few_rules", [{"kind": "session", "id": s.id}], n=len(mine), goal=GOLDEN_RULES)
@@ -236,7 +258,7 @@ def _rate(pid: str) -> None:
 
 def _tip(tip: str, trigger: str, because: str, targets: list[dict], phase: str) -> Tip:
     en = _en()
-    return Tip(id=tip, title=messages.TIPS[tip][0][en], ask=messages.TIPS[tip][1][en], trigger=trigger, because=because,
+    return Tip(id=tip, title=messages.TIPS[tip][0][en], ask=_ask(tip), trigger=trigger, because=because,
                phase=phase, targets=[Target(**x) for x in targets], at=service.iso())
 
 

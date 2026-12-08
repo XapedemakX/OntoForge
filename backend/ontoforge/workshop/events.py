@@ -47,6 +47,11 @@ TYPES = (
     "krakie.tip", "krakie.tip_dismissed", "krakie.ai_proposed",
     # L58 : désaccords signalés (revue scout B1)
     "disagreement.added", "disagreement.updated", "disagreement.deleted",
+    # L60 : cycle de vie, statut de séance, instantanés, marqueurs ≠ (CONTRACTS §22.3)
+    "term.lifecycle_changed", "session.paused", "session.resumed", "session.closed", "session.reopened",
+    "snapshot.created", "snapshot.deleted", "markers.changed",
+    # L61 : demandes des participants (CONTRACTS §22.4) ; ni compte, ni prénom, ni texte
+    "request.created", "request.updated",
 )
 
 

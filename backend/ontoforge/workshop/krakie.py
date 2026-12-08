@@ -106,12 +106,12 @@ def findings(pid: str, p: Project, s: Session) -> list[dict]:
         if none:
             out.append(_f("uncovered", "coverage", [{"kind": "question", "id": c["id"]} for c in none[:10]], n=len(none)))
     open_groups = [g for g in groups if g.result is None]
-    if s.phase in ("draft_modeling", "source_mapping", "rules_capture", "wrap_up") and open_groups:
+    if s.builtin_of() in ("draft_modeling", "source_mapping", "rules_capture", "wrap_up") and open_groups:
         out.append(_f("groups_not_terms", "coverage", [{"kind": "group", "id": g.id} for g in open_groups[:10]], n=len(open_groups)))
 
     # time
     tv = service.timer_view(s)
-    cur = tv["phases"][s.phase]
+    cur = tv["phases"][s.phase]   # L60 : toute phase de l'agenda, intégrée ou personnalisée
     if tv["running"] and cur["remaining_s"] < 0:
         out.append(_f("overrun", "time", [], min=(-cur["remaining_s"]) // 60 + 1))
     if tv["break"]["due"]:
@@ -125,8 +125,13 @@ def findings(pid: str, p: Project, s: Session) -> list[dict]:
     for g in groups:
         if count[g.id] >= CATCH_ALL_NOTES or _norm(g.name) in CATCH_ALL_NAMES:
             out.append(_f("catch_all_object", "signals", [{"kind": "group", "id": g.id}], signal=True, name=g.name, n=count[g.id]))
-        elif count[g.id] == 0 and g.result is None:
-            out.append(_f("phantom_entity", "signals", [{"kind": "group", "id": g.id}], signal=True, name=g.name))
+    # L60 (D-L60-01) : entité fantôme du framework = terme promu en classe (ou relié à une classe) sans cycle de vie ;
+    # seulement quand l'option cycle de vie est active sur la séance
+    if s.lifecycle_enabled:
+        for t in ws.glossary:
+            if (t.promoted and t.promoted.kind in ("class", "link") and t.promoted.iri in p.onto.classes
+                    and service.promotion_state(p.onto, t.promoted) == "active" and not (t.lifecycle and t.lifecycle.states)):
+                out.append(_f("phantom_entity", "signals", [{"kind": "term", "id": t.id}], signal=True, name=t.term))
     texts = [("note", n.id, n.text) for n in notes] + [("group", g.id, g.name) for g in groups] + [("term", t.id, t.term) for t in ws.glossary]
     jargon = [(k, i, tx) for k, i, tx in texts if _words(tx) & JARGON]
     if jargon:
@@ -169,6 +174,7 @@ def opinion(pid: str, p: Project, body: Any) -> dict:
     body = body_dict(body if body is not None else {}, {"session_id", "propose"})
     ws = service.state(p)
     s = find(ws.sessions, body.get("session_id"), "session_not_found")
+    service.check_writable(s, True)   # L60 : séance close en lecture seule
     propose = body.get("propose", True)
     if not isinstance(propose, bool):
         raise WorkshopError(422, "bad_type", field="propose", expected="booléen" if service.lang() == "fr" else "boolean")

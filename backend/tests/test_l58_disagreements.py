@@ -23,7 +23,8 @@ def report(s, **kw):
 
 
 def events(s, last):
-    return [(e["type"], e["data"]) for e in s.get(f"/events?poll=1&after={last}").json()["events"]]
+    # L60 : « markers.changed » (marqueurs ≠) suit chaque changement ; vérifié dans tests/test_l60_workshop.py
+    return [(e["type"], e["data"]) for e in s.get(f"/events?poll=1&after={last}").json()["events"] if e["type"] != "markers.changed"]
 
 
 def test_report_both_kinds_and_read(ws):  # noqa: F811

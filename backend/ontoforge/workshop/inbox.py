@@ -111,7 +111,31 @@ def view(pid: str, recent: int = 100, names: bool = False, reactions: bool = Tru
             "my_proposals": my_props, "limits": LIMITS}
 
 
-def contribute(pid: str, ws: WorkshopState, body: Any) -> dict:
+def _check_session_state(ws: WorkshopState, sid: Optional[str], target: Optional[dict], scribe: bool) -> None:
+    """L60, SEC-L60-01: pause and closing apply whether or not ``session_id`` is given.
+
+    With a session: that session. Without one: the session the target (term or question) comes from, if it still exists;
+    otherwise the project as a whole: refused while a session is paused (scribe excepted), and refused when the project
+    has sessions and all of them are closed."""
+    if sid is not None:
+        service.check_writable(find(ws.sessions, sid, "session_not_found"), scribe)
+        return
+    if target is not None:
+        items = ws.glossary if target.get("kind") == "term" else ws.questions
+        t = next((x for x in items if x.id == target.get("id")), None)
+        osid = t.origin.session_id if t is not None else None
+        s = next((x for x in ws.sessions if x.id == osid), None) if osid else None
+        if s is not None:
+            service.check_writable(s, scribe)
+            return
+    for s in ws.sessions:
+        if s.status == "paused":
+            service.check_writable(s, scribe)
+    if ws.sessions and all(s.status == "closed" for s in ws.sessions):
+        service.check_writable(ws.sessions[-1], scribe)
+
+
+def contribute(pid: str, ws: WorkshopState, body: Any, scribe: bool = False) -> dict:
     from ..auth import limiter
     body = body_dict(body, {"kind", "session_id", "text", "detail", "target", "reaction", "name"})
     me = user()
@@ -119,8 +143,8 @@ def contribute(pid: str, ws: WorkshopState, body: Any) -> dict:
         raise WorkshopError(429, "contribution_rate", max=LIMITS["per_minute"])
     kind = choice(body.get("kind"), "kind", KINDS)
     sid = body.get("session_id")
-    if sid is not None:
-        find(ws.sessions, sid, "session_not_found")
+    raw_t = body.get("target")
+    _check_session_state(ws, sid, raw_t if isinstance(raw_t, dict) else None, scribe)   # L60, SEC-L60-01 : pause et clôture, séance ou non
     name = clean(body.get("name"), "name", "first_name")
     if name and not service.first_name_ok(name):   # SEC-L56-06, SEC-L57-03 : mêmes contrôles que les participants d'une séance
         raise WorkshopError(422, "bad_first_name")
@@ -163,11 +187,15 @@ def _get(items: list[dict], cid: str) -> dict:
     raise WorkshopError(404, "contribution_not_found", id=str(cid)[:40])
 
 
-def withdraw(pid: str, cid: str, can_moderate: bool) -> dict:
+def withdraw(pid: str, cid: str, can_moderate: bool, ws: Optional[WorkshopState] = None) -> dict:
     """The author withdraws a pending proposal, a vote or a reaction; the scribe may remove any item."""
     with _lock:
         items = _load(pid)
         x = _get(items, cid)
+        if ws is not None:   # L60, SEC-L60-01 : même règle qu'à la contribution, séance ou non
+            sid = x.get("session_id")
+            known = sid is not None and any(y.id == sid for y in ws.sessions)
+            _check_session_state(ws, sid if known else None, x.get("target"), can_moderate)
         if not can_moderate and (x.get("author") != user() or x["status"] not in ("pending", "counted")):
             raise WorkshopError(403, "not_author")
         items = [y for y in items if y["id"] != cid]

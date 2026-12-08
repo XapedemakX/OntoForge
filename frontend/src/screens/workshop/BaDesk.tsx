@@ -7,6 +7,8 @@ import { Icon, useToast } from '../../kit'
 import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip, useAsk } from './common'
 import { glossaryHints, levelCounts, PROMO_KINDS, REACTIONS, statusCounts, type PromoKind, type TermStatus } from './logic'
 import { KrakiePanel, krakieOf } from './Krakie'
+import { LifecyclePanel, PhantomChip } from './Lifecycle'
+import { isPhantom, passportView, phaseName } from './logic'
 import { ParticipantsPanel } from './Participants'
 import { wapi, type Contribution, type InboxView, type OpenPoint, type Question, type Rule, type Session, type Term, type WorkshopView } from './wapi'
 
@@ -87,6 +89,7 @@ function Glossary({ pid, view, scribe, act, selected, setSelected, fresh, sessio
               onClick={() => setSelected(x.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(x.id) } }}>
               <span className="t"><span>{x.term}</span><small>{x.definition || t('ws.noDef')}</small></span>
               {promoted ? <KindTag kind={x.promoted!.kind} /> : <StatusChip s={x.status} />}
+              {session.lifecycle_enabled && isPhantom(x) && <PhantomChip />}
               <span className="ws-votes" title={t('ws.votesN', { n: v })}><Icon name="thumbs-up" />{v || '·'}</span>
             </li>)
         })}
@@ -119,7 +122,7 @@ function TermCard(props: Props) {
         <div className="top">
           <div className="grow" style={{ minWidth: 0 }}>
             <h1 id="ws-f-h">{x.term}</h1>
-            <div className="origin">{x.origin.author ? t('ws.origin', { who: x.origin.author, phase: x.origin.phase ? t('ws.phase.' + x.origin.phase) : '—' }) : t('ws.originNoAuthor', { phase: x.origin.phase ? t('ws.phase.' + x.origin.phase) : '—' })}</div>
+            <div className="origin">{x.origin.author ? t('ws.origin', { who: x.origin.author, phase: x.origin.phase ? phaseName(x.origin.phase, session.agenda, b => t('ws.phase.' + b), t('ws.phaseRemoved')) : '—' }) : t('ws.originNoAuthor', { phase: x.origin.phase ? phaseName(x.origin.phase, session.agenda, b => t('ws.phase.' + b), t('ws.phaseRemoved')) : '—' })}</div>
           </div>
           <div className="ws-stepper" role="group" aria-label={t('ws.statusLabel')}>
             {(['heard', 'defined', 'validated'] as const).map(s => (
@@ -148,26 +151,29 @@ function TermCard(props: Props) {
         </div>
       </section>
       <Passport {...props} x={x} />
+      {session.lifecycle_enabled && x.promoted && x.promotion_state === 'active' && <LifecyclePanel pid={pid} session={session} x={x} scribe={scribe} act={act} />}
       <Promote {...props} x={x} />
     </>
   )
 }
-/** « Passeport ou tampon ? » (L58, phase 1) : les deux questions d'or du framework, la suggestion, la décision du groupe. */
-function Passport({ pid, view, scribe, act, x }: Props & { x: Term }) {
+/** « Passeport ou tampon ? » (L58, phase 1) : les deux questions d'or du framework, la suggestion, la décision du groupe.
+ *  D-L60-06 : option cycle de vie éteinte, ni questions ni suggestion ; seule la décision concept ou attribut reste. */
+function Passport({ pid, view, session, scribe, act, x }: Props & { x: Term }) {
   const { t } = useI18n()
+  const lc = !!session.lifecycle_enabled
   const g = x.granularity ?? { lifecycle: null, independent_links: null, decision: null, attribute_of: null }
   const put = (patch: Partial<NonNullable<Term['granularity']>>) => act(() => wapi.update(pid, 'glossary', x.id, { granularity: patch }))
-  const sugg = g.lifecycle !== null ? (g.lifecycle ? 'concept' : 'attribute') : g.independent_links !== null ? (g.independent_links ? 'concept' : 'attribute') : null
+  const { questions, suggestion: sugg } = passportView(g, lc)
   const yn = (k: 'lifecycle' | 'independent_links') => (
-    <div className="ws-pp-q"><span>{t('ws.pp.q.' + k)}</span>
+    <div className="ws-pp-q" key={k}><span>{t('ws.pp.q.' + k)}</span>
       <div className="seg" role="group" aria-label={t('ws.pp.q.' + k)}>
         {([true, false] as const).map(v => <button key={String(v)} type="button" aria-pressed={g[k] === v} disabled={!scribe} onClick={() => void put({ [k]: g[k] === v ? null : v })} data-testid={'ws-pp-' + k + '-' + (v ? 'yes' : 'no')}>{t(v ? 'ws.pp.yes' : 'ws.pp.no')}</button>)}
       </div></div>)
   return (
     <section className="card ws-pp" aria-labelledby="ws-pp-h" data-testid="ws-passport">
-      <div className="hd"><h2 id="ws-pp-h">{t('ws.pp.title')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('ws.pp.sub')}</span></div>
+      <div className="hd"><h2 id="ws-pp-h">{t(lc ? 'ws.pp.title' : 'ws.pp.titleNoLc')}</h2><span className="grow" />{lc && <span className="muted" style={{ fontSize: 12 }}>{t('ws.pp.sub')}</span>}</div>
       <div className="bd">
-        {yn('lifecycle')}{yn('independent_links')}
+        {questions.map(yn)}
         <div className="ws-pp-dec">
           {sugg && !g.decision && <span className="muted">{t('ws.pp.suggest', { what: t('ws.pp.' + sugg) })}</span>}
           <div className="seg" role="group" aria-label={t('ws.pp.decision')}>

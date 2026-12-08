@@ -294,6 +294,7 @@ def test_source_matrix_and_data_gap(ws):  # noqa: F811
 
 
 def test_passport_or_stamp(ws):  # noqa: F811
+    ws.put(f"/sessions/{ws.sid}", {"lifecycle_enabled": True})   # D-L60-06 : questions visibles option allumée seulement
     v = term(ws, "Véhicule")
     k = term(ws, "Kilométrage")
     t = ws.put(f"/glossary/{v['id']}", {"granularity": {"lifecycle": True, "independent_links": True}}).json()

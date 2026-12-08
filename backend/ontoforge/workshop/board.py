@@ -247,7 +247,15 @@ def _phase(ws: WorkshopState, s, raw: Any) -> str:
     from .model import canon_phase, PHASES
     if raw is None:
         return s.phase
-    return choice(canon_phase(raw), "phase", PHASES)
+    return choice(canon_phase(raw), "phase", tuple(a.id for a in s.agenda) or PHASES)   # L60 : phases de l'agenda
+
+
+def _writable(ws: Optional[WorkshopState], sid: str, scribe: bool) -> None:
+    """L60 (D-L58-05): paused session, the scribe only; closed session, nobody (a deleted session: nothing to check)."""
+    from .service import check_writable
+    s = next((x for x in (ws.sessions if ws else []) if x.id == sid), None)
+    if s is not None:
+        check_writable(s, scribe)
 
 
 # ---- notes --------------------------------------------------------------------------------------------------------------
@@ -265,6 +273,7 @@ def add_note(pid: str, ws: WorkshopState, body: Any, krakie: bool = False, scrib
     if not krakie:
         _rate(pid, "create")
     s = _session(ws, body.get("session_id"))
+    _writable(ws, s.id, scribe or krakie)
     name = clean(body.get("name"), "name", "first_name")
     if name and not first_name_ok(name):
         raise WorkshopError(422, "bad_first_name")
@@ -309,6 +318,7 @@ def update_note(pid: str, ws: WorkshopState, nid: str, body: Any, scribe: bool) 
     with _lock:
         b = load(pid)
         n = _note(b, nid)
+        _writable(ws, n.session_id, scribe)
         own = n.author.kind == "human" and n.author.login == user() and n.status == "wall"
         if not scribe and (not own or "group_id" in body or "phase" in body):
             raise WorkshopError(403, "not_author") if not own else WorkshopError(409, "scribe_required")
@@ -328,10 +338,11 @@ def update_note(pid: str, ws: WorkshopState, nid: str, body: Any, scribe: bool) 
     return n
 
 
-def delete_note(pid: str, nid: str, scribe: bool, removed_links: Optional[list] = None) -> Note:
+def delete_note(pid: str, nid: str, scribe: bool, removed_links: Optional[list] = None, ws: Optional[WorkshopState] = None) -> Note:
     with _lock:
         b = load(pid)
         n = _note(b, nid)
+        _writable(ws, n.session_id, scribe)
         if not scribe and not (n.author.kind == "human" and n.author.login == user()):
             raise WorkshopError(403, "not_author")
         b.notes = [x for x in b.notes if x.id != nid]
@@ -352,12 +363,13 @@ def _cascade_links(b: "Board", kind: str, eid: str, removed: Optional[list]) -> 
         removed.extend(gone)
 
 
-def decide_note(pid: str, nid: str, accept: bool, body: Any) -> Note:
+def decide_note(pid: str, nid: str, accept: bool, body: Any, ws: Optional[WorkshopState] = None) -> Note:
     """Scribe only: a Krakie note in the bin goes to the wall (``accept``, text and nature may be corrected) or is rejected."""
     body = body_dict(body if body is not None else {}, {"text", "nature", "x", "y"} if accept else set())
     with _lock:
         b = load(pid)
         n = _note(b, nid)
+        _writable(ws, n.session_id, True)
         if n.status != "pending":
             raise WorkshopError(409, "note_decided", id=nid)
         if accept:
@@ -380,6 +392,7 @@ def decide_note(pid: str, nid: str, accept: bool, body: Any) -> Note:
 def add_group(pid: str, ws: WorkshopState, body: Any) -> Group:
     body = body_dict(body, {"session_id", "phase", "name", "x", "y", "note_ids"})
     s = _session(ws, body.get("session_id"))
+    _writable(ws, s.id, True)
     t = iso()
     g = Group(id=new_id("g"), session_id=s.id, phase=_phase(ws, s, body.get("phase")),
               name=clean(body.get("name"), "name", "group_name", required=True),
@@ -402,11 +415,12 @@ def add_group(pid: str, ws: WorkshopState, body: Any) -> Group:
     return g
 
 
-def update_group(pid: str, gid: str, body: Any) -> Group:
+def update_group(pid: str, gid: str, body: Any, ws: Optional[WorkshopState] = None) -> Group:
     body = body_dict(body, {"name", "x", "y"})
     with _lock:
         b = load(pid)
         g = _group(b, gid)
+        _writable(ws, g.session_id, True)
         if "name" in body:
             g.name = clean(body["name"], "name", "group_name", required=True)
         for f in ("x", "y"):
@@ -417,11 +431,12 @@ def update_group(pid: str, gid: str, body: Any) -> Group:
     return g
 
 
-def delete_group(pid: str, gid: str, removed_links: Optional[list] = None) -> Group:
+def delete_group(pid: str, gid: str, removed_links: Optional[list] = None, ws: Optional[WorkshopState] = None) -> Group:
     """The notes stay on the wall, ungrouped; the links touching the group and its dots go with it."""
     with _lock:
         b = load(pid)
         g = _group(b, gid)
+        _writable(ws, g.session_id, True)
         for n in b.notes:
             if n.group_id == gid:
                 n.group_id = None
@@ -463,6 +478,7 @@ def add_link(pid: str, ws: WorkshopState, body: Any, scribe: bool = False) -> Li
     body = body_dict(body, LINK_FIELDS)
     _rate(pid, "create")
     s = _session(ws, body.get("session_id"))
+    _writable(ws, s.id, scribe)
     label = clean(body.get("label"), "label", "link_label")
     t = iso()
     with _lock:
@@ -488,7 +504,7 @@ def _own_link(ln: "Link", scribe: bool) -> None:
         raise WorkshopError(403, "not_author")
 
 
-def update_link(pid: str, lid: str, body: Any, scribe: bool = True) -> Link:
+def update_link(pid: str, lid: str, body: Any, scribe: bool = True, ws: Optional[WorkshopState] = None) -> Link:
     """Rename (``label``) or turn round (``reverse: true``): the author of the link or the scribe."""
     body = body_dict(body, {"label", "reverse"})
     if "reverse" in body and body["reverse"] is not True:
@@ -497,6 +513,7 @@ def update_link(pid: str, lid: str, body: Any, scribe: bool = True) -> Link:
     with _lock:
         b = load(pid)
         ln = find(b.links, lid, "link_not_found")
+        _writable(ws, ln.session_id, scribe)
         _own_link(ln, scribe)
         new = ln.model_copy()
         if "label" in body:
@@ -512,10 +529,11 @@ def update_link(pid: str, lid: str, body: Any, scribe: bool = True) -> Link:
     return ln
 
 
-def delete_link(pid: str, lid: str, scribe: bool = True) -> Link:
+def delete_link(pid: str, lid: str, scribe: bool = True, ws: Optional[WorkshopState] = None) -> Link:
     with _lock:
         b = load(pid)
         ln = find(b.links, lid, "link_not_found")
+        _writable(ws, ln.session_id, scribe)
         _own_link(ln, scribe)
         b.links = [x for x in b.links if x.id != lid]
         save(pid, b)
@@ -530,11 +548,12 @@ def link_brief(ln: Link) -> dict:
 
 # ---- dots ---------------------------------------------------------------------------------------------------------------
 
-def add_dot(pid: str, ws: WorkshopState, body: Any) -> Dot:
+def add_dot(pid: str, ws: WorkshopState, body: Any, scribe: bool = False) -> Dot:
     """One dot of the caller on a wall note or a group of the session, in the session's current phase (stacking allowed)."""
     body = body_dict(body, {"session_id", "target"})
     _rate(pid, "create")
     s = _session(ws, body.get("session_id"))
+    _writable(ws, s.id, scribe)
     tg = body_dict(body.get("target"), {"kind", "id"}) if body.get("target") is not None else None
     if tg is None:
         raise WorkshopError(422, "required", field="target")
@@ -558,10 +577,11 @@ def add_dot(pid: str, ws: WorkshopState, body: Any) -> Dot:
     return d
 
 
-def delete_dot(pid: str, did: str, scribe: bool) -> Dot:
+def delete_dot(pid: str, did: str, scribe: bool, ws: Optional[WorkshopState] = None) -> Dot:
     with _lock:
         b = load(pid)
         d = find(b.dots, did, "dot_not_found")
+        _writable(ws, d.session_id, scribe)
         if d.author != user() and not scribe:
             raise WorkshopError(403, "not_author")
         b.dots = [x for x in b.dots if x.id != did]
@@ -618,7 +638,14 @@ def view(pid: str, ws: WorkshopState, sid: str, scribe: bool) -> dict:
         "dots": {"tallies": dot_tallies(b, sid, s.phase), "tallies_all": dot_tallies(b, sid), "mine": mine,
                  "per_person": s.dots_per_person, "used": used, "remaining": max(0, s.dots_per_person - used)},
         "natures": list(NATURES), "limits": LIMITS,
+        "status": s.status, "pause_message": s.pause_message, "timeline_enabled": s.lifecycle_enabled,   # L60
+        "disagreement_markers": _markers(ws, b, sid),   # L60 : marqueurs ≠ (identifiants et libellés seulement)
     }
+
+
+def _markers(ws: WorkshopState, b: "Board", sid: str) -> list[dict]:
+    from . import disagreements as dz
+    return dz.markers(ws, b, sid)
 
 
 def projection(pid: str, sid: str, phase: str) -> dict:
@@ -654,7 +681,9 @@ def timeline(pid: str, ws: WorkshopState, sid: str) -> dict:
     the event note). A thing that is
     neither a glossary term nor a synonym is flagged (``in_glossary: false``)."""
     from .krakie import _stem
-    find(ws.sessions, sid, "session_not_found")
+    s = find(ws.sessions, sid, "session_not_found")
+    if not s.lifecycle_enabled:   # L60 (D-L60-01) : frise liée à l'option cycle de vie ; post-it « événement » conservés
+        return {"session_id": sid, "enabled": False, "events": [], "missing_from_glossary": []}
     b = load(pid)
     wall = [n for n in b.notes if n.session_id == sid and n.status == "wall"]
     known = {_stem(v) for t in ws.glossary for v in (t.term, *t.synonyms)}
@@ -676,4 +705,4 @@ def timeline(pid: str, ws: WorkshopState, sid: str) -> dict:
             if not it["in_glossary"]:
                 missing.setdefault(_stem(it["text"]), it["text"])
         out.append({"order": i, "id": e.id, "text": e.text, "group_id": e.group_id, "things": items})
-    return {"session_id": sid, "events": out, "missing_from_glossary": list(missing.values())}
+    return {"session_id": sid, "enabled": True, "events": out, "missing_from_glossary": list(missing.values())}

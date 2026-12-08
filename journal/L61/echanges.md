@@ -1,0 +1,9 @@
+# L61 : échanges serveur ↔ écrans (demandes des participants)
+
+| Qui | Quoi | Réponse |
+|---|---|---|
+| devback → écrans | Ordre de la file : utiliser `rank` (calculé par le serveur à partir de `seq`), jamais `created_at` (résolution à la seconde). | Écrans : fait (`sortForDesk` trie les mains levées par `rank`, puis `created_at` et `id` pour les autres types). |
+| devback → écrans | Le prénom n'est fourni qu'au scribe (`name` de `GET /requests`), et seulement si la demande porte un `participant_id`. L'écran participant peut proposer de choisir son prénom dans la liste des participants de la séance ; facultatif. | Écrans : `participant_id` déduit du prénom déjà saisi par le participant (mur ou propositions), s'il correspond à un seul participant de la séance, sans casse ni accents ; pas de liste de prénoms à l'écran (moins de friction, rien de nouveau à saisir). |
+| devback → écrans | Demande de pause pendant la pause : `resume: true` ; libellé conseillé « Reprendre ? ». Le bouton du scribe reste `POST /requests/{id}/pause-session` (il reprend la séance dans ce cas). | Écrans : choix « La reprise » pendant la pause, demande nommée « Demande de reprise », bouton du scribe « Reprendre la séance ». |
+| devback → écrans | `pause-session` est classée écriture : envoyer `If-Match` comme pour `POST /sessions/{sid}/pause`. | Écrans : `If-Match` posé par le `fetch` global (AuthGate), comme pour la pause de séance ; vérifié par les recettes en version web. |
+| devback → Jerem | À CONFIRMER : bornes D-L61-02 ; texte d'une main levée affiché sur l'écran projeté (sans auteur). | Écrans : par défaut, la projection n'affiche PAS le texte (seulement les nombres et le sujet de la parole en cours) : bandeau sobre qui ne gêne pas le mur. Jerem, D-L61-07 : confirmé, le texte n'est jamais sur la projection. Bornes de D-L61-02 : toujours À CONFIRMER. |

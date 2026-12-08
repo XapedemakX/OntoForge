@@ -9,7 +9,7 @@ import { useMobile } from '../../shell/sidePref'
 import { useAuth } from '../../auth/AuthGate'
 import { errText, FetchNote, useAsk, useDialog } from './common'
 import { useWorkshopFetch } from './live'
-import { cardRect, freeSpot, groupSize, hitCard, hitRect, layoutBoard, linkEnds, linkGeom, LINK_LABEL_MAX, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, rectEdge, sameEnd, type CardEnd, type CardKind, type LaidGroup, type LaidNote, type Rect } from './logic'
+import { cardRect, freeSpot, groupSize, hitCard, hitRect, layoutBoard, linkEnds, linkGeom, LINK_LABEL_MAX, markerIds, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, rectEdge, sameEnd, type CardEnd, type CardKind, type LaidGroup, type LaidNote, type Rect } from './logic'
 import { NATURES, wapi, WorkshopError, type BoardView, type Group, type Link, type Nature, type Note, type Session, type Term, type WorkshopView } from './wapi'
 import { Room } from './Krakie'
 import './board.css'
@@ -24,8 +24,8 @@ export function useBoard(pid: string, sid: string, rev: number) {
 }
 
 // ---- un post-it ------------------------------------------------------------------------------------------------------------
-export function Sticky({ note, dots = 0, mine = false, pending = false, showAuthor = true, selected = false, className = '', onKeyDown, onPointerDown, onClick, style, extra }: {
-  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'> & { ai_role?: string | null }; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; className?: string
+export function Sticky({ note, dots = 0, mine = false, pending = false, showAuthor = true, selected = false, disputed = false, className = '', onKeyDown, onPointerDown, onClick, style, extra }: {
+  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'> & { ai_role?: string | null }; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; disputed?: boolean; className?: string
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; onPointerDown?: (e: RPointerEvent<HTMLDivElement>) => void; onClick?: (e: React.MouseEvent<HTMLDivElement>) => void
   style?: React.CSSProperties; extra?: ReactNode
 }) {
@@ -33,13 +33,14 @@ export function Sticky({ note, dots = 0, mine = false, pending = false, showAuth
   const kk = note.author.kind === 'krakie'
   const ai = kk && !!note.ai_role   // L58 : proposé par Krakie avec IA, signé « Krakie (IA) »
   const who = kk ? (ai ? t('kk.aiName') : t('ws.krakie')) : showAuthor ? note.author.name : ''
-  const label = t('wb.nature.' + note.nature) + ' : ' + note.text + (who ? ' · ' + who : '') + (dots ? ' · ' + t('wb.nDots', { n: dots }) : '') + (pending ? ' · ' + t('wb.waiting') : '')
+  const label = t('wb.nature.' + note.nature) + ' : ' + note.text + (who ? ' · ' + who : '') + (dots ? ' · ' + t('wb.nDots', { n: dots }) : '') + (pending ? ' · ' + t('wb.waiting') : '') + (disputed ? ' · ' + t('ne.label') : '')
   return (
     <div className={'wb-pi n-' + note.nature + (kk ? ' kk' : '') + (ai ? ' ia' : '') + (pending ? ' pending' : '') + (selected ? ' sel' : '') + (note.result ? ' done' : '') + ' ' + className}
       role="button" tabIndex={0} aria-label={label} aria-pressed={selected || undefined} data-testid="wb-note" data-note={note.id}
       onKeyDown={e => { if (e.target === e.currentTarget) onKeyDown?.(e) }}   // une touche sur la poignée « Relier à… » reste à la poignée
       onPointerDown={onPointerDown} onClick={onClick} style={style}>
       {pending && <span className="waiting">{t('wb.waiting')}</span>}
+      {disputed && <NeMark />}
       <span className="nt"><Icon name={NATURE_ICON[note.nature]} />{t('wb.nature.' + note.nature)}{kk && <> · <span className={'kkb' + (ai ? ' ia' : '')}>{ai ? t('kk.withAi') : t('wb.calc')}</span></>}</span>
       <span className="tx">{note.text}</span>
       <span className="ft">
@@ -50,6 +51,17 @@ export function Sticky({ note, dots = 0, mine = false, pending = false, showAuth
       {extra}
     </div>
   )
+}
+
+/** Marqueur « ≠ » (L60, D-L60-05) : terme ou carte en désaccord ouvert ; jamais de prénom ni de motif. */
+export function NeMark({ inline = false }: { inline?: boolean }) {
+  const { t } = useI18n()
+  return <span className={'ws-ne' + (inline ? ' inline' : '')} title={t('ne.label')} aria-hidden="true" data-testid="ws-ne">≠</span>
+}
+/** Légende du marqueur « ≠ ». */
+export function NeLegend({ className = '' }: { className?: string }) {
+  const { t } = useI18n()
+  return <span className={'ws-ne-legend ' + className} data-testid="ws-ne-legend"><span className="ws-ne inline" aria-hidden="true">≠</span>{t('ne.legend')}</span>
 }
 
 // ---- le mur (rendu commun : BA, participant, écran projeté) --------------------------------------------------------------
@@ -79,6 +91,7 @@ interface WallProps {
   pick?: { from: CardEnd | null } | null; setPick?: (v: { from: CardEnd | null } | null) => void
   raised?: string | null
   footer?: ReactNode
+  disputed?: Set<string>   // L60 : cartes en désaccord ouvert (marqueur ≠)
 }
 export function Wall(p: WallProps) {
   const { t } = useI18n()
@@ -238,11 +251,11 @@ export function Wall(p: WallProps) {
           const end_: CardEnd = { kind: 'group', id: g.id }
           return (
             <section key={g.id} className={'wb-grp' + (g.id === p.raised ? ' raised' : '') + (g.result ? ' term' : '') + (over === g.id ? ' drop' : '') + (pick?.from && sameEnd(pick.from, end_) ? ' picked' : '') + (pick ? ' pick' : '')}
-              style={{ left: dragging ? pos!.x : lg.x, top: dragging ? pos!.y : lg.y, width: lg.w, height: lg.h }} aria-label={t('wb.groupLabel', { name: g.name, n: lg.count })}
+              style={{ left: dragging ? pos!.x : lg.x, top: dragging ? pos!.y : lg.y, width: lg.w, height: lg.h }} aria-label={t('wb.groupLabel', { name: g.name, n: lg.count }) + (p.disputed?.has(g.id) ? ' · ' + t('ne.label') : '')}
               data-testid="wb-group" data-group={g.id} onClick={pick ? e => { if (!(e.target as HTMLElement).closest('.wb-pi')) pickCard(end_) } : undefined}
               tabIndex={pick ? 0 : undefined} onKeyDown={pick ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pickCard(end_) } } : undefined}>
               <div className="wb-grp-hd" onPointerDown={startGroup(g, lg)}>
-                <h3 title={g.name}>{g.name}</h3><span className="n">{lg.count}</span><span className="grow" />
+                {p.disputed?.has(g.id) && <NeMark inline />}<h3 title={g.name}>{g.name}</h3><span className="n">{lg.count}</span><span className="grow" />
                 {p.groupHead ? p.groupHead(g, lg.count) : tm ? <span className="wb-termchip"><Icon name="book" />{t('wb.inGlossary')}</span> : null}
                 {handle(end_, g.name)}
               </div>
@@ -258,7 +271,7 @@ export function Wall(p: WallProps) {
           const left = dragging ? pos!.x : gdrag ? ln.x + (pos!.x - gdrag.x) : ln.x
           const top = dragging ? pos!.y : gdrag ? ln.y + (pos!.y - gdrag.y) : ln.y
           const end_: CardEnd = { kind: 'note', id: n.id }
-          return <Sticky key={n.id} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} selected={p.selected?.has(n.id) || (!!pick?.from && sameEnd(pick.from, end_))}
+          return <Sticky key={n.id} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} disputed={p.disputed?.has(n.id)} selected={p.selected?.has(n.id) || (!!pick?.from && sameEnd(pick.from, end_))}
             className={'abs' + (dragging ? ' dragging' : '') + (p.canDrag?.(n) ? ' grab' : '') + (pick ? ' pick' : '')} style={{ left, top, width: NOTE_W, height: NOTE_H }}
             onPointerDown={startNote(n, ln)} onClick={e => {
               if (justDragged.current) return
@@ -351,16 +364,16 @@ export function Composer({ pid, session, board, reload, compact = false }: { pid
 }
 
 /** Le mur en liste (L58, téléphone) : un groupe = une carte, ses post-it en tuiles ; toucher un post-it pose ou retire une gommette. */
-function WallList({ notes, groups, tallies, myDots, onDot }: { notes: Note[]; groups: Group[]; tallies: Record<string, number>; myDots: Set<string>; onDot: (n: Note) => void }) {
+function WallList({ notes, groups, tallies, myDots, onDot, disputed }: { notes: Note[]; groups: Group[]; tallies: Record<string, number>; myDots: Set<string>; onDot: (n: Note) => void; disputed?: Set<string> }) {
   const { t } = useI18n()
   const loose = notes.filter(n => !n.group_id || !groups.some(g => g.id === n.group_id))
-  const tiles = (ns: Note[]) => <div className="wb-ltiles">{ns.map(n => <Sticky key={n.id} note={n} dots={tallies[n.id] ?? 0} mine={myDots.has(n.id)} className="tile"
+  const tiles = (ns: Note[]) => <div className="wb-ltiles">{ns.map(n => <Sticky key={n.id} note={n} dots={tallies[n.id] ?? 0} mine={myDots.has(n.id)} disputed={disputed?.has(n.id)} className="tile"
     onClick={() => onDot(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDot(n) } }} />)}</div>
   return (
     <div className="wb-list" data-testid="wb-list">
       {groups.map(g => { const ns = notes.filter(n => n.group_id === g.id); return (
-        <section key={g.id} className={'wb-lgrp' + (g.result ? ' term' : '')} aria-label={t('wb.groupLabel', { name: g.name, n: ns.length })}>
-          <h3>{g.name}<span className="n">{ns.length}</span>{g.result?.kind === 'term' && <span className="wb-termchip"><Icon name="book" />{t('wb.inGlossary')}</span>}</h3>
+        <section key={g.id} className={'wb-lgrp' + (g.result ? ' term' : '')} aria-label={t('wb.groupLabel', { name: g.name, n: ns.length }) + (disputed?.has(g.id) ? ' · ' + t('ne.label') : '')}>
+          <h3>{disputed?.has(g.id) && <NeMark inline />}{g.name}<span className="n">{ns.length}</span>{g.result?.kind === 'term' && <span className="wb-termchip"><Icon name="book" />{t('wb.inGlossary')}</span>}</h3>
           {ns.length ? tiles(ns) : <p className="muted">{t('wb.dropHere')}</p>}
         </section>) })}
       {loose.length > 0 && <section className="wb-lgrp loose" aria-label={t('wb.loose')}><h3>{t('wb.loose')}<span className="n">{loose.length}</span></h3>{tiles(loose)}</section>}
@@ -578,7 +591,7 @@ function Provenance({ term, close }: { term: Term; close: () => void }) {
 }
 
 // ---- mur du participant (maquette 2) --------------------------------------------------------------------------------------
-export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; session: Session; rev: number; reload: () => Promise<void> }) {
+export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: { pid: string; session: Session; rev: number; reload: () => Promise<void>; frozen?: string | null }) {
   const { t } = useI18n()
   const { board, err: boardErr, load: reloadBoard } = useBoard(pid, session.id, rev)
   const toast = useToast()
@@ -589,7 +602,9 @@ export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; s
   if (!board) return <div className="ws-work-board"><FetchNote err={boardErr} has={false} retry={() => void reloadBoard()} /></div>
   const isMine = (n: Note) => n.author.kind === 'human' && (user ? n.author.login === user : true)
   const mineDots = new Set(board.dots.mine.filter(d => d.phase === board.phase).map(d => d.target.id))
+  const disputed = markerIds(board.disagreement_markers).card
   const dot = async (target: { kind: 'note' | 'group'; id: string }) => {
+    if (frozen) { toast(frozen, { ms: 5000 }); return }   // L60 : séance en pause ou close, rien ne s'écrit
     const m = myDotOn(board.dots.mine, target.id, board.phase)
     try {
       if (m) await wapi.deleteDot(pid, m.id)
@@ -624,16 +639,18 @@ export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; s
             <button type="button" aria-pressed={!list} onClick={() => setAsList(false)} data-testid="wb-as-wall"><Icon name="note-sticky" />{t('wb.asWall')}</button>
           </div>
         </div>
-        {list ? <WallList notes={board.notes} groups={board.groups} tallies={board.dots.tallies} myDots={mineDots} onDot={n => void dot({ kind: 'note', id: n.id })} />
-          : <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots} links_={linkOps}
-          canDrag={n => isMine(n) && !n.group_id} onNoteDrop={(n, x, y) => void drop(n, x, y)}
+        {disputed.size > 0 && <div className="wb-nebar"><NeLegend /></div>}
+        {list ? <WallList notes={board.notes} groups={board.groups} tallies={board.dots.tallies} myDots={mineDots} disputed={disputed} onDot={n => void dot({ kind: 'note', id: n.id })} />
+          : <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots} links_={frozen ? undefined : linkOps} disputed={disputed}
+          canDrag={n => !frozen && isMine(n) && !n.group_id} onNoteDrop={(n, x, y) => void drop(n, x, y)}
           onNoteClick={n => void dot({ kind: 'note', id: n.id })}
           onNoteKey={(n, e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void dot({ kind: 'note', id: n.id }) } }} />}
       </section>
       <div className="ws-col wb-side">
         <section className="card" aria-labelledby="wb-w-h">
           <div className="hd"><h2 id="wb-w-h">{t('wb.write')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('wb.writeSub')}</span></div>
-          <div className="bd"><Composer pid={pid} session={session} board={board} reload={reload} /></div>
+          <div className="bd">{frozen && <p className="notice soon ws-frozen" role="status" data-testid="ws-frozen-compose"><Icon name="circle-pause" />{frozen}</p>}
+            <fieldset className="ws-fs" disabled={!!frozen}><Composer pid={pid} session={session} board={board} reload={reload} /></fieldset></div>
         </section>
         <section className="card" aria-labelledby="wb-d-h" data-testid="wb-mydots">
           <div className="hd"><h2 id="wb-d-h">{t('wb.myDots')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('wb.anonOnScreen')}</span></div>
@@ -649,7 +666,7 @@ export function ParticipantBoard({ pid, session, rev, reload }: { pid: string; s
             <ul className="wb-mine" data-testid="wb-mine">
               {myNotes.map(n => <li key={n.id}><span className={'sw n-' + n.nature} aria-hidden="true" /><span className="grow">{n.text}</span>
                 <span className="st">{n.result ? <><Icon name="circle-check" />{t('wb.became.' + n.result.kind)}</> : n.group_id ? <><Icon name="object-group" />{board.groups.find(g => g.id === n.group_id)?.name}</> : <><Icon name="check" />{t('wb.onWall')}</>}</span>
-                {!n.group_id && !n.result && <button type="button" className="btn ghost sm iconly" aria-label={t('wb.deleteMine', { text: n.text })} onClick={() => void (async () => { try { await wapi.deleteNote(pid, n.id); await reload() } catch (e) { toast(errText(e)) } })()}><Icon name="trash" /></button>}</li>)}
+                {!n.group_id && !n.result && <button type="button" disabled={!!frozen} className="btn ghost sm iconly" aria-label={t('wb.deleteMine', { text: n.text })} onClick={() => void (async () => { try { await wapi.deleteNote(pid, n.id); await reload() } catch (e) { toast(errText(e)) } })()}><Icon name="trash" /></button>}</li>)}
               {!myNotes.length && <li className="muted">{t('wb.myNotesEmpty')}</li>}
             </ul>
           </div>

@@ -94,6 +94,21 @@ def fill(c: TestClient) -> str:
     dz2 = s.post("/disagreements", {"session_id": sid, "kind": "two_words", "term_id": v["id"], "other_term_id": o["id"]}).json()
     s.put(f"/disagreements/{dz2['id']}", {"status": "resolved", "outcome": "keep_both"})
     s.put(f"/sessions/{sid}", {"focus": {"kind": "term", "id": v["id"], "other_id": o["id"]}})
+    # L60 : déroulé avec une phase personnalisée, cycle de vie d'un terme promu, instantanés, séance close
+    ag = s.get().json()["sessions"][0]["agenda"]
+    s.put(f"/sessions/{sid}", {"lifecycle_enabled": True, "agenda": ag + [{"label": "Revue des irritants", "planned_min": 10,
+                                                                           "instruction": "Lister les irritants du quotidien"}]})
+    _ok(c.post(f"{base}/workshop/glossary/{v['id']}/promote", json={"kind": "class"}, headers={"X-Workshop-Seat": s.seat}))
+    s.put(f"/glossary/{v['id']}/lifecycle", {"session_id": sid, "states": [{"label": "En service"}, {"label": "Immobilisé"}],
+                                             "transitions": [{"name": "tombe en panne", "source": "En service", "target": "Immobilisé"}]})
+    # L61 : demandes des participants (une main levée qui a la parole, une clarification en attente) avant l'instantané
+    rqx = _ok(c.post(f"{base}/workshop/requests", json={"session_id": sid, "kind": "raise_hand", "target": {"kind": "term", "id": v["id"]},
+                                                        "text": "Sur ce terme"}))
+    s.post(f"/requests/{rqx['id']}/give-floor", {})
+    _ok(c.post(f"{base}/workshop/requests", json={"session_id": sid, "kind": "clarification", "text": "Le sens exact ?"}))
+    s.post(f"/sessions/{sid}/snapshots", {"label": "Avant la pause"})
+    sid2 = next(x["id"] for x in s.get().json()["sessions"] if x["title"] == "Séance 2")
+    s.post(f"/sessions/{sid2}/close", {})
     # ---- gabarit des exports de l'atelier (L59 exports) : réglages et logo -----------------------------------------------
     _ok(c.put(f"{base}/workshop/exports/template", json={"primary": "#112233", "accent": "#445566", "footer": "Atelier du parc",
                                                          "language": "en", "use_logo": True}))
@@ -164,6 +179,10 @@ def _state(pid: str) -> dict:
     f = d / tpl.SETTINGS_FILE
     out["template"] = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
     out["logo"] = _pixels(tpl.logo_png(pid))   # ré-encodé à l'import : même image, pixel à pixel
+    f = d / "workshop-snapshots.json"   # L60 : instantanés de séance
+    out["snapshots"] = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
+    f = d / "workshop-requests.json"   # L61 : demandes des participants
+    out["requests"] = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
     from ontoforge.localstore import store as ls
     data = ls.export_data(pid)
     out["local"] = {"inference": data["inference"], "files": [{k: v for k, v in f.items() if k != "nt"} | {"nt": sorted(f["nt"].splitlines())}
@@ -191,6 +210,11 @@ def test_round_trip_is_complete(local):
     assert any(x["source_kind"] == "note" and x["target_kind"] == "note" for x in before["board"]["links"])
     assert any(s["krakie"] == {"volume": "active", "facilitator": True} for s in w["sessions"]) and w["settings"]["ai_enabled"] is True
     assert before["template"]["footer"] == "Atelier du parc" and before["logo"] is not None
+    assert {x["kind"] for x in before["snapshots"]["snapshots"]} == {"manual", "closing"}   # L60
+    assert {x["status"] for x in before["requests"]["requests"]} == {"acknowledged", "open"}   # L61
+    assert any(x["floor"] for x in before["requests"]["requests"])
+    assert any(x["counts"]["requests"] == 2 for x in before["snapshots"]["snapshots"])
+    assert any(t.get("lifecycle") for t in w["glossary"]) and any(x["builtin"] is None for x in w["sessions"][0]["agenda"])
     assert before["inbox"]["items"] and before["local"]["files"] and before["local"]["inference"] == "rdfs"
     assert before["project"]["decision_notes"] and before["project"]["generations"] == [] and before["project"]["business_maps"] == {}
     r = local.get(f"/api/projects/{pid}/export.krk")

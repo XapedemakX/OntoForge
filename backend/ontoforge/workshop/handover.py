@@ -65,6 +65,7 @@ def group_to_term(pid: str, p: Project, gid: str, body: Any) -> dict:
     with bd.lock():
         b = bd.load(pid)
         g = bd._group(b, gid)
+        bd._writable(p.workshop, g.session_id, True)   # L60 : séance close en lecture seule
         if _active_term(ws, g.result) is not None:
             raise WorkshopError(409, "already_handed_over", id=gid)
         notes = [n for n in b.notes if n.group_id == gid and n.status == "wall"]
@@ -105,6 +106,7 @@ def link_to_relation(pid: str, p: Project, lid: str, body: Any) -> dict:
     with bd.lock():
         b = bd.load(pid)
         ln = find(b.links, lid, "link_not_found")
+        bd._writable(p.workshop, ln.session_id, True)   # L60 : séance close en lecture seule
         if _active_term(ws, ln.result) is not None:
             raise WorkshopError(409, "already_handed_over", id=lid)
         ends = [(k, bd._group(b, eid) if k == "group" else bd._note(b, eid)) for k, eid in
@@ -158,6 +160,7 @@ def note_to_item(pid: str, p: Project, nid: str, body: Any) -> dict:
     with bd.lock():
         b = bd.load(pid)
         n = bd._note(b, nid)
+        bd._writable(p.workshop, n.session_id, True)   # L60 : séance close en lecture seule
         if n.status != "wall":
             raise WorkshopError(409, "note_not_on_wall", id=nid)
         if _alive(ws, n.result):   # déjà transformé et l'élément existe encore (supprimé : la transformation peut être refaite)

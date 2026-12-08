@@ -2,6 +2,30 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L61 : demandes des participants (déc. 2026) {#l61-demandes}
+
+Demande de Jerem : un petit panneau pour demander une pause, une clarification ou la parole, sans interrompre à voix haute. Décisions D-L61-01 à D-L61-07 ; contrats : `docs/CONTRACTS.md` §22.4, `journal/L61/contrat.md`. Guide : « Demandes des participants : pause, clarification, main levée », « L'atelier métier sur téléphone et tablette ».
+
+- **Participant** (téléphone d'abord) : bouton « Demander… » en bas à gauche ; trois choix (« Une pause », « Une clarification », « Lever la main »), un sujet (sujet en cours, terme, groupe ou post-it du mur, règle, « Sujet libre »), un mot de 120 caractères sur une ligne. L'avancement s'affiche (Envoyée, Prise en compte, Traitée, « Vous avez la parole », Écartée) et la demande s'annule. Pendant une pause de la séance, « La reprise » remplace « Une pause » ; séance close : « Demandes fermées ».
+- **Scribe** : pastille « Demandes » dans la barre de séance, volet filtrable par type (pause, parole en cours, clarifications, puis mains levées dans l'ordre d'arrivée) ; « Prendre en compte », « Traitée », « Écarter », « Donner la parole », et « Mettre la séance en pause » (ou « Reprendre la séance ») en un geste depuis une demande de pause. Une demande de pause n'arrête rien toute seule.
+- **Vue projetée** : bandeau sobre sous le mur (« 2 mains levées · 1 demande de pause », sujet de la parole en cours), sans prénom, sans compte et sans texte libre (D-L61-07). Au bout de 3 minutes d'attente d'une clarification, le bandeau le dit et Krakie propose une dixième astuce au scribe.
+- **Serveur** : fichier annexe `workshop-requests.json` (un lecteur peut demander sans toucher au modèle), file des mains levées par rang d'arrivée, 8 codes d'erreur traduits, événements `request.created` et `request.updated` sans texte ni prénom ; demandes reprises dans les instantanés, l'archive `.krk` (auteurs d'autrui pseudonymisés pour un lecteur) et le compte rendu (section 11). Correctif au passage : le cache des exports Word et PDF ne voyait pas un nouvel instantané.
+- **Bornes provisoires** (D-L61-02, `À CONFIRMER` par Jerem après une séance réelle) : une demande active par type et par compte, dix actives par séance, six créations par minute, 300 gardées par séance.
+- **Recettes** : `l57_atelier`, `l58_atelier`, `mobile_l58` étendues (téléphone 390 × 844, tablette 820 × 1180, clair et sombre, séance close) ; captures `journal/L61/screens/`.
+
+**Sécurité (revue L60-L61, SEC-L60-01 à 09 corrigés, 10 accepté)** : pause et clôture tenues aussi sans séance indiquée, exclusions IA du propriétaire protégées, lecture des instantanés en cache et limitée, `.krk` d'un éditeur sans la main pseudonymisé, identité de participant liée au compte, bornes de séance rejouées à l'import, événement des marqueurs ≠ allégé, désaccords d'une séance close en lecture seule ; tests d'attaque `test_l60_secu_attack.py`.
+
+## L60 : séance souple, cycle de vie optionnel, IA du propriétaire (déc. 2026) {#l60-seance-souple}
+
+Décisions de Jerem du 07/12 (D-L60-01 à D-L60-08, D-L58-05 réalisée). Contrats : `docs/CONTRACTS.md` §22.3, `journal/L60/contrat.md`. Guide : « Séance : déroulé, pause, clôture, instantanés, cycle de vie », « L'atelier métier sur téléphone et tablette ».
+
+- **Déroulé souple** : bouton « Séance » (onglets Déroulé, Options, Instantanés). Trois modèles (« Atelier complet », « Cartographie des concepts », « Express »), phases activées ou non, réordonnées (poignée au doigt, à la souris ou aux flèches), durées, libellés, jusqu'à trois phases personnalisées avec consigne ; « Phase n sur N », minuteurs, vue projetée et vue participant suivent ; navigation libre. Une séance d'avant L60 se charge avec ses six phases et ses minuteurs. Sur téléphone : lecture du déroulé et changement de phase seulement.
+- **Pause, clôture, instantanés** : « Mettre la séance en pause » (message facultatif) est distinct de « Pause du minuteur » ; en pause, les participants ne peuvent plus écrire (409 `session_paused`) et le scribe garde la main. La clôture met la séance en lecture seule pour tous (409 `session_closed`) avec un instantané de clôture ; le scribe peut rouvrir. Instantanés manuels (20 par séance, 100 par projet), consultables sans prénom, repris dans l'archive `.krk` (`workshop-snapshots.json`) et le compte rendu (section 10).
+- **Cycle de vie optionnel**, éteint par défaut, par séance : états ordonnés et transitions nommées sur un terme promu, frise d'événements, signal « entité fantôme » (terme promu en classe sans cycle de vie). Éteint : rien n'est affiché, y compris les questions « passeport ou tampon » et l'astuce « passeport » (D-L60-06) ; rien n'est perdu, tout revient à l'allumage.
+- **IA réservée au propriétaire** : `ai_enabled` et `ai_excluded_levels` ne se règlent que par le propriétaire du projet (403 `ai_owner_only`) ; autre éditeur : interrupteur grisé, « Demandez au propriétaire du projet » ; la trace au journal d'activité reste (remplace D-L59-01).
+- **Marqueur ≠** sur la vue projetée et la vue participant pour chaque désaccord ouvert (identifiants et libellés, jamais de prénom) ; événement `markers.changed`.
+- 18 codes d'erreur traduits ; tests `test_l60_workshop.py` ; recettes `l57_atelier`, `l58_atelier`, `mobile_l58` étendues ; captures `journal/L60/screens/`.
+
 ## L58 et L59 : atelier Data Therapy, exports Word et PDF, archive .krk (déc. 2026) {#l58-l59-data-therapy}
 
 Atelier Data Therapy (D-L58-03 à D-L58-10), de l'API aux documents. Contrats : CONTRACTS §22, §22.1, §22.2, §23, §23.1 ; maquettes `docs/explorations/atelier-metier/maquettes-l58/` ; revues `journal/L58/revue-*.md`. Guide : « Data Therapy : désaccords, participants, liens, Krakie », « L'atelier métier sur téléphone et tablette », « Exporter une fiche de règle ou le compte rendu », « Exporter ou importer un projet complet (.krk) ». API : « Atelier Data Therapy », « Archive de projet », « Exports de l'atelier ».
