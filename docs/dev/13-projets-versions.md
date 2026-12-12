@@ -29,6 +29,14 @@ Identifiant de projet : `slugify(nom)` + 6 caractères hexadécimaux aléatoires
 
 `backend/ontoforge/fsutil.py::atomic_write` est l'unique point d'écriture : fichier temporaire dans le même dossier, `flush`, `fsync` (au mieux), `os.replace` ; si le renommage est refusé (certains montages), écriture directe. Il est conçu pour fonctionner aussi sur un montage Cloud Storage FUSE, où il n'y a ni verrou de fichier ni lien. La sérialisation des écritures repose donc sur des **verrous de threads** (un seul processus, une seule instance) et, pour les routes, sur le verrou par projet de `CollabMiddleware`.
 
+Depuis L62 (latence de l'atelier sur le bucket monté), `fsutil` ajoute trois mécanismes, décrits dans l'en-tête du module :
+
+- **cache de lecture** `fsutil.read_text` : texte gardé avec la signature du fichier (mtime en nanosecondes, taille) ; une lecture coûte un `stat` (mémorisé pendant la requête) et ne rouvre le fichier que s'il a changé ; `atomic_write` le met à jour. `store.get`, `store.read_file` et `collab.access.read` passent par lui ;
+- **écritures regroupées** `fsutil.deferred_write`, pendant une requête seulement : le contenu est lu aussitôt par le processus, et `CollabMiddleware` vide toutes les écritures en attente, en parallèle, chacune atomique, **avant d'envoyer la réponse** (`fsutil.flush_parallel` ; une erreur d'écriture fait échouer la requête). Hors requête, l'écriture est immédiate. `store.save` (project.json d'un projet existant), `store.write_file` pour les annexes `workshop-*.json`, `collab.json` et `activity.jsonl` l'utilisent. `ONTOFORGE_WRITE_BEHIND=0` rend tout synchrone ;
+- **signature** `fsutil.signature` : change à chaque écriture du processus et reste stable quand l'écriture atteint le disque ; `collab.access.signature` s'en sert pour décider d'augmenter `rev`.
+
+`store.save` ne réécrit plus `decisions.json`, `onto.ttl` ni `shapes.ttl` quand leur contenu n'a pas changé (empreinte en mémoire). `store.get_shared` renvoie une instance de `Project` partagée entre requêtes (par signature) : réservée aux routes qui ne modifient rien (`api._common.load_shared`). Option `ONTOFORGE_FS_WRITE_MODE=direct` : écriture en place sans fichier temporaire ni renommage, à n'activer que sur un montage Cloud Storage FUSE après vérification (À VÉRIFIER : publication de l'objet au fsync ou à la fermeture seulement).
+
 ## Édition par opérations {#operations}
 
 ```mermaid

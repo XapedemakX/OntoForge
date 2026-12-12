@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import functools
 import hashlib
 import json
 import os
@@ -214,6 +215,11 @@ def idle_seconds() -> int:
         return 900
 
 
+def renew_seconds() -> int:
+    """L62 : âge au-delà duquel une écriture du scribe réécrit son bail (``require_scribe``)."""
+    return max(1, idle_seconds() // 30)
+
+
 def _hash(seat: str) -> str:
     return hashlib.sha256(seat.encode("utf-8")).hexdigest()
 
@@ -270,8 +276,13 @@ def require_scribe(pid: str, seat: Optional[str]) -> None:
     """Every workshop write: the caller must hold the pen (same account and same seat). Renews the lease."""
     d = _read_seat(pid)
     if _matches(d, seat) and d["login"] == user():   # own seat, even after idling, as long as nobody took it
-        d["last_at"] = iso()
-        _write_seat(pid, d)
+        # L62 : renouvellement groupé. Réécrire le bail à chaque écriture coûtait une écriture de fichier (fsync, renommage) par
+        # clic ; il n'est réécrit que s'il a plus de ``renew_seconds()`` (1/30 du délai d'inactivité, 30 s par défaut). Le bail
+        # reste actif tant que le scribe écrit : au pire il expire ``renew_seconds()`` plus tôt que le délai affiché.
+        last = parse_iso(d.get("last_at"))
+        if last is None or (now() - last).total_seconds() >= renew_seconds():
+            d["last_at"] = iso()
+            _write_seat(pid, d)
         return
     if d and _active(d):
         raise WorkshopError(409, "scribe_lost" if seat else "scribe_busy", login=d["login"], since=_hhmm(d.get("since")),
@@ -1446,8 +1457,14 @@ def promote(pid: str, p: Project, tid: str, body: Any) -> dict:
 # ---- coverage and views -------------------------------------------------------------------------------------------------
 
 def _sig_words(text: str) -> set[str]:
+    return set(_sig_words_cached(text))
+
+
+@functools.lru_cache(maxsize=16384)
+def _sig_words_cached(text: str) -> frozenset[str]:
+    """L62 : mémorisé (fonction pure du texte)."""
     from ..assistant import docdraft
-    return {w for w in docdraft._words(text) if w not in docdraft.STOP_Q}
+    return frozenset(w for w in docdraft._words(text) if w not in docdraft.STOP_Q)
 
 
 # Words that name a kind of value rather than a business concept: a match on them alone is only a partial coverage.
@@ -1678,13 +1695,23 @@ def projection(p: Project, sid: str) -> dict:
     """Read-only view for the projected screen: business vocabulary only (no IRI, no OWL term, no promotion detail)."""
     ws = p.workshop or WorkshopState()
     s = find(ws.sessions, sid, "session_not_found")
-    cov = {c["id"]: c for c in coverage(p)["questions"]} if ws.questions else {}
+    last_event = _events().last_id(p.id)   # L62 : lu AVANT l'état : un événement publié pendant le calcul sera rejoué, jamais perdu
+    # L62 : l'écran montre la séance, pas tout le projet : seuls les éléments nés dans cette séance (origin.session_id) sont repris ;
+    # d'une autre séance (ou supprimée) : absents ; sans séance d'origine : repris (éléments du projet). Les totaux de votes restent ceux du projet, par identifiant.
+    here = lambda x: x.origin.session_id in (None, sid)   # noqa: E731
+    terms = [t for t in ws.glossary if here(t)]
+    questions = [q for q in ws.questions if here(q)]
+    open_points = [o for o in ws.open_points if here(o) and o.status == "open"]
+    rules = [r for r in ws.rules if here(r)]
+    cov = {c["id"]: c for c in coverage(p)["questions"]} if questions else {}
     focus = None
     if s.focus:
         focus = _projected_focus(ws, s.focus)
     en = lang() == "en"
     tv = timer_view(s)
-    votes = _inbox().votes_for(p.id, names=False)   # D-L57-01 : totaux seulement sur l'écran projeté
+    box = _inbox()._load(p.id)   # L62 : une seule lecture du fichier des propositions et une seule du mur par projection
+    board = _board().load(p.id)
+    votes = _inbox().votes_for(p.id, names=False, items=box)   # D-L57-01 : totaux seulement sur l'écran projeté
     if focus is not None:
         tl = votes.get(focus["id"], {})
         focus["votes"] = tl.get("votes", 0)
@@ -1699,28 +1726,28 @@ def projection(p: Project, sid: str) -> dict:
                   **tv["phases"][s.phase], "label": phase_label(s, s.phase), "instruction": cur.instruction if cur else ""},
         "agenda": [{"id": a.id, "label": phase_label(s, a.id), "enabled": a.enabled, "planned_min": a.planned_min, "builtin": a.builtin}
                    for a in s.agenda],
-        "disagreement_markers": dz.markers(ws, _board().load(p.id), sid),   # L60 : marqueurs ≠ (jamais de prénom)
+        "disagreement_markers": dz.markers(ws, board, sid),   # L60 : marqueurs ≠ (jamais de prénom)
         "participants": [{"first_name": x.first_name, "role": x.role, "framework_role": x.framework_role} for x in s.participants],
         "focus": focus,
         "glossary": [{"id": t.id, "term": t.term, "definition": t.definition, "synonyms": t.synonyms, "status": t.status,
                       "votes": votes.get(t.id, {}).get("votes", 0),
-                      **({"lifecycle": lifecycle_public(t)} if s.lifecycle_enabled and t.lifecycle else {})} for t in ws.glossary],
+                      **({"lifecycle": lifecycle_public(t)} if s.lifecycle_enabled and t.lifecycle else {})} for t in terms],
         "questions": [{"id": q.id, "text": q.text, "priority": q.priority, "covered": cov.get(q.id, {}).get("covered", False),
                        "level": cov.get(q.id, {}).get("level", "none"),
-                       "votes": votes.get(q.id, {}).get("votes", 0)} for q in ws.questions],
-        "open_points": [{"id": o.id, "text": o.text, "owner": o.owner} for o in ws.open_points if o.status == "open"],
-        "rules": [{"id": r.id, "text": r.text} for r in ws.rules],
-        "map": concept_map(p, s),
-        "pending": _inbox().pending_brief(p.id),
-        "board": _board().projection(p.id, sid, s.phase),   # L58 : mur de la séance, sans prénom humain ni bac de Krakie
+                       "votes": votes.get(q.id, {}).get("votes", 0)} for q in questions],
+        "open_points": [{"id": o.id, "text": o.text, "owner": o.owner} for o in open_points],
+        "rules": [{"id": r.id, "text": r.text} for r in rules],
+        "map": concept_map(p, s, only_session=True),
+        "pending": _inbox().pending_brief(p.id, sid=sid, loaded=box),
+        "board": _board().projection(p.id, sid, s.phase, board),   # L58 : mur de la séance, sans prénom humain ni bac de Krakie
         "requests": _requests().projection(p.id, ws, sid),   # L61 : compteurs et file des mains levées, sans compte ni prénom
-        "last_event_id": _events().last_id(p.id), "server_time": iso(),
-        "counts": {"terms": len(ws.glossary), "validated": sum(t.status == "validated" for t in ws.glossary), "questions": len(ws.questions),
-                   "open_points": sum(o.status == "open" for o in ws.open_points), "rules": len(ws.rules)},
+        "last_event_id": last_event, "server_time": iso(),
+        "counts": {"terms": len(terms), "validated": sum(t.status == "validated" for t in terms), "questions": len(questions),
+                   "open_points": len(open_points), "rules": len(rules)},
     }
 
 
-def concept_map(p: Project, s: Optional[Session] = None) -> dict:
+def concept_map(p: Project, s: Optional[Session] = None, only_session: bool = False) -> dict:
     """Map of the things and their links born from the workshop (L57, projected screen): business words only, no IRI.
 
     Nodes: glossary terms promoted as a class (or linked to a class), plus the classes at both ends of a relation promoted in
@@ -1740,10 +1767,12 @@ def concept_map(p: Project, s: Optional[Session] = None) -> dict:
         # SEC-L57-04 : jamais de quasi-IRI sur l'écran projeté (nom local vide ou qui garde « : » ou « / »)
         return ln if ln and re.fullmatch(r"[\w .\-]+", ln) else ("unlabelled element" if lang() == "en" else "élément sans libellé")
 
-    for t in ws.glossary:
+    # L62 : `only_session` (écran projeté) : seuls les termes de la séance comptent (les classes des relations de ces termes sont ajoutées plus bas)
+    scoped = [t for t in ws.glossary if not only_session or s is None or t.origin.session_id in (None, s.id)]
+    for t in scoped:
         if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.classes:
             by_iri.setdefault(t.promoted.iri, {"id": t.id, "label": t.term, "status": t.status, "focus": t.id == focus_id})
-    rel_terms = [t for t in ws.glossary if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.object_properties]
+    rel_terms = [t for t in scoped if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.object_properties]
     for t in rel_terms:
         op = onto.object_properties[t.promoted.iri]
         for c in (*op.domain, *op.range):

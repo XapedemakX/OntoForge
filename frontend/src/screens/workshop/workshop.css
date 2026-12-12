@@ -567,3 +567,6 @@ html.ws-projecting { font-size: clamp(16px, 1.25vw, 32px); }
 .wsp-ne-focus { display: flex; margin: 6px 0; font-size: .95rem; }
 .wsp .ws-ne.inline { width: 1.15em; height: 1.15em; font-size: .75em; line-height: 1.15em; vertical-align: .15em; }
 .wsp-ne-badge text { font-size: 20px; }
+
+/* L62 : témoin de fraîcheur de la vue projetée, discret */
+.wsp-fresh { color: var(--muted); font-size: .75rem; margin-left: .4rem; font-variant-numeric: tabular-nums; }

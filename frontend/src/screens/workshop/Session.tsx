@@ -7,20 +7,23 @@ import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { errText, useAsk, useDialog, type AskOpts } from './common'
-import { useWorkshopFetch } from './live'
+import { useBusy, useWorkshopFetch } from './live'
 import { agendaBody, agendaMinutes, agendaProblem, AGENDA_LIMITS, AGENDA_TEMPLATES, defaultAgenda, fmtDay, markerIds, moveItem, phaseName, type AgendaPhase, type AgendaTemplate, type SessionStatus } from './logic'
 import { NeLegend, Wall } from './Board'
 import { StatusChip } from './common'
 import { inflight } from './requests'
+import * as vp from './viewPatches'
 import { wapi, type Session, type Snapshot, type SnapshotMeta, type WorkshopView } from './wapi'
 
-export type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>
+export type { ActOpts } from './Board'
+export type Act = import('./Board').Act
+const sKey = (id: string, f: string) => 'session:' + id + ':' + f
 type Ask = (o: AskOpts) => Promise<string | null>
 
 /** Garde commune au bouton de la barre et au bandeau (revue L60, DF-L60-04) : un double clic sur « Reprendre » ou « Rouvrir » ne
  *  part qu'une fois ; le second appel répondrait `session_bad_transition` et afficherait une erreur après le message de succès. */
 export const sessionGuard = inflight()
-export const resumeSession = (act: Act, pid: string, session: Session, ok: string) => sessionGuard.run('resume:' + session.id, () => act(() => wapi.resume(pid, session.id), ok))
+export const resumeSession = (act: Act, pid: string, session: Session, ok: string) => sessionGuard.run('resume:' + session.id, () => act(() => wapi.resume(pid, session.id), ok, { patch: vp.setSessionFields(session.id, { status: 'live' }), key: sKey(session.id, 'status'), last: false }))
 export const reopenSession = (act: Act, pid: string, session: Session, ok: string) => sessionGuard.run('reopen:' + session.id, () => act(() => wapi.reopen(pid, session.id), ok))
 
 export const statusOf = (s: Pick<Session, 'status'> | null | undefined): SessionStatus => s?.status ?? 'live'
@@ -45,7 +48,7 @@ export function SessionButtons({ pid, session, view, holds, act, ask, openDrawer
   const pause = async () => {
     const msg = await ask({ message: t('ses.pauseQ'), input: true, allowEmpty: true, max: 200, placeholder: t('ses.pauseMsgPh'), ok: t('ses.pause') })
     if (msg === null) return
-    await act(() => wapi.pause(pid, session.id, msg.trim() || undefined), t('ses.paused'))
+    await act(() => wapi.pause(pid, session.id, msg.trim() || undefined), t('ses.paused'), { patch: vp.setSessionFields(session.id, { status: 'paused', pause_message: msg.trim() }), key: sKey(session.id, 'status'), last: false })
   }
   const snap = async () => {
     const label = await ask({ message: t('ses.snapQ'), input: true, allowEmpty: true, max: 120, placeholder: t('ses.snapPh'), ok: t('ses.snapTake') })
@@ -176,13 +179,15 @@ export function SessionDrawer({ pid, view, session, holds, phone, act, ask, rev,
 // ---- options de la séance : cycle de vie des concepts ------------------------------------------------------------------------
 function Options({ pid, session, canEdit, act }: { pid: string; session: Session; canEdit: boolean; act: Act }) {
   const { t } = useI18n()
+  const busy = useBusy()
   const on = !!session.lifecycle_enabled
   return (
     <section className="ses-opts" aria-labelledby="ses-o-h">
       <h3 id="ses-o-h"><Icon name="arrows-spin" />{t('ses.opt.lcH')}</h3>
       <div className="kk-cap"><span><b id="ses-lc-l">{t('ses.opt.lc')}</b><small>{t('ses.opt.lcWhy')}</small></span>
         <button type="button" className="ws-tog" role="switch" aria-checked={on} aria-labelledby="ses-lc-l" disabled={!canEdit} data-testid="ses-lifecycle"
-          onClick={() => void act(() => wapi.updateSession(pid, session.id, { lifecycle_enabled: !on }), t(on ? 'ses.opt.lcOffDone' : 'ses.opt.lcOnDone'))} /></div>
+          aria-busy={busy.has(sKey(session.id, 'lifecycle_enabled')) || undefined}
+          onClick={() => void act(() => wapi.updateSession(pid, session.id, { lifecycle_enabled: !on }), t(on ? 'ses.opt.lcOffDone' : 'ses.opt.lcOnDone'), { patch: vp.setSessionFields(session.id, { lifecycle_enabled: !on }), key: sKey(session.id, 'lifecycle_enabled') })} /></div>
       <p className="muted ses-hint">{on ? t('ses.opt.lcOnSub') : t('ses.opt.lcOffSub')}</p>
     </section>
   )
@@ -202,7 +207,7 @@ function AgendaRead({ pid, session, holds, act }: { pid: string; session: Sessio
           return <li key={id} className={(a.enabled ? '' : 'off') + (cur ? ' cur' : '')}>
             <span className="grow"><b>{label(id, true)}</b><small>{a.enabled ? t('ses.ag.min', { n: a.planned_min }) : t('ses.ag.disabled')}</small></span>
             {cur ? <span className="ses-cur">{t('ses.ag.current')}</span>
-              : a.enabled && <button type="button" className="btn sm" disabled={!holds} onClick={() => void act(() => wapi.updateSession(pid, session.id, { phase: id }))} data-testid={'ses-go-' + id}>{t('ses.ag.go')}</button>}
+              : a.enabled && <button type="button" className="btn sm" disabled={!holds} onClick={() => void act(() => wapi.updateSession(pid, session.id, { phase: id }), undefined, { patch: vp.setPhase(session.id, id), key: sKey(session.id, 'phase') })} data-testid={'ses-go-' + id}>{t('ses.ag.go')}</button>}
           </li> })}
       </ol>
     </section>

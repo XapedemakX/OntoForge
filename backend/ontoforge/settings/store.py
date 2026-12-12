@@ -12,7 +12,7 @@ from typing import Any
 
 from .. import fsutil
 from . import crypto
-from .models import DEFAULT_MODELS, LOADING as MODELS_LOADING, EndpointConfig, ProviderConfig, Settings, SparqlAuth
+from .models import DEFAULT_MODELS, LOADING as MODELS_LOADING, EndpointConfig, Language, ProviderConfig, Settings, SparqlAuth
 
 log = logging.getLogger("ontoforge.settings")
 _LOCK = threading.RLock()
@@ -156,13 +156,49 @@ def _from_disk_unbound(d: dict[str, Any], secret: str | None = None) -> Settings
     return migrate_endpoints(_ensure_mock(s))
 
 
+# L62 : langues globales mises en cache. ``localize.ui_lang()`` est appelée des dizaines de fois par requête de l'atelier (messages,
+# libellés de phase) ; sans cache, chaque appel relisait, déchiffrait et validait tout settings.json (une ouverture de fichier
+# par appel sur le bucket monté). Le cache est vidé à chaque ``save`` de ce processus ; une modification faite hors du serveur
+# (fichier remplacé à la main) est vue au plus ``LANG_TTL`` secondes plus tard (signature mtime et taille du fichier).
+LANG_TTL = 1.0
+_lang_cache: dict[str, tuple[float, Any, Language]] = {}
+
+
+def _sig(p: Path) -> Any:
+    try:
+        st = os.stat(p)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def languages() -> Language:
+    """Langues globales (interface, libellés, assistant) : une copie, lue au plus une fois tant que settings.json ne change pas."""
+    import time
+    p = path()
+    k = str(p)
+    now = time.monotonic()
+    hit = _lang_cache.get(k)
+    if hit is not None and now - hit[0] < LANG_TTL:
+        return hit[2].model_copy()
+    sig = _sig(p)
+    if hit is not None and sig == hit[1]:
+        _lang_cache[k] = (now, sig, hit[2])
+        return hit[2].model_copy()
+    lang = load(persist=False).language
+    _lang_cache[k] = (now, sig, lang.model_copy())
+    return lang
+
+
 def save(s: Settings, secret: str | None = None) -> None:
     with _LOCK:
+        _lang_cache.clear()
         s = _ensure_mock(s)
         p = path()
         p.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(_to_disk(s, secret), ensure_ascii=False, indent=2)
         fsutil.atomic_write(p, payload, mode=0o600, prefix=".settings-")
+        _lang_cache.clear()
 
 
 def load(persist: bool = True) -> Settings:

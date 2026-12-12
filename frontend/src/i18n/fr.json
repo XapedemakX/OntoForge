@@ -2568,6 +2568,8 @@
   "ws.fr.outOfScope": "Hors périmètre",
   "ws.release": "Rendre la main",
   "ws.releaseQ": "Rendre la saisie ? Un autre éditeur pourra la prendre.",
+  "ws.pj.fresh": "actualisé il y a {n} s",
+  "ws.pj.freshTitle": "Relue en entier à chaque changement, au retour de l'onglet ou du réseau, et au moins toutes les 30 secondes.",
   "ws.stale": "Connexion au serveur perdue : l'écran montre peut-être des données périmées. Nouvel essai automatique…",
   "ws.loadFailed": "Impossible de charger l'atelier",
   "ws.retryIn": "nouvel essai dans {s} s",
@@ -3436,5 +3438,18 @@
   "ws.err.request_bad_transition": "Cette demande a déjà changé d'état : la liste est rafraîchie.",
   "ws.err.request_not_author": "Seule la personne qui a fait la demande peut l'annuler.",
   "rq.target": "{kind} « {label} »",
-  "rq.quote": "« {text} »"
+  "rq.quote": "« {text} »",
+  "kk.mate.title": "Krakie participe à la séance",
+  "kk.mate.st.silent": "Silencieux",
+  "kk.mate.st.discreet": "Discret",
+  "kk.mate.st.active": "Actif",
+  "kk.mate.st.paused": "En pause",
+  "kk.mate.st.closed": "Séance close",
+  "kk.mate.desc.silent": "Écoute sans rien dire ; ne parle que si le scribe demande son avis.",
+  "kk.mate.desc.discreet": "Ses idées passent par le scribe, qui décide de ce qui arrive au mur.",
+  "kk.mate.desc.active": "Parle aussi à la salle : ses remarques s’affichent ici, sans prénom.",
+  "kk.mate.desc.paused": "La séance est en pause : Krakie se tait aussi.",
+  "kk.mate.desc.closed": "La séance est close : Krakie ne dit plus rien.",
+  "kk.mate.bubbles": "Remarques de Krakie",
+  "kk.mate.noAiTitle": "Krakie compte et compare, sans modèle de langue."
 }

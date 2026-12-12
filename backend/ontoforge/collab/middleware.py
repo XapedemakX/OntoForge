@@ -11,6 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+
+import anyio
+
+from .. import fsutil
 from typing import Any, Optional
 
 from starlette.routing import Match
@@ -22,6 +26,7 @@ from .access import CollabError, Ctx, Identity
 from .routes import ADMIN_PREFIX, BODY_PROJECT_ROUTES, SETTINGS_PREFIX, classify
 
 SAFE = ("GET", "HEAD", "OPTIONS")
+WORKSHOP_PREFIX = "/api/projects/{pid}/workshop"
 
 
 def _header(scope: dict, name: str) -> str:
@@ -85,9 +90,17 @@ class CollabMiddleware:
         body_level = BODY_PROJECT_ROUTES.get((method, template or ""))
         if pid is None and body_level is None:
             token = access.set_ctx(ctx)
+            wtok = fsutil.request_scope()
+
+            async def flushed(msg: dict) -> None:
+                if msg["type"] == "http.response.start":
+                    await anyio.to_thread.run_sync(fsutil.flush_parallel)   # L62 : données sur le disque avant la réponse
+                await send(msg)
             try:
-                return await self.app(scope, receive, send)
+                return await self.app(scope, receive, flushed)
             finally:
+                await _flush_quiet()
+                fsutil.end_scope(wtok)
                 access.reset_ctx(token)
         if pid is not None and entry is None:   # route avec projet non classée : refus (échec fermé)
             return await _send_json(send, 403, {"detail": localized("Route non classée."), "code": "unclassified"})
@@ -96,29 +109,51 @@ class CollabMiddleware:
         lock = self._locks.setdefault((pid, id(asyncio.get_running_loop())), asyncio.Lock()) if pid is not None and level in ("write", "owner") else None
         written = level == "write"
         token = access.set_ctx(ctx)
+        wtok = fsutil.request_scope()   # L62 : écritures regroupées, vidées (en parallèle) avant l'envoi de la réponse
+
+        def after_write() -> list:
+            """Version +1 si project.json a changé, journal d'activité, puis en-têtes à ajouter (ETag, et pour l'atelier
+            l'identifiant du dernier événement publié, L62). E/S de fichiers : exécuté hors de la boucle d'événements."""
+            touched = [p2 for p2 in ctx.before if store_exists(p2)]
+            if written:
+                for p2 in touched:
+                    if access.signature(p2) != ctx.before[p2]:
+                        access.bump(p2, ident.user)
+                    if ctx.action:
+                        access.log(p2, ident.user, ctx.action)
+            tag = pid if pid is not None and store_exists(pid) else (touched[0] if touched else None)
+            extra = []
+            if tag:
+                extra.append((b"etag", f'"{access.read(tag)["rev"]}"'.encode()))
+            if pid is not None and template and template.startswith(WORKSHOP_PREFIX):
+                from ..workshop import events as bus
+                extra.append((b"x-workshop-event-id", bus.last_id(pid).encode("ascii")))
+            return extra
+
+        def finish(ok: bool) -> list:
+            extra = after_write() if ok else []
+            fsutil.flush_parallel()   # L62 : tout ce que la requête a écrit est sur le disque AVANT la réponse
+            return extra
 
         async def wrapped(msg: dict) -> None:
-            if msg["type"] == "http.response.start" and msg["status"] < 400:
-                touched = [p2 for p2 in ctx.before if store_exists(p2)]
-                if written:
-                    for p2 in touched:
-                        if access.signature(p2) != ctx.before[p2]:
-                            access.bump(p2, ident.user)
-                        if ctx.action:
-                            access.log(p2, ident.user, ctx.action)
-                tag = pid if pid is not None and store_exists(pid) else (touched[0] if touched else None)
-                if tag:
-                    msg = {**msg, "headers": list(msg.get("headers", [])) + [(b"etag", f'"{access.read(tag)["rev"]}"'.encode())]}
+            if msg["type"] == "http.response.start":
+                # L62 : E/S hors de la boucle d'événements (flux SSE et autres requêtes ne sont plus bloqués)
+                extra = await anyio.to_thread.run_sync(finish, msg["status"] < 400)
+                if extra:
+                    msg = {**msg, "headers": list(msg.get("headers", [])) + extra}
             await send(msg)
+
+        def check() -> None:
+            access.require(pid, level, ident, ctx.if_match)
+            if level in ("write", "owner"):
+                ctx.before[pid] = access.signature(pid)
 
         async def run() -> None:
             if pid is not None:
                 try:
-                    access.require(pid, level, ident, ctx.if_match)
+                    await anyio.to_thread.run_sync(check)   # L62 : lecture de collab.json hors de la boucle d'événements
                 except CollabError as exc:
                     return await _send_json(send, exc.status_code, {"detail": exc.detail, **exc.payload})
-                if level in ("write", "owner"):
-                    ctx.before[pid] = access.signature(pid)
             await self.app(scope, receive, wrapped)
 
         try:
@@ -128,7 +163,18 @@ class CollabMiddleware:
             else:
                 await run()
         finally:
+            await _flush_quiet()
+            fsutil.end_scope(wtok)
             access.reset_ctx(token)
+
+
+async def _flush_quiet() -> None:
+    """Filet (exception sans réponse) : ce qui reste en attente part sur le disque, comme le faisait l'écriture synchrone."""
+    if fsutil.pending():
+        try:
+            await anyio.to_thread.run_sync(fsutil.flush_parallel)
+        except OSError:
+            pass   # déjà journalisé par fsutil ; l'écriture reste en attente
 
 
 def store_exists(pid: str) -> bool:

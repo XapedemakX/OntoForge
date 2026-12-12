@@ -51,6 +51,17 @@ def load_project(pid: str, level: str = "read") -> Project:
         raise HTTPException(status_code=404, detail=f"Projet « {pid} » introuvable") from None
 
 
+def load_shared(pid: str) -> Project:
+    """L62 : comme ``load_project(pid)`` (lecture), mais l'instance est partagée entre requêtes (cache par signature de
+    project.json) : réservé aux routes qui ne modifient ni ne sauvegardent le projet."""
+    from ..collab import access
+    access.enforce(pid, "read")
+    try:
+        return store.get_shared(pid)
+    except store.ProjectNotFound:
+        raise HTTPException(status_code=404, detail=f"Projet « {pid} » introuvable") from None
+
+
 def check_target(target: str) -> str:
     if target not in TARGETS:
         raise HTTPException(status_code=422, detail=f"Cible inconnue « {target} » : attendu curiosity ou neo4j")

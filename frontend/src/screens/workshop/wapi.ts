@@ -189,6 +189,9 @@ export const seat = {
   get: (pid: string): string | null => { try { return sessionStorage.getItem(seatKey(pid)) } catch { return null } },
   set: (pid: string, v: string | null) => { try { if (v) sessionStorage.setItem(seatKey(pid), v); else sessionStorage.removeItem(seatKey(pid)) } catch { /* stockage indisponible */ } },
 }
+/** Dernier identifiant d'événement annoncé par le serveur dans une réponse d'atelier (`X-Workshop-Event-Id`, contrat L62) ; null tant qu'il ne l'envoie pas. */
+let eventMark: string | null = null
+export const lastEventMark = () => eventMark
 let lastWrite = Date.now()
 export const lastWriteAt = () => lastWrite
 
@@ -200,7 +203,7 @@ async function call<T>(pid: string, method: string, path: string, body?: unknown
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const o = await request(base(pid) + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
   if (!o.ok) throw new WorkshopError(o)
-  if (method !== 'GET') lastWrite = Date.now()
+  if (method !== 'GET') { lastWrite = Date.now(); const m = o.res.headers.get('X-Workshop-Event-Id'); if (m) eventMark = m }
   return (await jsonOrEmpty(o.res)) as T
 }
 

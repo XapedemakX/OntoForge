@@ -31,6 +31,7 @@ from typing import Any, Callable, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
 
+from .. import fsutil
 from ..core.onto_model import OntoModel
 from ..core.project import GenerationRecord, Perimeter, Project, ProjectView
 from ..core.shapes_model import ShapesModel
@@ -318,8 +319,7 @@ def _kind(path: str) -> str:
 
 
 def _annex_bytes(pid: str, name: str) -> Optional[bytes]:
-    f = store.project_dir(pid) / name
-    return f.read_bytes() if f.is_file() else None
+    return fsutil.read_bytes(store.project_dir(pid) / name)   # L62 : écritures différées comprises
 
 
 # ---- export ---------------------------------------------------------------------------------------------------------------------
@@ -895,4 +895,4 @@ def _rollback(pid: str) -> None:
         ls.clear(pid)
     except Exception:  # noqa: BLE001
         pass
-    shutil.rmtree(store.project_dir(pid), ignore_errors=True)
+    store.remove_dir(store.project_dir(pid), ignore_errors=True)   # L62 : écritures différées abandonnées

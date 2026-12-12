@@ -2,6 +2,20 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L62e : Krakie sur le mur du participant, « Demander… » à sa place (déc. 2026) {#l62e-krakie-participant}
+
+Deux retours de Jerem du 08/12. Guide : « Data Therapy : désaccords, participants, liens, Krakie », « Demandes des participants », « L'atelier métier sur téléphone et tablette ».
+
+- **« Demander… » ne recouvre plus le menu de l'application.** Sur ordinateur et tablette, le bouton se tient en bas à droite de la zone de l'atelier, et son panneau juste au-dessus ; il ne passe plus sur le menu de gauche, qu'il soit replié ou ouvert. Sur téléphone, rien ne change (en bas à gauche, au-dessus de la barre d'onglets), sauf qu'il s'efface quand le clavier est ouvert.
+- **Krakie visible du participant.** La spécification L58 fait de Krakie un participant visible du mur, mais seul le poste du scribe le montrait. Le serveur donnait déjà tout au participant : le volume de la séance, son statut (pause, clôture) et les bulles du mode actif (événement `krakie.said` du direct) ; l'écran participant n'en faisait rien. Le mur du participant affiche désormais Krakie en tête : avatar, « Krakie participe à la séance », état (silencieux, discret, actif, en pause, séance close) et, en mode actif seulement, ses remarques en bulles, sans prénom, effacées au bout d'une minute ou à la pause. Aucune commande du scribe (volume, « ton avis ? », bac) côté participant ; badge « sans IA », IA éteinte par défaut. Aucun changement du serveur.
+- **Recettes** : `l57_atelier` (rectangle du bouton et du panneau comparé à celui de la barre latérale, repliée et ouverte), `l58_atelier` (Krakie au mur du participant selon le volume, en pause, à la clôture), `mobile_l58` (téléphone et tablette, clair et sombre, clavier ouvert) ; captures `journal/L62/screens/e-*`.
+## L62 : réactivité de l'atelier (déc. 2026) {#l62-reactivite}
+
+Retour de Jerem : 1 à 2 s entre un clic et son effet dans l'atelier. Le déplacement d'un post-it, les interrupteurs, la phase, le minuteur, l'ajout d'un post-it, les gommettes, les traits et les listes se voient aussitôt (moins de 100 ms mesurés avec 1,5 s de latence) ; un refus du serveur remet tout en place avec un message traduit et sans perdre la saisie. Recette `l62_reactivite`.
+## L62 : vue projetée alignée (déc. 2026) {#l62-projection}
+
+Correction : la vue projetée ne reprend plus les éléments des séances précédentes (questions, termes, règles, points ouverts, propositions, carte) et se relit en entier au retour de l'onglet ou du réseau, avec un témoin « actualisé il y a N s » ; lectures du serveur dédoublonnées (moins de latence). Contrat : `docs/CONTRACTS.md` §22 (L62).
+
 ## L61 : demandes des participants (déc. 2026) {#l61-demandes}
 
 Demande de Jerem : un petit panneau pour demander une pause, une clarification ou la parole, sans interrompre à voix haute. Décisions D-L61-01 à D-L61-07 ; contrats : `docs/CONTRACTS.md` §22.4, `journal/L61/contrat.md`. Guide : « Demandes des participants : pause, clarification, main levée », « L'atelier métier sur téléphone et tablette ».

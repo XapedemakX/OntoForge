@@ -115,11 +115,11 @@ def read(pid: str) -> dict:
     except store.ProjectNotFound:
         return _empty()
     try:
-        raw = f.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return _empty()
+        raw = fsutil.read_text(f)   # L62 : lu sur le disque seulement s'il a changé (relu jusqu'à huit fois par requête)
     except OSError as exc:
         return _corrupt(pid, f, f"lecture impossible ({exc.__class__.__name__})")
+    if raw is None:
+        return _empty()
     try:
         d = json.loads(raw)
         if not isinstance(d, dict):
@@ -149,13 +149,13 @@ def _corrupt(pid: str, f: Any, why: str) -> dict:
 
 
 def _write(pid: str, d: dict) -> None:
-    fsutil.atomic_write(_dir(pid) / "collab.json", json.dumps({k: v for k, v in d.items() if k != "corrupt"}, ensure_ascii=False, indent=2))
+    fsutil.deferred_write(_dir(pid) / "collab.json", json.dumps({k: v for k, v in d.items() if k != "corrupt"}, ensure_ascii=False, indent=2))
 
 
 def signature(pid: str) -> tuple:
+    """Jeton qui change à chaque écriture de project.json (L62 : écritures différées comprises, voir ``fsutil.signature``)."""
     try:
-        st = (_dir(pid) / "project.json").stat()
-        return (st.st_mtime_ns, st.st_size)
+        return fsutil.signature(_dir(pid) / "project.json") or (0, 0)
     except (OSError, store.ProjectNotFound):
         return (0, 0)
 
@@ -212,22 +212,24 @@ def bump(pid: str, actor: str) -> int:
 
 
 def log(pid: str, actor: str, action: str, **detail: Any) -> None:
+    """Ajoute une ligne au journal (500 dernières gardées). L62 : texte relu depuis le cache de ``fsutil`` (pas d'ouverture de
+    fichier) et écriture regroupée avec les autres écritures de la requête, sur le disque avant la réponse."""
     c = current()
     if c is not None and pid in c.admin_for and actor == c.identity.user:
         detail["as_admin"] = True
     with _lock:
         try:
             f = _dir(pid) / "activity.jsonl"
-            lines = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
+            lines = (fsutil.read_text(f) or "").splitlines()
             lines.append(json.dumps({"at": iso(), "user": actor, "action": action, **({"detail": detail} if detail else {})}, ensure_ascii=False))
-            fsutil.atomic_write(f, "\n".join(lines[-ACTIVITY_MAX:]) + "\n")
+            fsutil.deferred_write(f, "\n".join(lines[-ACTIVITY_MAX:]) + "\n")
         except (OSError, store.ProjectNotFound):
             pass
 
 
 def activity(pid: str, n: int = 100) -> list[dict]:
     try:
-        lines = (_dir(pid) / "activity.jsonl").read_text(encoding="utf-8").splitlines()
+        lines = (fsutil.read_text(_dir(pid) / "activity.jsonl") or "").splitlines()
     except (OSError, store.ProjectNotFound):
         return []
     out = []

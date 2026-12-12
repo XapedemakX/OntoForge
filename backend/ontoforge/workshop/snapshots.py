@@ -230,11 +230,11 @@ def take(pid: str, ws: WorkshopState, sid: str, body: Any) -> Snapshot:
 
 
 def _signature(pid: str) -> Optional[tuple]:
+    from .. import fsutil
     try:
-        st = (store.project_dir(pid) / FILE).stat()
+        return fsutil.signature(store.project_dir(pid) / FILE)   # L62 : écritures différées comprises
     except OSError:
         return None
-    return (st.st_mtime_ns, st.st_size)
 
 
 def _index(pid: str) -> tuple[list[dict], int]:

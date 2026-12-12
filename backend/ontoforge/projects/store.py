@@ -7,12 +7,14 @@ et, quand les modules d'export existent, ``onto.ttl`` / ``shapes.ttl`` réécrit
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
 import shutil
 import tempfile
+import threading
 import unicodedata
 import uuid
 from datetime import datetime, timezone
@@ -25,6 +27,7 @@ from ..core.project import Project
 log = logging.getLogger(__name__)
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+DEFERRED_RE = re.compile(r"^workshop-[a-z-]+\.json$")   # L62 : annexes de l'atelier en écriture différée (fsutil.deferred_write)
 
 
 class ProjectNotFound(KeyError):
@@ -75,7 +78,7 @@ def list_projects() -> list[Project]:
         pj = d / "project.json"
         if d.is_dir() and pj.is_file():
             try:
-                out.append(Project.model_validate_json(pj.read_text(encoding="utf-8")))
+                out.append(_parse(pj))
             except Exception as exc:  # projet corrompu : on le signale sans casser la liste
                 log.warning("project.json illisible dans %s : %s", d, exc)
     out.sort(key=lambda p: p.updated_at, reverse=True)
@@ -84,14 +87,47 @@ def list_projects() -> list[Project]:
 
 def get(project_id: str) -> Project:
     pj = project_dir(project_id) / "project.json"
-    if not pj.is_file():
+    raw = fsutil.read_text(pj)   # L62 : relu sur le disque seulement s'il a changé (cache par signature, écriture traversante)
+    if raw is None:
         raise ProjectNotFound(project_id)
-    return Project.model_validate_json(pj.read_text(encoding="utf-8"))
+    return Project.model_validate_json(raw)
+
+
+# L62 : projet partagé en LECTURE SEULE par signature de project.json (écritures différées comprises). Une requête de lecture de
+# l'atelier analysait tout project.json (ontologie comprise) à chaque appel ; le front en enchaîne trois par geste.
+_shared: dict[str, tuple[tuple, Project]] = {}
+_shared_lock = threading.Lock()
+SHARED_MAX = 16
+
+
+def get_shared(project_id: str) -> Project:
+    """Le projet, instance PARTAGÉE entre requêtes : à ne jamais modifier ni sauvegarder (``get`` pour écrire)."""
+    pj = project_dir(project_id) / "project.json"
+    sig = fsutil.signature(pj)
+    if sig is None:
+        raise ProjectNotFound(project_id)
+    with _shared_lock:
+        hit = _shared.get(project_id)
+        if hit is not None and hit[0] == sig:
+            return hit[1]
+    p = get(project_id)
+    with _shared_lock:
+        _shared[project_id] = (sig, p)
+        while len(_shared) > SHARED_MAX:
+            _shared.pop(next(iter(_shared)))
+    return p
+
+
+def _parse(pj: Path) -> Project:
+    raw = fsutil.read_text(pj)
+    if raw is None:
+        raise FileNotFoundError(str(pj))
+    return Project.model_validate_json(raw)
 
 
 def exists(project_id: str) -> bool:
     try:
-        return (project_dir(project_id) / "project.json").is_file()
+        return fsutil.exists(project_dir(project_id) / "project.json")
     except ProjectNotFound:
         return False
 
@@ -105,19 +141,54 @@ def create(name: str, description: str = "", **fields) -> Project:
     return Project(id=pid, name=name, description=description, created_at=ts, updated_at=ts, **fields)
 
 
+# L62 : empreinte des fichiers dérivés (decisions.json, onto.ttl, shapes.ttl) déjà écrits par ce processus, par projet. Une
+# sauvegarde qui ne change ni l'ontologie, ni les formes, ni les arbitrages (atelier, réglages) ne les réécrit plus : avant,
+# chaque clic de l'atelier sérialisait l'ontologie en Turtle et écrivait quatre fichiers.
+_side_sig: dict[str, dict[str, str]] = {}
+_side_lock = threading.Lock()
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _side_changed(pid: str, d: Path, name: str, sig: str) -> bool:
+    with _side_lock:
+        known = _side_sig.get(pid, {}).get(name)
+    return known != sig or not (d / name).is_file()
+
+
+def _side_written(pid: str, name: str, sig: str) -> None:
+    with _side_lock:
+        _side_sig.setdefault(pid, {})[name] = sig
+
+
 def save(project: Project, touch: bool = True) -> Project:
     d = project_dir(project.id)
     if touch:
         project.updated_at = now_iso()
-    _atomic_write(d / "project.json", project.model_dump_json(by_alias=True, indent=2))
-    _atomic_write(d / "decisions.json", json.dumps(project.decisions, indent=2, ensure_ascii=False))
+    pj = d / "project.json"
+    body = project.model_dump_json(by_alias=True, indent=2)
+    if fsutil.exists(pj):
+        fsutil.deferred_write(pj, body)   # L62 : écriture différée (lue aussitôt par ce processus, sur le disque juste après)
+    else:
+        _atomic_write(pj, body)           # création : sur le disque avant de répondre (le projet existe pour tout le monde)
+    dec = json.dumps(project.decisions, indent=2, ensure_ascii=False)
+    sig = _digest(dec)
+    if _side_changed(project.id, d, "decisions.json", sig):
+        _atomic_write(d / "decisions.json", dec)
+        _side_written(project.id, "decisions.json", sig)
     _export_side_files(project, d)
     return project
 
 
 def delete(project_id: str) -> Project:
     p = get(project_id)
-    shutil.rmtree(project_dir(project_id))
+    with _shared_lock:
+        _shared.pop(project_id, None)
+    remove_dir(project_dir(project_id))
+    with _side_lock:
+        _side_sig.pop(project_id, None)
     try:  # triplestore hors du dossier du projet (ONTOFORGE_LOCAL_STORE_DIR) : nettoyage au mieux
         from ..localstore import store as _ls
         _ls.purge(project_id)
@@ -126,18 +197,36 @@ def delete(project_id: str) -> Project:
     return p
 
 
+def remove_dir(d: Path, ignore_errors: bool = False) -> None:
+    """Supprime le dossier d'un projet. L62 : ses écritures différées en attente sont abandonnées ; une écriture déjà en cours
+    peut poser un fichier temporaire pendant la suppression, d'où un second essai."""
+    import time
+    fsutil.forget(d)
+    try:
+        shutil.rmtree(d)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        time.sleep(0.2)
+        fsutil.forget(d)
+        shutil.rmtree(d, ignore_errors=ignore_errors)
+    fsutil.forget(d)
+
+
 def write_file(project_id: str, name: str, content: str | bytes) -> Path:
     """Fichier annexe du projet (ex. ``data.ttl`` d'un exemple)."""
     if "/" in name or "\\" in name or name.startswith("."):
         raise ValueError(f"nom de fichier invalide : {name}")
     path = project_dir(project_id) / name
-    _atomic_write(path, content)
+    if isinstance(content, str) and DEFERRED_RE.match(name):
+        fsutil.deferred_write(path, content)   # L62 : fichiers annexes de l'atelier, écrits à chaque clic
+    else:
+        _atomic_write(path, content)
     return path
 
 
 def read_file(project_id: str, name: str) -> Optional[str]:
-    path = project_dir(project_id) / name
-    return path.read_text(encoding="utf-8") if path.is_file() else None
+    return fsutil.read_text(project_dir(project_id) / name)   # L62 : cache par signature
 
 
 def _export_side_files(project: Project, d: Path) -> None:
@@ -147,16 +236,22 @@ def _export_side_files(project: Project, d: Path) -> None:
     except ImportError:
         serialize = None
     if serialize is not None:
-        try:
-            _atomic_write(d / "onto.ttl", serialize(project.onto, "turtle"))
-        except Exception as exc:
-            log.warning("export onto.ttl échoué pour %s : %s", project.id, exc)
+        sig = _digest(project.onto.model_dump_json(by_alias=True))
+        if _side_changed(project.id, d, "onto.ttl", sig):
+            try:
+                _atomic_write(d / "onto.ttl", serialize(project.onto, "turtle"))
+                _side_written(project.id, "onto.ttl", sig)
+            except Exception as exc:
+                log.warning("export onto.ttl échoué pour %s : %s", project.id, exc)
     try:
         from ..shacl.export_shapes import serialize_shapes
     except ImportError:
         serialize_shapes = None
     if serialize_shapes is not None:
-        try:
-            _atomic_write(d / "shapes.ttl", serialize_shapes(project.shapes, "turtle"))
-        except Exception as exc:
-            log.warning("export shapes.ttl échoué pour %s : %s", project.id, exc)
+        sig = _digest(project.shapes.model_dump_json(by_alias=True))
+        if _side_changed(project.id, d, "shapes.ttl", sig):
+            try:
+                _atomic_write(d / "shapes.ttl", serialize_shapes(project.shapes, "turtle"))
+                _side_written(project.id, "shapes.ttl", sig)
+            except Exception as exc:
+                log.warning("export shapes.ttl échoué pour %s : %s", project.id, exc)

@@ -350,3 +350,6 @@ Instantané : demandes de la séance sans compte ni identifiant de participant. 
 
 ## D-L61-07 (07/12, Jerem) : le texte d'une main levée n'est jamais affiché sur la projection
 La vue projetée ne porte que les compteurs, le rang, le statut et le sujet visé (libellé) ; le texte libre de la demande reste visible du scribe seulement. Clôt le « À CONFIRMER » de D-L61-02 sur ce point.
+
+## D-L62-01 (08/12, devfront) : l'atelier affiche la lecture du serveur plus les gestes en cours (mises à jour optimistes)
+Cause des 1 à 2 s : trois allers-retours en série après chaque écriture (`reload()` : atelier et file, puis tableau, puis relecture de l'événement du direct). Décision : correctifs purs, absolus et idempotents par-dessus la lecture (`Overlay`), une file par objet avec fusion « dernier mot gagne » (`Outbox`), retour arrière sur refus avec message traduit et annonce `role="alert"`, relecture du seul tableau pour les événements du tableau. Détail : `docs/dev/19-atelier-metier.md#reactivite`. Rejeu silencieux d'un 409 `If-Match` non fait (`À CONFIRMER`).

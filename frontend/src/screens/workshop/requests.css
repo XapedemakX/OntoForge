@@ -1,8 +1,11 @@
 /* L61 : demandes des participants (pause, clarification, main levée). Couleurs par variables (clair et sombre), cibles de 44 px,
    champs à 16 px (pas de zoom iOS), zones sûres, aucune animation sous prefers-reduced-motion. */
 
-/* ---- participant : bouton flottant discret, à gauche (Krakie occupe la droite), au-dessus de la barre d'onglets ---- */
-.rq-fab { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 34;
+/* ---- participant : bouton flottant discret ----
+   L62 : sur ordinateur et tablette, ancré en bas à droite de la zone de contenu, jamais au-dessus de la barre latérale de l'application
+   (à gauche) ; l'atelier n'affiche pas l'aquarium de Krakie, la droite est libre. Sur téléphone, inchangé : à gauche, au-dessus de la
+   barre d'onglets ; il s'efface quand le clavier virtuel est ouvert. */
+.rq-fab { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 34;
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 22px;
   border: 1px solid var(--line-strong, var(--line)); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop);
   font: 500 15px var(--sans, inherit); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -14,18 +17,21 @@
 .rq-fab.off { color: var(--muted); box-shadow: none; }
 .rq-fab.off > i { color: var(--muted); }
 .rq-dot { min-width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #fff); font: 600 12px var(--mono); display: inline-grid; place-items: center; padding: 0 5px; }
+.is-mobile .rq-fab { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 .is-mobile body:has(.mtabs) .rq-fab { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px); }
+.kb-open .rq-fab { display: none; }
 
 /* le bouton flottant ne cache jamais la fin de la page du participant */
 .ws[data-mode="participant"] { padding-bottom: 62px; }
 .is-mobile .ws[data-mode="participant"] { padding-bottom: 72px; }
 
-/* ---- petit panneau : carte en bas à gauche sur ordinateur, feuille qui monte du bas sur téléphone ---- */
+/* ---- petit panneau : carte au-dessus du bouton (en bas à droite) sur ordinateur et tablette, feuille qui monte du bas sur téléphone ---- */
 .rq-back { position: fixed; inset: 0; z-index: 70; background: rgba(10, 18, 32, .28); }
-.rq-panel { position: fixed; left: 14px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 71; width: min(420px, calc(100vw - 28px));
+.rq-panel { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 71; width: min(420px, calc(100vw - 28px));
   max-height: calc(100dvh - 100px); overflow: auto; overscroll-behavior: contain; background: var(--panel); color: var(--ink);
   border: 1px solid var(--line); border-radius: var(--r-lg, 14px); box-shadow: var(--shadow-pop); padding: 12px 14px 14px;
   display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 601px) { .is-mobile .rq-panel { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); } }   /* téléphone en paysage : sous le bouton, à gauche */
 .rq-hd { display: flex; align-items: center; gap: 8px; }
 .rq-hd h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; flex: 1; outline: none; }
 .rq-hd h2 > i { color: var(--accent); }

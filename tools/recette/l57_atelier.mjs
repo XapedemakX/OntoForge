@@ -81,6 +81,8 @@ const calm = async page => { try { await page.waitForFunction(() => document.que
 const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
 const shot60 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS60, name + '.png') }) }
 const shot61 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS61, name + '.png') }) }
+const SHOTS62 = path.join(ROOT, 'journal/L62/screens'); mkdirSync(SHOTS62, { recursive: true })
+const shot62 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS62, name + '.png') }) }
 /** Attend qu'une condition soit vraie dans la page ; renvoie la durée en ms (ou -1). */
 const until = async (page, fn, arg, timeout = 8000) => { const t0 = Date.now(); try { await page.waitForFunction(fn, arg, { timeout, polling: 50 }); return Date.now() - t0 } catch { return -1 } }
 
@@ -219,6 +221,23 @@ await B.page.locator('[data-testid=ws-now] .ws-rbtn:has-text("Pas d\'accord")').
 
 // ---- 3 ter. L61 : demandes des participants (main levée, pause, clarification) : bob demande, alice traite, projection sans prénom --
 {
+  // L62 : « Demander… » dans la zone de contenu, jamais sur la barre latérale de l'application (repliée ou ouverte), ni sur le mur
+  const rects = () => B.page.evaluate(() => {
+    const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null }
+    return { fab: r('[data-testid=rq-fab]'), panel: r('[data-testid=rq-panel]'), side: r('aside.side'), main: r('[data-testid=ws-screen]'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }
+  })
+  const apart = (a, b) => !a || !b || a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t
+  for (const pref of ['auto', 'open']) {
+    await B.page.evaluate(v => { localStorage.setItem('ontoforge.side', v); dispatchEvent(new Event('ontoforge:side-pref')) }, pref); await sleep(400)
+    const g = await rects()
+    log(`L62 : « Demander… » hors de la barre latérale (${pref === 'open' ? 'ouverte' : 'repliée'})`, !!g.fab && !!g.side && apart(g.fab, g.side) && g.fab.l >= g.main.l && g.sw <= g.cw, JSON.stringify({ fab: g.fab, side: g.side }))
+    await B.page.click('[data-testid=rq-fab]'); await B.page.waitForSelector('[data-testid=rq-panel]'); await sleep(200)
+    const g2 = await rects()
+    log(`L62 : panneau « Demander… » hors de la barre latérale (${pref === 'open' ? 'ouverte' : 'repliée'})`, !!g2.panel && apart(g2.panel, g2.side), JSON.stringify({ panel: g2.panel, side: g2.side }))
+    if (pref === 'open') await shot62(B.page, 'e-01-demander-barre-laterale-ouverte-clair')
+    await B.page.keyboard.press('Escape'); await until(B.page, () => !document.querySelector('[data-testid=rq-panel]'))
+  }
+  await B.page.evaluate(() => { localStorage.setItem('ontoforge.side', 'auto'); dispatchEvent(new Event('ontoforge:side-pref')) }); await sleep(300)
   await B.page.click('[data-testid=rq-fab]'); await B.page.waitForSelector('[data-testid=rq-panel]')
   log('L61 : panneau « Demander… » à trois choix', (await B.page.locator('[data-testid^=rq-kind-]').count()) === 3)
   log('L61 : « Lever la main » = demander la parole (≠ pause de la séance, ≠ minuteur)', /parole/i.test(await B.page.locator('[data-testid=rq-kind-raise_hand]').innerText()))
@@ -247,7 +266,7 @@ await B.page.locator('[data-testid=ws-now] .ws-rbtn:has-text("Pas d\'accord")').
   log('L61 : le panneau se ferme, focus rendu au bouton', await until(B.page, () => !document.querySelector('[data-testid=rq-panel]') && document.activeElement?.dataset.testid === 'rq-fab') >= 0)
   // alice : volet « Demandes »
   await A.page.click('[data-testid=rq-badge]'); await A.page.waitForSelector('[data-testid=rq-desk]')
-  log('L61 : volet du scribe, demande de pause en tête', (await A.page.locator('[data-testid=rq-item]').first().getAttribute('data-kind')) === 'pause')
+  log('L61 : volet du scribe, demande de pause en tête', await until(A.page, () => document.querySelectorAll('[data-testid=rq-item]').length >= 2 && document.querySelector('[data-testid=rq-item]')?.dataset.kind === 'pause') >= 0)   // attend les deux demandes : la liste se charge après l'ouverture du volet
   log('L61 : le scribe voit le prénom et le sujet', /Karim/.test(await A.page.locator('[data-testid=rq-desk]').innerText()) && /Ordre de travail/.test(await A.page.locator('[data-testid=rq-desk]').innerText()))
   await A.page.click('[data-testid=rq-f-raise_hand]')
   log('L61 : filtre par type', (await A.page.locator('[data-testid=rq-item]').count()) === 1 && (await A.page.locator('[data-testid=rq-item]').getAttribute('data-kind')) === 'raise_hand')

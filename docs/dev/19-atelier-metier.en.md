@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## Single scribe {#scribe}
 
-`backend/ontoforge/workshop/service.py::claim` issues a random token (`secrets.token_urlsafe`); only its digest is written. Every workshop write goes through `backend/ontoforge/workshop/service.py::require_scribe`: same account **and** same token, otherwise 409. The per-tab token tells apart two people on the same account, and local mode, where everyone is "local". The lease is renewed by each write; idle for `ONTOFORGE_WORKSHOP_SCRIBE_IDLE_S` seconds (900), another editor can take it; while active, only the owner takes it back (`force: true`). This check comes on top of the sharing checks: a reader gets 403, and `If-Match` is still required on a shared project (428 otherwise).
+`backend/ontoforge/workshop/service.py::claim` issues a random token (`secrets.token_urlsafe`); only its digest is written. Every workshop write goes through `backend/ontoforge/workshop/service.py::require_scribe`: same account **and** same token, otherwise 409. The per-tab token tells apart two people on the same account, and local mode, where everyone is "local". The lease is renewed by writes, at most once per `service.renew_seconds()` step (1/30 of the idle delay, 30 s by default, L62); idle for `ONTOFORGE_WORKSHOP_SCRIBE_IDLE_S` seconds (900), another editor can take it; while active, only the owner takes it back (`force: true`). This check comes on top of the sharing checks: a reader gets 403, and `If-Match` is still required on a shared project (428 otherwise).
 
 ## Promoting a term {#promotion}
 
@@ -194,6 +194,54 @@ Code: `backend/ontoforge/projects/krk.py` (format, inventory, safe reading `read
 - A completeness test fails when a `Project` field or a file in a project folder is not inventoried (`PROJECT_FIELDS`, `PROJECT_DIR_FILES`): a new side file must be added to the archive or its exclusion justified.
 - Excluded: sharing, activity log, scribe's pen, accounts, settings and secrets, recomputed files, tip pacing (memory).
 - Local triplestore datasets travel as N-Triples and are reloaded under the destination instance's caps; on Cloud Run, which purges inactive databases, the export only holds the datasets still loaded.
+
+## Responsiveness: optimistic updates (L62) {#reactivite}
+
+**Finding** (Jerem, production): 1 to 2 s between a click and its effect, while the other screens answer at once. The other screens do one write that returns the result (`setP(r.project)`). The workshop chained: write, then `act()` awaiting `reload()` (two reads: `GET …/workshop` and `GET …/inbox`), then the `rev` change re-fetching the board (`GET …/board`), then, 400 ms later, the live event re-fetching everything. That is three round trips in series after the write; with 1.5 s of server latency the effect showed after more than 4 s.
+
+**Principle**: the screen shows *server read + gestures being saved*. A gesture adds a pure patch to a list; the response confirms it; a refusal removes it (rollback without any re-read).
+
+```mermaid
+sequenceDiagram
+  participant U as Gesture (drop, click)
+  participant O as Overlay (patches)
+  participant Q as Outbox (per-object queue)
+  participant S as Server
+  U->>O: add(key, patch): the screen changes (< 100 ms)
+  U->>Q: push(key, write, last-word-wins)
+  Q->>S: PUT (only one if several gestures are waiting)
+  alt success
+    S-->>Q: 200
+    Q->>O: settle (the patch stays until a read started after it)
+    S-->>U: live event: the board alone is re-read (boardRev)
+  else refusal or network lost
+    S-->>Q: 4xx / 0
+    Q->>O: drop (rollback), toast + role=alert, re-read
+  end
+```
+
+Files (`frontend/src/screens/workshop/`):
+
+- `optimistic.ts`: `Overlay` (patches; a successful patch survives until a read that started after it has landed: a read started earlier cannot make the object “jump back”; 15 s safety net) and `Outbox` (one queue per object; `last: true` merges waiting writes, the replaced promise is rejected with `Superseded`).
+- `boardPatches.ts`, `viewPatches.ts`: pure, **absolute** patches (“set x, y”, never “shift by”), hence idempotent.
+- `boardWrites.ts`: `useBoardWrites` (patch + queue + reconciliation), provisional ids (`bindId`, `stableId`, `rid`), `alertSink` (`role="alert"` announcement).
+- `live.ts`: `useWorkshopFetch` returns the read's start time (`at`), `useOverlay`, `BusyCtx` (keys being saved → `aria-busy`).
+- `Workshop.tsx`: `act(fn, ok, { patch, key, last })`; without `patch` the write waits for one re-read of the workshop (one round trip, workshop and inbox in parallel); with `patch` the effect is already on screen and the re-read runs in the background, merged with the live event; `boardRev`: `note.*`, `group.*`, `link.*`, `dots.changed` events re-read the board alone (unless they carry `term_id` or `result`: the glossary changes too, `boardOnlyEvent` in `logic.ts`).
+
+Echo: if the server sends `X-Workshop-Event-Id` (contract `journal/L62/perf-contrat.md`), `wapi.ts` keeps it and `Workshop.tsx` ignores board events of lower or equal rank (`isEchoOf`): the gesture is already on screen; the confirmation re-read (1.2 s, `CONFIRM_MS`) catches anything someone else wrote meanwhile. Without the header, behaviour is unchanged.
+
+Design rules:
+
+1. A patch is a pure, absolute, idempotent function of the read data: applying it once too often changes nothing.
+2. An object created by a gesture carries a provisional id (`…-tmp-…`); its buttons stay disabled or ordered behind its creation (same queue key); on the response, `reconcile` puts the final object and `stableId` keeps the React key (no remount, the name being typed on a link survives).
+3. Absolute value, not toggle: a switch sends `show_reactions: on`, never “invert”.
+4. `AuthGate`'s global fetch already serialises a project's writes: cross-object order is guaranteed; `Outbox` adds per-object order and merging.
+5. Refusal: patch removed, translated `toast` (stable code), `role="alert"` announcement (`data-testid="ws-alert"`), re-read; what was typed in a note, question or open point goes back into the field.
+6. Reduced motion: “saving” is only a dashed outline (no animation); a note's arrival (`wb-stick`) is capped at 0.22 s and off under `prefers-reduced-motion: reduce`.
+
+Known limits: `If-Match` conflict (409 `conflict`) on a session write: the screen rolls back and the global collab dialog (`Banners.tsx`) offers to re-read; no silent replay (workshop writes are not in `REPLAYABLE`, `À CONFIRMER` with devback). Heavier glossary writes (promotion, disagreements, rule sheets) keep the non-optimistic path (one write, one re-read): they are not yet instant.
+
+How to add an optimistic gesture: (1) write the pure patch in `boardPatches.ts` or `viewPatches.ts` (+ test in `tests/workshop_optimistic.test.mjs`); (2) board: `write('note:'+id, patch, () => wapi…, last)`; session or lists: `act(() => wapi…, ok, { patch, key })`; (3) for a created object: `reconcile` and `bindId`; (4) add `aria-busy` through `useBusy()` or the `saving` prop; (5) extend `tools/recette/l62_reactivite.mjs`.
 
 ## Decisions {#decisions}
 

@@ -2,7 +2,8 @@
 // EventSource (cookie de session, même origine) avec `?after=` à la première connexion, puis reconnexion native avec Last-Event-ID.
 // Tout statut non 200 ferme EventSource pour de bon : on passe alors au sondage court par `request()` (le 401 y déclenche
 // « ontoforge:auth-required », le 404 donne un message), avec un nouvel essai de flux toutes les 3 minutes.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Overlay } from './optimistic'
 import { byeAction, clockOffset, EVENT_TYPES, onStreamError, retryDelay, streamUrl, type LiveEvent } from './logic'
 import { wapi, WorkshopError } from './wapi'
 
@@ -119,16 +120,31 @@ export function useResilientLoad(load: () => Promise<void>, key: string) {
  *  n'est plus la dernière demandée est ignorée ; la donnée d'une autre clé (autre séance) n'est jamais rendue ; l'erreur est
  *  gardée pour l'afficher avec « Réessayer » (premier chargement) ou un bandeau « peut-être périmé » (rechargement). */
 export function useWorkshopFetch<T>(load: () => Promise<T>, key: string, rev: number) {
-  const [state, setState] = useState<{ key: string; data: T | null; err: string | null }>({ key, data: null, err: null })
+  const [state, setState] = useState<{ key: string; data: T | null; err: string | null; at: number }>({ key, data: null, err: null, at: 0 })
   const seq = useRef(0)
   const loadRef = useRef(load); loadRef.current = load
   const keyRef = useRef(key); keyRef.current = key
   const reload = useCallback(async () => {
-    const n = ++seq.current, k = keyRef.current
-    try { const data = await loadRef.current(); if (n === seq.current) setState({ key: k, data, err: null }) }
-    catch (e) { if (n === seq.current) setState(s => ({ key: k, data: s.key === k ? s.data : null, err: e instanceof Error ? e.message : String(e) })) }
+    const n = ++seq.current, k = keyRef.current, at = Date.now()   // `at` : début de la requête (L62, le correctif optimiste en dépend)
+    try { const data = await loadRef.current(); if (n === seq.current) setState({ key: k, data, err: null, at }) }
+    catch (e) { if (n === seq.current) setState(s => ({ key: k, data: s.key === k ? s.data : null, err: e instanceof Error ? e.message : String(e), at: s.key === k ? s.at : 0 })) }
   }, [])
   useEffect(() => { void reload() }, [key, rev, reload])
   const mine = state.key === key
-  return { data: mine ? state.data : null, err: mine ? state.err : null, reload }
+  return { data: mine ? state.data : null, err: mine ? state.err : null, at: mine ? state.at : 0, reload }
 }
+
+/** Donnée du serveur + correctifs optimistes en cours (L62). `data` est ce qu'on affiche ; `ov` reçoit les correctifs. */
+export function useOverlay<T>(base: T | null, at: number) {
+  const ov = useRef<Overlay<T>>(null as unknown as Overlay<T>)
+  if (!ov.current) ov.current = new Overlay<T>()
+  const v = useSyncExternalStore(ov.current.subscribe, () => ov.current.version)
+  const data = useMemo(() => (base === null ? null : ov.current.view(base, at, Date.now())), [base, at, v])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { ov.current.gc(at, Date.now()) }, [base, at])
+  const pending = useMemo(() => ov.current.pendingKeys(), [v])   // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, ov: ov.current, pending }
+}
+
+/** Clés des écritures en cours (`session:ID:champ`) : les interrupteurs et boutons en déduisent `aria-busy` (L62). */
+export const BusyCtx = createContext<Set<string>>(new Set())
+export const useBusy = () => useContext(BusyCtx)

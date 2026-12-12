@@ -7,6 +7,8 @@ import { Icon } from '../../kit'
 import { Avatar, useDialog } from './common'
 import { wapi, type AiResponse, type AiRole, type KrakieFinding, type KrakieSettings, type KrakieVolume, type Note, type Session, type Tip, type WorkshopView } from './wapi'
 import type { Act } from './Board'
+import { useNow } from './live'
+import { mateState, visibleBubbles, type KrakieBubble, type MateState } from './logic'
 
 export const VOLUMES: KrakieVolume[] = ['silent', 'discreet', 'active']
 const VOL_ICON: Record<KrakieVolume, string> = { silent: 'volume-xmark', discreet: 'volume-low', active: 'volume-high' }
@@ -215,5 +217,32 @@ export function KrakieStage({ bubbles }: { bubbles: { id: number; text: string }
       <div className="kkav"><img src="/krakie/accueil.svg" alt="" /><span>{t('ws.krakie')}</span></div>
       <div className="bubbles">{bubbles.map((b, i) => <div key={b.id} className={'bubble' + (i < bubbles.length - 1 ? ' old' : ' in')}><small><Icon name="calculator" />{t('kk.noAi')}</small>{b.text}</div>)}</div>
     </div>
+  )
+}
+
+const MATE_ICON: Record<MateState, string> = { silent: 'volume-xmark', discreet: 'volume-low', active: 'volume-high', paused: 'circle-pause', closed: 'lock' }
+/** Krakie sur le mur du participant (L62, spécification L58) : avatar, état (volume, ou séance en pause / close), légende courte,
+ *  bulles en mode actif seulement. Aucune proposition, aucune action du BA, aucun prénom. */
+export function KrakieMate({ session, bubbles, ai }: { session: Session; bubbles: KrakieBubble[]; ai: boolean }) {
+  const { t } = useI18n()
+  const st = mateState(krakieOf(session).volume, session.status)
+  const now = useNow(bubbles.length ? 5000 : 60_000)
+  const shown = visibleBubbles(bubbles, st, now)
+  return (
+    <section className={'kk-mate st-' + st} aria-labelledby="kk-mate-h" data-testid="kk-mate" data-state={st}>
+      <div className="kk-mate-row">
+        <img src="/krakie/accueil.svg" alt="" width={28} height={28} />
+        <div className="grow">
+          <b id="kk-mate-h">{t('kk.mate.title')}</b>
+          <small className="muted">{t('kk.mate.desc.' + st)}</small>
+        </div>
+        <span className="kk-mate-st" data-testid="kk-mate-state"><Icon name={MATE_ICON[st]} />{t('kk.mate.st.' + st)}</span>
+        {!ai && <span className="kb calc" title={t('kk.mate.noAiTitle')}><Icon name="calculator" />{t('kk.noAi')}</span>}
+      </div>
+      {/* région annoncée toujours présente (vide hors mode actif) : une bulle qui arrive est lue */}
+      <ul className="kk-mate-bubbles" aria-live="polite" aria-label={t('kk.mate.bubbles')} data-testid="kk-mate-bubbles">
+        {shown.map((b, i) => <li key={b.id} className={'bubble' + (i === shown.length - 1 ? ' in' : ' old')}>{b.text}</li>)}
+      </ul>
+    </section>
   )
 }

@@ -10,11 +10,12 @@ import { KrakiePanel, krakieOf } from './Krakie'
 import { LifecyclePanel, PhantomChip } from './Lifecycle'
 import { isPhantom, passportView, phaseName } from './logic'
 import { ParticipantsPanel } from './Participants'
+import * as vp from './viewPatches'
 import { wapi, type Contribution, type InboxView, type OpenPoint, type Question, type Rule, type Session, type Term, type WorkshopView } from './wapi'
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
 const RANGES = ['string', 'integer', 'decimal', 'date', 'dateTime', 'boolean']
-export type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>
+export type Act = import('./Board').Act
 
 interface Props {
   pid: string; p: Project; view: WorkshopView; inbox: InboxView | null; session: Session; scribe: boolean; ai: boolean
@@ -111,7 +112,7 @@ function TermCard(props: Props) {
   const [askNode, ask] = useAsk()
   if (!x) return <section className="card ws-fiche"><div className="bd muted" style={{ padding: 16 }}>{t('ws.pickTerm')}</div></section>
   const onScreen = session.focus?.kind === 'term' && session.focus.id === x.id
-  const save = (field: string, value: unknown) => act(() => wapi.update(pid, 'glossary', x.id, { [field]: value }))
+  const save = (field: string, value: unknown) => act(() => wapi.update(pid, 'glossary', x.id, { [field]: value }), undefined, { patch: vp.setTermFields(x.id, { [field]: value } as Partial<Term>), key: 'term:' + x.id + ':' + field })
   const tl = view.votes[x.id]
   const names = tl?.names
   const who = (arr?: string[]) => (arr && arr.length ? arr.join(', ') : '')
@@ -129,7 +130,7 @@ function TermCard(props: Props) {
               <button key={s} type="button" aria-pressed={x.status === s} disabled={!scribe} title={t('ws.statusHelp.' + s)} onClick={() => void save('status', s)}>{s === 'validated' && <Icon name="check" />} {t('ws.status.' + s)}</button>))}
           </div>
           <button type="button" className={'ws-onscreen' + (onScreen ? '' : ' off')} disabled={!scribe} aria-pressed={onScreen} data-testid="ws-focus"
-            onClick={() => void act(() => wapi.updateSession(pid, session.id, { focus: onScreen ? null : { kind: 'term', id: x.id } }))}>
+            onClick={() => { const focus = onScreen ? null : { kind: 'term' as const, id: x.id }; void act(() => wapi.updateSession(pid, session.id, { focus }), undefined, { patch: vp.setFocus(session.id, focus), key: 'session:' + session.id + ':focus' }) }}>
             <Icon name="display" />{onScreen ? t('ws.onScreen') : t('ws.project')}</button>
         </div>
         <div className="ws-fields">
@@ -310,7 +311,9 @@ function Questions({ pid, view, scribe, act, setSelected, fresh, session }: Prop
   const must = view.questions.filter(q => q.priority === 'must')
   const add = async (e: FormEvent) => {
     e.preventDefault(); const v = text.trim(); if (!v) return
-    if (await act(() => wapi.create(pid, 'questions', { text: v, priority: prio, origin: { session_id: session.id } }))) setText('')
+    const tmp: Question = { id: 'q-tmp-' + Math.random().toString(36).slice(2, 8), text: v, sample_answer: '', priority: prio, use_case: '', origin: { session_id: session.id, phase: null, author: '', at: null }, covered: false, level: 'none' as Question['level'], terms: [], glossary_hints: [] }
+    setText('')   // L62 : la question s'ajoute à la liste tout de suite ; le texte revient dans le champ si le serveur refuse
+    if (!(await act(() => wapi.create(pid, 'questions', { text: v, priority: prio, origin: { session_id: session.id } }), undefined, { patch: vp.upsertQuestion(tmp), key: 'question:' + tmp.id, last: false }))) setText(c => c || v)
   }
   const cycle = (q: Question) => ({ must: 'should', should: 'later', later: 'must' } as const)[q.priority]
   return (
@@ -318,12 +321,12 @@ function Questions({ pid, view, scribe, act, setSelected, fresh, session }: Prop
       <div className="bd" style={{ padding: 0, flex: 1, minHeight: 0, overflow: 'auto' }}>
         <ul className="ws-qlist" data-testid="ws-questions">
           {view.questions.map(q => (
-            <li key={q.id} className={fresh.has(q.id) ? 'ws-fresh ws-arrive' : undefined} data-level={q.level}>
-              <button type="button" className="btn ghost sm" style={{ padding: 0 }} disabled={!scribe} title={t('ws.prioCycle')} onClick={() => void act(() => wapi.update(pid, 'questions', q.id, { priority: cycle(q) }))}><Prio p={q.priority} /></button>
+            <li key={q.id} className={fresh.has(q.id) ? 'ws-fresh ws-arrive' : undefined} data-level={q.id.includes('-tmp-') ? undefined : q.level} aria-busy={q.id.includes('-tmp-') || undefined}>
+              <button type="button" className="btn ghost sm" style={{ padding: 0 }} disabled={!scribe || q.id.includes('-tmp-')} title={t('ws.prioCycle')} onClick={() => { const priority = cycle(q); void act(() => wapi.update(pid, 'questions', q.id, { priority }), undefined, { patch: vp.setQuestionPriority(q.id, priority), key: 'question:' + q.id + ':priority' }) }}><Prio p={q.priority} /></button>
               <span style={{ overflowWrap: 'anywhere' }}>{q.text}</span>
-              <Cov level={q.level} long />
+              {q.id.includes('-tmp-') ? <span className="muted" aria-hidden="true">…</span> : <Cov level={q.level} long />}
               <span className="ws-votes"><Icon name="thumbs-up" />{view.votes[q.id]?.votes || '·'}</span>
-              <button type="button" className="btn ghost sm" disabled={!scribe} aria-label={t('ws.project')} title={t('ws.project')} onClick={() => void act(() => wapi.updateSession(pid, session.id, { focus: { kind: 'question', id: q.id } }))}><Icon name="display" /></button>
+              <button type="button" className="btn ghost sm" disabled={!scribe} aria-label={t('ws.project')} title={t('ws.project')} onClick={() => { const focus = { kind: 'question' as const, id: q.id }; void act(() => wapi.updateSession(pid, session.id, { focus }), undefined, { patch: vp.setFocus(session.id, focus), key: 'session:' + session.id + ':focus' }) }}><Icon name="display" /></button>
               {q.glossary_hints.length > 0 && <span className="hint"><Icon name="lightbulb" />
                 {q.glossary_hints.map(h => (
                   <button key={h.id} type="button" className="btn sm" onClick={() => setSelected(h.id)} data-testid="ws-hint">{h.suggest ? t('ws.hintLink', { term: h.term }) : t('ws.hintPromote', { term: h.term })}</button>))}</span>}
@@ -348,9 +351,12 @@ function OpenPoints({ pid, view, scribe, act, session }: Props) {
   const [text, setText] = useState(''), [owner, setOwner] = useState('')
   const add = async (e: FormEvent) => {
     e.preventDefault(); const v = text.trim(); if (!v) return
-    if (await act(() => wapi.create(pid, 'open-points', { text: v, owner: owner.trim(), origin: { session_id: session.id } }))) { setText(''); setOwner('') }
+    const tmp: OpenPoint = { id: 'o-tmp-' + Math.random().toString(36).slice(2, 8), text: v, owner: owner.trim(), status: 'open', resolution: '', origin: { session_id: session.id, phase: null, author: '', at: null } }
+    const o0 = owner
+    setText(''); setOwner('')
+    if (!(await act(() => wapi.create(pid, 'open-points', { text: v, owner: o0.trim(), origin: { session_id: session.id } }), undefined, { patch: vp.upsertOpenPoint(tmp), key: 'open_point:' + tmp.id, last: false }))) { setText(c => c || v); setOwner(c => c || o0) }
   }
-  const toggle = (o: OpenPoint) => act(() => wapi.update(pid, 'open-points', o.id, { status: o.status === 'open' ? 'resolved' : 'open' }))
+  const toggle = (o: OpenPoint) => { const status = o.status === 'open' ? 'resolved' as const : 'open' as const; return act(() => wapi.update(pid, 'open-points', o.id, { status }), undefined, { patch: vp.setOpenPointStatus(o.id, status), key: 'open_point:' + o.id + ':status' }) }
   return (
     <>
       <div className="bd" style={{ padding: 0, flex: 1, minHeight: 0, overflow: 'auto' }}>
@@ -358,7 +364,7 @@ function OpenPoints({ pid, view, scribe, act, session }: Props) {
           {view.open_points.map(o => (
             <li key={o.id} className={o.status !== 'open' ? 'closed' : undefined}>
               <span className="grow"><span className="txt">{o.text}</span><span className="meta">{o.owner ? t('ws.owner', { who: o.owner }) : t('ws.noOwner')} · {t('ws.op.' + o.status)}</span></span>
-              <button className="btn sm" type="button" disabled={!scribe} onClick={() => void toggle(o)}>{o.status === 'open' ? t('ws.resolve') : t('ws.reopen')}</button>
+              <button className="btn sm" type="button" disabled={!scribe || o.id.includes('-tmp-')} onClick={() => void toggle(o)}>{o.status === 'open' ? t('ws.resolve') : t('ws.reopen')}</button>
             </li>))}
           {!view.open_points.length && <li className="muted">{t('ws.opEmpty')}</li>}
         </ul>

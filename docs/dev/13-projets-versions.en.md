@@ -29,6 +29,14 @@ Project id: `slugify(name)` + 6 random hexadecimal characters (`new_id`); every 
 
 `backend/ontoforge/fsutil.py::atomic_write` is the single write point: temporary file in the same folder, `flush`, `fsync` (best effort), `os.replace`; if the rename is refused (some mounts), direct write. It is designed to work on a Cloud Storage FUSE mount too, where there are no file locks and no links. Write serialization therefore relies on **thread locks** (one process, one instance) and, for routes, on `CollabMiddleware`'s per-project lock.
 
+Since L62 (workshop latency on the mounted bucket), `fsutil` adds three mechanisms, described in the module header:
+
+- **read cache** `fsutil.read_text`: text kept with the file signature (mtime in nanoseconds, size); a read costs one `stat` (remembered for the request) and reopens the file only if it changed; `atomic_write` updates it. `store.get`, `store.read_file` and `collab.access.read` go through it;
+- **grouped writes** `fsutil.deferred_write`, during a request only: the process reads the content at once, and `CollabMiddleware` flushes every pending write, in parallel, each one atomic, **before sending the response** (`fsutil.flush_parallel`; a write error makes the request fail). Outside a request, the write is immediate. `store.save` (project.json of an existing project), `store.write_file` for the `workshop-*.json` side files, `collab.json` and `activity.jsonl` use it. `ONTOFORGE_WRITE_BEHIND=0` makes everything synchronous;
+- **signature** `fsutil.signature`: changes at each write of the process and stays stable when the write reaches the disk; `collab.access.signature` uses it to decide whether `rev` goes up.
+
+`store.save` no longer rewrites `decisions.json`, `onto.ttl` or `shapes.ttl` when their content did not change (in-memory digest). `store.get_shared` returns a `Project` instance shared between requests (by signature): only for routes that change nothing (`api._common.load_shared`). Option `ONTOFORGE_FS_WRITE_MODE=direct`: in-place write without temporary file or rename, to turn on only on a Cloud Storage FUSE mount after checking (TO CHECK: the object is published at fsync or close only).
+
 ## Editing through operations {#operations}
 
 ```mermaid

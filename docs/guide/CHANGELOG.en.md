@@ -2,6 +2,20 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L62e: Krakie on the participant's wall, “Ask…” in its place (Dec 2026) {#l62e-krakie-participant}
+
+Two pieces of feedback from Jerem on 08/12. Guide: “Data Therapy: disagreements, participants, links, Krakie”, “Participant requests”, “The business workshop on phone and tablet”.
+
+- **“Ask…” no longer covers the application menu.** On a computer or tablet, the button sits bottom right of the workshop area, with its panel just above; it no longer overlaps the left menu, collapsed or open. On a phone nothing changes (bottom left, above the tab bar), except that it hides while the keyboard is open.
+- **Krakie visible to participants.** The L58 specification makes Krakie a visible participant of the wall, but only the scribe's desk showed it. The server already gave participants everything: the session volume, its status (paused, closed) and the active-mode bubbles (`krakie.said` live event); the participant screen did nothing with them. The participant's wall now shows Krakie at the top: avatar, “Krakie takes part in the session”, state (silent, discreet, active, paused, session closed) and, in active mode only, its remarks as bubbles, with no first name, cleared after a minute or on pause. No scribe controls (volume, “your opinion?”, tray) on the participant side; “no AI” badge, AI off by default. No server change.
+- **Acceptance scripts**: `l57_atelier` (button and panel rectangles checked against the sidebar, collapsed and open), `l58_atelier` (Krakie on the participant's wall by volume, paused, closed), `mobile_l58` (phone and tablet, light and dark, keyboard open); screenshots `journal/L62/screens/e-*`.
+## L62: workshop responsiveness (Dec 2026) {#l62-reactivite}
+
+Jerem's feedback: 1 to 2 s between a click and its effect in the workshop. Moving a sticky note, switches, phase, timer, adding a note, dots, links and lists now show at once (under 100 ms measured with 1.5 s of server latency); a server refusal restores everything with a translated message and without losing what was typed. Recipe `l62_reactivite`.
+## L62: projected view in step (Dec 2026) {#l62-projection}
+
+Fix: the projected view no longer shows items from earlier sessions (questions, terms, rules, open points, suggestions, map) and reloads in full when the tab or network comes back, with an "updated N s ago" indicator; duplicate server reads removed (less latency). Contract: `docs/CONTRACTS.md` §22 (L62).
+
 ## L61: participant requests (Dec 2026) {#l61-demandes}
 
 Jerem's request: a small panel to ask for a break, a clarification or the floor without interrupting aloud. Decisions D-L61-01 to D-L61-07; contracts: `docs/CONTRACTS.md` §22.4, `journal/L61/contrat.md`. Guide: “Participant requests: break, clarification, raised hand”, “The business workshop on phone and tablet”.

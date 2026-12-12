@@ -7,8 +7,8 @@ import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
 import { useTheme } from '../../shell/theme'
 import { LiveBadge, LoadState, Timer } from './common'
-import { useLive, useResilientLoad } from './live'
-import { batcher, builtinOf, markerIds, phaseName, pushTicker, tickerLine, wrapLabel, type AgendaPhase, type LiveEvent, type TickerItem, type TimerView } from './logic'
+import { useLive, useNow, useResilientLoad } from './live'
+import { ageSeconds, batcher, builtinOf, latestOnly, projectionStale, markerIds, phaseName, pushTicker, tickerLine, wrapLabel, type AgendaPhase, type LiveEvent, type TickerItem, type TimerView } from './logic'
 import { wapi, type Projection as P } from './wapi'
 import { NeLegend, NeMark, Wall } from './Board'
 import { KrakieStage } from './Krakie'
@@ -30,14 +30,19 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
     return () => clearTimeout(h)
   }, [bubbles])
   useEffect(() => { document.documentElement.classList.add('ws-projecting'); return () => document.documentElement.classList.remove('ws-projecting') }, [])
+  // L62 : remplacement complet à chaque lecture, jamais de fusion ; une réponse plus ancienne que la dernière demandée est jetée
+  // (deux lectures en vol peuvent revenir dans le désordre) ; `fetchedAt` alimente le témoin de fraîcheur.
+  const [fetchedAt, setFetchedAt] = useState(0)
+  const latest = useRef(latestOnly())
   const fetchOnce = useCallback(async () => {
-    try { const d = await wapi.projection(pid, sid); setData(d); setErr(null) } catch (e) { setErr(e instanceof Error ? e.message : String(e)); throw e }
+    const k = latest.current.next()
+    try { const d = await wapi.projection(pid, sid); if (latest.current.isLatest(k)) { setData(d); setFetchedAt(Date.now()); setErr(null) } } catch (e) { setErr(e instanceof Error ? e.message : String(e)); throw e }
   }, [pid, sid])
   // écran sans surveillance : le premier chargement se réessaie seul (2 s, 5 s, puis toutes les 10 s)
   const res = useResilientLoad(fetchOnce, pid + '/' + sid)
   const load = res.reload
   useEffect(() => { if (data) document.title = data.title + ' · OntoForge' }, [data?.title])
-  const batch = useMemo(() => batcher(() => { void load() }, 350), [load])
+  const batch = useMemo(() => batcher(() => { void load() }, 150), [load])   // L62 : 150 ms (350 avant) : regroupe une rafale sans retarder l'écran
   useEffect(() => () => batch.cancel(), [batch])
   const onEvent = useCallback((e: LiveEvent) => {
     if (e.type === 'tick') return
@@ -54,6 +59,20 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
     batch.push()
   }, [batch, sid])
   const live = useLive(pid, data ? data.last_event_id : undefined, onEvent)
+  // L62 : relecture complète au retour de l'onglet, au retour du réseau, au retour du flux en direct, puis tous les 30 s au plus tard
+  // (filet : événement perdu, instance redémarrée, modèle modifié hors de l'atelier, onglet endormi)
+  const now = useNow(1000)
+  const loadRef = useRef(load); loadRef.current = load
+  useEffect(() => {
+    const again = () => { void loadRef.current() }
+    const vis = () => { if (document.visibilityState === 'visible') again() }
+    document.addEventListener('visibilitychange', vis); window.addEventListener('online', again); window.addEventListener('focus', again)
+    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', again); window.removeEventListener('focus', again) }
+  }, [])
+  const prevMode = useRef(live.mode)
+  useEffect(() => { if (prevMode.current !== 'live' && live.mode === 'live' && fetchedAt) void loadRef.current(); prevMode.current = live.mode }, [live.mode])   // eslint-disable-line react-hooks/exhaustive-deps
+  const lastTry = useRef(0)   // une lecture en cours ou ratée n'est pas relancée chaque seconde
+  useEffect(() => { if (fetchedAt && projectionStale(Math.max(fetchedAt, lastTry.current), now, document.hidden)) { lastTry.current = now; void loadRef.current() } }, [now])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (data?.server_time) live.setOffset(new Date(data.server_time).getTime() - Date.now()) }, [data?.server_time])   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <div className="wsp"><div style={{ margin: 'auto', fontSize: '1rem' }}><LoadState failing={res.failing} nextAt={res.nextAt} message={err} retry={() => void res.retryNow()} /></div></div>
@@ -83,6 +102,7 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
         <div className="t"><small>{t('ws.pj.workshop')}{data.date ? ' · ' + data.date : ''}</small><b>{data.title}</b>
           <div className="wsp-ctl" data-testid="wsp-controls">
             <LiveBadge mode={live.mode} />
+            {fetchedAt > 0 && <small className="wsp-fresh" data-testid="wsp-fresh" title={t('ws.pj.freshTitle')}>{t('ws.pj.fresh', { n: ageSeconds(fetchedAt, now) })}</small>}
             <button type="button" className="btn" onClick={cycleTheme} aria-label={t('head.theme.' + themePref)} title={t('head.theme.' + themePref)}><Icon name="circle-half-stroke" /></button>
             <button type="button" className="btn" onClick={() => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()) }}><Icon name="expand" /> {t('ws.pj.fullscreen')}</button>
           </div>

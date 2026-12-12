@@ -26,7 +26,7 @@ from ..workshop import rulecard
 from ..workshop import service as ws_svc
 from ..workshop import snapshots as snaps
 from ..workshop import requests as rq
-from ._common import load_project
+from ._common import load_project, load_shared   # L62 : load_shared = lecture seule, instance partagée
 
 router = APIRouter(prefix="/api", tags=["workshop"])
 W = "/projects/{pid}/workshop"
@@ -46,7 +46,7 @@ def _scribe_light(pid: str, seat: Optional[str]):
     c = access.current()
     if c is not None:
         access.require(pid, "write", c.identity, check_rev=False)
-    p = load_project(pid)
+    p = load_shared(pid)
     ws_svc.require_scribe(pid, seat)
     return p
 
@@ -63,17 +63,17 @@ def _coverage_changed(pid: str, p) -> None:
 
 @router.get(W)
 def get_workshop(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    return ws_svc.workshop_view(pid, load_project(pid), x_workshop_seat)
+    return ws_svc.workshop_view(pid, load_shared(pid), x_workshop_seat)
 
 
 @router.get(W + "/coverage")
 def get_coverage(pid: str) -> dict:
-    return ws_svc.coverage(load_project(pid))
+    return ws_svc.coverage(load_shared(pid))
 
 
 @router.get(W + "/sessions/{sid}/projection")
 def get_projection(pid: str, sid: str) -> dict:
-    return ws_svc.projection(load_project(pid), sid)
+    return ws_svc.projection(load_shared(pid), sid)
 
 
 @router.get(W + "/events")
@@ -85,7 +85,7 @@ def get_events(pid: str, request: Request, after: Optional[str] = Query(None, ma
     c = access.current()
     if c is None:   # SEC-L56-03 : échec fermé si le garde n'a pas posé le contexte d'accès
         raise ws_svc.WorkshopError(403, "access_context_missing")
-    load_project(pid)
+    load_shared(pid)
     cursor = last_event_id or after
     if poll or "text/event-stream" not in (request.headers.get("accept") or ""):
         return bus.poll(pid, cursor)
@@ -384,7 +384,7 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
 
 @router.get(W + "/disagreements")
 def list_disagreements(pid: str) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     return {"disagreements": [d.model_dump(mode="json") for d in (p.workshop.disagreements if p.workshop else [])]}
 
 
@@ -444,7 +444,7 @@ def _vote_event(pid: str, x: dict) -> dict:
 
 @router.get(W + "/inbox")
 def get_inbox(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     # SEC-L57-01 : prénoms des votants pour le scribe seulement (lecture du bail, sans renouvellement) ; D-L57-04 : réactions de même
     scribe = ws_svc.holds_pen(pid, x_workshop_seat)
     return inbox.view(pid, names=scribe, reactions=scribe or ws_svc.reactions_public(ws_svc.state(p) if p.workshop else ws_svc.WorkshopState()))
@@ -453,7 +453,7 @@ def get_inbox(pid: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
 @router.post(W + "/inbox", status_code=201)
 def contribute(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre du projet (lecteur compris) : proposition de terme ou de question, vote +1, réaction. Aucun scribe requis."""
-    p = load_project(pid)
+    p = load_shared(pid)
     x = inbox.contribute(pid, ws_svc.state(p) if p.workshop else ws_svc.WorkshopState(), body, ws_svc.holds_pen(pid, x_workshop_seat))
     if x["kind"] in ("vote", "reaction"):
         _pub(pid, "votes.changed", _vote_event(pid, x), x.get("session_id"))
@@ -465,7 +465,7 @@ def contribute(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] =
 
 @router.delete(W + "/inbox/{item_id}")
 def withdraw(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     # SEC-L56-05 : lecture seule du bail (pas de renouvellement hors du verrou des écritures du projet)
     x = inbox.withdraw(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     if x["kind"] in ("vote", "reaction"):
@@ -504,21 +504,21 @@ def _ws(p):
 @router.get(W + "/board")
 def get_board(pid: str, session_id: str = Query(..., max_length=40), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tableau d'une séance ; le bac des post-it de Krakie en attente n'est montré qu'au scribe (D-L58-01)."""
-    p = load_project(pid)
+    p = load_shared(pid)
     return board.view(pid, _ws(p), session_id, ws_svc.holds_pen(pid, x_workshop_seat))
 
 
 @router.get(W + "/board/timeline")
 def get_timeline(pid: str, session_id: str = Query(..., max_length=40)) -> dict:
     """Frise d'événements : post-it « événement » dans l'ordre, choses qui en ressortent, absentes du glossaire signalées."""
-    p = load_project(pid)
+    p = load_shared(pid)
     return board.timeline(pid, _ws(p), session_id)
 
 
 @router.post(W + "/board/notes", status_code=201)
 def add_note(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre : un post-it humain va directement au mur (D-L58-01). L'auteur est posé par le serveur."""
-    p = load_project(pid)
+    p = load_shared(pid)
     n = board.add_note(pid, _ws(p), body, scribe=ws_svc.holds_pen(pid, x_workshop_seat))
     _pub(pid, "note.added", board.brief(n), n.session_id)
     return n.model_dump(mode="json")
@@ -526,7 +526,7 @@ def add_note(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = H
 
 @router.put(W + "/board/notes/{item_id}")
 def update_note(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     n = board.update_note(pid, _ws(p), item_id, body, ws_svc.holds_pen(pid, x_workshop_seat))
     if n.status == "wall":
         _pub(pid, "note.updated", board.brief(n), n.session_id)
@@ -535,7 +535,7 @@ def update_note(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: 
 
 @router.delete(W + "/board/notes/{item_id}")
 def delete_note(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     gone: list[str] = []
     n = board.delete_note(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), gone, _ws(p))
     _pub(pid, "note.deleted", {"id": item_id}, n.session_id)
@@ -596,7 +596,7 @@ def _cascade_events(pid: str, gone: list[str], sid: str) -> None:
 @router.post(W + "/board/links", status_code=201)
 def add_link(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre (comme un post-it) : flèche nommée entre deux cartes du mur, post-it ou groupe. Auteur posé par le serveur."""
-    p = load_project(pid)
+    p = load_shared(pid)
     ln = board.add_link(pid, _ws(p), body, ws_svc.holds_pen(pid, x_workshop_seat))
     _pub(pid, "link.added", board.link_brief(ln), ln.session_id)
     return ln.model_dump(mode="json")
@@ -605,7 +605,7 @@ def add_link(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = H
 @router.put(W + "/board/links/{item_id}")
 def update_link(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Renommer (``label``) ou inverser (``reverse``) : l'auteur du lien ou le scribe."""
-    p = load_project(pid)
+    p = load_shared(pid)
     ln = board.update_link(pid, item_id, body, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _pub(pid, "link.updated", board.link_brief(ln), ln.session_id)
     return ln.model_dump(mode="json")
@@ -613,7 +613,7 @@ def update_link(pid: str, item_id: str, body: Any = Body(...), x_workshop_seat: 
 
 @router.delete(W + "/board/links/{item_id}")
 def delete_link(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     ln = board.delete_link(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _pub(pid, "link.deleted", {"id": item_id}, ln.session_id)
     return {"deleted": item_id}
@@ -628,7 +628,7 @@ def _dots_event(pid: str, p, sid: str) -> None:
 @router.post(W + "/board/dots", status_code=201)
 def add_dot(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre : une gommette dans la phase en cours, au plus ``dots_per_person`` par personne et par phase."""
-    p = load_project(pid)
+    p = load_shared(pid)
     d = board.add_dot(pid, _ws(p), body, ws_svc.holds_pen(pid, x_workshop_seat))
     _dots_event(pid, p, d.session_id)
     return d.model_dump(mode="json")
@@ -636,7 +636,7 @@ def add_dot(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = He
 
 @router.delete(W + "/board/dots/{item_id}")
 def delete_dot(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
-    p = load_project(pid)
+    p = load_shared(pid)
     d = board.delete_dot(pid, item_id, ws_svc.holds_pen(pid, x_workshop_seat), _ws(p))
     _dots_event(pid, p, d.session_id)
     return {"deleted": item_id}
@@ -860,7 +860,7 @@ def _snap_brief(x) -> dict:
 
 @router.get(W + "/sessions/{sid}/snapshots")
 def list_snapshots(pid: str, sid: str) -> dict:
-    return snaps.listing(pid, _ws(load_project(pid)), sid)
+    return snaps.listing(pid, _ws(load_shared(pid)), sid)
 
 
 @router.post(W + "/sessions/{sid}/snapshots", status_code=201)
@@ -875,7 +875,7 @@ def take_snapshot(pid: str, sid: str, body: Any = Body(default=None), x_workshop
 
 @router.get(W + "/sessions/{sid}/snapshots/{item_id}")
 def get_snapshot(pid: str, sid: str, item_id: str) -> dict:
-    return snaps.get(pid, _ws(load_project(pid)), sid, item_id)
+    return snaps.get(pid, _ws(load_shared(pid)), sid, item_id)
 
 
 @router.delete(W + "/sessions/{sid}/snapshots/{item_id}")
@@ -902,14 +902,14 @@ def _request_out(pid: str, p, x, items: list, scribe: bool) -> dict:
 @router.get(W + "/requests")
 def list_requests(pid: str, session_id: str = Query(..., max_length=40), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Scribe : toutes les demandes de la séance (prénom du participant résolu) ; autre membre : les siennes, plus la file publique."""
-    p = load_project(pid)
+    p = load_shared(pid)
     return rq.listing(pid, _ws(p), session_id, ws_svc.holds_pen(pid, x_workshop_seat))
 
 
 @router.post(W + "/requests", status_code=201)
 def create_request(pid: str, body: Any = Body(...), x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Tout membre, lecteur compris, y compris pendant la pause de séance ; séance close : 409 ``session_closed``."""
-    p = load_project(pid)
+    p = load_shared(pid)
     x, items = rq.create(pid, _ws(p), body)
     _pub(pid, "request.created", rq.brief(pid, x, items, True), x.session_id)
     return _request_out(pid, p, x, items, ws_svc.holds_pen(pid, x_workshop_seat))
@@ -918,7 +918,7 @@ def create_request(pid: str, body: Any = Body(...), x_workshop_seat: Optional[st
 @router.delete(W + "/requests/{item_id}")
 def cancel_request(pid: str, item_id: str, x_workshop_seat: Optional[str] = Header(None)) -> dict:
     """Annulation par l'auteur : statut ``dismissed``, ``cancelled: true`` (gardée pour le compte rendu)."""
-    p = load_project(pid)
+    p = load_shared(pid)
     x, items, others = rq.act(pid, _ws(p), item_id, "cancel")
     _request_events(pid, x, items, others)
     return _request_out(pid, p, x, items, ws_svc.holds_pen(pid, x_workshop_seat))

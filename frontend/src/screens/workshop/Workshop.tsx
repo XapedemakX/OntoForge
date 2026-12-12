@@ -16,13 +16,17 @@ import { SourceMatrix } from './Sources'
 import { Disagreements } from './Disagreements'
 import { Participant } from './Participant'
 import { Wrapup } from './Wrapup'
-import { TipBanner } from './Krakie'
+import { KrakieMate, TipBanner } from './Krakie'
 import { errText, useAsk, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
-import { useLive, useResilientLoad } from './live'
-import { activeOrder, batcher, builtinOf, guideOutKey, phaseName, clockOffset, disagreements, normPhase, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
+import { BusyCtx, useLive, useOverlay, useResilientLoad } from './live'
+import { alertSink, outbox } from './boardWrites'
+import { Superseded } from './optimistic'
+import * as vp from './viewPatches'
+import type { ActOpts } from './Board'
+import { activeOrder, batcher, boardOnlyEvent, pushBubbles, type KrakieBubble, builtinOf, isEchoOf, guideOutKey, phaseName, clockOffset, disagreements, normPhase, remainingNow, scribeNeedsReload, shouldRenewSeat, type LiveEvent, type Phase } from './logic'
 import { agendaOf, frozenReason, reopenSession, resumeSession, SessionButtons, SessionDrawer, StatusBanner, statusOf, type DrawerTab } from './Session'
 import { AskButton, RequestsBadge, RequestsDesk, useDeskNotice, useRequests } from './Requests'
-import { lastWriteAt, seat, wapi, WorkshopError, type InboxView, type Session, type WorkshopView } from './wapi'
+import { lastEventMark, lastWriteAt, seat, wapi, WorkshopError, type InboxView, type Session, type WorkshopView } from './wapi'
 import './workshop.css'
 
 const sidKey = (pid: string) => 'of.ws.sid.' + pid
@@ -45,7 +49,11 @@ export function Workshop({ p, setP }: ScreenProps) {
   const phone = useMobile()   // L58 : sur téléphone, tout le monde participe ; le poste du BA est sur tablette ou ordinateur
   const [mode, setMode] = useState<'ba' | 'participant'>(ro || phone ? 'participant' : 'ba')
   useEffect(() => { if (ro || phone) setMode('participant') }, [ro, phone])
-  const [view, setView] = useState<WorkshopView | null>(null)
+  const [viewBase, setView] = useState<WorkshopView | null>(null)   // lecture du serveur ; `view` = lecture + gestes en cours d'enregistrement (L62)
+  const [viewAt, setViewAt] = useState(0)
+  const { data: view, ov: vov, pending: vbusy } = useOverlay<WorkshopView>(viewBase, viewAt)
+  const [alertMsg, setAlertMsg] = useState('')
+  useEffect(() => { alertSink.fn = setAlertMsg; return () => { alertSink.fn = null } }, [])
   const [inbox, setInbox] = useState<InboxView | null>(null)
   const [sid, setSid] = useState<string | null>(() => store.get(sidKey(pid)))
   const [selected, setSelected] = useState<string | null>(null)
@@ -55,14 +63,19 @@ export function Workshop({ p, setP }: ScreenProps) {
   const [deskView, setDeskView] = useState<DeskView | null>(null)   // null : vue par défaut de la phase
   const [pView, setPView] = useState<'board' | 'glossary'>('board')
   const [drawer, setDrawer] = useState<DrawerTab | null>(null)   // L60 : tiroir de la séance (déroulé, options, instantanés)
+  const [boardRev, setBoardRev] = useState(0)   // L62 : événements du tableau (post-it, gommettes, traits) : seul le tableau est relu, pas tout l'atelier
   const [reqRev, setReqRev] = useState(0)   // L61 : demandes des participants, relues à chaque événement `request.*`
   const [deskOpen, setDeskOpen] = useState(false)
+  // L62 : bulles de Krakie (événement `krakie.said`, diffusé par le serveur en mode actif seulement) montrées au mur du participant
+  const [bubbles, setBubbles] = useState<{ sid: string | null; list: KrakieBubble[] }>({ sid: null, list: [] })
+  const bubbleSeq = useRef(0)
 
   /** Chargement de l'atelier et de la file ; lève en cas d'échec (reprise par useResilientLoad). */
   const loadAll = useCallback(async () => {
     try {
+      const at = Date.now()
       const [v, b] = await Promise.all([wapi.get(pid), wapi.inbox(pid)])
-      setView(v); setInbox(b); setLastErr(null); setRev(r => r + 1)
+      setView(v); setViewAt(at); setInbox(b); setLastErr(null); setRev(r => r + 1)
     } catch (e) { setLastErr(errText(e)); throw e }
   }, [pid])
   const res = useResilientLoad(loadAll, pid)
@@ -79,13 +92,22 @@ export function Workshop({ p, setP }: ScreenProps) {
   // DF-L60-05 : une rafale d'événements `request.*` (toute la salle) ne relit la liste qu'une fois par fenêtre de 300 ms
   const reqBatch = useMemo(() => batcher(() => setReqRev(n => n + 1), 300), [])
   useEffect(() => () => reqBatch.cancel(), [reqBatch])
+  const boardBatch = useMemo(() => batcher(() => setBoardRev(n => n + 1), 150), [])
+  useEffect(() => () => boardBatch.cancel(), [boardBatch])
   const onEvent = useCallback((e: LiveEvent) => {
     const d = (e.data ?? {}) as { id?: string; target?: { id?: string } }
     if (e.type === 'contribution.added' || e.type === 'term.added' || e.type === 'question.added') fresh.mark(d.id)
     if (e.type === 'votes.changed') fresh.mark(d.target?.id)
     if (e.type.startsWith('request.')) { reqBatch.push(); return }
+    if (e.type === 'krakie.said') {
+      const said = ((e.data ?? {}) as { bubbles?: unknown }).bubbles
+      const s = e.session_id ?? null
+      setBubbles(b => ({ sid: s, list: pushBubbles(b.sid === s ? b.list : [], said, Date.now(), () => ++bubbleSeq.current) }))
+      return
+    }
+    if (boardOnlyEvent(e.type, e.data)) { if (!isEchoOf(e.id, lastEventMark())) boardBatch.push(); return }   // l'écho de notre propre geste est déjà à l'écran   // L62 : le tableau se relit seul (une requête), sans relire l'atelier entier
     if (mode === 'participant' || scribeNeedsReload(e.type, holdsRef.current)) batch.push()
-  }, [batch, reqBatch, fresh, mode])
+  }, [batch, boardBatch, reqBatch, fresh, mode])
   const live = useLive(pid, view ? view.last_event_id : undefined, onEvent)
   // écart d'horloge dès le chargement (sinon minuteur faux jusqu'au premier battement du flux)
   const st0 = view?.sessions[0]?.timer?.server_time
@@ -101,14 +123,29 @@ export function Workshop({ p, setP }: ScreenProps) {
     return () => clearInterval(h)
   }, [holds, pid, reload, view?.scribe?.idle_seconds])
 
-  /** Écriture d'atelier : erreurs traduites par code ; main perdue → rechargement ; succès → rechargement de l'état. */
-  const act = useCallback(async (fn: () => Promise<unknown>, ok?: string) => {
-    try { await fn(); if (ok) toast(ok); await reload(); return true } catch (e) {
-      toast(errText(e), { ms: 6000 })
-      if (e instanceof WorkshopError && (e.code === 'scribe_lost' || e.code === 'scribe_required' || e.code === 'scribe_busy')) { if (e.code === 'scribe_lost') seat.set(pid, null); void reload() }
+  /** Écriture d'atelier : erreurs traduites par code ; main perdue → rechargement.
+   *  Sans `opts.patch` : comme avant L62, succès → relecture de l'atelier ; le tableau n'est plus relu à la suite (il suit les événements du tableau).
+   *  Avec `opts.patch` (L62) : l'effet est visible tout de suite ; la réponse du serveur confirme, un refus retire l'effet et dit pourquoi. */
+  const act = useCallback(async (fn: () => Promise<unknown>, ok?: string, opts?: ActOpts) => {
+    const pid_ = opts?.key ?? ''
+    const id = opts?.patch ? vov.add(pid_ || 'act', opts.patch) : null
+    try {
+      if (opts?.key) await outbox.push(opts.key, fn, opts.last ?? true); else await fn()
+      if (id !== null) vov.settle(id, Date.now())
+      if (ok) toast(ok)
+      if (id === null) await reload()   // écriture non optimiste : l'écran attend la relecture (un seul aller-retour : atelier et file en parallèle)
+      else batch.push()                // geste optimiste : déjà à l'écran ; relecture groupée, fusionnée avec l'événement du direct
+      return true
+    } catch (e) {
+      if (id !== null) vov.drop(id)   // retour arrière : l'interrupteur, la phase ou la liste reviennent à l'état connu du serveur
+      if (e instanceof Superseded) return true
+      const m = errText(e)
+      toast(m, { ms: 6000 }); setAlertMsg(m + ' ')
+      if (e instanceof WorkshopError && (e.code === 'scribe_lost' || e.code === 'scribe_required' || e.code === 'scribe_busy')) { if (e.code === 'scribe_lost') seat.set(pid, null) }
+      void reload()
       return false
     }
-  }, [pid, reload, toast])
+  }, [pid, reload, toast, batch, vov])
   const refreshProject = useCallback(async () => { try { setP(await api.loadProject(pid)) } catch { /* l'atelier reste utilisable */ } }, [pid, setP])
 
   const take = async (force = false) => {
@@ -122,6 +159,9 @@ export function Workshop({ p, setP }: ScreenProps) {
   const rq = useRequests(pid, curSid, rev + reqRev)
   const reloadRq = rq.reload
   const pulse = useDeskNotice(mode === 'ba' ? rq.data : null, deskOpen)
+  // L62 : une pause, une reprise ou une clôture efface les bulles de Krakie d'avant
+  const curStatus = view?.sessions.find(s => s.id === curSid)?.status ?? 'live'
+  useEffect(() => { setBubbles({ sid: null, list: [] }) }, [curStatus, curSid])
   const closeDesk = useCallback(() => setDeskOpen(false), [])
 
   if (!view) return <div className="page"><LoadState failing={res.failing} nextAt={res.nextAt} message={lastErr} retry={() => void res.retryNow()} /></div>
@@ -147,10 +187,11 @@ export function Workshop({ p, setP }: ScreenProps) {
   const frozen = frozenReason(session, holds && mode === 'ba', t)
   const phaseLabel = (id: string, long = false) => phaseName(id, agendaOf(session), b => t((long ? 'ws.phaseLong.' : 'ws.phase.') + b), t('ws.phaseRemoved'))
   const projUrl = `#/projection/${encodeURIComponent(pid)}/${encodeURIComponent(session.id)}`
-  const setPhase = async (ph: string) => { if (await act(() => wapi.updateSession(pid, session.id, { phase: ph }))) setDeskView(null) }
+  const setPhase = async (ph: string) => { setDeskView(null); await act(() => wapi.updateSession(pid, session.id, { phase: ph }), undefined, { patch: vp.setPhase(session.id, ph), key: 'session:' + session.id + ':phase' }) }
   const resume = () => void resumeSession(act, pid, session, t('ses.resumed'))
   const reopen = () => void ask({ message: t('ses.reopenQ'), ok: t('ses.reopen') }).then(v => { if (v) void reopenSession(act, pid, session, t('ses.reopened')) })
-  const timer = (a: 'start' | 'pause' | 'reset') => act(() => wapi.updateSession(pid, session.id, { timer: a }))
+  const timer = (a: 'start' | 'pause' | 'reset') => act(() => wapi.updateSession(pid, session.id, { timer: a }), undefined,
+    { patch: vp.setTimer(session.id, a, live.offset, Date.now(), remainingNow(session.timer, session.phase, live.offset, Date.now())), key: 'session:' + session.id + ':timer', last: false })
   const participants = session.participants.length
   const nDis = disagreements(view.glossary, view.open_points).filter(d => !d.point).length
   const viewSwitch = !ro && !phone && <div className="seg ws-viewsw" role="group" aria-label={t('ws.viewAs')}>
@@ -159,8 +200,10 @@ export function Workshop({ p, setP }: ScreenProps) {
   </div>
 
   return (
+    <BusyCtx.Provider value={vbusy}>
     <div className="ws collab-keep" data-testid="ws-screen" data-mode={mode}>
       {askNode}
+      <div className="sr" role="alert" aria-atomic="true" data-testid="ws-alert">{alertMsg}</div>
       <header className="ws-bar">
         <div className="sess">
           <small>{p.name} · {t('ws.mode')}</small>
@@ -207,8 +250,8 @@ export function Workshop({ p, setP }: ScreenProps) {
         {!ro && <button type="button" className="ws-agenda-edit" onClick={() => setDrawer('agenda')} aria-label={t('ses.ag.edit')} title={t('ses.ag.edit')} data-testid="ws-agenda-edit"><Icon name="pen-to-square" /></button>}
         <span className="grow" />
         <label className="ws-aisw" title={t('ws.showReactionsTitle')}>
-          <span>{t('ws.showReactions')}</span><button type="button" className="ws-tog" role="switch" aria-checked={!!session.show_reactions} aria-label={t('ws.showReactionsTitle')} disabled={!canWrite} data-testid="ws-show-reactions"
-            onClick={() => void act(() => wapi.updateSession(pid, session.id, { show_reactions: !session.show_reactions }))} /></label>
+          <span>{t('ws.showReactions')}</span><button type="button" className="ws-tog" role="switch" aria-busy={vbusy.has('session:' + session.id + ':show_reactions') || undefined} aria-checked={!!session.show_reactions} aria-label={t('ws.showReactionsTitle')} disabled={!canWrite} data-testid="ws-show-reactions"
+            onClick={() => { const on = !session.show_reactions; void act(() => wapi.updateSession(pid, session.id, { show_reactions: on }), undefined, { patch: vp.setSessionFields(session.id, { show_reactions: on }), key: 'session:' + session.id + ':show_reactions' }) }} /></label>
         {viewSwitch}
         {curBuiltin !== 'wrap_up' && <div className="ws-views" role="group" aria-label={t('ws.deskViews')}>
           {deskViews.map(v => <button key={v} type="button" aria-pressed={dv === v} onClick={() => setDeskView(v)} title={t('ws.view.' + v)} aria-label={t('ws.view.' + v)} data-testid={'ws-view-' + v}><Icon name={VIEW_ICON[v]} /><span className="lbl">{t('ws.view.' + v)}</span>{v === 'disagreements' && nDis > 0 && <span className="ws-count hot" aria-label={t('dz.nOpen', { n: nDis })}>{nDis}</span>}</button>)}
@@ -223,7 +266,7 @@ export function Workshop({ p, setP }: ScreenProps) {
       {mode === 'ba' && curBuiltin === 'wrap_up'
         ? <Wrapup pid={pid} p={p} view={view} session={session} />
         : mode === 'ba' && dv === 'board'
-          ? <BaBoard pid={pid} view={view} session={session} rev={rev} scribe={canWrite} act={act}
+          ? <BaBoard pid={pid} view={view} session={session} rev={rev + boardRev} scribe={canWrite} act={act}
             aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba' && dv === 'sources'
           ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={canWrite} act={act} glossary={view.glossary} />
@@ -232,7 +275,7 @@ export function Workshop({ p, setP }: ScreenProps) {
         : mode === 'ba' && dv === 'rules'
           ? <RuleCards pid={pid} view={view} session={session} scribe={canWrite} act={act} />
         : mode === 'ba' && dv === 'timeline'
-          ? <TimelineView pid={pid} session={session} rev={rev} scribe={canWrite} act={act}
+          ? <TimelineView pid={pid} session={session} rev={rev + boardRev} scribe={canWrite} act={act}
             aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba'
           ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
@@ -247,10 +290,12 @@ export function Workshop({ p, setP }: ScreenProps) {
               <button type="button" aria-pressed={pView === 'board'} onClick={() => setPView('board')} data-testid="ws-pview-board"><Icon name="note-sticky" />{t('ws.view.board')}</button>
               <button type="button" aria-pressed={pView === 'glossary'} onClick={() => setPView('glossary')} data-testid="ws-pview-glossary"><Icon name="book" />{t('ws.view.glossaryQ')}</button>
             </div></div>
-            {pView === 'board' ? <ParticipantBoard pid={pid} session={session} rev={rev} reload={reload} frozen={frozen} />
+            {pView === 'board' ? <ParticipantBoard pid={pid} session={session} rev={rev + boardRev} reload={reload} frozen={frozen}
+              krakie={<KrakieMate session={session} bubbles={!bubbles.sid || bubbles.sid === session.id ? bubbles.list : []} ai={ai} />} />
               : <Participant pid={pid} view={view} inbox={inbox} session={session} reload={reload} fresh={fresh} frozen={frozen} phaseLabel={phaseLabel(curPhase)} />}
           </>}
     </div>
+    </BusyCtx.Provider>
   )
 }
 

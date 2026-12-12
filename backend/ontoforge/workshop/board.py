@@ -648,9 +648,9 @@ def _markers(ws: WorkshopState, b: "Board", sid: str) -> list[dict]:
     return dz.markers(ws, b, sid)
 
 
-def projection(pid: str, sid: str, phase: str) -> dict:
+def projection(pid: str, sid: str, phase: str, loaded: Optional["Board"] = None) -> dict:
     """Projected screen: wall notes only, no human first name, dot totals of the current phase."""
-    b = load(pid)
+    b = loaded if loaded is not None else load(pid)
     return {"notes": [_note_out(x, True) for x in b.notes if x.session_id == sid and x.status == "wall"],
             "groups": [{"id": g.id, "name": g.name, "x": g.x, "y": g.y, "phase": g.phase} for g in b.groups if g.session_id == sid],
             "links": [link_brief(ln) for ln in b.links if ln.session_id == sid],

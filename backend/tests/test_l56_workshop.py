@@ -440,10 +440,10 @@ def test_projection_has_no_iri_and_no_owl(local):
     s = Scribe(local, _new(local, "automaint"))
     s.take()
     sess = s.post("/sessions", {"title": "Maintenance parc", "participants": [{"first_name": "Lina", "role": "atelier"}]}).json()
-    t = s.post("/glossary", {"term": "Immobilisation", "definition": "Arrêt du véhicule"}).json()
+    t = s.post("/glossary", {"term": "Immobilisation", "definition": "Arrêt du véhicule", "origin": {"session_id": sess["id"]}}).json()
     s.post(f"/glossary/{t['id']}/promote", {"kind": "class"})
-    s.post("/questions", {"text": "Combien d'immobilisations ce mois ?"})
-    s.post("/open-points", {"text": "Une panne courte compte-t-elle ?", "owner": "Lina"})
+    s.post("/questions", {"text": "Combien d'immobilisations ce mois ?", "origin": {"session_id": sess["id"]}})
+    s.post("/open-points", {"text": "Une panne courte compte-t-elle ?", "owner": "Lina", "origin": {"session_id": sess["id"]}})
     s.put(f"/sessions/{sess['id']}", {"focus": {"kind": "term", "id": t["id"]}, "phase": "glossary"})
     v = local.get(f"/api/projects/{s.pid}/workshop/sessions/{sess['id']}/projection").json()
     text = str(v)
@@ -659,7 +659,7 @@ def test_contributions_queue(auth_app, monkeypatch):
     scribe, bob, carol = Scribe(ca, pid, ha), Scribe(cb, pid, hb), Scribe(cc, pid, hc)
     scribe.take()
     sess = scribe.post("/sessions", {"title": "Atelier"}).json()
-    t = scribe.post("/glossary", {"term": "Véhicule"}).json()
+    t = scribe.post("/glossary", {"term": "Véhicule", "origin": {"session_id": sess["id"]}}).json()
     ev0 = scribe.get().json()["last_event_id"]
     from ontoforge.projects import store
     pj = store.project_dir(pid) / "project.json"

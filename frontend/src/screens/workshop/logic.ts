@@ -143,6 +143,22 @@ export function scribeNeedsReload(type: string, holdsPen: boolean): boolean {
     || type === 'note.added' || type === 'note.updated' || type === 'note.deleted' || type === 'note.pending' || type === 'dots.changed'
     || type.startsWith('link.')
 }
+/** L62 : événement du tableau seul (post-it, groupe, trait, gommette) : relire le tableau suffit. Un événement qui porte un terme ou un
+ *  résultat (`term_id`, `result` : promotion en terme, relation, élément) change aussi le glossaire : relecture de tout l'atelier. */
+export function boardOnlyEvent(type: string, data?: unknown): boolean {
+  if (!(type.startsWith('note.') || type.startsWith('group.') || type.startsWith('link.') || type === 'dots.changed')) return false
+  const d = (data ?? {}) as Record<string, unknown>
+  return !('term_id' in d) && !('result' in d)
+}
+/** L62 (journal/L62/perf-contrat.md) : identifiant d'événement `<epoch>-<seq>` ; vrai si `id` n'est pas plus récent que `mark` (même `epoch`).
+ *  Les événements d'une écriture sont publiés avant sa réponse, qui porte `X-Workshop-Event-Id` : ceux-là sont l'écho de notre geste. */
+export function isEchoOf(id: string | undefined, mark: string | null): boolean {
+  if (!id || !mark) return false
+  const a = id.split('-'), b = mark.split('-')
+  if (a.length !== 2 || b.length !== 2 || a[0] !== b[0]) return false
+  const x = Number(a[1]), y = Number(b[1])
+  return Number.isInteger(x) && Number.isInteger(y) && x <= y
+}
 /** Regroupe des demandes de rechargement : une seule exécution par fenêtre de `ms` (300 à 500 ms, point 6). */
 type Timers = { set: (f: () => void, ms: number) => unknown; clear: (h: unknown) => void }
 // fonctions enveloppées : appeler `setTimeout` comme méthode d'un objet lève « Illegal invocation » dans le navigateur
@@ -153,6 +169,19 @@ export function batcher(fn: () => void, ms = 400, timers: Timers = DEFAULT_TIMER
     push() { if (h === null) h = timers.set(() => { h = null; fn() }, ms) },
     cancel() { if (h !== null) { timers.clear(h); h = null } },
   }
+}
+
+// ---- fraîcheur de la vue projetée (L62) -------------------------------------------------------------------------------------
+/** Âge maximal d'une lecture de la projection avant relecture automatique (filet : événements perdus, changement du modèle hors atelier). */
+export const PROJECTION_MAX_AGE_MS = 30_000
+/** Âge en secondes de la dernière lecture réussie (jamais négatif). */
+export function ageSeconds(fetchedAt: number, now: number): number { return Math.max(0, Math.floor((now - fetchedAt) / 1000)) }
+/** Faut-il relire maintenant ? Onglet visible seulement ; au-delà de l'âge maximal. */
+export function projectionStale(fetchedAt: number, now: number, hidden: boolean, maxAge = PROJECTION_MAX_AGE_MS): boolean { return !hidden && now - fetchedAt >= maxAge }
+/** Ne garder que la réponse de la dernière lecture demandée : une réponse plus ancienne arrivée après une plus récente est jetée. */
+export function latestOnly() {
+  let n = 0
+  return { next: () => ++n, isLatest: (k: number) => k === n }
 }
 
 // ---- siège du scribe (points 1, 4) ------------------------------------------------------------------------------------------
@@ -652,4 +681,27 @@ export function passportView(g: { lifecycle?: boolean | null; independent_links?
 /** Clé i18n de la sortie attendue d'une phase : la découverte ne parle pas du test « passeport ou tampon » option éteinte. */
 export function guideOutKey(phase: string, lifecycle: boolean): string {
   return 'ws.guide.' + phase + '.out' + (phase === 'discovery' && !lifecycle ? 'NoLc' : '')
+}
+
+// ---- L62 : Krakie sur le mur du participant ---------------------------------------------------------------------------------
+export type KrakieBubble = { id: number; text: string; at: number }
+export const BUBBLE_TTL_MS = 60_000
+export const BUBBLE_MAX = 3
+/** Ajoute les bulles d'un événement `krakie.said` (données non fiables : chaînes seulement, 300 caractères, 3 au plus). */
+export function pushBubbles(list: KrakieBubble[], said: unknown, now: number, next: () => number): KrakieBubble[] {
+  const fresh = Array.isArray(said) ? said.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, BUBBLE_MAX) : []
+  if (!fresh.length) return list
+  return [...list, ...fresh.map(text => ({ id: next(), text: text.slice(0, 300), at: now }))].slice(-BUBBLE_MAX)
+}
+/** État de Krakie montré au participant : la séance en pause ou close l'emporte sur le volume. */
+export type MateState = 'silent' | 'discreet' | 'active' | 'paused' | 'closed'
+export function mateState(volume: string | undefined, status: string | undefined): MateState {
+  if (status === 'closed') return 'closed'
+  if (status === 'paused') return 'paused'
+  return volume === 'silent' || volume === 'active' ? volume : 'discreet'
+}
+/** Bulles visibles : en mode actif seulement, séance en cours, plus récentes que la durée de vie (une pause ou une clôture les
+ *  efface : Workshop.tsx vide la liste à chaque changement de statut). */
+export function visibleBubbles(list: KrakieBubble[], state: MateState, now: number): KrakieBubble[] {
+  return state === 'active' ? list.filter(b => now - b.at < BUBBLE_TTL_MS) : []
 }

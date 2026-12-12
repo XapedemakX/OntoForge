@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## Un seul scribe {#scribe}
 
-`backend/ontoforge/workshop/service.py::claim` délivre un jeton aléatoire (`secrets.token_urlsafe`) ; seul son condensat est écrit. Chaque écriture d'atelier passe par `backend/ontoforge/workshop/service.py::require_scribe` : même compte et même jeton, sinon 409. Le jeton par onglet distingue deux personnes sur le même compte, et le mode local, où tout le monde est « local ». Le bail se renouvelle à chaque écriture ; inactif depuis `ONTOFORGE_WORKSHOP_SCRIBE_IDLE_S` secondes (900), un autre éditeur peut le prendre ; actif, seul le propriétaire le reprend (`force: true`). Ce contrôle s'ajoute à ceux du partage : le lecteur reçoit 403, et `If-Match` reste exigé sur un projet partagé (428 sinon).
+`backend/ontoforge/workshop/service.py::claim` délivre un jeton aléatoire (`secrets.token_urlsafe`) ; seul son condensat est écrit. Chaque écriture d'atelier passe par `backend/ontoforge/workshop/service.py::require_scribe` : même compte et même jeton, sinon 409. Le jeton par onglet distingue deux personnes sur le même compte, et le mode local, où tout le monde est « local ». Le bail se renouvelle par les écritures, au plus une fois par palier de `service.renew_seconds()` (1/30 du délai d'inactivité, 30 s par défaut, L62) ; inactif depuis `ONTOFORGE_WORKSHOP_SCRIBE_IDLE_S` secondes (900), un autre éditeur peut le prendre ; actif, seul le propriétaire le reprend (`force: true`). Ce contrôle s'ajoute à ceux du partage : le lecteur reçoit 403, et `If-Match` reste exigé sur un projet partagé (428 sinon).
 
 ## Promotion d'un terme {#promotion}
 
@@ -194,6 +194,54 @@ Code : `backend/ontoforge/projects/krk.py` (format, inventaire, lecture sûre `r
 - Un test de complétude échoue si un champ de `Project` ou un fichier du dossier d'un projet n'est pas inventorié (`PROJECT_FIELDS`, `PROJECT_DIR_FILES`) : un nouveau fichier annexe impose de l'ajouter à l'archive ou de justifier son exclusion.
 - Exclus : partage, journal d'activité, main du scribe, comptes, réglages et secrets, fichiers recalculés, rythme des astuces (mémoire).
 - Les jeux du triplestore local passent en N-Triples et sont rechargés selon les plafonds de l'instance d'arrivée ; sur Cloud Run, qui purge les bases inactives, l'export ne contient que les jeux encore chargés.
+
+## Réactivité : mises à jour optimistes (L62) {#reactivite}
+
+**Constat** (Jerem, production) : 1 à 2 s entre un clic et son effet, alors que les autres écrans répondent aussitôt. Les autres écrans font une écriture qui renvoie le résultat (`setP(r.project)`). L'atelier, lui, enchaînait : écriture, puis `act()` qui attendait `reload()` (deux lectures : `GET …/workshop` et `GET …/inbox`), puis le changement de `rev` qui relançait la lecture du tableau (`GET …/board`), puis, 400 ms plus tard, l'événement du direct qui relançait tout. Soit trois allers-retours en série après l'écriture ; avec 1,5 s de latence serveur, l'effet arrivait après plus de 4 s.
+
+**Principe** : l'écran affiche *lecture du serveur + gestes en cours d'enregistrement*. Un geste ajoute un correctif pur à une liste ; la réponse le confirme ; un refus le retire (retour arrière sans relecture).
+
+```mermaid
+sequenceDiagram
+  participant U as Geste (lâcher, clic)
+  participant O as Overlay (correctifs)
+  participant Q as Outbox (file par objet)
+  participant S as Serveur
+  U->>O: add(clé, correctif) : l'écran change (< 100 ms)
+  U->>Q: push(clé, écriture, dernier-mot-gagne)
+  Q->>S: PUT (1 seule si plusieurs gestes en attente)
+  alt succès
+    S-->>Q: 200
+    Q->>O: settle (le correctif reste jusqu'à une lecture démarrée après)
+    S-->>U: événement du direct : le tableau seul est relu (boardRev)
+  else refus ou réseau perdu
+    S-->>Q: 4xx / 0
+    Q->>O: drop (retour arrière), toast + role=alert, relecture
+  end
+```
+
+Fichiers (`frontend/src/screens/workshop/`) :
+
+- `optimistic.ts` : `Overlay` (correctifs ; un correctif réussi survit tant qu'aucune lecture démarrée après lui n'est arrivée : une lecture partie avant ne fait pas « revenir en arrière » l'objet ; filet de 15 s) et `Outbox` (une file par objet ; `last: true` fusionne les écritures en attente, la promesse remplacée est rejetée par `Superseded`).
+- `boardPatches.ts`, `viewPatches.ts` : correctifs purs, **absolus** (« mettre x, y », jamais « décaler de »), donc idempotents.
+- `boardWrites.ts` : `useBoardWrites` (correctif + file + réconciliation), identifiants provisoires (`bindId`, `stableId`, `rid`), `alertSink` (annonce `role="alert"`).
+- `live.ts` : `useWorkshopFetch` renvoie l'instant de départ de la lecture (`at`), `useOverlay`, `BusyCtx` (clés en cours → `aria-busy`).
+- `Workshop.tsx` : `act(fn, ok, { patch, key, last })` ; sans `patch`, l'écriture attend une relecture de l'atelier (un aller-retour, atelier et file en parallèle) ; avec `patch`, l'effet est déjà à l'écran et la relecture part en arrière-plan, fusionnée avec l'événement du direct ; `boardRev` : les événements `note.*`, `group.*`, `link.*`, `dots.changed` relancent la lecture du tableau seul (sauf s'ils portent `term_id` ou `result` : le glossaire change aussi, `boardOnlyEvent` dans `logic.ts`).
+
+Écho : si le serveur envoie `X-Workshop-Event-Id` (contrat `journal/L62/perf-contrat.md`), `wapi.ts` le retient et `Workshop.tsx` ignore les événements du tableau de rang inférieur ou égal (`isEchoOf`) : le geste est déjà à l'écran ; la relecture de confirmation (1,2 s, `CONFIRM_MS`) rattrape ce qu'un autre aurait écrit entre-temps. Sans l'en-tête, comportement inchangé.
+
+Règles de conception :
+
+1. Un correctif est une fonction pure, absolue et idempotente de la donnée de lecture : il peut être appliqué une fois de trop sans effet.
+2. Un objet créé par un geste porte un identifiant provisoire (`…-tmp-…`) ; ses boutons restent inactifs ou ordonnés derrière sa création (même clé de file) ; à la réponse, `reconcile` pose l'objet définitif et `stableId` garde la clé React (pas de remontage, la saisie en cours d'un nom de trait n'est pas perdue).
+3. Valeur absolue plutôt que bascule : un interrupteur envoie `show_reactions: on`, jamais « inverser ».
+4. Le fetch global d'`AuthGate` sérialise déjà les écritures d'un projet : l'ordre inter-objets est garanti ; `Outbox` ajoute l'ordre et la fusion par objet.
+5. Refus : correctif retiré, `toast` traduit (code stable), annonce `role="alert"` (`data-testid="ws-alert"`), relecture ; la saisie d'un post-it, d'une question ou d'un point ouvert est rendue au champ.
+6. Réduction des animations : l'« enregistrement en cours » n'est qu'un contour pointillé (aucune animation) ; l'arrivée d'un post-it (`wb-stick`) est limitée à 0,22 s et coupée si `prefers-reduced-motion: reduce`.
+
+Limites connues : conflit `If-Match` (409 `conflict`) sur une écriture de séance : l'écran revient en arrière et le dialogue global de collab (`Banners.tsx`) propose de relire ; pas de rejeu silencieux (les écritures d'atelier ne sont pas dans `REPLAYABLE`, `À CONFIRMER` avec devback). Les écritures de glossaire en grand (promotion, désaccords, fiches de règle) gardent le chemin non optimiste (une écriture, une relecture) : ils ne sont pas encore instantanés.
+
+Comment ajouter un geste optimiste : (1) écrire le correctif pur dans `boardPatches.ts` ou `viewPatches.ts` (+ test dans `tests/workshop_optimistic.test.mjs`) ; (2) tableau : `write('note:'+id, patch, () => wapi…, last)` ; séance ou listes : `act(() => wapi…, ok, { patch, key })` ; (3) pour un objet créé : `reconcile` et `bindId` ; (4) ajouter `aria-busy` via `useBusy()` ou la prop `saving` ; (5) étendre `tools/recette/l62_reactivite.mjs`.
 
 ## Décisions {#decisions}
 

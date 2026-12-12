@@ -11,6 +11,7 @@ Rien n'est envoyé hors de la machine avec ``mock`` ou ``ollama`` ; avec un four
 from __future__ import annotations
 
 import logging
+import functools
 import re
 from typing import Any, Optional
 
@@ -457,8 +458,14 @@ STOP_Q |= {docheur.nkey(w) for w in STOP_Q}   # L56 (revue query it1) : comparer
 
 
 def _words(s: str) -> list[str]:
+    return list(_words_cached(s))
+
+
+@functools.lru_cache(maxsize=16384)
+def _words_cached(s: str) -> tuple[str, ...]:
+    """L62 : fonction pure, mémorisée (la couverture de l'atelier la rappelait des milliers de fois par vue)."""
     s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s)
-    return [docheur.nkey(w) for w in re.findall(r"[A-Za-zÀ-ÿ]+", s) if len(w) >= 3]
+    return tuple(docheur.nkey(w) for w in re.findall(r"[A-Za-zÀ-ÿ]+", s) if len(w) >= 3)
 
 
 def coverage(qs: list[str], onto: OntoModel, prop: OntoModel) -> list[dict[str, Any]]:

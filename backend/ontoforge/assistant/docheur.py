@@ -6,6 +6,7 @@ Le fournisseur ``mock`` s'appuie sur ce même moteur.
 """
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from typing import Any, Optional
@@ -41,6 +42,7 @@ def unaccent(s: str) -> str:
     return unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
 
 
+@functools.lru_cache(maxsize=32768)   # L62 : fonction pure, appelée des milliers de fois par vue de l'atelier
 def nkey(s: str) -> str:
     """Clé de comparaison : sans accent, minuscules, alphanumérique, singulier simple."""
     w = re.sub(r"[^a-z0-9]+", "", unaccent(s).lower())

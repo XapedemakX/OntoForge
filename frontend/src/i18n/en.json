@@ -2568,6 +2568,8 @@
   "ws.fr.outOfScope": "Out of scope",
   "ws.release": "Release the pen",
   "ws.releaseQ": "Release the pen? Another editor will be able to take it.",
+  "ws.pj.fresh": "updated {n} s ago",
+  "ws.pj.freshTitle": "Reloaded in full on every change, when the tab or network comes back, and at least every 30 seconds.",
   "ws.stale": "Connection to the server lost: the screen may show stale data. Retrying automatically…",
   "ws.loadFailed": "Could not load the workshop",
   "ws.retryIn": "retrying in {s} s",
@@ -3436,5 +3438,18 @@
   "ws.err.request_bad_transition": "This request has already changed state: the list is refreshed.",
   "ws.err.request_not_author": "Only the person who made the request can cancel it.",
   "rq.target": "{kind} “{label}”",
-  "rq.quote": "“{text}”"
+  "rq.quote": "“{text}”",
+  "kk.mate.title": "Krakie takes part in the session",
+  "kk.mate.st.silent": "Silent",
+  "kk.mate.st.discreet": "Discreet",
+  "kk.mate.st.active": "Active",
+  "kk.mate.st.paused": "Paused",
+  "kk.mate.st.closed": "Session closed",
+  "kk.mate.desc.silent": "Listens quietly; speaks only when the scribe asks for its opinion.",
+  "kk.mate.desc.discreet": "Its ideas go through the scribe, who decides what reaches the wall.",
+  "kk.mate.desc.active": "Also speaks to the room: its remarks show here, with no first name.",
+  "kk.mate.desc.paused": "The session is paused: Krakie is quiet too.",
+  "kk.mate.desc.closed": "The session is closed: Krakie says nothing more.",
+  "kk.mate.bubbles": "Krakie’s remarks",
+  "kk.mate.noAiTitle": "Krakie counts and compares, with no language model."
 }

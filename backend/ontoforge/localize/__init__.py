@@ -60,7 +60,7 @@ def ui_lang() -> str:
         return own  # type: ignore[return-value]
     try:
         from ..settings import store
-        return store.load(persist=False).language.ui
+        return store.languages().ui   # L62 : en cache (lu une fois tant que settings.json ne change pas)
     except Exception:  # noqa: BLE001 — jamais d'échec dur pour une traduction
         return "fr"
 
@@ -72,7 +72,7 @@ def assistant_lang() -> str:
         return own  # type: ignore[return-value]
     try:
         from ..settings import store
-        return store.load(persist=False).language.assistant
+        return store.languages().assistant   # L62 : en cache (lu une fois tant que settings.json ne change pas)
     except Exception:  # noqa: BLE001
         return "fr"
 
@@ -80,7 +80,7 @@ def assistant_lang() -> str:
 def labels_lang() -> str:
     try:
         from ..settings import store
-        return store.load(persist=False).language.labels
+        return store.languages().labels   # L62 : en cache (lu une fois tant que settings.json ne change pas)
     except Exception:  # noqa: BLE001
         return "fr"
 

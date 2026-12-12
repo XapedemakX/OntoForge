@@ -103,6 +103,8 @@ try {
       await shot(B.page, '20-mobile-mur-liste-clair')
       await B.page.locator('[data-testid=wb-list] [data-testid=wb-note]', { hasText: 'Qui valide' }).tap()
       await B.page.waitForFunction(() => /2 sur 3/.test(document.querySelector('[data-testid=wb-mydots]')?.textContent || ''), null, { timeout: 8000 }).then(() => log('téléphone : toucher un post-it pose une gommette', true), () => log('téléphone : toucher un post-it pose une gommette', false))
+      // L62 : la gommette est comptée à l'écran sans attendre la relecture du serveur, et le post-it n'est plus « en cours d'enregistrement » ensuite
+      log('téléphone (L62) : la gommette n\'est plus en cours d\'enregistrement après confirmation', await B.page.waitForFunction(() => !document.querySelector('[data-testid=wb-list] [aria-busy=true]'), null, { timeout: 8000 }).then(() => true, () => false))
       await B.page.locator('[data-testid=ws-screen] .ws-work-board').evaluate(e => { e.scrollTop = 0 })
       // écrire un post-it au pouce
       await B.page.fill('[data-testid=wb-name]', 'Tom').catch(() => {})
@@ -356,6 +358,68 @@ try {
     const top = await T6.page.evaluate(() => { const d = document.querySelector('[data-testid=ses-drawer]').getBoundingClientRect(); const x = d.left + d.width - 60, y = d.top + 120; const el = document.elementFromPoint(x, y); return !!el && !!el.closest('[data-testid=ses-drawer]') })
     log('L60 tablette : le volet des demandes ne recouvre pas le tiroir de la séance', top)
     await T6.ctx.close()
+  }
+
+  // ---- 7. L62 : Krakie sur le mur du participant (selon le volume) et « Demander… » à sa place, téléphone et tablette ----------------
+  {
+    const SHOTS62 = path.join(ROOT, 'journal/L62/screens'); mkdirSync(SHOTS62, { recursive: true })
+    const shot62 = async (page, name) => { await sleep(600); await page.screenshot({ path: path.join(SHOTS62, name + '.png') }) }
+    const geo = page => page.evaluate(() => {
+      const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) } : null }
+      return { fab: r('[data-testid=rq-fab]'), kk: r('[data-testid=kk-mate]'), tabs: r('.mtabs'), side: r('aside.side'), w: innerWidth, h: innerHeight }
+    })
+    const state = page => page.evaluate(() => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state'))
+    await wl('PUT', `/sessions/${sid}`, { focus: null, krakie: { volume: 'silent' } })
+    const B = await open('bob', { vp: { width: 390, height: 844 } })
+    await B.page.waitForSelector('[data-testid=kk-mate]')
+    log('L62 téléphone : Krakie sur le mur du participant, état « Silencieux »', await state(B.page) === 'silent' && /Krakie participe à la séance/.test(await B.page.locator('[data-testid=kk-mate]').innerText()))
+    log('L62 téléphone : aucune commande du BA chez le participant', await B.page.locator('[data-testid=kk-mate] button, [data-testid=kk-ask], [data-testid^=kk-vol-], [data-testid=wb-pending]').count() === 0)
+    await wl('PUT', `/sessions/${sid}`, { krakie: { volume: 'discreet' } })
+    await B.page.waitForFunction(() => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'discreet', null, { timeout: 8000 }).then(() => log('L62 téléphone : volume « Discret » suivi en direct', true), () => log('L62 téléphone : volume « Discret » suivi en direct', false))
+    await wl('POST', '/krakie/opinion', { session_id: sid })
+    await sleep(1200)
+    log('L62 téléphone : discret, aucune bulle chez le participant', await B.page.locator('[data-testid=kk-mate-bubbles] .bubble').count() === 0)
+    await wl('PUT', `/sessions/${sid}`, { krakie: { volume: 'active' } })
+    await B.page.waitForFunction(() => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'active', null, { timeout: 8000 }).catch(() => {})
+    const op = await wl('POST', '/krakie/opinion', { session_id: sid, propose: false })
+    const said = op.json?.bubbles?.length ?? 0
+    await B.page.waitForSelector('[data-testid=kk-mate-bubbles] .bubble', { timeout: 8000 }).then(() => log('L62 téléphone : actif, bulles de Krakie sur le mur', true), () => log('L62 téléphone : actif, bulles de Krakie sur le mur', false, `bulles émises : ${said}`))
+    log('L62 téléphone : bulles sans prénom humain', !/Sophie|Karim|Léa|Tom|bob/.test(await B.page.locator('[data-testid=kk-mate-bubbles]').innerText().catch(() => '')))
+    log('L62 téléphone : aucun débordement (Krakie au mur)', await overflow(B.page) <= 1, String(await overflow(B.page)))
+    await B.page.locator('[data-testid=kk-mate]').scrollIntoViewIfNeeded(); await B.page.evaluate(() => scrollBy(0, -120))
+    const g = await geo(B.page)
+    const apart = (a, b) => !a || !b || a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t
+    log('L62 téléphone : « Demander… » au-dessus de la barre d\'onglets, toujours à gauche', !!g.fab && !!g.tabs && g.fab.b <= g.tabs.t && g.fab.r < g.w / 2 + 40, JSON.stringify(g))
+    await shot62(B.page, 'e-20-mobile-krakie-actif-clair')
+    await B.page.evaluate(() => document.documentElement.classList.add('kb-open')); await sleep(100)
+    log('L62 téléphone : clavier virtuel ouvert, « Demander… » s\'efface', await B.page.locator('[data-testid=rq-fab]').isHidden())
+    await B.page.evaluate(() => document.documentElement.classList.remove('kb-open'))
+    log('L62 téléphone : aucune violation de CSP', await csp(B.page) === 0)
+    await B.ctx.close()
+    // sombre, téléphone : état actif
+    const BD = await open('bob', { vp: { width: 390, height: 844 }, scheme: 'dark' })
+    await BD.page.waitForSelector('[data-testid=kk-mate][data-state=active]'); await BD.page.locator('[data-testid=kk-mate]').scrollIntoViewIfNeeded(); await BD.page.evaluate(() => scrollBy(0, -120))
+    await shot62(BD.page, 'e-21-mobile-krakie-actif-sombre'); await BD.ctx.close()
+    // tablette, bob : bouton à droite de la zone de contenu, hors du menu de l'application ; Krakie au mur
+    const TB = await open('bob', { vp: { width: 820, height: 1180 } })
+    await TB.page.waitForSelector('[data-testid=kk-mate]')
+    const gt = await geo(TB.page)
+    log('L62 tablette : « Demander… » en bas à droite, hors de la barre latérale', !!gt.fab && gt.fab.l > gt.w / 2 && apart(gt.fab, gt.side) && gt.fab.b <= gt.h, JSON.stringify(gt))
+    log('L62 tablette : « Demander… » ne recouvre pas Krakie', apart(gt.fab, gt.kk), JSON.stringify(gt))
+    log('L62 tablette : aucun débordement', await overflow(TB.page) <= 1, String(await overflow(TB.page)))
+    await shot62(TB.page, 'e-30-tablette-participant-krakie-demander-clair')
+    await TB.page.locator('[data-testid=rq-fab]').tap(); await TB.page.waitForSelector('[data-testid=rq-panel]'); await sleep(300)
+    const pn = await TB.page.locator('[data-testid=rq-panel]').boundingBox()
+    log('L62 tablette : panneau au-dessus du bouton, à droite', pn && pn.x + pn.width >= gt.fab.r - 2 && pn.y + pn.height <= gt.fab.t + 2, JSON.stringify(pn))
+    await shot62(TB.page, 'e-31-tablette-panneau-demander-clair')
+    await TB.ctx.close()
+    // pause : Krakie se tait chez le participant
+    await wl('POST', `/sessions/${sid}/pause`, { message: '' })
+    const BP = await open('bob', { vp: { width: 390, height: 844 } })
+    await BP.page.waitForSelector('[data-testid=kk-mate]')
+    log('L62 téléphone : séance en pause, Krakie « En pause », sans bulle', await state(BP.page) === 'paused' && await BP.page.locator('[data-testid=kk-mate-bubbles] .bubble').count() === 0)
+    await BP.ctx.close()
+    await wl('POST', `/sessions/${sid}/resume`)
   }
 
   log('aucune erreur de page ni de console', errs.length === 0, errs.slice(0, 4).join(' | '))

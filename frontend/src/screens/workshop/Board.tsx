@@ -8,24 +8,51 @@ import { Icon, useToast } from '../../kit'
 import { useMobile } from '../../shell/sidePref'
 import { useAuth } from '../../auth/AuthGate'
 import { errText, FetchNote, useAsk, useDialog } from './common'
-import { useWorkshopFetch } from './live'
+import { useOverlay, useWorkshopFetch } from './live'
+import { alertSink, bindId, isTmp, rid, stableId, useBoardWrites } from './boardWrites'
+import * as bp from './boardPatches'
 import { cardRect, freeSpot, groupSize, hitCard, hitRect, layoutBoard, linkEnds, linkGeom, LINK_LABEL_MAX, markerIds, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, rectEdge, sameEnd, type CardEnd, type CardKind, type LaidGroup, type LaidNote, type Rect } from './logic'
 import { NATURES, wapi, WorkshopError, type BoardView, type Group, type Link, type Nature, type Note, type Session, type Term, type WorkshopView } from './wapi'
 import { Room } from './Krakie'
 import './board.css'
 
-export type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>
+/** `opts.patch` (L62) : effet appliqué à l'écran tout de suite, retiré si l'écriture échoue ; `opts.key` : objet visé (une file par objet) ;
+ *  `opts.last` : une écriture en attente du même objet est remplacée (valeur absolue, jamais « basculer »). */
+export interface ActOpts { patch?: (v: WorkshopView) => WorkshopView; key?: string; last?: boolean }
+export type Act = (fn: () => Promise<unknown>, ok?: string, opts?: ActOpts) => Promise<boolean>
 export const NATURE_ICON: Record<Nature, string> = { thing: 'cube', event: 'bolt', rule: 'scale-balanced', question: 'circle-question', irritant: 'fire' }
 
 /** Chargement du tableau de la séance ; `rev` change à chaque rechargement de l'atelier (événement du direct, écriture). */
-export function useBoard(pid: string, sid: string, rev: number) {
+export function useBoard(pid: string, sid: string, rev: number, onError: (e: unknown) => Promise<unknown> = async () => {}) {
   const f = useWorkshopFetch(() => wapi.board(pid, sid), pid + '/' + sid, rev)
-  return { board: f.data, err: f.err, load: f.reload }
+  const o = useOverlay<BoardView>(f.data, f.at)   // L62 : le tableau affiché = relecture du serveur + gestes en cours d'enregistrement
+  const write = useBoardWrites(o.ov, f.at, f.reload, onError)
+  return { board: o.data, err: f.err, load: f.reload, write, ov: o.ov, saving: o.pending }
 }
+/** Écriture optimistes du tableau (voir boardWrites.ts) et état « en cours d'enregistrement » par clé d'objet. */
+export type BoardWrite = ReturnType<typeof useBoard>['write']
+/** Gommette posée ou retirée (même geste) : le décompte change tout de suite ; le retrait d'une gommette encore provisoire attend son identifiant. */
+async function toggleDot(write: BoardWrite, pid: string, sid: string, board: BoardView, target: { kind: 'note' | 'group'; id: string }): Promise<boolean> {
+  const m = myDotOn(board.dots.mine, target.id, board.phase)
+  if (m) return !!(await write('dot:' + target.id, bp.removeDot(target.id, board.phase), () => wapi.deleteDot(pid, rid(m.id)), false))
+  const id = tmpId('d')
+  return !!(await write('dot:' + target.id, bp.addDot({ id, target, phase: board.phase }), async () => { const r = await wapi.addDot(pid, { session_id: sid, target }); bindId(id, r.id); return r }, false,
+    r => bp.addDot({ id: r.id, target, phase: board.phase })))
+}
+/** Création d'un trait : il apparaît tout de suite (nommable aussitôt) ; son nom et ses suppressions attendent l'identifiant définitif. */
+function makeCreateLink(write: BoardWrite, pid: string, sid: string, by: string | null) {
+  return async (from: CardEnd, to: CardEnd): Promise<string | null> => {
+    const id = tmpId('l')
+    void write('link:' + id, bp.upsertLink(bp.newLink(id, sid, from, to, by)), async () => { const l = await wapi.addLink(pid, { session_id: sid, source: from, target: to }); bindId(id, l.id); return l }, false,
+      l => bp.upsertLink(l))
+    return id
+  }
+}
+const tmpId = (p: string) => p + '-tmp-' + Math.random().toString(36).slice(2, 9)
 
 // ---- un post-it ------------------------------------------------------------------------------------------------------------
-export function Sticky({ note, dots = 0, mine = false, pending = false, showAuthor = true, selected = false, disputed = false, className = '', onKeyDown, onPointerDown, onClick, style, extra }: {
-  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'> & { ai_role?: string | null }; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; disputed?: boolean; className?: string
+export function Sticky({ note, dots = 0, mine = false, pending = false, showAuthor = true, selected = false, disputed = false, saving = false, className = '', onKeyDown, onPointerDown, onClick, style, extra }: {
+  note: Pick<Note, 'id' | 'nature' | 'text' | 'author' | 'result'> & { ai_role?: string | null }; dots?: number; mine?: boolean; pending?: boolean; showAuthor?: boolean; selected?: boolean; disputed?: boolean; saving?: boolean; className?: string
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void; onPointerDown?: (e: RPointerEvent<HTMLDivElement>) => void; onClick?: (e: React.MouseEvent<HTMLDivElement>) => void
   style?: React.CSSProperties; extra?: ReactNode
 }) {
@@ -35,8 +62,8 @@ export function Sticky({ note, dots = 0, mine = false, pending = false, showAuth
   const who = kk ? (ai ? t('kk.aiName') : t('ws.krakie')) : showAuthor ? note.author.name : ''
   const label = t('wb.nature.' + note.nature) + ' : ' + note.text + (who ? ' · ' + who : '') + (dots ? ' · ' + t('wb.nDots', { n: dots }) : '') + (pending ? ' · ' + t('wb.waiting') : '') + (disputed ? ' · ' + t('ne.label') : '')
   return (
-    <div className={'wb-pi n-' + note.nature + (kk ? ' kk' : '') + (ai ? ' ia' : '') + (pending ? ' pending' : '') + (selected ? ' sel' : '') + (note.result ? ' done' : '') + ' ' + className}
-      role="button" tabIndex={0} aria-label={label} aria-pressed={selected || undefined} data-testid="wb-note" data-note={note.id}
+    <div className={'wb-pi n-' + note.nature + (kk ? ' kk' : '') + (ai ? ' ia' : '') + (pending ? ' pending' : '') + (selected ? ' sel' : '') + (note.result ? ' done' : '') + (saving ? ' saving' : '') + ' ' + className}
+      role="button" tabIndex={0} aria-label={label} aria-pressed={selected || undefined} aria-busy={saving || undefined} data-testid="wb-note" data-note={note.id}
       onKeyDown={e => { if (e.target === e.currentTarget) onKeyDown?.(e) }}   // une touche sur la poignée « Relier à… » reste à la poignée
       onPointerDown={onPointerDown} onClick={onClick} style={style}>
       {pending && <span className="waiting">{t('wb.waiting')}</span>}
@@ -92,6 +119,7 @@ interface WallProps {
   raised?: string | null
   footer?: ReactNode
   disputed?: Set<string>   // L60 : cartes en désaccord ouvert (marqueur ≠)
+  saving?: Set<string>     // L62 : objets en cours d'enregistrement (clés `note:ID`, `group:ID`) : aria-busy discret
 }
 export function Wall(p: WallProps) {
   const { t } = useI18n()
@@ -208,7 +236,7 @@ export function Wall(p: WallProps) {
   // au-delà de LABELS_MAX liens, seules les étiquettes utiles s'affichent (survol, saisie, carte choisie ou en cours de liaison) : les traits restent
   const crowded = geoms.length > LABELS_MAX
   const showLabel = (l: Link) => {
-    if (hot === l.id || editing === l.id) return true
+    if (hot === stableId(l.id) || editing === stableId(l.id)) return true
     const { s: a, t: b } = linkEnds(l)
     const on = (e: CardEnd) => (e.kind === 'note' && !!p.selected?.has(e.id)) || (!!pick?.from && sameEnd(pick.from, e)) || (!!draw && sameEnd(draw.from, e))
     return on(a) || on(b) || !l.label
@@ -241,8 +269,8 @@ export function Wall(p: WallProps) {
             <marker id="wb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker>
             <marker id="wb-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path className="hot" d="M 0 0 L 10 5 L 0 10 z" /></marker>
           </defs>
-          {geoms.map(({ l, g }) => { const h = hot === l.id || editing === l.id
-            return <line key={l.id} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} className={(l.label ? '' : 'noverb') + (h ? ' hot' : '')} markerEnd={h ? 'url(#wb-arrow-hot)' : 'url(#wb-arrow)'} /> })}
+          {geoms.map(({ l, g }) => { const h = hot === stableId(l.id) || editing === stableId(l.id)
+            return <line key={stableId(l.id)} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} className={(l.label ? '' : 'noverb') + (h ? ' hot' : '')} markerEnd={h ? 'url(#wb-arrow-hot)' : 'url(#wb-arrow)'} /> })}
           {draw && drawFrom && (() => { const a = rectEdge(drawFrom, { x: draw.x, y: draw.y }); return <line className="drawing" x1={a.x} y1={a.y} x2={draw.x} y2={draw.y} markerEnd="url(#wb-arrow-hot)" /> })()}
         </svg>
         {lay.groups.map(lg => {
@@ -250,8 +278,8 @@ export function Wall(p: WallProps) {
           const dragging = drag?.kind === 'group' && drag.id === g.id && drag.moved && pos
           const end_: CardEnd = { kind: 'group', id: g.id }
           return (
-            <section key={g.id} className={'wb-grp' + (g.id === p.raised ? ' raised' : '') + (g.result ? ' term' : '') + (over === g.id ? ' drop' : '') + (pick?.from && sameEnd(pick.from, end_) ? ' picked' : '') + (pick ? ' pick' : '')}
-              style={{ left: dragging ? pos!.x : lg.x, top: dragging ? pos!.y : lg.y, width: lg.w, height: lg.h }} aria-label={t('wb.groupLabel', { name: g.name, n: lg.count }) + (p.disputed?.has(g.id) ? ' · ' + t('ne.label') : '')}
+            <section key={stableId(g.id)} className={'wb-grp' + (g.id === p.raised ? ' raised' : '') + (g.result ? ' term' : '') + (over === g.id ? ' drop' : '') + (pick?.from && sameEnd(pick.from, end_) ? ' picked' : '') + (pick ? ' pick' : '')}
+              style={{ left: dragging ? pos!.x : lg.x, top: dragging ? pos!.y : lg.y, width: lg.w, height: lg.h }} aria-label={t('wb.groupLabel', { name: g.name, n: lg.count }) + (p.disputed?.has(g.id) ? ' · ' + t('ne.label') : '')} aria-busy={p.saving?.has('group:' + g.id) || undefined}
               data-testid="wb-group" data-group={g.id} onClick={pick ? e => { if (!(e.target as HTMLElement).closest('.wb-pi')) pickCard(end_) } : undefined}
               tabIndex={pick ? 0 : undefined} onKeyDown={pick ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pickCard(end_) } } : undefined}>
               <div className="wb-grp-hd" onPointerDown={startGroup(g, lg)}>
@@ -262,8 +290,8 @@ export function Wall(p: WallProps) {
               {!lg.count && <div className="wb-grp-empty">{t('wb.dropHere')}</div>}
             </section>)
         })}
-        {geoms.filter(({ l }) => !crowded || showLabel(l)).map(({ l, g }) => <LinkLabel key={l.id} l={l} x={g.mx} y={g.my} ops={ops} editing={editing === l.id} setEditing={v => setEditing(v ? l.id : null)}
-          hot={hot === l.id} setHot={v => setHot(v ? l.id : null)} />)}
+        {geoms.filter(({ l }) => !crowded || showLabel(l)).map(({ l, g }) => <LinkLabel key={stableId(l.id)} l={l} x={g.mx} y={g.my} ops={ops} editing={editing === stableId(l.id)} setEditing={v => setEditing(v ? stableId(l.id) : null)}
+          hot={hot === stableId(l.id)} setHot={v => setHot(v ? stableId(l.id) : null)} />)}
         {lay.notes.map(ln => {
           const n = ln.note
           const dragging = drag?.kind === 'note' && drag.id === n.id && drag.moved && pos
@@ -271,7 +299,7 @@ export function Wall(p: WallProps) {
           const left = dragging ? pos!.x : gdrag ? ln.x + (pos!.x - gdrag.x) : ln.x
           const top = dragging ? pos!.y : gdrag ? ln.y + (pos!.y - gdrag.y) : ln.y
           const end_: CardEnd = { kind: 'note', id: n.id }
-          return <Sticky key={n.id} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} disputed={p.disputed?.has(n.id)} selected={p.selected?.has(n.id) || (!!pick?.from && sameEnd(pick.from, end_))}
+          return <Sticky key={stableId(n.id)} note={n} dots={p.tallies[n.id] ?? 0} mine={p.myDots?.has(n.id)} showAuthor={p.showAuthors} disputed={p.disputed?.has(n.id)} selected={p.selected?.has(n.id) || (!!pick?.from && sameEnd(pick.from, end_))} saving={p.saving?.has('note:' + n.id)}
             className={'abs' + (dragging ? ' dragging' : '') + (p.canDrag?.(n) ? ' grab' : '') + (pick ? ' pick' : '')} style={{ left, top, width: NOTE_W, height: NOTE_H }}
             onPointerDown={startNote(n, ln)} onClick={e => {
               if (justDragged.current) return
@@ -324,9 +352,10 @@ function LinkLabel({ l, x, y, ops, editing, setEditing, hot, setHot }: { l: Link
 }
 
 // ---- écrire un post-it (participant et BA) ---------------------------------------------------------------------------------
-export function Composer({ pid, session, board, reload, compact = false }: { pid: string; session: Session; board: BoardView | null; reload: () => Promise<void>; compact?: boolean }) {
+export function Composer({ pid, session, board, reload, write, compact = false }: { pid: string; session: Session; board: BoardView | null; reload: () => Promise<void>; write?: BoardWrite; compact?: boolean }) {
   const { t } = useI18n()
   const toast = useToast()
+  const { user } = useAuth()
   const [nature, setNature] = useState<Nature>('thing')
   const [text, setText] = useState('')
   const [name, setName] = useState(() => { try { return localStorage.getItem('of.ws.name') ?? '' } catch { return '' } })
@@ -334,13 +363,25 @@ export function Composer({ pid, session, board, reload, compact = false }: { pid
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const v = text.trim(); if (!v || busy) return
+    const lay = layoutBoard(board?.notes ?? [], board?.groups ?? [])
+    const taken: Rect[] = [...lay.groups, ...lay.notes]
+    const spot = freeSpot(taken, NOTE_W, NOTE_H, Math.max(900, lay.width))
+    const body = { session_id: session.id, nature, text: v, x: Math.round(spot.x + lay.ox), y: Math.round(spot.y + lay.oy), ...(name.trim() ? { name: name.trim() } : {}) }
+    const remember = () => { if (name.trim()) try { localStorage.setItem('of.ws.name', name.trim()) } catch { /* indisponible */ } }
+    if (write) {
+      // L62 : le post-it apparaît au mur et le champ se vide aussitôt ; en cas de refus, le texte revient dans le champ (rien n'est perdu)
+      const id = tmpId('n'), now = new Date().toISOString()
+      const note: Note = { id, session_id: session.id, phase: board?.phase ?? session.phase, nature, text: v, x: body.x, y: body.y, group_id: null, status: 'wall',
+        author: { kind: 'human', login: user ?? null, name: name.trim() }, result: null, created_at: now, updated_at: now }
+      setText(''); remember()
+      const r = await write('note:' + id, bp.upsertNote(note), async () => { const r = await wapi.addNote(pid, body); bindId(id, r.id); return r }, false, n => bp.upsertNote(n))
+      if (r) toast(t('wb.posted')); else setText(cur => cur || v)
+      return
+    }
     setBusy(true)
     try {
-      const lay = layoutBoard(board?.notes ?? [], board?.groups ?? [])
-      const taken: Rect[] = [...lay.groups, ...lay.notes]
-      const spot = freeSpot(taken, NOTE_W, NOTE_H, Math.max(900, lay.width))
-      await wapi.addNote(pid, { session_id: session.id, nature, text: v, x: Math.round(spot.x + lay.ox), y: Math.round(spot.y + lay.oy), ...(name.trim() ? { name: name.trim() } : {}) })
-      if (name.trim()) try { localStorage.setItem('of.ws.name', name.trim()) } catch { /* indisponible */ }
+      await wapi.addNote(pid, body)
+      remember()
       setText(''); toast(t('wb.posted')); await reload()
     } catch (err) { toast(errText(err), { ms: 6000 }) } finally { setBusy(false) }
   }
@@ -364,10 +405,10 @@ export function Composer({ pid, session, board, reload, compact = false }: { pid
 }
 
 /** Le mur en liste (L58, téléphone) : un groupe = une carte, ses post-it en tuiles ; toucher un post-it pose ou retire une gommette. */
-function WallList({ notes, groups, tallies, myDots, onDot, disputed }: { notes: Note[]; groups: Group[]; tallies: Record<string, number>; myDots: Set<string>; onDot: (n: Note) => void; disputed?: Set<string> }) {
+function WallList({ notes, groups, tallies, myDots, onDot, disputed, saving }: { notes: Note[]; groups: Group[]; tallies: Record<string, number>; myDots: Set<string>; onDot: (n: Note) => void; disputed?: Set<string>; saving?: Set<string> }) {
   const { t } = useI18n()
   const loose = notes.filter(n => !n.group_id || !groups.some(g => g.id === n.group_id))
-  const tiles = (ns: Note[]) => <div className="wb-ltiles">{ns.map(n => <Sticky key={n.id} note={n} dots={tallies[n.id] ?? 0} mine={myDots.has(n.id)} disputed={disputed?.has(n.id)} className="tile"
+  const tiles = (ns: Note[]) => <div className="wb-ltiles">{ns.map(n => <Sticky key={n.id} note={n} dots={tallies[n.id] ?? 0} mine={myDots.has(n.id)} disputed={disputed?.has(n.id)} saving={saving?.has('note:' + n.id)} className="tile"
     onClick={() => onDot(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDot(n) } }} />)}</div>
   return (
     <div className="wb-list" data-testid="wb-list">
@@ -387,7 +428,8 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
   pid: string; view: WorkshopView; session: Session; rev: number; scribe: boolean; act: Act; aside: ReactNode
 }) {
   const { t } = useI18n()
-  const { board, err: boardErr, load: reloadBoard } = useBoard(pid, session.id, rev)
+  const fail = useCallback((e: unknown) => act(() => Promise.reject(e)), [act])   // toast traduit, main perdue → siège, relecture (act)
+  const { board, err: boardErr, load: reloadBoard, write, saving } = useBoard(pid, session.id, rev, fail)
   const [sel, setSel] = useState<Set<string>>(() => new Set())
   const [pick, setPick] = useState<{ from: CardEnd | null } | null>(null)   // « Relier à… » (L58 : liens entre cartes)
   // trait → relation refusé : cartes à transformer d'abord en termes (409 link_ends_not_terms, `pending`)
@@ -402,7 +444,7 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
   const counts = Object.fromEntries(NATURES.map(n => [n, board.notes.filter(x => x.nature === n).length])) as Record<Nature, number>
   const one = sel.size === 1 ? board.notes.find(n => sel.has(n.id)) ?? null : null
   const toggleSel = (n: Note, multi: boolean) => setSel(s => { const x = new Set(multi ? s : []); if (s.has(n.id) && (multi || s.size === 1)) x.delete(n.id); else x.add(n.id); return x })
-  const moveBy = (n: Note, dx: number, dy: number) => { if (!n.group_id) void act(() => wapi.updateNote(pid, n.id, { x: Math.round(n.x + dx), y: Math.round(n.y + dy) })) }
+  const moveBy = (n: Note, dx: number, dy: number) => { if (!n.group_id && !isTmp(n.id)) { const x = Math.round(n.x + dx), y = Math.round(n.y + dy); void write('note:' + n.id, bp.moveNote(n.id, x, y), () => wapi.updateNote(pid, n.id, { x, y })) } }
   const onKey = (n: Note, e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? 96 : 24
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSel(n, e.ctrlKey || e.metaKey || e.shiftKey) }
@@ -410,9 +452,9 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     else if (e.key === 'Escape') setSel(new Set())
   }
   const drop = (n: Note, x: number, y: number, into: Group | null) => {
-    if (into && into.id !== n.group_id) return void act(() => wapi.updateNote(pid, n.id, { group_id: into.id }))
+    if (into && into.id !== n.group_id) return void write('note:' + n.id, bp.setNoteGroup(n.id, into.id), () => wapi.updateNote(pid, n.id, { group_id: into.id }))
     if (into && into.id === n.group_id) return
-    void act(() => wapi.updateNote(pid, n.id, n.group_id ? { group_id: null, x, y } : { x, y }))
+    void write('note:' + n.id, bp.moveNote(n.id, x, y, n.group_id ? null : undefined), () => wapi.updateNote(pid, n.id, n.group_id ? { group_id: null, x, y } : { x, y }))
   }
   const newGroup = async () => {
     const name = (await ask({ message: t('wb.groupNameQ'), input: true, max: view.limits.text?.group_name ?? 120 }))?.trim(); if (!name) return
@@ -420,7 +462,10 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     const ids = [...sel]
     const s = groupSize(ids.length)
     const spot = freeSpot([...lay.groups, ...lay.notes.filter(l => !sel.has(l.note.id))], s.w, s.h, Math.max(900, lay.width), 24, 48)   // de la place pour les traits
-    if (await act(() => wapi.addGroup(pid, { session_id: session.id, name, x: Math.round(spot.x + lay.ox), y: Math.round(spot.y + lay.oy), ...(ids.length ? { note_ids: ids } : {}) }))) setSel(new Set())
+    const gx = Math.round(spot.x + lay.ox), gy = Math.round(spot.y + lay.oy), gid = tmpId('g')
+    const tmp: Group = { id: gid, session_id: session.id, phase: board.phase, name, x: gx, y: gy, result: null }
+    setSel(new Set())
+    void write('group:' + gid, bp.upsertGroup(tmp, ids), async () => { const r = await wapi.addGroup(pid, { session_id: session.id, name, x: gx, y: gy, ...(ids.length ? { note_ids: ids } : {}) }); bindId(gid, r.id); return r }, false, g => bp.upsertGroup(g, ids))
   }
   const termOf = (g: Group) => (g.result?.kind === 'term' ? view.glossary.find(x => x.id === g.result!.id) : undefined)
   const groupHead = (g: Group, count: number) => {
@@ -431,9 +476,9 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
         : <button type="button" className="btn sm" disabled={!scribe || !count} onClick={() => void act(() => wapi.groupToTerm(pid, g.id), t('wb.termMade', { name: g.name }))} data-testid="wb-to-term"><Icon name="book" />{t('wb.toTerm')}</button>}
       {(board.dots.tallies[g.id] ?? 0) > 0 && <span className="wb-gdots" title={t('wb.nDots', { n: board.dots.tallies[g.id] })}><i />{board.dots.tallies[g.id]}</span>}
       <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.renameGroup', { name: g.name })} title={t('wb.renameGroup', { name: g.name })}
-        onClick={() => void ask({ message: t('wb.groupNameQ'), input: true, value: g.name, max: view.limits.text?.group_name ?? 120 }).then(v => { const n = v?.trim(); if (n && n !== g.name) void act(() => wapi.updateGroup(pid, g.id, { name: n })) })}><Icon name="pen" /></button>
+        onClick={() => void ask({ message: t('wb.groupNameQ'), input: true, value: g.name, max: view.limits.text?.group_name ?? 120 }).then(v => { const n = v?.trim(); if (n && n !== g.name) void write('group:' + g.id, bp.renameGroup(g.id, n), () => wapi.updateGroup(pid, g.id, { name: n })) })}><Icon name="pen" /></button>
       <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.deleteGroup', { name: g.name })} title={t('wb.deleteGroup', { name: g.name })}
-        onClick={() => void ask({ message: t('wb.deleteGroupQ', { name: g.name }), ok: t('common.delete'), danger: true }).then(v => { if (v) void act(() => wapi.deleteGroup(pid, g.id)) })}><Icon name="xmark" /></button>
+        onClick={() => void ask({ message: t('wb.deleteGroupQ', { name: g.name }), ok: t('common.delete'), danger: true }).then(v => { if (v) void write('group:' + g.id, bp.removeGroup(g.id), () => wapi.deleteGroup(pid, g.id), false) })}><Icon name="xmark" /></button>
       {prov === g.id && tm && <Provenance term={tm} close={() => setProv(null)} />}
     </>
   }
@@ -455,10 +500,10 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     if (l) await toRelation(l)   // les deux extrémités sont des termes : la relation candidate se crée aussitôt
   }
   const linkOps: LinkOps = {
-    create: async (from, to) => { let id: string | null = null; await act(async () => { id = (await wapi.addLink(pid, { session_id: session.id, source: from, target: to })).id }); return id },
-    rename: async (l, label) => { await act(() => wapi.updateLink(pid, l.id, { label })) },
-    remove: async l => { await act(() => wapi.deleteLink(pid, l.id)) },
-    reverse: async l => { await act(() => wapi.updateLink(pid, l.id, { reverse: true })) },
+    create: makeCreateLink(write, pid, session.id, user ?? null),
+    rename: async (l, label) => { await write('link:' + l.id, bp.labelLink(l.id, label), () => wapi.updateLink(pid, rid(l.id), { label })) },
+    remove: async l => { await write('link:' + l.id, bp.removeLink(l.id), () => wapi.deleteLink(pid, rid(l.id)), false) },
+    reverse: async l => { await write('link:' + l.id, bp.setLinkEnds(l.id, l.target, l.source, l.target_kind, l.source_kind), () => wapi.updateLink(pid, rid(l.id), { reverse: true }), false) },
     canEdit: l => scribe || (!!user && l.created_by === user),
     badge: l => { const tm = l.result?.kind === 'term' ? view.glossary.find(x => x.id === l.result!.id) : undefined
       return tm ? <span className="wb-cand" title={t('wb.candidateTitle')}><Icon name="arrow-right-long" />{tm.promoted && tm.promotion_state === 'active' ? t('wb.inModel') : t('wb.candidate')}</span> : null },
@@ -494,19 +539,19 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
           <button type="button" className="btn sm ghost" onClick={() => setToTerms(null)}>{t('common.close')}</button>
         </div>}
         <Wall notes={notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} glossary={view.glossary} showAuthors
-          selected={sel} canDrag={() => scribe} canDragGroup={scribe} onNoteDrop={drop}
-          onGroupDrop={(g, x, y) => void act(() => wapi.updateGroup(pid, g.id, { x, y }))}
+          selected={sel} canDrag={n => scribe && !isTmp(n.id)} canDragGroup={scribe} onNoteDrop={drop} saving={saving}
+          onGroupDrop={(g, x, y) => { if (!isTmp(g.id)) void write('group:' + g.id, bp.moveGroup(g.id, x, y), () => wapi.updateGroup(pid, g.id, { x, y })) }}
           onNoteClick={(n, m) => toggleSel(n, m || multi)} onNoteKey={onKey} groupHead={groupHead} links_={linkOps}
           pick={pick} setPick={setPick} raised={prov}
-          footer={<PendingBin pid={pid} board={board} scribe={scribe} act={act} />} />
+          footer={<PendingBin pid={pid} board={board} scribe={scribe} act={act} write={write} />} />
       </section>
       <div className="ws-col wb-side">
-        {one && <NoteActions pid={pid} note={one} board={board} scribe={scribe} act={act} session={session} clear={() => setSel(new Set())} linkFrom={() => { setPick({ from: { kind: 'note', id: one.id } }); setSel(new Set()) }} />}
+        {one && <NoteActions pid={pid} note={one} board={board} scribe={scribe} act={act} write={write} session={session} clear={() => setSel(new Set())} linkFrom={() => { setPick({ from: { kind: 'note', id: one.id } }); setSel(new Set()) }} />}
         <Room session={session} notes={board.notes} />
         {aside}
         <details className="card wb-bacompose" data-testid="wb-ba-compose">
           <summary><Icon name="note-sticky" />{t('wb.write')}</summary>
-          <div className="bd"><Composer pid={pid} session={session} board={board} reload={async () => { await act(async () => {}) }} compact /></div>
+          <div className="bd"><Composer pid={pid} session={session} board={board} reload={async () => { await act(async () => {}) }} write={write} compact /></div>
         </details>
       </div>
     </div>
@@ -514,8 +559,9 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
 }
 
 /** Bac des arrivées : post-it de Krakie en attente de l'accord du scribe (D-L58-01), au poste du BA seulement. */
-function PendingBin({ pid, board, scribe, act }: { pid: string; board: BoardView; scribe: boolean; act: Act }) {
+function PendingBin({ pid, board, scribe, act, write }: { pid: string; board: BoardView; scribe: boolean; act: Act; write: BoardWrite }) {
   const { t } = useI18n()
+  const toast = useToast()
   if (!board.pending.length) return null
   return (
     <div className="wb-tray" data-testid="wb-pending" aria-label={t('wb.trayLabel')}>
@@ -529,9 +575,10 @@ function PendingBin({ pid, board, scribe, act }: { pid: string; board: BoardView
                 // au mur, à la première place libre (le serveur garde la position proposée sinon)
                 const lay = layoutBoard(board.notes, board.groups)
                 const spot = freeSpot([...lay.groups, ...lay.notes], NOTE_W, NOTE_H, Math.max(900, lay.width))
-                void act(() => wapi.acceptNote(pid, n.id, { x: Math.round(spot.x + lay.ox), y: Math.round(spot.y + lay.oy) }), t('wb.accepted'))
+                const x = Math.round(spot.x + lay.ox), y = Math.round(spot.y + lay.oy)
+                void write('note:' + n.id, bp.acceptPending(n, x, y), () => wapi.acceptNote(pid, n.id, { x, y }), false).then(r => { if (r) toast(t('wb.accepted')) })
               }} data-testid="wb-accept"><Icon name="check" />{t('wb.toWall')}</button>
-              <button type="button" className="btn sm no" disabled={!scribe} onClick={() => void act(() => wapi.rejectNote(pid, n.id))} data-testid="wb-reject"><Icon name="xmark" />{t('ws.reject')}</button>
+              <button type="button" className="btn sm no" disabled={!scribe} onClick={() => void write('note:' + n.id, bp.dropPending(n.id), () => wapi.rejectNote(pid, n.id), false)} data-testid="wb-reject"><Icon name="xmark" />{t('ws.reject')}</button>
             </div>
           </div>))}
       </div>
@@ -540,7 +587,7 @@ function PendingBin({ pid, board, scribe, act }: { pid: string; board: BoardView
 }
 
 /** Actions sur le post-it choisi (équivalent clavier du glisser-déposer) : groupe, passage à l'atelier, gommette, suppression. */
-function NoteActions({ pid, note, board, scribe, act, session, clear, linkFrom }: { pid: string; note: Note; board: BoardView; scribe: boolean; act: Act; session: Session; clear: () => void; linkFrom: () => void }) {
+function NoteActions({ pid, note, board, scribe, act, write, session, clear, linkFrom }: { pid: string; note: Note; board: BoardView; scribe: boolean; act: Act; write: BoardWrite; session: Session; clear: () => void; linkFrom: () => void }) {
   const { t } = useI18n()
   const [askNode, ask] = useAsk()
   const mine = myDotOn(board.dots.mine, note.id, board.phase)
@@ -551,21 +598,21 @@ function NoteActions({ pid, note, board, scribe, act, session, clear, linkFrom }
         <p className="wb-sel-tx"><span className={'sw n-' + note.nature}><Icon name={NATURE_ICON[note.nature]} /></span>{note.text}</p>
         <small className="muted">{note.author.kind === 'krakie' ? (note.ai_role ? t('kk.aiSigned') : t('wb.byKrakie')) : note.author.name ? t('wb.by', { who: note.author.name }) : t('wb.byAnon')}{note.result ? ' · ' + t('wb.became.' + note.result.kind) : ''}</small>
         <label className="f"><span>{t('wb.putInGroup')}</span>
-          <select value={note.group_id ?? ''} disabled={!scribe} onChange={e => void act(() => wapi.updateNote(pid, note.id, { group_id: e.target.value || null }))} data-testid="wb-put-group">
+          <select value={note.group_id ?? ''} disabled={!scribe} onChange={e => { const g = e.target.value || null; void write('note:' + note.id, bp.setNoteGroup(note.id, g), () => wapi.updateNote(pid, note.id, { group_id: g })) }} data-testid="wb-put-group">
             <option value="">{t('wb.noGroup')}</option>{board.groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
         <label className="f"><span>{t('wb.natureLabel')}</span>
-          <select value={note.nature} disabled={!scribe} onChange={e => void act(() => wapi.updateNote(pid, note.id, { nature: e.target.value as Nature }))}>
+          <select value={note.nature} disabled={!scribe} onChange={e => { const nat = e.target.value as Nature; void write('note:' + note.id, bp.setNoteNature(note.id, nat), () => wapi.updateNote(pid, note.id, { nature: nat })) }}>
             {NATURES.map(n => <option key={n} value={n}>{t('wb.nature.' + n)}</option>)}</select></label>
         {!note.result && <div className="wb-toitem" role="group" aria-label={t('wb.toItemLabel')}>
           <span>{t('wb.toItemLabel')}</span>
           {(['term', 'question', 'open_point', 'rule'] as const).map(k => <button key={k} type="button" className="btn sm" disabled={!scribe} onClick={() => void act(() => wapi.noteToItem(pid, note.id, k), t('wb.madeItem.' + k))} data-testid={'wb-to-' + k}>{t('wb.as.' + k)}</button>)}
         </div>}
         <div className="row" style={{ flexWrap: 'wrap' }}>
-          {mine ? <button type="button" className="btn sm" onClick={() => void act(() => wapi.deleteDot(pid, mine.id))}><Icon name="circle-minus" />{t('wb.undot')}</button>
-            : <button type="button" className="btn sm" disabled={board.dots.remaining <= 0} onClick={() => void act(() => wapi.addDot(pid, { session_id: session.id, target: { kind: 'note', id: note.id } }))}><Icon name="circle" />{t('wb.dot')}</button>}
+          {mine ? <button type="button" className="btn sm" onClick={() => void toggleDot(write, pid, session.id, board, { kind: 'note', id: note.id })}><Icon name="circle-minus" />{t('wb.undot')}</button>
+            : <button type="button" className="btn sm" disabled={board.dots.remaining <= 0} onClick={() => void toggleDot(write, pid, session.id, board, { kind: 'note', id: note.id })}><Icon name="circle" />{t('wb.dot')}</button>}
           <span className="grow" />
           <button type="button" className="btn sm" onClick={linkFrom} data-testid="wb-link-from"><Icon name="arrow-right-long" />{t('wb.linkTo')}</button>
-          <button type="button" className="btn sm ghost danger" disabled={!scribe} onClick={() => void ask({ message: t('wb.deleteNoteQ'), ok: t('common.delete'), danger: true }).then(v => { if (v) { void act(() => wapi.deleteNote(pid, note.id)); clear() } })}><Icon name="trash" />{t('common.delete')}</button>
+          <button type="button" className="btn sm ghost danger" disabled={!scribe} onClick={() => void ask({ message: t('wb.deleteNoteQ'), ok: t('common.delete'), danger: true }).then(v => { if (v) { void write('note:' + note.id, bp.removeNote(note.id), () => wapi.deleteNote(pid, note.id), false); clear() } })}><Icon name="trash" />{t('common.delete')}</button>
         </div>
         <small className="muted">{t('wb.keysHint')}</small>
       </div>
@@ -591,10 +638,11 @@ function Provenance({ term, close }: { term: Term; close: () => void }) {
 }
 
 // ---- mur du participant (maquette 2) --------------------------------------------------------------------------------------
-export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: { pid: string; session: Session; rev: number; reload: () => Promise<void>; frozen?: string | null }) {
+export function ParticipantBoard({ pid, session, rev, reload, frozen = null, krakie = null }: { pid: string; session: Session; rev: number; reload: () => Promise<void>; frozen?: string | null; krakie?: ReactNode }) {
   const { t } = useI18n()
-  const { board, err: boardErr, load: reloadBoard } = useBoard(pid, session.id, rev)
   const toast = useToast()
+  const fail = useCallback(async (e: unknown) => { const m = errText(e); toast(m, { ms: 6000 }); alertSink.fn?.(m); await reload() }, [toast, reload])
+  const { board, err: boardErr, load: reloadBoard, write, saving } = useBoard(pid, session.id, rev, fail)
   const { user } = useAuth()
   const phone = useMobile()
   const [asList, setAsList] = useState<boolean | null>(null)   // téléphone : la liste par défaut (L58)
@@ -606,25 +654,20 @@ export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: {
   const dot = async (target: { kind: 'note' | 'group'; id: string }) => {
     if (frozen) { toast(frozen, { ms: 5000 }); return }   // L60 : séance en pause ou close, rien ne s'écrit
     const m = myDotOn(board.dots.mine, target.id, board.phase)
-    try {
-      if (m) await wapi.deleteDot(pid, m.id)
-      else if (board.dots.remaining > 0) await wapi.addDot(pid, { session_id: session.id, target })
-      else { toast(t('wb.noDotsLeft', { n: board.dots.per_person }), { ms: 5000 }); return }
-      await reload()
-    } catch (e) { toast(errText(e), { ms: 5000 }) }
+    if (!m && board.dots.remaining <= 0) { toast(t('wb.noDotsLeft', { n: board.dots.per_person }), { ms: 5000 }); return }
+    await toggleDot(write, pid, session.id, board, target)   // L62 : la gommette apparaît tout de suite, retour arrière si le serveur refuse
   }
   const myNotes = board.notes.filter(isMine)
-  const run = async (fn: () => Promise<unknown>) => { try { await fn(); await reload(); return true } catch (e) { toast(errText(e), { ms: 5000 }); return false } }
   const linkOps: LinkOps = {   // L58 : tout membre relie deux cartes et nomme son lien ; il ne modifie que les siens
-    create: async (from, to) => { let id: string | null = null; await run(async () => { id = (await wapi.addLink(pid, { session_id: session.id, source: from, target: to })).id }); return id },
-    rename: async (l, label) => { await run(() => wapi.updateLink(pid, l.id, { label })) },
-    remove: async l => { await run(() => wapi.deleteLink(pid, l.id)) },
-    reverse: async l => { await run(() => wapi.updateLink(pid, l.id, { reverse: true })) },
+    create: makeCreateLink(write, pid, session.id, user ?? null),
+    rename: async (l, label) => { await write('link:' + l.id, bp.labelLink(l.id, label), () => wapi.updateLink(pid, rid(l.id), { label })) },
+    remove: async l => { await write('link:' + l.id, bp.removeLink(l.id), () => wapi.deleteLink(pid, rid(l.id)), false) },
+    reverse: async l => { await write('link:' + l.id, bp.setLinkEnds(l.id, l.target, l.source, l.target_kind, l.source_kind), () => wapi.updateLink(pid, rid(l.id), { reverse: true }), false) },
     canEdit: l => !!user && l.created_by === user,
   }
   const drop = async (n: Note, x: number, y: number) => {
-    if (n.group_id) return   // regrouper reste au scribe
-    try { await wapi.updateNote(pid, n.id, { x, y }); await reload() } catch (e) { toast(errText(e)) }
+    if (n.group_id || isTmp(n.id)) return   // regrouper reste au scribe
+    await write('note:' + n.id, bp.moveNote(n.id, x, y), () => wapi.updateNote(pid, n.id, { x, y }))
   }
   return (
     <div className="ws-work-board wb-pboard" data-testid="wb-participant">
@@ -639,10 +682,11 @@ export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: {
             <button type="button" aria-pressed={!list} onClick={() => setAsList(false)} data-testid="wb-as-wall"><Icon name="note-sticky" />{t('wb.asWall')}</button>
           </div>
         </div>
+        {krakie}
         {disputed.size > 0 && <div className="wb-nebar"><NeLegend /></div>}
-        {list ? <WallList notes={board.notes} groups={board.groups} tallies={board.dots.tallies} myDots={mineDots} disputed={disputed} onDot={n => void dot({ kind: 'note', id: n.id })} />
-          : <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots} links_={frozen ? undefined : linkOps} disputed={disputed}
-          canDrag={n => !frozen && isMine(n) && !n.group_id} onNoteDrop={(n, x, y) => void drop(n, x, y)}
+        {list ? <WallList notes={board.notes} groups={board.groups} tallies={board.dots.tallies} myDots={mineDots} disputed={disputed} saving={saving} onDot={n => void dot({ kind: 'note', id: n.id })} />
+          : <Wall notes={board.notes} groups={board.groups} links={board.links} tallies={board.dots.tallies} showAuthors myDots={mineDots} links_={frozen ? undefined : linkOps} disputed={disputed} saving={saving}
+          canDrag={n => !frozen && isMine(n) && !n.group_id && !isTmp(n.id)} onNoteDrop={(n, x, y) => void drop(n, x, y)}
           onNoteClick={n => void dot({ kind: 'note', id: n.id })}
           onNoteKey={(n, e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void dot({ kind: 'note', id: n.id }) } }} />}
       </section>
@@ -650,7 +694,7 @@ export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: {
         <section className="card" aria-labelledby="wb-w-h">
           <div className="hd"><h2 id="wb-w-h">{t('wb.write')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('wb.writeSub')}</span></div>
           <div className="bd">{frozen && <p className="notice soon ws-frozen" role="status" data-testid="ws-frozen-compose"><Icon name="circle-pause" />{frozen}</p>}
-            <fieldset className="ws-fs" disabled={!!frozen}><Composer pid={pid} session={session} board={board} reload={reload} /></fieldset></div>
+            <fieldset className="ws-fs" disabled={!!frozen}><Composer pid={pid} session={session} board={board} reload={reload} write={write} /></fieldset></div>
         </section>
         <section className="card" aria-labelledby="wb-d-h" data-testid="wb-mydots">
           <div className="hd"><h2 id="wb-d-h">{t('wb.myDots')}</h2><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('wb.anonOnScreen')}</span></div>
@@ -666,7 +710,7 @@ export function ParticipantBoard({ pid, session, rev, reload, frozen = null }: {
             <ul className="wb-mine" data-testid="wb-mine">
               {myNotes.map(n => <li key={n.id}><span className={'sw n-' + n.nature} aria-hidden="true" /><span className="grow">{n.text}</span>
                 <span className="st">{n.result ? <><Icon name="circle-check" />{t('wb.became.' + n.result.kind)}</> : n.group_id ? <><Icon name="object-group" />{board.groups.find(g => g.id === n.group_id)?.name}</> : <><Icon name="check" />{t('wb.onWall')}</>}</span>
-                {!n.group_id && !n.result && <button type="button" disabled={!!frozen} className="btn ghost sm iconly" aria-label={t('wb.deleteMine', { text: n.text })} onClick={() => void (async () => { try { await wapi.deleteNote(pid, n.id); await reload() } catch (e) { toast(errText(e)) } })()}><Icon name="trash" /></button>}</li>)}
+                {!n.group_id && !n.result && <button type="button" disabled={!!frozen || isTmp(n.id)} className="btn ghost sm iconly" aria-label={t('wb.deleteMine', { text: n.text })} onClick={() => void write('note:' + n.id, bp.removeNote(n.id), () => wapi.deleteNote(pid, n.id), false)}><Icon name="trash" /></button>}</li>)}
               {!myNotes.length && <li className="muted">{t('wb.myNotesEmpty')}</li>}
             </ul>
           </div>

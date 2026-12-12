@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Body, File, HTTPException, Query, Response, UploadFile
 
+from .. import fsutil
 from ..collab import routes as _routes
 from ..projects import store
 from ..workshop import exports_content as ec
@@ -71,8 +72,7 @@ def _signature(pid: str) -> tuple:
     for name in ("project.json", tpl.SETTINGS_FILE, tpl.LOGO_FILE, sn.FILE, rq.FILE):
         f = store.project_dir(pid) / name
         try:
-            st = f.stat()
-            out.append((st.st_mtime_ns, st.st_size))
+            out.append(fsutil.signature(f))   # L62 : écritures différées comprises
         except OSError:
             out.append(None)
     return tuple(out)

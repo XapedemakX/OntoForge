@@ -83,6 +83,8 @@ const calm = async page => { try { await page.waitForFunction(() => document.que
 const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
 const shot60 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS60, name + '.png') }) }
 const shot61 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS61, name + '.png') }) }
+const SHOTS62 = path.join(ROOT, 'journal/L62/screens'); mkdirSync(SHOTS62, { recursive: true })
+const shot62 = async (page, name) => { await calm(page); await sleep(450); await page.screenshot({ path: path.join(SHOTS62, name + '.png') }) }
 /** Attend qu'une condition soit vraie dans la page ; renvoie la durée en ms (ou -1). */
 const until = async (page, fn, arg, timeout = 8000) => { const t0 = Date.now(); try { await page.waitForFunction(fn, arg, { timeout, polling: 50 }); return Date.now() - t0 } catch { return -1 } }
 
@@ -227,6 +229,11 @@ await shot(B.page, '03-mur-participant-clair')
 // ---- 5. Krakie : salle, volume, « ton avis ? », bac « en attente », bulles projetées en mode actif seulement ----------------
 log('Krakie dans « Dans la salle » : ne vote pas', /Krakie[\s\S]*(ne vote pas|p\.)/.test(await A.page.locator('[data-testid=kk-row]').innerText()))
 log('Krakie discret par défaut', await A.page.locator('[data-testid=kk-vol-discreet][aria-checked=true]').count() === 1)
+// L62 : Krakie présente sur le mur du participant (avatar, état, légende), sans aucune commande du BA
+await B.page.waitForSelector('[data-testid=kk-mate]')
+log('L62 participant : Krakie sur le mur, « Krakie participe à la séance », état discret', /Krakie participe à la séance/.test(await B.page.locator('[data-testid=kk-mate]').innerText()) && (await B.page.getAttribute('[data-testid=kk-mate]', 'data-state')) === 'discreet')
+log('L62 participant : badge « sans IA » (IA éteinte par défaut)', /sans IA/i.test(await B.page.locator('[data-testid=kk-mate]').innerText()))
+log('L62 participant : ni volume, ni « ton avis ? », ni réglages, ni bac', await B.page.locator('[data-testid=kk-mate] button, [data-testid^=kk-vol-], [data-testid=kk-ask], [data-testid=kk-settings], [data-testid=wb-pending]').count() === 0)
 await post(B.page, 'thing', 'bons de travaux')   // doublon d'un post-it (pluriel, casse) : Krakie le repère
 const P = await A.ctx.newPage(); await P.setViewportSize({ width: 1920, height: 1080 })
 P.on('pageerror', e => errs.push('projection pageerror: ' + String(e).slice(0, 200)))
@@ -244,6 +251,7 @@ log('discret : post-it de Krakie au bac « en attente » du BA', (await A.page.l
 await sleep(800)
 log('discret : aucune bulle sur l\'écran projeté', (await P.locator('[data-testid=kk-stage]').count()) === 0)
 log('bac de Krakie absent chez le participant', (await B.page.locator('[data-testid=wb-pending]').count()) === 0)
+log('L62 discret : aucune bulle chez le participant', (await B.page.locator('[data-testid=kk-mate-bubbles] .bubble').count()) === 0)
 await shot(A.page, '01-mur-ba-clair')
 await A.page.click('[data-testid=wb-accept]')
 await until(A.page, () => !document.querySelector('[data-testid=wb-pending]'))
@@ -261,6 +269,10 @@ const bub = await until(P, () => !!document.querySelector('[data-testid=kk-stage
 log('actif : bulles de Krakie sur l\'écran projeté', bub >= 0)
 log('bulles projetées : aucun prénom humain', !/Karim|Sophie|Léa/.test(await P.locator('[data-testid=kk-stage]').innerText().catch(() => '')))
 await shot(P, '05-projection-actif-1920-clair')
+log('L62 actif : état « Actif » chez le participant', await until(B.page, () => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'active') >= 0)
+log('L62 actif : bulles de Krakie sur le mur du participant', await until(B.page, () => !!document.querySelector('[data-testid=kk-mate-bubbles] .bubble')) >= 0)
+log('L62 actif : bulles du participant sans prénom humain', !/Karim|Sophie|Léa|bob/.test(await B.page.locator('[data-testid=kk-mate-bubbles]').innerText().catch(() => '')))
+await shot62(B.page, 'e-10-mur-participant-krakie-actif-clair')
 
 // ---- 6. frise d'événements (L60 : seulement quand la séance a l'option « cycle de vie », éteinte par défaut) -------------------
 log('L60 : onglet Frise absent tant que le cycle de vie est éteint', await A.page.locator('[data-testid=ws-view-timeline]').count() === 0)
@@ -639,6 +651,7 @@ if (named >= 0) {
   const bw = await fetchJ(B6.page, 'POST', `${W(pid)}/board/notes`, { session_id: sid, nature: 'thing', text: 'pendant la pause' })
   log('L60 pause : le serveur refuse aussi (409 session_paused)', bw.status === 409 && bw.json?.code === 'session_paused', `${bw.status} ${bw.json?.code ?? ''}`)
   await shot60(B6.page, '49-participant-seance-en-pause-clair')
+  log('L62 pause : Krakie « En pause » chez le participant, aucune bulle', await until(B6.page, () => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'paused') >= 0 && await B6.page.locator('[data-testid=kk-mate-bubbles] .bubble').count() === 0)
   log('L60 pause : projection « Séance en pause »', await until(P6, () => !!document.querySelector('[data-testid=wsp-status]')) >= 0 && /dix minutes/.test(await P6.locator('[data-testid=wsp-status]').innerText()))
   await shot60(P6, '50-projection-en-pause-1920-clair')
   await A.page.click('[data-testid=ses-resume]')
@@ -663,6 +676,7 @@ if (named >= 0) {
   await A.page.click('[data-testid=ses-close-ok]')
   await A.page.waitForSelector('[data-testid=ses-banner-closed]')
   log('L60 clôture : lecture seule (phases et écriture désactivées)', await A.page.locator('.ws-phases [data-testid^=ws-phase-]:not([disabled])').count() === 0 && (await ses()).status === 'closed')
+  log('L62 clôture : Krakie « Séance close » chez le participant', await until(B6.page, () => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'closed') >= 0)
   log('L60 clôture : participant et projection informés', await until(B6.page, () => !!document.querySelector('[data-testid=ses-banner-closed]')) >= 0 && await until(P6, () => /clôturée/.test(document.querySelector('[data-testid=wsp-status]')?.textContent || '')) >= 0)
   await shot60(A.page, '53-poste-ba-seance-close-clair')
   const sn = (await fetchJ(A.page, 'GET', `${W(pid)}/sessions/${sid}/snapshots`)).json.snapshots
@@ -758,6 +772,13 @@ await shot61(E.page, '12-participant-demander-en')
 await E.page.click('[data-testid=rq-send]'); await E.page.waitForSelector('[data-testid=rq-my]'); await E.page.keyboard.press('Escape')
 log('version anglaise du mur participant', /The wall/.test(enTxt) && /Write a note/.test(enTxt) && /Stick on the wall/.test(enTxt) && !/Coller au mur|Le mur/.test(enTxt))
 await shot(E.page, '03-mur-participant-en')
+// L62 : Krakie au mur du participant, en anglais (mode actif, une bulle)
+await seated(A.page, 'PUT', `${W(pid)}/sessions/${sid}`, { krakie: { volume: 'active' } })
+await until(E.page, () => document.querySelector('[data-testid=kk-mate]')?.getAttribute('data-state') === 'active')
+log('L62 : Krakie au mur du participant en anglais', /Krakie takes part in the session/.test(await E.page.locator('[data-testid=kk-mate]').innerText()) && /Active/.test(await E.page.locator('[data-testid=kk-mate-state]').innerText()))
+await seated(A.page, 'POST', `${W(pid)}/krakie/opinion`, { session_id: sid, propose: false })
+await until(E.page, () => !!document.querySelector('[data-testid=kk-mate-bubbles] .bubble'))
+await shot62(E.page, 'e-11-mur-participant-krakie-actif-en')
 const EA = await open('alice', { lang: 'en' })
 await EA.page.goto(`${base}/#/projet/${pid}/atelier`); await EA.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
 await EA.page.click('[data-testid=ses-open]'); await EA.page.waitForSelector('[data-testid=ses-agenda]')
@@ -784,6 +805,65 @@ await loose.focus(); await A.page.keyboard.press('ArrowRight')
 await until(A.page, () => true, null, 100); await sleep(700)
 const after = (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${sid}`)).json.notes.find(n => /On ressaisit/.test(n.text))
 log('clavier : flèche droite déplace le post-it choisi', after.x === before.x + 24, `${before.x} → ${after.x}`)
+
+// ---- L62 : la vue projetée suit la séance (retour de Jerem : « elle a gardé d'anciens éléments ») -------------------------------------
+// Séance 2 neuve dans le même projet : rien de la séance 1 à l'écran ; puis ajout, déplacement, suppression, regroupement, promotion,
+// changement de phase, pause / reprise, clôture / réouverture, coupure réseau, séance suivante ; à chaque étape la projection est comparée
+// au mur du BA (source de vérité) lu au même instant.
+{
+  const q1 = (await fetchJ(A.page, 'GET', W(pid))).json.questions.map(q => q.text)
+  const s2 = (await seated(A.page, 'POST', `${W(pid)}/sessions`, { title: 'Séance L62' })).json.id
+  await seated(A.page, 'PUT', `${W(pid)}/sessions/${s2}`, { phase: 'discovery' })
+  const P62 = await open('alice', { vp: { width: 1920, height: 1080 } })
+  P62.page.on('pageerror', e => errs.push('projection L62 pageerror: ' + String(e).slice(0, 200)))
+  await P62.page.goto(`${base}/#/projection/${pid}/${s2}`); await P62.page.waitForSelector('[data-testid=ws-projection]')
+  const txt = () => P62.page.locator('[data-testid=ws-projection]').innerText()
+  const wallTexts = () => P62.page.$$eval('[data-testid=wsp-wall] [data-testid=wb-note]', els => els.map(e => (e.getAttribute('aria-label') || e.textContent || '')))
+  const baTexts = async () => (await fetchJ(A.page, 'GET', `${W(pid)}/board?session_id=${s2}`)).json.notes.map(n => n.text).sort()
+  const same = async name => {
+    const t0 = Date.now(); let ok = false, a = [], b = []
+    while (Date.now() - t0 < 10000) { a = await baTexts(); b = (await wallTexts()); ok = a.length === b.length && a.every(x => b.some(y => y.includes(x))); if (ok) break; await sleep(200) }
+    log('L62 ' + name + ' : mur projeté = mur du BA', ok, JSON.stringify({ ba: a, pj: b.map(x => x.slice(0, 30)) }))
+  }
+  const t0txt = await txt()
+  log('L62 séance neuve : aucune question, terme ou point des séances précédentes à l\'écran', q1.length > 0 && q1.every(x => !t0txt.includes(x)) && /0|aucun/i.test(t0txt))
+  const n1 = (await seated(A.page, 'POST', `${W(pid)}/board/notes`, { session_id: s2, text: 'Camion benne', nature: 'thing' })).json
+  const n2 = (await seated(A.page, 'POST', `${W(pid)}/board/notes`, { session_id: s2, text: 'Chariot élévateur', nature: 'thing' })).json
+  const n3 = (await seated(A.page, 'POST', `${W(pid)}/board/notes`, { session_id: s2, text: 'Révision annuelle', nature: 'event' })).json
+  await same('ajout')
+  await seated(A.page, 'PUT', `${W(pid)}/board/notes/${n2.id}`, { x: 300, y: 120 }); await same('déplacement')
+  const g = (await seated(A.page, 'POST', `${W(pid)}/board/groups`, { session_id: s2, name: 'Engins', note_ids: [n1.id, n2.id] })).json
+  await same('regroupement')
+  await seated(A.page, 'POST', `${W(pid)}/questions`, { text: 'Quels engins entrent à la révision ?', origin: { session_id: s2 } })
+  log('L62 question de la séance affichée', await until(P62.page, () => /Quels engins entrent/.test(document.body.innerText)) >= 0)
+  await seated(A.page, 'DELETE', `${W(pid)}/board/notes/${n3.id}`); await same('suppression')
+  log('L62 post-it supprimé retiré de l\'écran', !(await txt()).includes('Révision annuelle'))
+  const term = (await seated(A.page, 'POST', `${W(pid)}/board/groups/${g.id}/to-term`, {})).status
+  log('L62 promotion du groupe en terme', term === 200 || term === 201, String(term))
+  await seated(A.page, 'PUT', `${W(pid)}/sessions/${s2}`, { phase: 'framing' }); await sleep(800)
+  await seated(A.page, 'PUT', `${W(pid)}/sessions/${s2}`, { phase: 'discovery' }); await same('changement de phase')
+  await seated(A.page, 'POST', `${W(pid)}/sessions/${s2}/pause`, {})
+  log('L62 pause : bandeau projeté', await until(P62.page, () => !!document.querySelector('[data-testid=wsp-status]')) >= 0)
+  await seated(A.page, 'POST', `${W(pid)}/sessions/${s2}/resume`, {})
+  log('L62 reprise : bandeau retiré', await until(P62.page, () => !document.querySelector('[data-testid=wsp-status]')) >= 0)
+  await seated(A.page, 'POST', `${W(pid)}/sessions/${s2}/close`, {})
+  log('L62 clôture : bandeau « clôturée »', await until(P62.page, () => /clôturée/.test(document.querySelector('[data-testid=wsp-status]')?.textContent || '')) >= 0)
+  await seated(A.page, 'POST', `${W(pid)}/sessions/${s2}/reopen`, {}); await same('réouverture')
+  // coupure réseau de l'écran projeté : pendant la coupure, un post-it part et un autre arrive ; au retour, la vue se resynchronise
+  await P62.ctx.setOffline(true)
+  await seated(A.page, 'DELETE', `${W(pid)}/board/notes/${n1.id}`)
+  await seated(A.page, 'POST', `${W(pid)}/board/notes`, { session_id: s2, text: 'Arrivé pendant la coupure', nature: 'thing' })
+  await sleep(4000); await P62.ctx.setOffline(false)
+  await same('retour du réseau')
+  const fresh = await P62.page.locator('[data-testid=wsp-fresh]').innerText()
+  log('L62 témoin de fraîcheur « actualisé il y a N s » (N ≤ 30)', /actualisé il y a \d+ s/.test(fresh) && Number(fresh.match(/\d+/)[0]) <= 30, fresh)
+  // séance suivante : l'écran projeté de la séance 3 ne montre rien de la séance 2
+  const s3 = (await seated(A.page, 'POST', `${W(pid)}/sessions`, { title: 'Séance L62 bis' })).json.id
+  await P62.page.goto(`${base}/#/projection/${pid}/${s3}`); await P62.page.waitForSelector('[data-testid=ws-projection]'); await sleep(1500)
+  const t3 = await txt()
+  log('L62 séance suivante : rien de la séance précédente', !/Quels engins|Arrivé pendant|Engins|Chariot/.test(t3))
+  await P62.ctx.close()
+}
 
 // ---- fin ------------------------------------------------------------------------------------------------------------------
 log('aucune erreur de page ni de console', errs.length === 0, errs.slice(0, 5).join(' | '))
