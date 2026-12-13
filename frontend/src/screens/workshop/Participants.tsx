@@ -5,6 +5,8 @@ import { useState, type FormEvent } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
 import type { Act } from './Board'
+import { bindId, isTmp, realIds, stableId } from './boardWrites'
+import * as vp from './viewPatches'
 import { wapi, type FrameworkRole, type Participant, type Session, type WorkshopView } from './wapi'
 
 export const FRAMEWORK_ROLES: FrameworkRole[] = ['domain_expert', 'data_owner', 'neophyte', 'semantic_bridge', 'facilitator']
@@ -15,13 +17,23 @@ export function ParticipantsPanel({ pid, view, session, scribe, act }: { pid: st
   const people = session.participants.filter(p => p.kind !== 'krakie')
   const chk = session.participants_check
   const [name, setName] = useState(''), [role, setRole] = useState(''), [fr, setFr] = useState<FrameworkRole | ''>('')
-  const send = (list: Participant[]) => act(() => wapi.updateSession(pid, session.id, {
-    participants: list.map(p => ({ id: p.id, first_name: p.first_name, role: p.role, framework_role: p.framework_role ?? null })),
-  }))
+  /** L63 : la liste change à l'écran tout de suite ; les envois partent dans l'ordre, un nouveau venu garde son identifiant provisoire jusqu'à la réponse. */
+  const send = (list0: Participant[]) => {
+    const list = list0.map(p => (p.id ? p : { ...p, id: vp.newTmpId('p') }))
+    return act(async () => {
+      const r = await wapi.updateSession(pid, session.id, { participants: list.map(p => ({ id: realIds.get(p.id) ?? (isTmp(p.id) ? '' : p.id), first_name: p.first_name, role: p.role, framework_role: p.framework_role ?? null })) })
+      const humans = r.participants.filter(x => x.kind !== 'krakie')
+      list.forEach((p, i) => { if (isTmp(p.id) && humans[i]) bindId(p.id, humans[i].id) })
+      return r
+    }, undefined, { patch: vp.setParticipants(session.id, list), key: 'session:' + session.id + ':participants', last: false,
+      reconcile: (r: Session) => vp.setSessionFields(session.id, { participants: r.participants, participants_check: r.participants_check }) })
+  }
   const patch = (id: string, f: Partial<Participant>) => send(people.map(p => (p.id === id ? { ...p, ...f } : p)))
   const add = async (e: FormEvent) => {
     e.preventDefault(); if (!name.trim()) return
-    if (await send([...people, { id: '', first_name: name.trim(), role: role.trim(), framework_role: fr || null }])) { setName(''); setRole(''); setFr('') }
+    const n0 = name, r0 = role, f0 = fr
+    setName(''); setRole(''); setFr('')   // L63 : le formulaire se vide aussitôt (la personne est déjà dans la liste) ; la saisie revient si le serveur refuse
+    if (!(await send([...people, { id: '', first_name: n0.trim(), role: r0.trim(), framework_role: f0 || null }]))) { setName(c => c || n0); setRole(c => c || r0); setFr(c => c || f0) }
   }
   const ideal = chk?.ideal ?? view.framework?.ideal_group ?? {}
   return (
@@ -44,7 +56,7 @@ export function ParticipantsPanel({ pid, view, session, scribe, act }: { pid: st
       </div>
       <ul className="pa-list">
         {people.map(p => (
-          <li key={p.id} data-testid="ws-person">
+          <li key={stableId(p.id)} data-testid="ws-person" aria-busy={isTmp(p.id) || undefined}>
             <PersonName value={p.first_name} label={t('pa.firstName')} required disabled={!scribe} onSave={v => void patch(p.id, { first_name: v })} />
             <PersonName value={p.role} label={t('pa.roleFree')} disabled={!scribe} onSave={v => void patch(p.id, { role: v })} />
             <select value={p.framework_role ?? ''} disabled={!scribe} aria-label={t('pa.frameworkRoleOf', { name: p.first_name })} onChange={e => void patch(p.id, { framework_role: (e.target.value || null) as FrameworkRole | null })} data-testid="ws-person-role">

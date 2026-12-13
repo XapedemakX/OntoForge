@@ -243,6 +243,15 @@ Limites connues : conflit `If-Match` (409 `conflict`) sur une écriture de séan
 
 Comment ajouter un geste optimiste : (1) écrire le correctif pur dans `boardPatches.ts` ou `viewPatches.ts` (+ test dans `tests/workshop_optimistic.test.mjs`) ; (2) tableau : `write('note:'+id, patch, () => wapi…, last)` ; séance ou listes : `act(() => wapi…, ok, { patch, key })` ; (3) pour un objet créé : `reconcile` et `bindId` ; (4) ajouter `aria-busy` via `useBusy()` ou la prop `saving` ; (5) étendre `tools/recette/l62_reactivite.mjs`.
 
+## Écritures lourdes et reprise de la main (L63) {#l63-ecritures}
+
+- **Même mécanique que L62, étendue.** `act(fn, ok, { patch, key, last, reconcile })` (`Workshop.tsx`) applique un correctif sur la vue (`viewPatches.ts`), envoie dans la file de l'objet (`key`), et sur succès remplace le correctif provisoire par la réponse du serveur (`reconcile`, identifiant définitif via `bindId`). Les écrans à lecture propre (matrice des sources) utilisent `useOverlay` + `useBoardWrites` (désormais générique). Un objet créé garde son identifiant provisoire pour le rendu (`stableId`) : pas de remontage, la saisie reste.
+- **Désaccords** : `applyDisagreement` (fusion, distinction, point ouvert, signalement tranché) puis `reconcileDisagreement` avec la réponse.
+- **Participants** : liste complète renvoyée ; un nouveau venu part avec l'identifiant vide, son identifiant définitif est lié à la réponse.
+- **Projection stricte** : `session.strict_scope` (défaut vrai), `view.orphans`, `POST …/sessions/{sid}/attach-orphans` (`wapi.attachOrphans`), `vp.attachOrphans`. Événement `items.attached`.
+- **Prendre la main** (`take` dans `Workshop.tsx`) : confirmation si la main est active chez un autre, projet relu avant la reprise forcée (`If-Match`), un second essai sur conflit ; `scribe.taken_over` annoncé par `role="status"` et, pour l'ancien scribe, `role="alert"`. Codes `force_too_soon`, `precondition_required`, `conflict` ; refus sans code (403, 409, 422, 429) : message générique `ws.err.status.<n>`.
+- **Piège** : un nouveau participant dont l'ajout est refusé alors qu'une écriture suivante est déjà en file est renvoyé par cette écriture (cas limite connu).
+
 ## Décisions {#decisions}
 
 - D-L55-01 : un seul scribe, atelier neutre vis-à-vis de la cible, assistant facultatif.

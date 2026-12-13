@@ -2,6 +2,16 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L63e: strict projection, "Take the pen", instant writes (Dec 2026) {#l63e-ecrans}
+
+Jerem's decisions of 13/12, screen side. The matching server work is lot L63 (contract `journal/L63/contrat.md`).
+
+- **Strict projection per session** (on by default). Session drawer, Options tab: a switch "Only show what was created in this session", the warning "N items with no originating session are hidden" and the action "Attach to this session" (with confirmation). The projected screen shows its state discreetly. Read-only for anyone who does not hold the pen.
+- **"Take the pen"**: reserved for the editor at the facilitator desk; the drawer no longer offers it on participant-view stations (DF-L60-13). When someone else holds the pen, a confirmation says who loses it and what changes; a refusal is explained; "pen taken" is announced (message and screen reader) on the station that takes it, on the one that loses it and on the others.
+- **Instant writes** (under 100 ms with 1.5 s of server latency, clean rollback with a translated message on refusal): group to term, link to candidate relation, adding a term, disagreements (report, decide, remove), rule sheets (creation, fields, classification, term links, deletion), source matrix, participants and their roles.
+- **Closing summary**: open points are counted for the session, no longer for the whole project (DF-L60-12); the end-of-session summary follows strict projection.
+- Recipes `l62_reactivite` (before/after table), `l57_atelier`, `mobile_l58`; measurements in `journal/L63/reactivite.md`.
+
 ## L62e: Krakie on the participant's wall, “Ask…” in its place (Dec 2026) {#l62e-krakie-participant}
 
 Two pieces of feedback from Jerem on 08/12. Guide: “Data Therapy: disagreements, participants, links, Krakie”, “Participant requests”, “The business workshop on phone and tablet”.

@@ -18,6 +18,7 @@ export interface Session {
   participants_check?: ParticipantsCheck   // L58 : alerte douce du framework (6 personnes au plus, rôles)
   // L60 (journal/L60/contrat.md) : cycle de vie optionnel, déroulé souple, pause et clôture
   lifecycle_enabled?: boolean
+  strict_scope?: boolean   // L63 : projection stricte (défaut : vrai, y compris séances existantes)
   agenda?: AgendaPhase[]
   status?: SessionStatus; status_changed_at?: string | null; status_changed_by?: string | null; pause_message?: string
   closed_at?: string | null; closed_by?: string | null; reopened_at?: string | null
@@ -94,7 +95,11 @@ export interface WorkshopView {
   agenda_templates?: { id: AgendaTemplate; label: string; phases: { builtin: Phase; enabled: boolean; planned_min: number }[] }[]   // L60
   settings_rights?: { ai: boolean }                 // L60 : le compte courant peut régler l'IA (propriétaire)
   disagreement_markers?: DisagreementMarker[]       // L60 : marqueurs ≠ (termes)
+  orphans?: Orphans                                 // L63 : éléments sans séance d'origine (masqués par la projection stricte)
 }
+/** L63 (journal/L63/contrat.md §1) : termes, questions, points ouverts et règles sans séance d'origine ou dont la séance a été supprimée. */
+export interface Orphans { count: number; glossary: number; questions: number; open_points: number; rules: number; no_session: number; deleted_session: number }
+export interface AttachReply { session_id: string; count: number; attached: { glossary: string[]; questions: string[]; open_points: string[]; rules: string[] }; skipped: string[]; orphans: Orphans }
 
 // ---- tableau blanc (L58, CONTRACTS §22) ------------------------------------------------------------------------------------
 export type Nature = 'thing' | 'event' | 'rule' | 'question' | 'irritant'
@@ -148,6 +153,7 @@ export interface Projection {
   phase: { id: Phase; label: string; index: number; count: number; running: boolean; instruction?: string; builtin?: Phase | null } & { planned_min: number; elapsed_s: number; remaining_s: number }
   agenda?: { id: string; label: string; enabled: boolean; planned_min: number; builtin: Phase | null }[]   // L60
   status?: SessionStatus; pause_message?: string                                                          // L60
+  strict_scope?: boolean                                                                                  // L63 : la projection ne montre que les éléments de cette séance
   disagreement_markers?: DisagreementMarker[]                                                             // L60
   requests?: ProjectionRequests                                                                           // L61 : demandes, sans prénom
   participants: { first_name: string; role: string }[]
@@ -178,7 +184,7 @@ export interface PollResult { events: LiveEvent[]; reset: boolean; last_id: stri
 export class WorkshopError extends Error {
   status: number; code?: string; body: unknown
   constructor(f: Failure) {
-    const key = errorKey(f.code)
+    const key = errorKey(f.code) ?? (!f.code && [403, 409, 422, 429].includes(f.status) ? 'ws.err.status.' + f.status : null)   // L63 : refus sans code stable : message générique traduit
     super(key ? tr(key, errorParams(f.body)) : f.message)
     this.status = f.status; this.code = f.code; this.body = f.body
   }
@@ -223,6 +229,7 @@ export const wapi = {
     const r = await call<{ seat: string; scribe: Scribe; renewed: boolean; took_from?: string | null }>(pid, 'POST', '/scribe', { force })
     seat.set(pid, r.seat); return r
   },
+  attachOrphans: (pid: string, sid: string, ids?: string[]) => call<AttachReply>(pid, 'POST', `/sessions/${encodeURIComponent(sid)}/attach-orphans`, ids ? { ids } : {}),
   release: async (pid: string) => { const r = await call<{ scribe: null }>(pid, 'DELETE', '/scribe'); seat.set(pid, null); return r },
   createSession: (pid: string, body: Omit<Partial<Session>, 'participants'> & { title: string; participants?: Omit<Participant, 'id'>[] }) => call<Session>(pid, 'POST', '/sessions', body),
   updateSession: (pid: string, sid: string, body: Record<string, unknown>) => call<Session>(pid, 'PUT', `/sessions/${encodeURIComponent(sid)}`, body),

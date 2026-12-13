@@ -6,6 +6,7 @@ import type { ScreenProps } from '../../shell/types'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { useReadOnly } from '../../collab/readonly'
+import { useAuth } from '../../auth/AuthGate'
 import { useMobile } from '../../shell/sidePref'
 import { RELOAD } from '../../collab/Banners'
 import { BaDesk, BaSide } from './BaDesk'
@@ -19,7 +20,7 @@ import { Wrapup } from './Wrapup'
 import { KrakieMate, TipBanner } from './Krakie'
 import { errText, useAsk, LiveBadge, LoadState, ParticipantsStrip, Timer, useFresh } from './common'
 import { BusyCtx, useLive, useOverlay, useResilientLoad } from './live'
-import { alertSink, outbox } from './boardWrites'
+import { alertSink, outbox, stableId } from './boardWrites'
 import { Superseded } from './optimistic'
 import * as vp from './viewPatches'
 import type { ActOpts } from './Board'
@@ -52,7 +53,12 @@ export function Workshop({ p, setP }: ScreenProps) {
   const [viewBase, setView] = useState<WorkshopView | null>(null)   // lecture du serveur ; `view` = lecture + gestes en cours d'enregistrement (L62)
   const [viewAt, setViewAt] = useState(0)
   const { data: view, ov: vov, pending: vbusy } = useOverlay<WorkshopView>(viewBase, viewAt)
+  const tRef = useRef(t); tRef.current = t
+  const toastRef = useRef(toast); toastRef.current = toast
   const [alertMsg, setAlertMsg] = useState('')
+  const [announce, setAnnounce] = useState('')   // L63 : annonces polies (région `role="status"`) : main reprise par quelqu'un d'autre
+  const { user } = useAuth()
+  const userRef = useRef(user); userRef.current = user
   useEffect(() => { alertSink.fn = setAlertMsg; return () => { alertSink.fn = null } }, [])
   const [inbox, setInbox] = useState<InboxView | null>(null)
   const [sid, setSid] = useState<string | null>(() => store.get(sidKey(pid)))
@@ -98,6 +104,15 @@ export function Workshop({ p, setP }: ScreenProps) {
     const d = (e.data ?? {}) as { id?: string; target?: { id?: string } }
     if (e.type === 'contribution.added' || e.type === 'term.added' || e.type === 'question.added') fresh.mark(d.id)
     if (e.type === 'votes.changed') fresh.mark(d.target?.id)
+    if (e.type === 'scribe.taken_over') {   // L63 : la main a été reprise ; l'ancien scribe le sait tout de suite, les autres postes l'entendent (lecteur d'écran compris)
+      const d = (e.data ?? {}) as { login?: string; previous?: string }
+      if (d.login && d.login !== userRef.current) {
+        const lost = !!d.previous && d.previous === userRef.current
+        const m = lost ? tRef.current('ws.lostMain', { who: d.login }) : tRef.current('ws.mainTaken', { who: d.login })
+        if (lost) { seat.set(pid, null); setAlertMsg(m + ' '); toastRef.current(m, { ms: 9000 }) } else setAnnounce(m + ' ')
+      }
+      batch.push(); return
+    }
     if (e.type.startsWith('request.')) { reqBatch.push(); return }
     if (e.type === 'krakie.said') {
       const said = ((e.data ?? {}) as { bubbles?: unknown }).bubbles
@@ -130,8 +145,12 @@ export function Workshop({ p, setP }: ScreenProps) {
     const pid_ = opts?.key ?? ''
     const id = opts?.patch ? vov.add(pid_ || 'act', opts.patch) : null
     try {
-      if (opts?.key) await outbox.push(opts.key, fn, opts.last ?? true); else await fn()
-      if (id !== null) vov.settle(id, Date.now())
+      const r = opts?.key ? await outbox.push(opts.key, fn, opts.last ?? true) : await fn()
+      if (id !== null) {
+        const now = Date.now(), real = opts?.reconcile?.(r)   // L63 : la réponse du serveur remplace l'objet provisoire (identifiant définitif) sans clignoter
+        vov.settle(id, now)
+        if (real) { const id2 = vov.add((opts?.key ?? 'act') + ':real', real); vov.settle(id2, now); vov.drop(id) }
+      }
       if (ok) toast(ok)
       if (id === null) await reload()   // écriture non optimiste : l'écran attend la relecture (un seul aller-retour : atelier et file en parallèle)
       else batch.push()                // geste optimiste : déjà à l'écran ; relecture groupée, fusionnée avec l'événement du direct
@@ -148,9 +167,37 @@ export function Workshop({ p, setP }: ScreenProps) {
   }, [pid, reload, toast, batch, vov])
   const refreshProject = useCallback(async () => { try { setP(await api.loadProject(pid)) } catch { /* l'atelier reste utilisable */ } }, [pid, setP])
 
-  const take = async (force = false) => {
-    try { const r = await wapi.claim(pid, force); if (r.took_from) toast(t('ws.tookFrom', { who: r.took_from })); await reload() }
-    catch (e) { toast(errText(e), { ms: 7000 }) }
+  /** « Prendre la main » (L63, D-L63-02). Main libre ou inactive : on la prend. Main active chez un autre : confirmation explicite (qui la perd, ce que cela change), puis reprise forcée
+   *  (éditeur ou propriétaire seulement ; le serveur répond 403 sinon). Le refus est dit en clair, la reprise est annoncée (alerte lecteur d'écran, message, poste de l'ancien scribe par le direct). */
+  const taking = useRef(false)
+  const take = async () => {
+    if (taking.current) return
+    taking.current = true
+    try {
+      const other = view?.scribe?.active && !view.scribe.you ? view.scribe.login : null
+      if (other) {
+        const ok = await ask({ message: t('ws.takeQ', { who: other }), ok: t('ws.takeOver') })
+        if (!ok) return
+      }
+      const go = async (force: boolean) => { await api.loadProject(pid); return wapi.claim(pid, force) }   // la reprise forcée exige la version à jour du projet (If-Match)
+      let r
+      try { r = await go(!!other) }
+      catch (e) {
+        if (e instanceof WorkshopError && e.code === 'scribe_busy' && !other) {   // quelqu'un a pris la main entre-temps : on redemande, avec confirmation
+          const who = (e.body as { login?: string } | null)?.login ?? ''
+          if (!(await ask({ message: t('ws.takeQ', { who }), ok: t('ws.takeOver') }))) { await reload(); return }
+          r = await go(true)
+        } else if (e instanceof WorkshopError && e.status === 409 && (e.code === 'conflict' || e.code === 'version_conflict' || e.code === 'stale_version')) r = await go(!!other)   // projet modifié entre-temps : une relecture, un second essai
+        else throw e
+      }
+      const msg = r.took_from ? t('ws.tookFrom', { who: r.took_from }) : t('ws.tookFree')
+      toast(msg, { ms: 6000 }); setAlertMsg(msg + ' ')
+      await reload()
+    } catch (e) {
+      const m = e instanceof WorkshopError && e.status === 403 ? t('ws.takeDenied') : errText(e)
+      toast(m, { ms: 8000 }); setAlertMsg(m + ' ')
+      void reload()
+    } finally { taking.current = false }
   }
   const release = async () => { try { await wapi.release(pid); await reload() } catch (e) { toast(errText(e)) } }
 
@@ -166,11 +213,12 @@ export function Workshop({ p, setP }: ScreenProps) {
 
   if (!view) return <div className="page"><LoadState failing={res.failing} nextAt={res.nextAt} message={lastErr} retry={() => void res.retryNow()} /></div>
 
+  const selTerm = view.glossary.find(g => g.id === selected || stableId(g.id) === selected)?.id ?? selected   // L63 : un terme créé garde sa sélection quand son identifiant définitif arrive
   const sessions = [...view.sessions].sort((a, b) => b.created_at.localeCompare(a.created_at))
   const session: Session | undefined = sessions.find(s => s.id === sid) ?? sessions[0]
   const pickSession = (id: string) => { setSid(id); store.set(sidKey(pid), id) }
 
-  if (!session) return <Setup pid={pid} holds={holds} ro={ro} scribeLogin={view.scribe?.active ? view.scribe.login : null} take={take} act={act} onCreated={pickSession} />
+  if (!session) return <Setup pid={pid} holds={holds} ro={ro} scribeLogin={view.scribe?.active ? view.scribe.login : null} take={() => void take()} act={act} onCreated={pickSession} />
 
   // L60 : déroulé souple (phases actives dans l'ordre de la séance), statut, cycle de vie optionnel
   const phases = activeOrder(session)
@@ -204,6 +252,7 @@ export function Workshop({ p, setP }: ScreenProps) {
     <div className="ws collab-keep" data-testid="ws-screen" data-mode={mode}>
       {askNode}
       <div className="sr" role="alert" aria-atomic="true" data-testid="ws-alert">{alertMsg}</div>
+      <div className="sr" role="status" aria-live="polite" aria-atomic="true" data-testid="ws-announce">{announce}</div>
       <header className="ws-bar">
         <div className="sess">
           <small>{p.name} · {t('ws.mode')}</small>
@@ -232,14 +281,14 @@ export function Workshop({ p, setP }: ScreenProps) {
           </>
           : !ro && <>
             {view.scribe?.active && <span className="ws-seat other" title={t('ws.heldBy', { who: view.scribe.login })}><Icon name="pen" />{t('ws.heldBy', { who: view.scribe.login })}</span>}
-            <button className="btn sm primary" type="button" onClick={() => void take(!!view.scribe?.active)} data-testid="ws-take"><Icon name="pen" />{view.scribe?.active ? t('ws.takeOver') : t('ws.take')}</button>
+            <button className="btn sm primary" type="button" onClick={() => void take()} data-testid="ws-take"><Icon name="pen" />{view.scribe?.active ? t('ws.takeOver') : t('ws.take')}</button>
           </>)}
         <a className="btn sm primary" href={projUrl} target="_blank" rel="noopener" data-testid="ws-open-projection"><Icon name="display" />{t('ws.openProjection')}</a>
         {mode === 'participant' && !ro && viewSwitch}
       </header>
       {phone && !ro && <DeskHint />}
       <StatusBanner session={session} ba={mode === 'ba'} holds={holds} onResume={resume} onReopen={reopen} />
-      {drawer && <SessionDrawer pid={pid} view={view} session={session} holds={holds} phone={phone} act={act} ask={ask} rev={rev} tab0={drawer} close={() => setDrawer(null)} take={() => void take(!!view.scribe?.active)} />}
+      {drawer && <SessionDrawer pid={pid} view={view} session={session} holds={holds} phone={phone} act={act} ask={ask} rev={rev} tab0={drawer} close={() => setDrawer(null)} take={() => void take()} canTake={mode === 'ba' && !ro} />}
       {mode === 'ba' && deskOpen && <RequestsDesk pid={pid} session={session} data={rq.data} err={rq.err} retry={() => void reloadRq()} holds={holds} act={async (fn, ok) => { const r = await act(fn, ok); await reloadRq(); return r }} close={closeDesk} />}
       {mode === 'participant' && <AskButton pid={pid} view={view} session={session} data={rq.data} reload={reloadRq} />}
       {mode === 'ba' && <nav className="ws-phases" aria-label={t('ws.phases')}>
@@ -267,7 +316,7 @@ export function Workshop({ p, setP }: ScreenProps) {
         ? <Wrapup pid={pid} p={p} view={view} session={session} />
         : mode === 'ba' && dv === 'board'
           ? <BaBoard pid={pid} view={view} session={session} rev={rev + boardRev} scribe={canWrite} act={act}
-            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selTerm} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba' && dv === 'sources'
           ? <SourceMatrix pid={pid} session={session} rev={rev} scribe={canWrite} act={act} glossary={view.glossary} />
         : mode === 'ba' && dv === 'disagreements'
@@ -276,9 +325,9 @@ export function Workshop({ p, setP }: ScreenProps) {
           ? <RuleCards pid={pid} view={view} session={session} scribe={canWrite} act={act} />
         : mode === 'ba' && dv === 'timeline'
           ? <TimelineView pid={pid} session={session} rev={rev + boardRev} scribe={canWrite} act={act}
-            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
+            aside={<BaSide pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selTerm} setSelected={id => { setSelected(id); setDeskView('glossary') }} />} />
         : mode === 'ba'
-          ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selected ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
+          ? <BaDesk pid={pid} p={p} view={view} inbox={inbox} session={session} scribe={canWrite} ai={ai} act={act} reload={reload} refreshProject={refreshProject} fresh={fresh} selected={selTerm ?? (session.focus?.kind === 'term' ? session.focus.id : null)} setSelected={setSelected} />
           : <>
             {/* cadre pour le participant (revue scout U4) : la phase, la question posée au groupe, la durée prévue */}
             <section className="ws-pframe" aria-label={t('ws.pframe.label')} data-testid="ws-pframe">
@@ -300,7 +349,7 @@ export function Workshop({ p, setP }: ScreenProps) {
 }
 
 /** Première séance : titre, date, objectif, participants (prénom et rôle seulement). */
-function Setup({ pid, holds, ro, scribeLogin, take, act, onCreated }: { pid: string; holds: boolean; ro: boolean; scribeLogin: string | null; take: (force?: boolean) => Promise<void>; act: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>; onCreated: (id: string) => void }) {
+function Setup({ pid, holds, ro, scribeLogin, take, act, onCreated }: { pid: string; holds: boolean; ro: boolean; scribeLogin: string | null; take: () => void; act: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>; onCreated: (id: string) => void }) {
   const { t } = useI18n()
   const [title, setTitle] = useState(''), [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [objective, setObjective] = useState(''), [people, setPeople] = useState('')
   const nPeople = people.split('\n').filter(l => l.trim()).length
@@ -315,7 +364,7 @@ function Setup({ pid, holds, ro, scribeLogin, take, act, onCreated }: { pid: str
       <h1 style={{ fontSize: 20 }}>{t('ws.setupTitle')}</h1>
       <p className="muted" style={{ margin: 0 }}>{t('ws.setupIntro')}</p>
       {!holds && <div className="notice soon"><Icon name="pen" /><span className="grow">{scribeLogin ? t('ws.heldBy', { who: scribeLogin }) : t('ws.takeHint')}</span>
-        <button className="btn sm primary" type="button" onClick={() => void take(!!scribeLogin)} data-testid="ws-take">{scribeLogin ? t('ws.takeOver') : t('ws.take')}</button></div>}
+        <button className="btn sm primary" type="button" onClick={() => take()} data-testid="ws-take">{scribeLogin ? t('ws.takeOver') : t('ws.take')}</button></div>}
       <label className="f"><span>{t('ws.s.title')}</span><input type="text" value={title} onChange={e => setTitle(e.target.value)} required maxLength={200} data-testid="ws-s-title" /></label>
       <label className="f"><span>{t('ws.s.date')}</span><input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
       <label className="f"><span>{t('ws.s.objective')}</span><textarea value={objective} onChange={e => setObjective(e.target.value)} rows={2} maxLength={1000} /></label>

@@ -82,10 +82,16 @@ def _norm(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n") if "\r" in text else text
 
 
+# L63 : compteur de la dernière écriture de chaque fichier par ce processus : un ``stat`` mémorisé ne tombe que si CE fichier a
+# été écrit depuis (avant : toute écriture invalidait tous les ``stat`` de la requête, d'où une vingtaine de ``stat`` par écriture)
+_wrote_at: dict[str, int] = {}
+
+
 def _next_gen(k: str) -> int:
     global _counter
     _counter += 1
     _gen[k] = _counter
+    _wrote_at[k] = _counter
     return _counter
 
 
@@ -95,7 +101,7 @@ def _stat(path: Path) -> Optional[os.stat_result]:
     k = _key(path)
     if memo is not None:
         hit = memo.get(k)
-        if hit is not None and hit[0] == _counter:
+        if hit is not None and hit[0] >= _wrote_at.get(k, 0):
             return hit[1]
     c = _counter
     try:
@@ -124,6 +130,10 @@ def forget(path: Path | str) -> None:
         for d in (_cache, _pending, _gen, _flushed):
             for x in [x for x in d if x == k or x.startswith(k + os.sep)]:
                 del d[x]
+    memo = _stats.get()   # L63 : les ``stat`` mémorisés de la requête sous ce chemin ne valent plus
+    if memo:
+        for x in [x for x in memo if x == k or x.startswith(k + os.sep)]:
+            del memo[x]
 
 
 def clear_cache() -> None:
@@ -217,7 +227,8 @@ def try_chmod(path: str | os.PathLike, mode: int) -> None:
 def direct_mode() -> bool:
     """L62 : ``ONTOFORGE_FS_WRITE_MODE=direct`` écrit le fichier en place (ouverture, écriture, fsync, fermeture), sans fichier
     temporaire ni renommage. RÉSERVÉ à un montage Cloud Storage FUSE : gcsfuse prépare l'objet en local et ne le publie qu'au
-    fsync ou à la fermeture, une lecture voit l'ancien objet jusque-là (À VÉRIFIER dans la doc gcsfuse avant de l'activer).
+    fsync ou à la fermeture, une lecture voit l'ancien objet jusque-là. L63 : étude dans journal/L63/perf.md (sûr seulement si
+    le bucket est monté sans écritures en flux, ``--enable-streaming-writes=false`` : À VÉRIFIER sur Cloud Run) ; non activé.
     Sur un disque local, une écriture en place n'est PAS atomique : garder le mode par défaut (``rename``)."""
     return os.environ.get("ONTOFORGE_FS_WRITE_MODE", "rename").strip().lower() == "direct"
 
@@ -259,6 +270,7 @@ def _after_write(k: str, path: Path, text: Optional[str], gen: int) -> None:
     """Sous ``_lock`` : cache et signature du fichier tel qu'il est maintenant sur le disque."""
     global _counter
     _counter += 1   # les signatures relevées avant cette écriture ne valent plus
+    _wrote_at[k] = _counter
     try:
         sig = _sig(os.stat(path))
     except OSError:
@@ -302,11 +314,17 @@ def end_scope(token: tuple) -> None:
     _stats.reset(token[1])
 
 
+def _is_dir(path: Path) -> bool:
+    """L63 : ``is_dir`` mémorisé pendant la requête (un ``stat`` par dossier et par requête)."""
+    st = _stat(path)
+    return st is not None and _statmod.S_ISDIR(st.st_mode)
+
+
 def deferred_write(path: Path | str, content: str, *, mode: int | None = None, prefix: str | None = None) -> None:
     """Écriture regroupée d'un fichier texte (voir l'en-tête du module) ; synchrone hors requête, si ``ONTOFORGE_WRITE_BEHIND=0``
     ou si le dossier n'existe pas encore."""
     path = Path(path)
-    if not _scope.get() or not write_behind() or not path.parent.is_dir():
+    if not _scope.get() or not write_behind() or not _is_dir(path.parent):
         return atomic_write(path, content, mode=mode, prefix=prefix)
     k = _key(path)
     with _lock:
@@ -361,12 +379,7 @@ def _flush_one(k: str, raise_errors: bool = False) -> bool:
         if item is None:
             return True
         gen, path, text, mode, prefix = item
-        if not path.parent.is_dir():   # dossier supprimé entre-temps (projet effacé) : rien à recréer
-            with _lock:
-                if _pending.get(k, (None,))[0] == gen:
-                    del _pending[k]
-            return True
-        try:
+        try:   # L63 : dossier supprimé entre-temps (projet effacé) : FileNotFoundError ci-dessous, sans ``stat`` préalable
             _write_file(path, text.encode("utf-8"), mode, prefix, mkdir=False)
         except FileNotFoundError:
             with _lock:

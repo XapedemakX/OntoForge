@@ -11,6 +11,8 @@ import { errText, FetchNote, useAsk, useDialog } from './common'
 import { useOverlay, useWorkshopFetch } from './live'
 import { alertSink, bindId, isTmp, rid, stableId, useBoardWrites } from './boardWrites'
 import * as bp from './boardPatches'
+import * as vp from './viewPatches'
+import { Superseded } from './optimistic'
 import { cardRect, freeSpot, groupSize, hitCard, hitRect, layoutBoard, linkEnds, linkGeom, LINK_LABEL_MAX, markerIds, myDotOn, NOTE_H, NOTE_MAX, NOTE_W, rectEdge, sameEnd, type CardEnd, type CardKind, type LaidGroup, type LaidNote, type Rect } from './logic'
 import { NATURES, wapi, WorkshopError, type BoardView, type Group, type Link, type Nature, type Note, type Session, type Term, type WorkshopView } from './wapi'
 import { Room } from './Krakie'
@@ -18,7 +20,7 @@ import './board.css'
 
 /** `opts.patch` (L62) : effet appliqué à l'écran tout de suite, retiré si l'écriture échoue ; `opts.key` : objet visé (une file par objet) ;
  *  `opts.last` : une écriture en attente du même objet est remplacée (valeur absolue, jamais « basculer »). */
-export interface ActOpts { patch?: (v: WorkshopView) => WorkshopView; key?: string; last?: boolean }
+export interface ActOpts { patch?: (v: WorkshopView) => WorkshopView; key?: string; last?: boolean; reconcile?: (r: any) => ((v: WorkshopView) => WorkshopView) | null }   // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Act = (fn: () => Promise<unknown>, ok?: string, opts?: ActOpts) => Promise<boolean>
 export const NATURE_ICON: Record<Nature, string> = { thing: 'cube', event: 'bolt', rule: 'scale-balanced', question: 'circle-question', irritant: 'fire' }
 
@@ -473,7 +475,7 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     return <>
       {tm ? <button type="button" className="wb-termchip" onClick={() => setProv(prov === g.id ? null : g.id)} aria-expanded={prov === g.id} title={t('ws.statusHelp.' + tm.status)} data-testid="wb-term-chip">
         <Icon name="book" />{t('wb.term')} · {t('ws.status.' + tm.status)}</button>
-        : <button type="button" className="btn sm" disabled={!scribe || !count} onClick={() => void act(() => wapi.groupToTerm(pid, g.id), t('wb.termMade', { name: g.name }))} data-testid="wb-to-term"><Icon name="book" />{t('wb.toTerm')}</button>}
+        : <button type="button" className="btn sm" disabled={!scribe || !count} onClick={() => void groupToTermNow(g)} data-testid="wb-to-term"><Icon name="book" />{t('wb.toTerm')}</button>}
       {(board.dots.tallies[g.id] ?? 0) > 0 && <span className="wb-gdots" title={t('wb.nDots', { n: board.dots.tallies[g.id] })}><i />{board.dots.tallies[g.id]}</span>}
       <button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('wb.renameGroup', { name: g.name })} title={t('wb.renameGroup', { name: g.name })}
         onClick={() => void ask({ message: t('wb.groupNameQ'), input: true, value: g.name, max: view.limits.text?.group_name ?? 120 }).then(v => { const n = v?.trim(); if (n && n !== g.name) void write('group:' + g.id, bp.renameGroup(g.id, n), () => wapi.updateGroup(pid, g.id, { name: n })) })}><Icon name="pen" /></button>
@@ -482,7 +484,32 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
       {prov === g.id && tm && <Provenance term={tm} close={() => setProv(null)} />}
     </>
   }
+  /** L63 : promotion d'un groupe en terme, vue tout de suite (puce « dans le glossaire » + terme au glossaire) ; refus : tout revient, message traduit. */
+  const groupToTermNow = async (g: Group): Promise<boolean> => {
+    const tmp = vp.newTmpId('t'), at = new Date().toISOString()
+    const tmpTerm = vp.tmpTerm(tmp, g.name, session.id, { sources: [{ kind: 'group', id: g.id, text: g.name, author: '' }] })
+    let failed = false
+    const ok = await act(async () => {
+      const r = await write('group:' + g.id, bp.setGroupResult(g.id, { kind: 'term', id: tmp, at }), () => wapi.groupToTerm(pid, g.id), false, (x: { term: Term; group: Group }) => bp.setGroupResult(g.id, x.group.result))
+      if (r === null) { failed = true; throw new Superseded() }   // refus déjà annoncé par `write` ; le correctif du glossaire part aussi
+      return r
+    }, t('wb.termMade', { name: g.name }), { patch: vp.upsertTerm(tmpTerm), key: 'term:' + tmp, last: false, reconcile: (x: { term: Term }) => vp.upsertTerm(x.term) })
+    return ok && !failed
+  }
+  /** L63 : un trait entre deux termes devient une relation candidate tout de suite ; si une extrémité n'est pas encore un terme, le serveur répond 409 et la liste « à transformer d'abord » s'ouvre (parcours d'avant). */
   const toRelation = async (l: Link) => {
+    const end = (id: string) => board.notes.find(n => n.id === id)?.result ?? board.groups.find(g => g.id === id)?.result
+    const ra = end(l.source), rb = end(l.target)
+    if (ra?.kind === 'term' && rb?.kind === 'term' && !isTmp(ra.id) && !isTmp(rb.id) && !isTmp(l.id)) {
+      const tmp = vp.newTmpId('t'), at = new Date().toISOString()
+      const tmpTerm = vp.tmpTerm(tmp, l.label, session.id, { candidate: { kind: 'relation', domain_term: ra.id, range_term: rb.id }, sources: [{ kind: 'link', id: l.id, text: l.label, author: '' }] })
+      await act(async () => {
+        const r = await write('link:' + l.id, bp.setLinkResult(l.id, { kind: 'term', id: tmp, at }), () => wapi.linkToRelation(pid, rid(l.id)), false, (x: { link: Link }) => bp.setLinkResult(l.id, x.link.result))
+        if (r === null) throw new Superseded()
+        setToTerms(null); return r
+      }, t('wb.candidateMade'), { patch: vp.upsertTerm(tmpTerm), key: 'term:' + tmp, last: false, reconcile: (x: { term: Term }) => vp.upsertTerm(x.term) })
+      return
+    }
     try { await wapi.linkToRelation(pid, l.id); setToTerms(null); await act(async () => {}, t('wb.candidateMade')) }
     catch (e) {
       const body = (e instanceof WorkshopError ? e.body : null) as { pending?: { kind: CardKind; id: string; text: string }[] } | null
@@ -491,7 +518,8 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
     }
   }
   const cardToTerm = async (c: { kind: CardKind; id: string; text: string }) => {
-    const ok = await act(() => (c.kind === 'group' ? wapi.groupToTerm(pid, c.id) : wapi.noteToItem(pid, c.id, 'term')), t('wb.termMade', { name: c.text }))
+    const grp = c.kind === 'group' ? board.groups.find(g => g.id === c.id) : undefined
+    const ok = grp ? await groupToTermNow(grp) : await act(() => (c.kind === 'group' ? wapi.groupToTerm(pid, c.id) : wapi.noteToItem(pid, c.id, 'term')), t('wb.termMade', { name: c.text }))
     if (!ok || !toTerms) return
     const cards = toTerms.cards.filter(x => x.id !== c.id)
     if (cards.length) { setToTerms({ ...toTerms, cards }); return }
@@ -511,7 +539,7 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
       const tm = l.result?.kind === 'term' ? view.glossary.find(x => x.id === l.result!.id) : undefined
       return <>
         {!tm && <button type="button" className="btn sm" disabled={!scribe || !l.label} onMouseDown={e => e.preventDefault()} onClick={() => void toRelation(l)} data-testid="wb-to-relation">{t('wb.toRelation')}</button>}
-        {tm?.candidate && !(tm.promoted && tm.promotion_state === 'active') && <button type="button" className="btn sm" disabled={!scribe} onMouseDown={e => e.preventDefault()} onClick={() => void act(() => wapi.promoteCandidate(pid, tm.id), t('wb.promotedRel'))}>{t('wb.promoteRel')}</button>}
+        {tm?.candidate && !(tm.promoted && tm.promotion_state === 'active') && <button type="button" className="btn sm" disabled={!scribe} onMouseDown={e => e.preventDefault()} onClick={() => void act(() => wapi.promoteCandidate(pid, tm.id), t('wb.promotedRel'), { patch: vp.setTermFields(tm.id, { promoted: { kind: 'relation', iri: '', at: new Date().toISOString() }, promotion_state: 'active' }), key: 'term:' + tm.id + ':promote', last: false })}>{t('wb.promoteRel')}</button>}
       </>
     },
   }

@@ -8,7 +8,9 @@ import { FetchNote } from './common'
 import { useWorkshopFetch } from './live'
 import { norm } from './logic'
 import { NATURE_ICON, type Act } from './Board'
-import { wapi, type Session, type Timeline as TL } from './wapi'
+import { bindId } from './boardWrites'
+import * as vp from './viewPatches'
+import { wapi, type Session, type Term, type Timeline as TL } from './wapi'
 
 /** Choses de la frise regroupées par mot (pluriel et accents ignorés) : colonnes des événements qui les touchent. */
 export function thingLines(tl: TL): { key: string; text: string; inGlossary: boolean; cols: number[] }[] {
@@ -31,7 +33,8 @@ export function TimelineView({ pid, session, rev, scribe, act, aside }: { pid: s
   const lines = useMemo(() => (tl ? thingLines(tl) : []), [tl])
   if (!tl) return <div className="ws-work-board"><FetchNote err={err} has={false} retry={() => void reload()} /></div>
   const n = tl.events.length
-  const toGlossary = (text: string) => act(() => wapi.create(pid, 'glossary', { term: text, status: 'heard', origin: { session_id: session.id } }), t('tl.added', { term: text }))
+  const toGlossary = (text: string) => { const tmp = vp.newTmpId('t'); return act(async () => { const x = await wapi.create<Term>(pid, 'glossary', { term: text, status: 'heard', origin: { session_id: session.id } }); bindId(tmp, x.id); return x }, t('tl.added', { term: text }),
+    { patch: vp.upsertTerm(vp.tmpTerm(tmp, text, session.id)), key: 'term:' + tmp, last: false, reconcile: (x: Term) => vp.upsertTerm(x) }) }
   const cols = `200px repeat(${Math.max(1, n)}, minmax(130px, 170px))`
   return (
     <div className="ws-work-board">

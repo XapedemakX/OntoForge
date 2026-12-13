@@ -60,8 +60,12 @@ def test_deleted_items_and_deleted_session_leave_the_screen(ws):
 
 
 def test_items_without_session_origin_are_project_level_and_stay(ws):
+    """L63 (D-L63-01) : comportement L62 conservé quand la séance n'est pas stricte ; séance stricte (défaut) : masqués."""
     ws.post("/glossary", {"term": "Sans origine"})
     s2 = ws.post("/sessions", {"title": "Séance 2"}).json()["id"]
+    assert _texts(_proj(ws, ws.sid)) == set() == _texts(_proj(ws, s2))   # strictes par défaut
+    for sid in (ws.sid, s2):
+        assert ws.put(f"/sessions/{sid}", {"strict_scope": False}).status_code == 200
     assert _texts(_proj(ws, ws.sid)) == {"Sans origine"} == _texts(_proj(ws, s2))
     ws.post("/glossary", {"term": "De la séance 2", "origin": {"session_id": s2}})
     assert _texts(_proj(ws, ws.sid)) == {"Sans origine"}

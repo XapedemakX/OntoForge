@@ -10,6 +10,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
                     "{login} has held the workshop pen since {since}. Wait until they hand it over, or take it if they have been idle for {idle_min} minutes."),
     "scribe_lost": ("Vous n'êtes plus le scribe de l'atelier : {login} a repris la main. Rechargez pour voir ses saisies.",
                     "You are no longer the workshop scribe: {login} took the pen. Reload to see their entries."),
+    # L63 (D-L63-02) : reprise forcée de la main
+    "precondition_required": ("Reprendre la main exige la version du projet (en-tête If-Match) : rechargez l'atelier, puis réessayez.",
+                              "Taking the pen requires the project version (If-Match header): reload the workshop, then try again."),
+    "force_too_soon": ("La main vient d'être reprise : réessayez dans {seconds} s.",
+                       "The pen was just taken over: try again in {seconds} s."),
     "not_scribe": ("Seul le scribe actuel, ou le propriétaire du projet, peut rendre la main.",
                    "Only the current scribe, or the project owner, can release the pen."),
     "session_not_found": ("Séance « {id} » introuvable.", "Session “{id}” not found."),

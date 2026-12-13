@@ -1,6 +1,6 @@
 // Correctifs optimistes du tableau (L62) : fonctions pures `BoardView -> BoardView`, absolues (« mettre x,y », jamais « décaler de »)
 // donc idempotentes : appliquées une fois de trop (relecture arrivée entre-temps) elles ne changent rien.
-import type { BoardView, Group, Link, MyDot, Nature, Note } from './wapi'
+import type { BoardResult, BoardView, Group, Link, MyDot, Nature, Note } from './wapi'
 import type { CardEnd } from './logic'
 
 type B = BoardView
@@ -45,3 +45,7 @@ export const removeDot = (targetId: string, phase: string) => (b: B): B => {
 /** Post-it de Krakie accepté (au mur, à la place donnée) ou refusé (sort du bac). */
 export const acceptPending = (n: Note, x: number, y: number) => (b: B): B => ({ ...b, pending: b.pending.filter(p => p.id !== n.id), notes: b.notes.some(z => z.id === n.id) ? b.notes : [...b.notes, { ...n, status: 'wall', x, y }] })
 export const dropPending = (id: string) => (b: B): B => ({ ...b, pending: b.pending.filter(p => p.id !== id) })
+
+/** Promotion en terme (L63) : le groupe ou le trait montre tout de suite « dans le glossaire » ; la réponse du serveur donne l'identifiant définitif. */
+export const setGroupResult = (id: string, result: BoardResult | null) => (b: B): B => ({ ...b, groups: b.groups.map(g => (g.id === id ? { ...g, result } : g)) })
+export const setLinkResult = (id: string, result: BoardResult | null) => (b: B): B => ({ ...b, links: b.links.map(l => (l.id === id ? { ...l, result } : l)) })

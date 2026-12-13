@@ -5,6 +5,7 @@ import { api, labelOf, type Project } from '../../api'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip, useAsk } from './common'
+import { bindId, isTmp } from './boardWrites'
 import { glossaryHints, levelCounts, PROMO_KINDS, REACTIONS, statusCounts, type PromoKind, type TermStatus } from './logic'
 import { KrakiePanel, krakieOf } from './Krakie'
 import { LifecyclePanel, PhantomChip } from './Lifecycle'
@@ -64,11 +65,12 @@ function Glossary({ pid, view, scribe, act, selected, setSelected, fresh, sessio
   const add = async (e: FormEvent) => {
     e.preventDefault()
     const v = term.trim(); if (!v) return
-    const ok = await act(async () => {
-      const x = await wapi.create<Term>(pid, 'glossary', { term: v, status: 'heard', origin: { session_id: session.id } })
-      setSelected(x.id)
-    })
-    if (ok) setTerm('')
+    const tmp = vp.newTmpId('t')
+    setTerm('')   // L63 : le terme est dans la liste tout de suite (« en cours d'enregistrement ») ; le mot revient dans le champ si le serveur refuse
+    setSelected(tmp)
+    const ok = await act(async () => { const x = await wapi.create<Term>(pid, 'glossary', { term: v, status: 'heard', origin: { session_id: session.id } }); bindId(tmp, x.id); return x },
+      undefined, { patch: vp.upsertTerm(vp.tmpTerm(tmp, v, session.id)), key: 'term:' + tmp, last: false, reconcile: (x: Term) => vp.upsertTerm(x) })
+    if (!ok) { setTerm(c => c || v); setSelected(null) }
   }
   return (
     <section className="card fill" aria-labelledby="ws-g-h" data-testid="ws-glossary">
@@ -86,7 +88,7 @@ function Glossary({ pid, view, scribe, act, selected, setSelected, fresh, sessio
           const v = view.votes[x.id]?.votes ?? 0
           const promoted = x.promoted && x.promotion_state === 'active'
           return (
-            <li key={x.id} role="option" aria-selected={selected === x.id} tabIndex={0} className={fresh.has(x.id) ? 'ws-fresh ws-arrive' : undefined}
+            <li key={x.id} role="option" aria-selected={selected === x.id} aria-busy={isTmp(x.id) || undefined} tabIndex={0} className={fresh.has(x.id) ? 'ws-fresh ws-arrive' : undefined}
               onClick={() => setSelected(x.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(x.id) } }}>
               <span className="t"><span>{x.term}</span><small>{x.definition || t('ws.noDef')}</small></span>
               {promoted ? <KindTag kind={x.promoted!.kind} /> : <StatusChip s={x.status} />}
@@ -106,9 +108,10 @@ function Glossary({ pid, view, scribe, act, selected, setSelected, fresh, sessio
 
 // ---- terme en discussion et promotion -----------------------------------------------------------------------------------
 function TermCard(props: Props) {
-  const { pid, view, scribe, act, selected, setSelected, session } = props
+  const { pid, view, act, selected, setSelected, session } = props
   const { t } = useI18n()
   const x = view.glossary.find(g => g.id === selected) ?? null
+  const scribe = props.scribe && !(x && isTmp(x.id))   // L63 : un terme encore en cours de création se modifie dès que son identifiant est arrivé
   const [askNode, ask] = useAsk()
   if (!x) return <section className="card ws-fiche"><div className="bd muted" style={{ padding: 16 }}>{t('ws.pickTerm')}</div></section>
   const onScreen = session.focus?.kind === 'term' && session.focus.id === x.id
@@ -146,9 +149,10 @@ function TermCard(props: Props) {
           {REACTIONS.map(r => <span key={r} className="r" title={who(names?.[r])}><Icon name={REACT_ICON[r]} />{t('ws.react.' + r)} <Bump v={tl?.reactions?.[r] ?? 0} /></span>)}
           {names && names.votes.length > 0 && <span className="names" data-testid="ws-voters">{t('ws.votedBy', { names: who(names.votes) })}</span>}
           <span className="grow" />
-          <button className="btn sm" type="button" disabled={!scribe} onClick={() => void act(() => wapi.create(pid, 'open-points', { text: t('ws.opFromTerm', { term: x.term }), origin: { session_id: session.id } }), t('ws.opAdded'))}><Icon name="flag" />{t('ws.toOpenPoint')}</button>
+          <button className="btn sm" type="button" disabled={!scribe} onClick={() => { const text = t('ws.opFromTerm', { term: x.term }), id = vp.newTmpId('o'); void act(async () => { const o = await wapi.create<OpenPoint>(pid, 'open-points', { text, origin: { session_id: session.id } }); bindId(id, o.id); return o }, t('ws.opAdded'),
+              { patch: vp.upsertOpenPoint({ id, text, owner: '', status: 'open', resolution: '', origin: { session_id: session.id, phase: null, author: '', at: null } }), key: 'open_point:' + id, last: false, reconcile: (o: OpenPoint) => vp.upsertOpenPoint(o) }) }}><Icon name="flag" />{t('ws.toOpenPoint')}</button>
           <button className="btn sm ghost danger" type="button" disabled={!scribe} aria-label={t('ws.deleteTerm')} title={t('ws.deleteTerm')}
-            onClick={() => void ask({ message: t('ws.deleteTermQ', { term: x.term }), ok: t('common.delete'), danger: true }).then(v => { if (v) void act(async () => { await wapi.remove(pid, 'glossary', x.id); setSelected(null) }) })}><Icon name="trash" /></button>
+            onClick={() => void ask({ message: t('ws.deleteTermQ', { term: x.term }), ok: t('common.delete'), danger: true }).then(v => { if (v) { setSelected(null); void act(async () => { await wapi.remove(pid, 'glossary', x.id) }, undefined, { patch: vp.removeTerm(x.id), key: 'term:' + x.id, last: false }) } })}><Icon name="trash" /></button>
         </div>
       </section>
       <Passport {...props} x={x} />
@@ -163,7 +167,7 @@ function Passport({ pid, view, session, scribe, act, x }: Props & { x: Term }) {
   const { t } = useI18n()
   const lc = !!session.lifecycle_enabled
   const g = x.granularity ?? { lifecycle: null, independent_links: null, decision: null, attribute_of: null }
-  const put = (patch: Partial<NonNullable<Term['granularity']>>) => act(() => wapi.update(pid, 'glossary', x.id, { granularity: patch }))
+  const put = (patch: Partial<NonNullable<Term['granularity']>>) => act(() => wapi.update(pid, 'glossary', x.id, { granularity: patch }), undefined, { patch: vp.setTermFields(x.id, { granularity: { ...g, ...patch } }), key: 'term:' + x.id + ':granularity' })
   const { questions, suggestion: sugg } = passportView(g, lc)
   const yn = (k: 'lifecycle' | 'independent_links') => (
     <div className="ws-pp-q" key={k}><span>{t('ws.pp.q.' + k)}</span>
@@ -385,14 +389,17 @@ function Rules({ pid, view, scribe, act, session }: Props) {
   const add = async (e: FormEvent) => {
     e.preventDefault(); const v = text.trim(); if (!v) return
     const [k, id] = about.split(':')
-    if (await act(() => wapi.create(pid, 'rules', { text: v, category: cat || null, about: about ? { kind: k, id } : null, origin: { session_id: session.id } }))) { setText(''); setCat(''); setAbout('') }
+    const tmp = vp.newTmpId('r'), c0 = cat, a0 = about, body = { text: v, category: cat || null, about: about ? { kind: k as 'term' | 'question', id } : null }
+    setText(''); setCat(''); setAbout('')   // L63 : la règle est dans la liste tout de suite ; les champs reviennent si le serveur refuse
+    if (!(await act(async () => { const r = await wapi.create<Rule>(pid, 'rules', { ...body, origin: { session_id: session.id } }); bindId(tmp, r.id); return r }, undefined,
+      { patch: vp.upsertRule(vp.tmpRule(tmp, body, session.id)), key: 'rule:' + tmp, last: false, reconcile: (r: Rule) => vp.upsertRule(r) }))) { setText(c => c || v); setCat(c => c || c0); setAbout(c => c || a0) }
   }
   const aboutText = (r: Rule) => !r.about ? null : r.about.kind === 'term' ? view.glossary.find(g => g.id === r.about!.id)?.term : view.questions.find(q => q.id === r.about!.id)?.text
   return (
     <>
       <div className="bd" style={{ padding: 0, flex: 1, minHeight: 0, overflow: 'auto' }}>
         <ul className="ws-olist">
-          {view.rules.map((r: Rule) => <li key={r.id}><span className="grow"><span className="txt">{r.text}</span><span className="meta">{r.category ? t('ws.rule.' + r.category) : t('ws.rule.none')}{aboutText(r) ? ' · ' + t('ws.ruleAbout', { what: aboutText(r)! }) : ''}</span></span></li>)}
+          {view.rules.map((r: Rule) => <li key={r.id} aria-busy={isTmp(r.id) || undefined}><span className="grow"><span className="txt">{r.text}</span><span className="meta">{r.category ? t('ws.rule.' + r.category) : t('ws.rule.none')}{aboutText(r) ? ' · ' + t('ws.ruleAbout', { what: aboutText(r)! }) : ''}</span></span></li>)}
           {!view.rules.length && <li className="muted">{t('ws.rulesEmpty')}</li>}
         </ul>
       </div>

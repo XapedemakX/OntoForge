@@ -120,6 +120,8 @@ def take_pen(pid: str, body: Any = Body(default=None), x_workshop_seat: Optional
     out = ws_svc.claim(pid, x_workshop_seat, force)
     if not out.get("renewed"):
         _pub(pid, "scribe.changed", {"login": out["scribe"]["login"], "active": True})
+    if out.get("forced"):   # L63 (D-L63-02) : « main reprise par … » (comptes seulement ; l'écran projeté ne l'affiche pas)
+        _pub(pid, "scribe.taken_over", {"login": out["scribe"]["login"], "previous": out["took_from"], "at": out["scribe"]["since"]})
     return out
 
 
@@ -160,10 +162,28 @@ def update_session(pid: str, sid: str, body: Any = Body(...), x_workshop_seat: O
     if s.focus != before.focus:
         _pub(pid, "focus.changed", {"focus": s.focus.model_dump() if s.focus else None}, sid)
     if any(getattr(s, f) != getattr(before, f) for f in ("title", "objective", "scope", "out_of_scope", "date", "participants", "show_reactions",
-                                                         "dots_per_person", "krakie", "agenda", "lifecycle_enabled")):
-        _pub(pid, "session.updated", {"id": sid, "title": s.title, "lifecycle_enabled": s.lifecycle_enabled,
+                                                         "dots_per_person", "krakie", "agenda", "lifecycle_enabled", "strict_scope")):
+        _pub(pid, "session.updated", {"id": sid, "title": s.title, "lifecycle_enabled": s.lifecycle_enabled, "strict_scope": s.strict_scope,
                                       **({"agenda": True} if s.agenda != before.agenda else {})}, sid)
+    if s.strict_scope != before.strict_scope:   # L63 (D-L63-01) : changement de portée tracé avec le compte
+        from ..collab import access
+        access.log(pid, ws_svc.user(), "workshop_scope", session_id=sid, strict_scope=s.strict_scope)
     return _session_out(s)
+
+
+@router.post(W + "/sessions/{sid}/attach-orphans")
+def attach_orphans(pid: str, sid: str, body: Any = Body(default=None), x_workshop_seat: Optional[str] = Header(None)) -> dict:
+    """L63 (D-L63-01) : rattache à la séance les éléments sans séance d'origine (tous, ou ``ids``), pour qu'une séance stricte
+    les montre. Geste explicite du scribe ; nombres seulement dans l'événement."""
+    from ..collab import access
+    p = _write(pid, x_workshop_seat)
+    out = ws_svc.attach_orphans(ws_svc.state(p), sid, body)
+    if out["count"]:
+        store.save(p)
+        access.log(pid, ws_svc.user(), "workshop_attach", session_id=sid, count=out["count"])
+        _pub(pid, "items.attached", {"session_id": sid, "count": out["count"],
+                                     "kinds": {k: len(v) for k, v in out["attached"].items()}}, sid)
+    return out
 
 
 @router.delete(W + "/sessions/{sid}")
@@ -249,10 +269,12 @@ def _dz_cascade(pid: str, gone: Any) -> None:
         _pub(pid, "disagreement.deleted", {"id": did, "cascade": True})
 
 
-def _markers_changed(pid: str, p) -> None:
+def _markers_changed(pid: str, p) -> list:
     """L60 (D-L60-05) : les marqueurs ≠ ont changé. SEC-L60-07 : événement allégé, sans libellé (l'écran relit la vue) ; au
-    plus ``dz.EVENT_IDS`` identifiants ``kind:id``, ``count`` le total, ``truncated`` s'il en manque."""
+    plus ``dz.EVENT_IDS`` identifiants ``kind:id``, ``count`` le total, ``truncated`` s'il en manque. L63 (D-L63-03) : renvoie
+    les marqueurs des termes du projet (forme de ``GET …/workshop`` → ``disagreement_markers``) pour la réponse du scribe."""
     _pub(pid, "markers.changed", dz.markers_event(dz.markers(_ws(p), board.load(pid), None)))
+    return dz.markers(_ws(p), None, None)
 
 
 def _delete(segment: str):
@@ -361,8 +383,9 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
         d = out["disagreement"]
         _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
     _dz_cascade(pid, out["dropped_disagreements"])
+    markers = None
     if out["disagreement"] is not None or out["dropped_disagreements"]:
-        _markers_changed(pid, p)
+        markers = _markers_changed(pid, p)
     if out["deleted"]:
         inbox.purge_target(pid, out["deleted"])
         _after_write(pid, p, "glossary", "deleted", {"id": out["deleted"]})
@@ -377,7 +400,8 @@ def resolve_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksh
             "other": _out(p, "glossary", out["other"]) if out["other"] else None,
             "created": _out(p, "glossary", out["created"]) if out["created"] else None, "deleted": out["deleted"],
             "open_point": _out(p, "open-points", out["open_point"]) if out["open_point"] else None,
-            "disagreement": out["disagreement"].model_dump(mode="json") if out["disagreement"] is not None else None}
+            "disagreement": out["disagreement"].model_dump(mode="json") if out["disagreement"] is not None else None,
+            "markers": markers if markers is not None else dz.markers(_ws(p), None, None)}   # L63 (D-L63-03)
 
 
 # ---- désaccords signalés (L58, revue scout B1, CONTRACTS §22.1) -----------------------------------------------------------
@@ -395,8 +419,7 @@ def create_disagreement(pid: str, body: Any = Body(...), x_workshop_seat: Option
     d = dz.create(ws_svc.state(p), body)
     store.save(p)
     _pub(pid, "disagreement.added", dz.brief(d), d.session_id)
-    _markers_changed(pid, p)
-    return d.model_dump(mode="json")
+    return {**d.model_dump(mode="json"), "markers": _markers_changed(pid, p)}   # L63 (D-L63-03) : marqueurs ≠ à jour
 
 
 @router.put(W + "/disagreements/{item_id}")
@@ -405,8 +428,7 @@ def update_disagreement(pid: str, item_id: str, body: Any = Body(...), x_worksho
     d = dz.update(ws_svc.state(p), item_id, body)
     store.save(p)
     _pub(pid, "disagreement.updated", dz.brief(d), d.session_id)
-    _markers_changed(pid, p)
-    return d.model_dump(mode="json")
+    return {**d.model_dump(mode="json"), "markers": _markers_changed(pid, p)}   # L63 (D-L63-03) : marqueurs ≠ à jour
 
 
 @router.delete(W + "/disagreements/{item_id}")
@@ -415,8 +437,7 @@ def delete_disagreement(pid: str, item_id: str, x_workshop_seat: Optional[str] =
     d = dz.delete(ws_svc.state(p), item_id)
     store.save(p)
     _pub(pid, "disagreement.deleted", {"id": item_id}, d.session_id)
-    _markers_changed(pid, p)
-    return {"deleted": item_id}
+    return {"deleted": item_id, "markers": _markers_changed(pid, p)}   # L63 (D-L63-03)
 
 
 # ---- promotion ----------------------------------------------------------------------------------------------------------

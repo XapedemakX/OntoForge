@@ -30,7 +30,8 @@ def session(s, sid=None):
 
 
 def promoted_term(ws, term="Véhicule"):
-    t = ws.post("/glossary", {"term": term, "definition": "Engin du parc"}).json()
+    # L63 (D-L63-01) : né dans la séance, pour qu'une séance stricte (défaut) le montre
+    t = ws.post("/glossary", {"term": term, "definition": "Engin du parc", "origin": {"session_id": ws.sid}}).json()
     ws.post(f"/glossary/{t['id']}/promote", {"kind": "class"})
     return t
 
@@ -59,7 +60,7 @@ def test_lifecycle_on_states_transitions_phantom_and_toggle_keeps_data(ws):  # n
     plain = ws.post("/glossary", {"term": "Atelier"}).json()
     last = ws.get().json()["last_event_id"]
     assert ws.put(f"/sessions/{ws.sid}", {"lifecycle_enabled": True}).status_code == 200
-    assert ("session.updated", {"id": ws.sid, "title": "Maintenance du parc", "lifecycle_enabled": True}) in events(ws, last)
+    assert ("session.updated", {"id": ws.sid, "title": "Maintenance du parc", "lifecycle_enabled": True, "strict_scope": True}) in events(ws, last)
     c = [f for f in ws.post("/krakie/opinion", {"session_id": ws.sid, "propose": False}).json()["findings"] if f["code"] == "phantom_entity"]
     assert [f["targets"] for f in c] == [[{"kind": "term", "id": t["id"]}]]   # le terme promu sans cycle de vie, pas le terme non promu
     passport = next(x for x in ws.get().json()["framework"]["facilitator_tips"] if x["id"] == "passport")
@@ -394,7 +395,7 @@ def test_disagreement_markers_on_projection_and_board(ws):  # noqa: F811
     n1 = note(ws, "Engins").json()
     g = ws.post("/board/groups", {"session_id": ws.sid, "name": "Véhicule", "note_ids": [n1["id"]]}).json()
     t = ws.post(f"/board/groups/{g['id']}/to-term", {}).json()["term"]
-    o = ws.post("/glossary", {"term": "Engin"}).json()
+    o = ws.post("/glossary", {"term": "Engin", "origin": {"session_id": ws.sid}}).json()   # L63 : séance stricte par défaut
     last = ws.get().json()["last_event_id"]
     d = ws.post("/disagreements", {"session_id": ws.sid, "kind": "two_words", "term_id": t["id"], "other_term_id": o["id"],
                                    "said_by": "Lina", "reason": "pas le même périmètre"}).json()

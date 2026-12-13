@@ -1,7 +1,7 @@
 // Écritures optimistes du tableau (L62) : correctif local immédiat, envoi dans la file de l'objet, réconciliation, retour arrière.
 import { useCallback, useEffect, useRef } from 'react'
 import { Outbox, Superseded, type Overlay } from './optimistic'
-import { WorkshopError, type BoardView } from './wapi'
+import { WorkshopError } from './wapi'
 
 /** File unique de l'atelier : les écritures d'un même objet partent dans l'ordre ; le fetch global d'AuthGate sérialise déjà le projet. */
 export const outbox = new Outbox()
@@ -22,12 +22,12 @@ export const alertSink: { fn: ((m: string) => void) | null } = { fn: null }
 /** Une erreur d'écriture d'atelier est-elle un refus (le serveur a répondu) plutôt qu'une perte de réseau ? */
 export const isRefusal = (e: unknown) => e instanceof WorkshopError && e.status > 0
 
-export function useBoardWrites(ov: Overlay<BoardView>, at: number, load: () => Promise<void>, onError: (e: unknown) => Promise<unknown>) {
+export function useBoardWrites<T>(ov: Overlay<T>, at: number, load: () => Promise<void>, onError: (e: unknown) => Promise<unknown>) {
   const atRef = useRef(at); atRef.current = at
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   useEffect(() => { const t = timers.current; return () => { t.forEach(clearTimeout) } }, [])
   /** `key` : objet visé (`note:ID`) ; `last` : une écriture en attente du même objet est remplacée (position, valeur absolue). */
-  return useCallback(async <R,>(key: string, apply: (b: BoardView) => BoardView, send: () => Promise<R>, last = true, reconcile?: (r: R) => ((b: BoardView) => BoardView) | null): Promise<R | null> => {
+  return useCallback(async <R,>(key: string, apply: (b: T) => T, send: () => Promise<R>, last = true, reconcile?: (r: R) => ((b: T) => T) | null): Promise<R | null> => {
     const id = ov.add(key, apply)
     try {
       const r = await outbox.push(key, send, last)

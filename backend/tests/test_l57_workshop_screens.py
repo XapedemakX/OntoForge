@@ -17,7 +17,8 @@ from test_l56_workshop import AM, Scribe, _new, local  # noqa: F401  (fixture r�
 def _setup(local):
     s = Scribe(local, _new(local, "automaint"))
     assert s.take().status_code == 200
-    sid = s.post("/sessions", {"title": "Ordres de réparation"}).json()["id"]
+    # L63 (D-L63-01) : vue élargie (comportement L62) : les termes saisis ici n'ont pas de séance d'origine
+    sid = s.post("/sessions", {"title": "Ordres de réparation", "strict_scope": False}).json()["id"]
     return s, sid
 
 

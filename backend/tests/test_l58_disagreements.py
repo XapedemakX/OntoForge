@@ -78,7 +78,7 @@ def test_update_resolve_reopen_delete(ws):  # noqa: F811
     assert report(ws, kind="two_words", term_id=a["id"], other_term_id=b["id"]).status_code == 201   # le premier est tranché
     assert ws.put(f"/disagreements/{d['id']}", {"status": "open"}).json()["code"] == "duplicate_disagreement"
     last = ws.get().json()["last_event_id"]
-    assert ws.delete(f"/disagreements/{d['id']}").json() == {"deleted": d["id"]}
+    assert ws.delete(f"/disagreements/{d['id']}").json()["deleted"] == d["id"]   # L63 : + markers
     assert events(ws, last) == [("disagreement.deleted", {"id": d["id"]})]
     assert ws.delete(f"/disagreements/{d['id']}").status_code == 404
 

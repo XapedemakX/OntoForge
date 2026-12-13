@@ -13,7 +13,7 @@ import { NeLegend, Wall } from './Board'
 import { StatusChip } from './common'
 import { inflight } from './requests'
 import * as vp from './viewPatches'
-import { wapi, type Session, type Snapshot, type SnapshotMeta, type WorkshopView } from './wapi'
+import { wapi, type AttachReply, type Session, type Snapshot, type SnapshotMeta, type WorkshopView } from './wapi'
 
 export type { ActOpts } from './Board'
 export type Act = import('./Board').Act
@@ -90,7 +90,7 @@ function CloseDialog({ view, session, done }: { view: WorkshopView; session: Ses
     [t('ses.sum.validated'), terms.filter(x => x.status === 'validated').length],
     [t('ses.sum.questions'), view.questions.filter(here).length],
     [t('ses.sum.rules'), view.rules.filter(here).length],
-    [t('ses.sum.openPoints'), view.open_points.filter(p => p.status === 'open').length],
+    [t('ses.sum.openPoints'), view.open_points.filter(p => p.status === 'open' && here(p)).length],   // DF-L60-12 : compté sur la séance, comme les termes et les questions
     [t('ses.sum.disagreements'), (view.disagreements ?? []).filter(d => d.session_id === session.id && d.status === 'open').length],
   ]
   return (
@@ -140,8 +140,9 @@ export function frozenReason(session: Session, holds: boolean, t: (k: string, p?
 
 // ---- tiroir de la séance ----------------------------------------------------------------------------------------------------
 export type DrawerTab = 'agenda' | 'options' | 'snapshots'
-export function SessionDrawer({ pid, view, session, holds, phone, act, ask, rev, tab0 = 'agenda', close, take }: {
+export function SessionDrawer({ pid, view, session, holds, phone, act, ask, rev, tab0 = 'agenda', close, take, canTake = false }: {
   pid: string; view: WorkshopView; session: Session; holds: boolean; phone: boolean; act: Act; ask: Ask; rev: number; tab0?: DrawerTab; close: () => void; take: () => void
+  canTake?: boolean   // L63 : « Prendre la main » seulement pour un éditeur au poste du BA (ni lecteur, ni poste participant, ni jeton de place)
 }) {
   const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)
@@ -162,12 +163,14 @@ export function SessionDrawer({ pid, view, session, holds, phone, act, ask, rev,
             tabIndex={tab === k ? 0 : -1} data-testid={'ses-tab-' + k}>{t('ses.tab.' + k)}</button>)}
         </div>}
         <div className="ses-db" role={tabs.length > 1 ? 'tabpanel' : undefined} id={'ses-pane-' + tab} aria-labelledby={tabs.length > 1 ? 'ses-tab-' + tab : undefined}>
-          {!holds && st !== 'closed' && !(view.scribe?.you) && <div className="notice soon" role="status"><Icon name="pen" /><span className="grow">{t('ses.needPen')}</span>
-            <button className="btn sm primary" type="button" onClick={take} data-testid="ses-take">{view.scribe?.active ? t('ws.takeOver') : t('ws.take')}</button></div>}
+          {!holds && st !== 'closed' && !(view.scribe?.you) && (canTake
+            ? <div className="notice soon" role="status"><Icon name="pen" /><span className="grow">{t('ses.needPen')}</span>
+              <button className="btn sm primary" type="button" onClick={take} data-testid="ses-take">{view.scribe?.active ? t('ws.takeOver') : t('ws.take')}</button></div>
+            : <div className="notice soon" role="status" data-testid="ses-needpen-ro"><Icon name="eye" /><span className="grow">{t('ses.readOnlyHint')}</span></div>)}
           {st === 'closed' && <div className="notice soon" role="status"><Icon name="lock" />{t('ses.closedRo')}</div>}
           {tab === 'agenda' && (phone ? <AgendaRead pid={pid} session={session} holds={canEdit} act={act} />
             : <AgendaEditor pid={pid} view={view} session={session} canEdit={canEdit} act={act} ask={ask} />)}
-          {tab === 'options' && <Options pid={pid} session={session} canEdit={canEdit} act={act} />}
+          {tab === 'options' && <Options pid={pid} view={view} session={session} canEdit={canEdit} act={act} ask={ask} />}
           {tab === 'snapshots' && <Snapshots pid={pid} session={session} holds={holds} act={act} ask={ask} rev={rev} />}
         </div>
         <div className="df"><button type="button" className="btn" onClick={close}>{t('common.close')}</button></div>
@@ -177,11 +180,31 @@ export function SessionDrawer({ pid, view, session, holds, phone, act, ask, rev,
 }
 
 // ---- options de la séance : cycle de vie des concepts ------------------------------------------------------------------------
-function Options({ pid, session, canEdit, act }: { pid: string; session: Session; canEdit: boolean; act: Act }) {
+function Options({ pid, view, session, canEdit, act, ask }: { pid: string; view: WorkshopView; session: Session; canEdit: boolean; act: Act; ask: Ask }) {
   const { t } = useI18n()
   const busy = useBusy()
   const on = !!session.lifecycle_enabled
+  const strict = session.strict_scope !== false   // L63 : « projection stricte » active par défaut (D-L63-01)
+  const orph = view.orphans
+  const attach = async () => {
+    const n = orph?.count ?? 0
+    if (!(await ask({ message: t('ses.opt.attachQ', { n, title: session.title }), ok: t('ses.opt.attach') }))) return
+    await act(() => wapi.attachOrphans(pid, session.id), t('ses.opt.attached', { n }),
+      { patch: vp.attachOrphans(session.id), key: sKey(session.id, 'attach'), last: false, reconcile: (r: AttachReply) => vp.attachOrphans(session.id, r) })
+  }
   return (
+    <>
+    <section className="ses-scope" aria-labelledby="ses-s-h" data-testid="ses-scope">
+      <h3 id="ses-s-h"><Icon name="filter" />{t('ses.opt.scopeH')}</h3>
+      <div className="kk-cap"><span><b id="ses-scope-l">{t('ses.opt.scope')}</b><small>{t('ses.opt.scopeWhy')}</small></span>
+        <button type="button" className="ws-tog" role="switch" aria-checked={strict} aria-labelledby="ses-scope-l" disabled={!canEdit} data-testid="ses-strict"
+          aria-busy={busy.has(sKey(session.id, 'strict_scope')) || undefined}
+          onClick={() => void act(() => wapi.updateSession(pid, session.id, { strict_scope: !strict }), t(strict ? 'ses.opt.scopeOffDone' : 'ses.opt.scopeOnDone'), { patch: vp.setSessionFields(session.id, { strict_scope: !strict }), key: sKey(session.id, 'strict_scope') })} /></div>
+      <p className="muted ses-hint">{strict ? t('ses.opt.scopeOnSub') : t('ses.opt.scopeOffSub')}{!canEdit && ' ' + t('ses.opt.scopeRo')}</p>
+      {strict && !!orph && orph.count > 0 && <div className="notice soon ses-orph" role="status" data-testid="ses-orphans"><Icon name="eye-slash" />
+        <span className="grow">{t(orph.count === 1 ? 'ses.opt.orphansOne' : 'ses.opt.orphans', { n: orph.count })}<small className="muted"> {t('ses.opt.orphansDetail', { a: orph.no_session, b: orph.deleted_session })}</small></span>
+        <button type="button" className="btn sm" disabled={!canEdit} onClick={() => void attach()} data-testid="ses-attach">{t('ses.opt.attach')}</button></div>}
+    </section>
     <section className="ses-opts" aria-labelledby="ses-o-h">
       <h3 id="ses-o-h"><Icon name="arrows-spin" />{t('ses.opt.lcH')}</h3>
       <div className="kk-cap"><span><b id="ses-lc-l">{t('ses.opt.lc')}</b><small>{t('ses.opt.lcWhy')}</small></span>
@@ -190,6 +213,7 @@ function Options({ pid, session, canEdit, act }: { pid: string; session: Session
           onClick={() => void act(() => wapi.updateSession(pid, session.id, { lifecycle_enabled: !on }), t(on ? 'ses.opt.lcOffDone' : 'ses.opt.lcOnDone'), { patch: vp.setSessionFields(session.id, { lifecycle_enabled: !on }), key: sKey(session.id, 'lifecycle_enabled') })} /></div>
       <p className="muted ses-hint">{on ? t('ses.opt.lcOnSub') : t('ses.opt.lcOffSub')}</p>
     </section>
+    </>
   )
 }
 

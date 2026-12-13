@@ -243,6 +243,15 @@ Known limits: `If-Match` conflict (409 `conflict`) on a session write: the scree
 
 How to add an optimistic gesture: (1) write the pure patch in `boardPatches.ts` or `viewPatches.ts` (+ test in `tests/workshop_optimistic.test.mjs`); (2) board: `write('note:'+id, patch, () => wapi…, last)`; session or lists: `act(() => wapi…, ok, { patch, key })`; (3) for a created object: `reconcile` and `bindId`; (4) add `aria-busy` through `useBusy()` or the `saving` prop; (5) extend `tools/recette/l62_reactivite.mjs`.
 
+## Heavy writes and taking the pen (L63) {#l63-ecritures}
+
+- **Same mechanism as L62, extended.** `act(fn, ok, { patch, key, last, reconcile })` (`Workshop.tsx`) applies a patch on the view (`viewPatches.ts`), sends through the object's queue (`key`), and on success replaces the provisional patch with the server response (`reconcile`, final id bound with `bindId`). Screens that fetch their own data (source matrix) use `useOverlay` + `useBoardWrites` (now generic). A created object keeps its provisional id for rendering (`stableId`): no remount, typing is kept.
+- **Disagreements**: `applyDisagreement` (merge, keep both, open point, report decided) then `reconcileDisagreement` with the response.
+- **Participants**: the full list is resent; a newcomer goes out with an empty id, its final id is bound from the response.
+- **Strict projection**: `session.strict_scope` (default true), `view.orphans`, `POST …/sessions/{sid}/attach-orphans` (`wapi.attachOrphans`), `vp.attachOrphans`. Event `items.attached`.
+- **Taking the pen** (`take` in `Workshop.tsx`): confirmation when someone else holds an active pen, project reloaded before the forced take (`If-Match`), one retry on conflict; `scribe.taken_over` announced through `role="status"` and, for the previous scribe, `role="alert"`. Codes `force_too_soon`, `precondition_required`, `conflict`; refusals without a code (403, 409, 422, 429): generic message `ws.err.status.<n>`.
+- **Pitfall**: a new participant whose add is refused while a later write is already queued is sent again by that write (known edge case).
+
 ## Decisions {#decisions}
 
 - D-L55-01: single scribe, workshop neutral about the target, optional assistant.

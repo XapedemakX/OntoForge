@@ -58,6 +58,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P + "/workshop"): (R, ""), ("GET", P + "/workshop/coverage"): (R, ""), ("GET", P + "/workshop/sessions/{sid}/projection"): (R, ""),
     ("POST", P + "/workshop/scribe"): (W, ""), ("DELETE", P + "/workshop/scribe"): (W, ""),
     ("POST", P + "/workshop/sessions"): (W, "workshop"), ("PUT", P + "/workshop/sessions/{sid}"): (W, "workshop"),
+    ("POST", P + "/workshop/sessions/{sid}/attach-orphans"): (W, ""),   # L63 : tracé par la route (workshop_attach)
     ("DELETE", P + "/workshop/sessions/{sid}"): (W, "workshop"),
     **{(m, P + "/workshop/" + seg + suffix): (W, "workshop") for seg in ("glossary", "questions", "open-points", "rules", "data-sources")
        for m, suffix in (("POST", ""), ("PUT", "/{item_id}"), ("DELETE", "/{item_id}"))},

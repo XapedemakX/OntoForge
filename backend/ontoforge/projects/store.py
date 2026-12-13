@@ -27,7 +27,7 @@ from ..core.project import Project
 log = logging.getLogger(__name__)
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
-DEFERRED_RE = re.compile(r"^workshop-[a-z-]+\.json$")   # L62 : annexes de l'atelier en écriture différée (fsutil.deferred_write)
+DEFERRED_RE = re.compile(r"^(workshop-[a-z-]+|ops-history)\.json$")   # L62 : annexes de l'atelier en écriture différée (fsutil.deferred_write)
 
 
 class ProjectNotFound(KeyError):
@@ -155,12 +155,23 @@ def _digest(text: str) -> str:
 def _side_changed(pid: str, d: Path, name: str, sig: str) -> bool:
     with _side_lock:
         known = _side_sig.get(pid, {}).get(name)
-    return known != sig or not (d / name).is_file()
+    # L63 : signature connue et identique = fichier écrit par ce processus depuis son démarrage : pas de ``stat`` à chaque écriture
+    # (un fichier dérivé effacé à la main est réécrit au prochain changement, ou au redémarrage)
+    return known != sig
 
 
 def _side_written(pid: str, name: str, sig: str) -> None:
     with _side_lock:
         _side_sig.setdefault(pid, {})[name] = sig
+
+
+def _side_write(path: Path, content: str) -> None:
+    """L63 (D-L63-03) : fichiers dérivés (decisions.json, onto.ttl, shapes.ttl) en écriture regroupée quand le projet existe
+    déjà : écrits en parallèle avec project.json, toujours sur le disque avant la réponse (avant : l'un après l'autre)."""
+    if fsutil.exists(path.parent / "project.json"):
+        fsutil.deferred_write(path, content)
+    else:
+        _atomic_write(path, content)
 
 
 def save(project: Project, touch: bool = True) -> Project:
@@ -176,7 +187,7 @@ def save(project: Project, touch: bool = True) -> Project:
     dec = json.dumps(project.decisions, indent=2, ensure_ascii=False)
     sig = _digest(dec)
     if _side_changed(project.id, d, "decisions.json", sig):
-        _atomic_write(d / "decisions.json", dec)
+        _side_write(d / "decisions.json", dec)
         _side_written(project.id, "decisions.json", sig)
     _export_side_files(project, d)
     return project
@@ -239,7 +250,7 @@ def _export_side_files(project: Project, d: Path) -> None:
         sig = _digest(project.onto.model_dump_json(by_alias=True))
         if _side_changed(project.id, d, "onto.ttl", sig):
             try:
-                _atomic_write(d / "onto.ttl", serialize(project.onto, "turtle"))
+                _side_write(d / "onto.ttl", serialize(project.onto, "turtle"))
                 _side_written(project.id, "onto.ttl", sig)
             except Exception as exc:
                 log.warning("export onto.ttl échoué pour %s : %s", project.id, exc)
@@ -251,7 +262,7 @@ def _export_side_files(project: Project, d: Path) -> None:
         sig = _digest(project.shapes.model_dump_json(by_alias=True))
         if _side_changed(project.id, d, "shapes.ttl", sig):
             try:
-                _atomic_write(d / "shapes.ttl", serialize_shapes(project.shapes, "turtle"))
+                _side_write(d / "shapes.ttl", serialize_shapes(project.shapes, "turtle"))
                 _side_written(project.id, "shapes.ttl", sig)
             except Exception as exc:
                 log.warning("export shapes.ttl échoué pour %s : %s", project.id, exc)

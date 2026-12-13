@@ -7,7 +7,9 @@ import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
 import { Avatar, modalOpen, useAsk } from './common'
 import { DISAGREEMENT_OUTCOMES, disagreementBody, disagreements, fmtDay, reportedToManual, type Disagreement, type DisagreementOutcome } from './logic'
-import { wapi, type Session, type Term, type WorkshopView } from './wapi'
+import { bindId, rid, stableId } from './boardWrites'
+import * as vp from './viewPatches'
+import { wapi, type ReportedDisagreement, type Session, type Term, type WorkshopView } from './wapi'
 import type { Act } from './Board'
 
 const OUTCOME_ICON: Record<DisagreementOutcome, string> = { keep_both: 'code-branch', merge: 'equals', open_point: 'flag' }
@@ -18,14 +20,19 @@ export function Disagreements({ pid, view, session, scribe, act }: { pid: string
   const list = useMemo(() => disagreements(view.glossary, view.open_points, manual), [view.glossary, view.open_points, manual])
   const [cur, setCur] = useState<string | null>(null)     // choisi explicitement (sur téléphone : ouvre le détail)
   const [adding, setAdding] = useState(false)
-  const shown = list.find(x => x.key === cur) ?? list[0] ?? null
+  const shown = list.find(x => x.key === cur || stableId(x.key) === cur) ?? list[0] ?? null
   const terms = new Map(view.glossary.map(x => [x.id, x]))
   const openPoints = view.open_points.filter(o => o.status === 'open')
   const done = () => setCur(null)   // tranché : le serveur passe le signalement « résolu »
   const report = async (m: { kind: 'same_word' | 'two_words'; aId: string; bId: string | null; definition?: string; author?: string }) => {
-    let id: string | null = null
-    const ok = await act(async () => { id = (await wapi.reportDisagreement(pid, { session_id: session.id, kind: m.kind, term_id: m.aId, other_term_id: m.bId, definition: m.definition, said_by: m.author })).id }, t('dz.reported'))
-    if (ok) { setAdding(false); setCur(id) }
+    // L63 : le signalement est dans la liste tout de suite (identifiant provisoire, puis définitif sans remontage) ; refus : il disparaît et la saisie reste ouverte
+    const tmp = vp.newTmpId('dz'), at = new Date().toISOString()
+    const tmpD: ReportedDisagreement = { id: tmp, session_id: session.id, kind: m.kind, term_id: m.aId, other_term_id: m.bId, term_text: terms.get(m.aId)?.term ?? '', other_term_text: m.bId ? terms.get(m.bId)?.term ?? '' : '',
+      definition: m.definition ?? '', reason: '', said_by: m.author ?? '', status: 'open', outcome: null, open_point_id: null, created_at: at, updated_at: at }
+    setAdding(false); setCur(tmp)
+    const ok = await act(async () => { const r = await wapi.reportDisagreement(pid, { session_id: session.id, kind: m.kind, term_id: m.aId, other_term_id: m.bId, definition: m.definition, said_by: m.author }); bindId(tmp, r.id); return r },
+      t('dz.reported'), { patch: vp.upsertReported(tmpD), key: 'disagreement:' + tmp, last: false, reconcile: (r: ReportedDisagreement) => vp.upsertReported(r) })
+    if (!ok) { setAdding(true); setCur(null) }
   }
   return (
     <div className="ws-work-board dz-work" data-open={cur && shown ? '1' : '0'} data-testid="dz-view">
@@ -53,7 +60,7 @@ export function Disagreements({ pid, view, session, scribe, act }: { pid: string
         <p className="muted dz-foot"><Icon name="circle-info" />{t('dz.foot')}</p>
       </section>
       <section className="card dz-det" aria-live="polite" data-testid="dz-detail">
-        {shown ? <Detail key={shown.key} d={shown} pid={pid} view={view} session={session} scribe={scribe} act={act} onBack={() => setCur(null)} onDone={done} />
+        {shown ? <Detail key={stableId(shown.key)} d={shown} pid={pid} view={view} session={session} scribe={scribe} act={act} onBack={() => setCur(null)} onDone={done} />
           : <div className="bd muted" style={{ padding: 16 }}>{t('dz.none')}</div>}
       </section>
       <section className="card dz-points" aria-labelledby="dz-p-h" data-testid="dz-points">
@@ -130,7 +137,10 @@ function Detail({ d, pid, view, session, scribe, act, onBack, onDone }: { d: Dis
       definition: d.kind === 'same_word' ? (pick === 'keep_both' ? newDef : pick === 'merge' ? definition : d.definition) : undefined,
       term: newTerm,
     })
-    const ok = await act(() => wapi.disagreement(pid, termId, body), t('dz.done.' + pick))
+    // L63 : l'issue se voit tout de suite (signalement tranché, termes fusionnés ou distingués, point ouvert listé) ; refus : tout revient, le choix reste affiché
+    const tmpId = vp.newTmpId(pick === 'open_point' ? 'o' : 't')
+    const effect = vp.applyDisagreement({ kind: d.kind, outcome: pick, termId, body, reported: d.reported ?? null, tmpId })
+    const ok = await act(() => wapi.disagreement(pid, rid(termId), body.disagreement_id ? { ...body, disagreement_id: rid(String(body.disagreement_id)) } : body), t('dz.done.' + pick), { patch: effect, key: 'disagreement:' + (d.reported ?? d.key), last: false, reconcile: (r: vp.DisagreementReply) => vp.reconcileDisagreement(r) })
     if (ok) onDone(d)
   }
   const choose = (o: DisagreementOutcome) => {
@@ -170,7 +180,7 @@ function Detail({ d, pid, view, session, scribe, act, onBack, onDone }: { d: Dis
       {(!a.definition || (b && !b.definition)) && <div className="dz-nodef" role="status" data-testid="dz-nodef">
         <p><Icon name="pen" />{t('dz.noDefFirst')}</p>
         {[a, b].filter((x): x is Term => !!x && !x.definition).map(x => <DefWrite key={x.id} term={x} disabled={!scribe} max={view.limits.text?.definition ?? 1000}
-          onSave={v => act(() => wapi.update(pid, 'glossary', x.id, { definition: v }), t('dz.defSaved', { w: x.term }))} />)}
+          onSave={v => act(() => wapi.update(pid, 'glossary', x.id, { definition: v }), t('dz.defSaved', { w: x.term }), { patch: vp.setTermFields(x.id, { definition: v }), key: 'term:' + x.id + ':definition' })} />)}
       </div>}
       {(sources.length > 0 || rules.length > 0) && <div className="dz-where"><span className="muted">{t('dz.seen')}</span>
         {sources.map((s, i) => <span key={s.id + i} className="chip"><Icon name={s.kind === 'note' ? 'note-sticky' : s.kind === 'group' ? 'object-group' : 'arrow-right-long'} />{s.text}{s.author ? ' · ' + s.author : ''}</span>)}
@@ -208,7 +218,7 @@ function Detail({ d, pid, view, session, scribe, act, onBack, onDone }: { d: Dis
         <div className="dz-btns">
           <button type="button" className={'btn' + (onScreen ? ' primary' : '')} disabled={!scribe} aria-pressed={onScreen}
             onClick={() => void act(() => wapi.updateSession(pid, session.id, { focus: onScreen ? null : focus }))} data-testid="dz-project"><Icon name="display" />{onScreen ? t('ws.onScreen') : t('dz.askGroup')}</button>
-          {d.reported && <button type="button" className="btn ghost danger" disabled={!scribe} onClick={() => void ask({ message: t('dz.removeQ'), ok: t('dz.remove'), danger: true }).then(v => { if (v) void act(() => wapi.deleteDisagreement(pid, d.reported!), t('dz.removed')).then(ok => { if (ok) onDone(d) }) })} data-testid="dz-remove"><Icon name="trash" />{t('dz.remove')}</button>}
+          {d.reported && <button type="button" className="btn ghost danger" disabled={!scribe} onClick={() => void ask({ message: t('dz.removeQ'), ok: t('dz.remove'), danger: true }).then(v => { if (v) void act(() => wapi.deleteDisagreement(pid, rid(d.reported!)), t('dz.removed'), { patch: vp.removeReported(d.reported!), key: 'disagreement:' + d.reported, last: false }).then(ok => { if (ok) onDone(d) }) })} data-testid="dz-remove"><Icon name="trash" />{t('dz.remove')}</button>}
           <button type="button" className="btn primary" disabled={!ready} onClick={() => void apply()} data-testid="dz-apply">
             <Icon name={pick ? OUTCOME_ICON[pick] : 'check'} />{pick === 'open_point' ? t('dz.openPoint') : t('common.apply')}</button>
         </div>

@@ -308,6 +308,7 @@ def test_rights_follow_sharing(auth_app):
     r = alice.post("/glossary", {"term": "X"}, ok=False)                                # propriétaire sans la main : 409
     assert r.status_code == 409 and r.json()["code"] == "scribe_busy" and r.json()["scribe"] == "carol"
     assert alice.take().status_code == 409                                              # pas de prise sans forcer
+    alice.h["If-Match"] = ca.get(f"/api/projects/{pid}", headers=ha).headers["etag"]   # L63 : version précise exigée pour forcer
     assert alice.take(force=True).status_code == 200                                    # le propriétaire force
     assert carol.post("/glossary", {"term": "Y"}, ok=False).json()["code"] == "scribe_lost"
     assert carol.delete("/scribe").status_code == 403                                   # carol n'est plus scribe

@@ -151,7 +151,7 @@ def seed(pid: str, sizes: Optional[dict] = None) -> dict:
     board.save(pid, b)
     for k in range(z["snapshots"]):
         snaps.take(pid, ws, sid, {"label": f"Instantané {k}"})
-    return {"sid": sid, "sids": sids, "terms": [x.id for x in terms]}
+    return {"sid": sid, "sids": sids, "terms": [x.id for x in terms], "rules": [x.id for x in ws.rules]}
 
 
 # ---- banc --------------------------------------------------------------------------------------------------------------
@@ -265,6 +265,54 @@ class Bench:
             assert r.status_code == 200 and r.json().get("ok") is not False, r.text[:300]
             return r
 
+        # L63 : écritures lourdes du glossaire, chacune chronométrée seule (préparation hors chrono) : la durée rendue est celle
+        # de la seule route mesurée
+        def timed(method: str, path: str, body: Any = None) -> float:
+            t = time.perf_counter()
+            r = self.call(method, path, body)
+            self.last = r
+            return (time.perf_counter() - t) * 1000
+
+        t1, t2 = self.ids["terms"][1], self.ids["terms"][2]
+        r0 = self.ids.get("rules", [None])[0]
+
+        def promote():
+            self.n += 1
+            x = self.call("POST", "/glossary", {"term": f"Promu {self.n}", "definition": "à promouvoir", "origin": {"session_id": sid}}).json()
+            return timed("POST", f"/glossary/{x['id']}/promote", {"kind": "class", "name": f"Promu{self.n}"})
+
+        def to_term():
+            self.n += 1
+            g = self.call("POST", "/board/groups", {"session_id": sid, "name": f"Groupe neuf {self.n}", "x": 1, "y": 1}).json()
+            return timed("POST", f"/board/groups/{g['id']}/to-term", {})
+
+        def dz_create():
+            ms = timed("POST", "/disagreements", {"session_id": sid, "kind": "two_words", "term_id": t1, "other_term_id": t2})
+            self.call("DELETE", f"/disagreements/{self.last.json()['id']}")
+            return ms
+
+        def dz_update():
+            d = self.call("POST", "/disagreements", {"session_id": sid, "kind": "same_word", "term_id": t1, "definition": "autre"}).json()
+            ms = timed("PUT", f"/disagreements/{d['id']}", {"reason": f"raison {self.n}"})
+            self.call("DELETE", f"/disagreements/{d['id']}")
+            return ms
+
+        def dz_delete():
+            d = self.call("POST", "/disagreements", {"session_id": sid, "kind": "same_word", "term_id": t1, "definition": "autre"}).json()
+            return timed("DELETE", f"/disagreements/{d['id']}")
+
+        def resolve():
+            return timed("POST", f"/glossary/{t1}/disagreement", {"kind": "two_words", "other_term_id": t2, "outcome": "keep_both"})
+
+        def rule_link():
+            ms = timed("POST", f"/rules/{r0}/terms", {"term_id": t0})
+            self.call("DELETE", f"/rules/{r0}/terms/{t0}")
+            return ms
+
+        def rule_unlink():
+            self.call("POST", f"/rules/{r0}/terms", {"term_id": t0})
+            return timed("DELETE", f"/rules/{r0}/terms/{t0}")
+
         def get_project():
             r = self.c.get(f"/api/projects/{self.pid}", headers=self.h)
             assert r.status_code == 200
@@ -276,6 +324,9 @@ class Bench:
             ("POST+DELETE board/links", add_link), ("POST+DELETE board/dots", dot), ("PUT sessions (interrupteur)", toggle),
             ("PUT sessions (minuteur)", timer), ("PUT glossary/{id}", term), ("PUT settings (IA)", settings),
             ("POST requests + dismiss", request),
+            ("POST glossary/promote (seule)", promote), ("POST groups/to-term (seule)", to_term),
+            ("POST disagreements (seule)", dz_create), ("PUT disagreements (seule)", dz_update), ("DELETE disagreements (seule)", dz_delete),
+            ("POST glossary/disagreement (seule)", resolve), ("POST rules/terms (seule)", rule_link), ("DELETE rules/terms (seule)", rule_unlink),
             ("GET workshop", lambda: self.call("GET", "")), ("GET board", lambda: self.call("GET", f"/board?session_id={sid}")),
             ("GET inbox", lambda: self.call("GET", "/inbox")), ("GET requests", lambda: self.call("GET", f"/requests?session_id={sid}")),
             ("GET projection", lambda: self.call("GET", f"/sessions/{sid}/projection")),
@@ -286,7 +337,7 @@ def measure(b: Bench, fuse: Optional[FuseLatency], reps: int = 5, only: Optional
     """Médiane et maximum par scénario (en ms) ; pour les scénarios composés (POST+DELETE), le temps de l'ensemble."""
     out = []
     for name, fn in b.scenarios():
-        if only and name not in only:
+        if only and name not in only and not any(o in name for o in only):   # L63 : filtre par nom exact ou fragment
             continue
         fn()   # échauffement (caches, imports)
         ts = []
@@ -294,8 +345,8 @@ def measure(b: Bench, fuse: Optional[FuseLatency], reps: int = 5, only: Optional
             fuse.reset()
         for _ in range(reps):
             t = time.perf_counter()
-            fn()
-            ts.append((time.perf_counter() - t) * 1000)
+            v = fn()
+            ts.append(v if isinstance(v, float) else (time.perf_counter() - t) * 1000)   # L63 : durée rendue par le scénario
         counts = {k: round(v / reps, 1) for k, v in sorted((fuse.counts if fuse else {}).items())}
         out.append({"name": name, "median_ms": round(statistics.median(ts), 1), "max_ms": round(max(ts), 1), "io": counts})
     return out
@@ -304,11 +355,12 @@ def measure(b: Bench, fuse: Optional[FuseLatency], reps: int = 5, only: Optional
 def main(argv: list[str]) -> None:
     lat = float(argv[1]) if len(argv) > 1 else 50.0
     reps = int(argv[2]) if len(argv) > 2 else 5
+    only = set(argv[3].split(",")) if len(argv) > 3 else None   # L63 : ex. « seule » pour les seules écritures du glossaire
     with tempfile.TemporaryDirectory() as d:
         b = Bench(d)
         fuse = FuseLatency(d, lat).start() if lat > 0 else None
         try:
-            for row in measure(b, fuse, reps):
+            for row in measure(b, fuse, reps, only):
                 print(f"{row['name']:<32} médiane {row['median_ms']:>8.1f} ms   max {row['max_ms']:>8.1f} ms   E/S {row['io']}")
         finally:
             if fuse:

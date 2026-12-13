@@ -2,6 +2,16 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L63e : projection stricte, « Prendre la main », écritures instantanées (déc. 2026) {#l63e-ecrans}
+
+Décisions de Jerem du 13/12, côté écrans. Le serveur correspondant est le lot L63 (contrat `journal/L63/contrat.md`).
+
+- **Projection stricte par séance** (active par défaut). Tiroir de la séance, onglet Options : un interrupteur « Ne montrer que ce qui a été créé dans cette séance », l'avertissement « N éléments sans séance d'origine sont masqués » et l'action « Rattacher à cette séance » (avec confirmation). L'écran projeté affiche discrètement son état. Lecture seule pour qui n'a pas la main.
+- **« Prendre la main »** : réservé à l'éditeur au poste de l'animateur ; le tiroir ne le propose plus aux postes en vue participant (DF-L60-13). Quand quelqu'un d'autre tient la main, une confirmation dit qui la perd et ce que cela change ; le refus est expliqué ; « main reprise » est annoncé (message et lecteur d'écran) sur le poste qui reprend, sur celui qui perd la main et sur les autres postes.
+- **Écritures instantanées** (moins de 100 ms avec 1,5 s de latence serveur, retour arrière propre avec message traduit si refus) : groupe → terme, trait → relation candidate, ajout de terme, désaccords (signaler, trancher, supprimer), fiches de règle (création, champs, classification, liens aux termes, suppression), matrice des sources, participants et leurs rôles.
+- **Récapitulatif de clôture** : les points ouverts sont comptés sur la séance, plus sur tout le projet (DF-L60-12) ; la synthèse de fin de séance suit la projection stricte.
+- Recettes `l62_reactivite` (tableau avant/après), `l57_atelier`, `mobile_l58` ; mesures dans `journal/L63/reactivite.md`.
+
 ## L62e : Krakie sur le mur du participant, « Demander… » à sa place (déc. 2026) {#l62e-krakie-participant}
 
 Deux retours de Jerem du 08/12. Guide : « Data Therapy : désaccords, participants, liens, Krakie », « Demandes des participants », « L'atelier métier sur téléphone et tablette ».

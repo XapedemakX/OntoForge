@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon, useToast } from '../../kit'
 import { errText, useAsk } from './common'
+import { bindId, isTmp, rid, stableId } from './boardWrites'
+import * as vp from './viewPatches'
 import { cardFileName, clauseComplete, clauseOut, clauseText, emptyClause, ruleDiff, sheetMeta, splitValues, type Clause, type SheetMeta } from './logic'
 import { wapi, type RuleDraft, type Completeness, type Rule, type Session, type WorkshopView } from './wapi'
 import type { Act } from './Board'
@@ -38,7 +40,7 @@ export function RuleCards({ pid, view, session, scribe, act, aside }: { pid: str
   const { t } = useI18n()
   const toast = useToast()
   const [sel, setSel] = useState<string | 'new' | null>(() => view.rules[0]?.id ?? null)
-  const rule = sel && sel !== 'new' ? view.rules.find(r => r.id === sel) ?? null : null
+  const rule = sel && sel !== 'new' ? view.rules.find(r => r.id === sel || stableId(r.id) === sel) ?? null : null   // L63 : une fiche créée garde sa sélection quand son identifiant définitif arrive
   const exportAll = async () => { try { download('rulecards.json', await wapi.ruleCards(pid)) } catch (e) { toast(errText(e), { ms: 6000 }) } }
   const complete = view.rules.filter(r => r.completeness?.status === 'complete').length
   return (
@@ -52,7 +54,7 @@ export function RuleCards({ pid, view, session, scribe, act, aside }: { pid: str
         </div>
         <ul className="rc-items" role="listbox" aria-label={t('rc.list')}>
           {view.rules.map(r => (
-            <li key={r.id} role="option" aria-selected={sel === r.id} tabIndex={0} onClick={() => setSel(r.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(r.id) } }} data-testid="rc-item">
+            <li key={r.id} role="option" aria-selected={rule?.id === r.id} aria-busy={isTmp(r.id) || undefined} tabIndex={0} onClick={() => setSel(r.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(r.id) } }} data-testid="rc-item">
               <span className="code">{r.code || '—'}</span>
               <span className="tx">{r.text}</span>
               <span className="st">
@@ -65,7 +67,7 @@ export function RuleCards({ pid, view, session, scribe, act, aside }: { pid: str
         </ul>
       </section>
       <div className="rc-main">
-        {sel === 'new' || rule ? <Editor key={sel ?? 'none'} pid={pid} view={view} session={session} rule={rule} scribe={scribe} act={act} onCreated={id => setSel(id)} onDeleted={() => setSel(null)} />
+        {sel === 'new' || rule ? <Editor key={rule ? stableId(rule.id) : sel ?? 'none'} pid={pid} view={view} session={session} rule={rule} scribe={scribe} act={act} onCreated={id => setSel(id)} onDeleted={() => setSel(null)} />
           : <section className="card"><div className="bd muted" style={{ padding: 16 }}>{t('rc.pick')}</div></section>}
       </div>
       {aside && <div className="ws-col wb-side rc-aside">{aside}</div>}
@@ -113,8 +115,15 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
   const gap = check?.data_gap ?? rule?.data_gap
   const save = async () => {
     if (!f.text.trim()) { toast(t('rc.needText'), { ms: 5000 }); return }
-    if (rule) await act(() => wapi.update(pid, 'rules', rule.id, diff as Record<string, unknown>), t('rc.saved'))
-    else await act(async () => { const x = await wapi.create<Rule>(pid, 'rules', { ...outForm(f, meta.arity), code: f.code || undefined, origin: { session_id: session.id } } as Record<string, unknown>); onCreated(x.id) }, t('rc.created'))
+    // L63 : la fiche change à l'écran tout de suite (liste, complétude du serveur reprise à sa réponse) ; refus : valeurs et saisie reviennent, message traduit
+    if (rule) await act(() => wapi.update(pid, 'rules', rid(rule.id), diff as Record<string, unknown>), t('rc.saved'), { patch: vp.setRuleFields(rule.id, diff as unknown as Partial<Rule>), key: 'rule:' + stableId(rule.id), last: false })
+    else {
+      const tmp = vp.newTmpId('r'), body = { ...outForm(f, meta.arity), code: f.code || undefined } as Record<string, unknown>
+      onCreated(tmp)
+      const ok = await act(async () => { const x = await wapi.create<Rule>(pid, 'rules', { ...body, origin: { session_id: session.id } }); bindId(tmp, x.id); return x }, t('rc.created'),
+        { patch: vp.upsertRule(vp.tmpRule(tmp, body as unknown as Partial<Rule>, session.id)), key: 'rule:' + tmp, last: false, reconcile: (x: Rule) => vp.upsertRule(x) })
+      if (!ok) onCreated('new')
+    }
   }
   const exportOne = async () => { if (!rule) return; try { download(cardFileName(rule.code || rule.id), await wapi.ruleCard(pid, rule.id)) } catch (e) { toast(errText(e), { ms: 6000 }) } }
   const showDraft = async () => { if (!rule) return; try { setDraft(await wapi.ruleDraft(pid, rule.id)) } catch (e) { toast(errText(e), { ms: 7000 }) } }
@@ -189,8 +198,8 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
         </fieldset>
         {rule && <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.terms')}</legend>
           <div className="rc-terms">
-            {(rule.related_terms ?? []).map(id => { const tm = terms.find(x => x.id === id); return tm ? <span key={id} className="rc-chip">{tm.term}<button type="button" className="btn ghost sm iconly" aria-label={t('rc.unlink', { term: tm.term })} onClick={() => void act(() => wapi.unlinkRuleTerm(pid, rule.id, id))}><Icon name="xmark" /></button></span> : null })}
-            <select value="" aria-label={t('rc.linkTerm')} onChange={e => { const v = e.target.value; if (v) void act(() => wapi.linkRuleTerm(pid, rule.id, v)) }} data-testid="rc-link-term">
+            {(rule.related_terms ?? []).map(id => { const tm = terms.find(x => x.id === id); return tm ? <span key={id} className="rc-chip">{tm.term}<button type="button" className="btn ghost sm iconly" aria-label={t('rc.unlink', { term: tm.term })} onClick={() => void act(() => wapi.unlinkRuleTerm(pid, rid(rule.id), id), undefined, { patch: vp.setRuleTerms(rule.id, (rule.related_terms ?? []).filter(x => x !== id)), key: 'rule:' + stableId(rule.id) + ':terms', last: false })}><Icon name="xmark" /></button></span> : null })}
+            <select value="" aria-label={t('rc.linkTerm')} onChange={e => { const v = e.target.value; if (v) void act(() => wapi.linkRuleTerm(pid, rid(rule.id), v), undefined, { patch: vp.setRuleTerms(rule.id, [...(rule.related_terms ?? []).filter(x => x !== v), v]), key: 'rule:' + stableId(rule.id) + ':terms', last: false }) }} data-testid="rc-link-term">
               <option value="">{t('rc.linkTerm')}</option>{terms.filter(x => !(rule.related_terms ?? []).includes(x.id)).map(x => <option key={x.id} value={x.id}>{x.term}</option>)}</select>
           </div>
         </fieldset>}
@@ -204,10 +213,10 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
       <div className="rc-foot">
         {comp && comp.missing.length > 0 && <span className="muted rc-missing">{t('rc.missing', { list: comp.missing.map(m => t('rc.m.' + m.replace(/\[\d+\]$/, ''))).join(', ') })}</span>}
         <span className="grow" />
-        {rule && <button type="button" className="btn sm ghost danger" disabled={ro} onClick={() => void ask({ message: t('rc.deleteQ', { code: rule.code || rule.text.slice(0, 40) }), ok: t('common.delete'), danger: true }).then(v => { if (v) void act(async () => { await wapi.remove(pid, 'rules', rule.id); onDeleted() }) })}><Icon name="trash" />{t('common.delete')}</button>}
+        {rule && <button type="button" className="btn sm ghost danger" disabled={ro} onClick={() => void ask({ message: t('rc.deleteQ', { code: rule.code || rule.text.slice(0, 40) }), ok: t('common.delete'), danger: true }).then(v => { if (v) { onDeleted(); void act(async () => { await wapi.remove(pid, 'rules', rid(rule.id)) }, undefined, { patch: vp.removeRule(rule.id), key: 'rule:' + stableId(rule.id), last: false }) } })}><Icon name="trash" />{t('common.delete')}</button>}
         {rule && <button type="button" className="btn sm" onClick={() => void showDraft()} disabled={!clauseComplete(rule.logic?.condition, meta.arity) || !clauseComplete(rule.logic?.action, meta.arity)} title={t('rc.draftHint')} data-testid="rc-draft-btn"><Icon name="code" />{t('rc.draft')}</button>}
         {rule && <button type="button" className="btn sm" onClick={() => void exportOne()} data-testid="rc-export"><Icon name="file-export" />{t('rc.export')}</button>}
-        <button type="submit" className="btn primary" disabled={ro || !dirty || !f.text.trim()} data-testid="rc-save"><Icon name="floppy-disk" />{rule ? t('common.save') : t('rc.create')}</button>
+        <button type="submit" className="btn primary" disabled={ro || !dirty || !f.text.trim() || !!(rule && isTmp(rule.id))} data-testid="rc-save"><Icon name="floppy-disk" />{rule ? t('common.save') : t('rc.create')}</button>
       </div>
     </form>
   )

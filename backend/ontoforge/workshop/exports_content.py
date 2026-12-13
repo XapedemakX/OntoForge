@@ -134,6 +134,9 @@ L: dict[str, tuple[str, str]] = {
     # session report
     "session": ("Séance", "Session"), "project": ("Projet", "Project"), "date": ("Date", "Date"),
     "participants": ("Participants", "Participants"),
+    "proj_scope": ("Portée de la projection", "Projection scope"),   # L63 (D-L63-01)
+    "scope_strict": ("stricte (éléments de la séance seulement)", "strict (this session's items only)"),
+    "scope_wide": ("élargie (avec les éléments sans séance d'origine)", "wide (with items that have no session of origin)"),
     "s_framing": ("Cadrage", "Framing"), "objective": ("Objectif", "Objective"), "scope": ("Périmètre", "Scope"),
     "out_of_scope": ("Hors périmètre", "Out of scope"), "phases": ("Déroulé", "Timeline"),
     "phase": ("Phase", "Phase"), "planned": ("Prévu (min)", "Planned (min)"), "elapsed": ("Passé (min)", "Spent (min)"),
@@ -328,15 +331,17 @@ def rule_sheet(p: Project, rule_id: Optional[str], lang: str) -> Doc:
 
 # ---- session report -------------------------------------------------------------------------------------------------------
 
-def _mine(item_session: Optional[str], sid: str, scope: str) -> bool:
-    return scope == "project" or item_session in (None, "", sid)
+def _mine(item_session: Optional[str], sid: str, scope: str, strict: bool = False) -> bool:
+    """L63 (D-L63-01): a strict session reports its own items only; otherwise items without a session are included (L62)."""
+    return scope == "project" or item_session == sid or (not strict and item_session in (None, ""))
 
 
 def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> Doc:
     ws = p.workshop or WorkshopState()
     s: Session = svc.find(ws.sessions, sid, "session_not_found")
     i = _i(lang)
-    sel = lambda items: [x for x in items if _mine(x.origin.session_id, sid, scope)][:MAX_ROWS]   # noqa: E731
+    strict = s.strict_scope
+    sel = lambda items: [x for x in items if _mine(x.origin.session_id, sid, scope, strict)][:MAX_ROWS]   # noqa: E731
     terms = sel(ws.glossary)
     questions = sel(ws.questions)
     opens = sel(ws.open_points)
@@ -357,7 +362,7 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
     st = messages.SESSION_STATUS_LABELS[s.status][i]
     if s.status == "closed" and s.closed_at:
         st = t(lang, "closed_on", d=s.closed_at[:10])
-    b.append(KV([(t(lang, "s_status"), st)]))
+    b.append(KV([(t(lang, "s_status"), st), (t(lang, "proj_scope"), t(lang, "scope_strict" if strict else "scope_wide"))]))   # L63
     if s.agenda:   # L60 : le déroulé suit l'agenda de la séance (ordre, libellés, phases désactivées, consignes)
         b.append(H(2, t(lang, "phases")))
         rows = []
@@ -385,14 +390,14 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
 
     # 3 draft model
     b.append(H(1, f"3. {t(lang, 's_model')}"))
-    cmap = svc.concept_map(p, s)
+    cmap = svc.concept_map(p, s, only_session=strict and scope != "project")   # L63 : séance stricte, ses termes seulement
     names = {n["id"]: n["label"] for n in cmap["nodes"]}
     if cmap["nodes"]:
         b.append(P(f"{t(lang, 'concepts')} : " + safe(", ".join(n["label"] for n in cmap["nodes"]))))
     b.append(H(2, t(lang, "relations")))
     b.append(Table([t(lang, "subject"), t(lang, "verb"), t(lang, "object")],
                    [[safe(names.get(e["from"], "")), safe(e["label"]), safe(names.get(e["to"], ""))] for e in cmap["edges"]], [3, 3, 3]))
-    cand = [g for g in ws.glossary if g.candidate and (scope == "project" or _mine(g.origin.session_id, sid, scope))]
+    cand = [g for g in ws.glossary if g.candidate and (scope == "project" or _mine(g.origin.session_id, sid, scope, strict))]
     if cand:
         b.append(H(2, t(lang, "candidates")))
         b.append(Table([t(lang, "subject"), t(lang, "verb"), t(lang, "object")],
@@ -464,7 +469,7 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
     b.append(H(1, f"9. {t(lang, 's_disagreements')}"))
     ops = {o.id: o for o in ws.open_points}
     rows = []
-    for d in [x for x in ws.disagreements if _mine(x.session_id, sid, scope)][:MAX_ROWS]:
+    for d in [x for x in ws.disagreements if _mine(x.session_id, sid, scope, strict)][:MAX_ROWS]:
         a = by_id.get(d.term_id or "", d.term_text)
         z = by_id.get(d.other_term_id or "", d.other_term_text)
         what = f"« {a} » / « {z} »" if d.kind == "two_words" else f"« {a} »"

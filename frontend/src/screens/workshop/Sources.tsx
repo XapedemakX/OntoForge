@@ -1,33 +1,40 @@
 // Matrice des sources (L58, phase 3 « Source-to-Concept mapping ») : pour chaque concept, système source, identifiant pivot,
 // responsable de la donnée et classification ; colonnes vides signalées ; règles sans source vérifiable en « Data Gap ».
 // Données : GET …/data-sources/matrix ; écriture : POST / PUT / DELETE …/data-sources (scribe).
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useI18n } from '../../i18n'
 import { Icon } from '../../kit'
 import { FetchNote } from './common'
-import { useWorkshopFetch } from './live'
+import { useOverlay, useWorkshopFetch } from './live'
+import { bindId, isTmp, rid, stableId, useBoardWrites } from './boardWrites'
+import * as vp from './viewPatches'
 import type { Act } from './Board'
-import { wapi, type Session, type SourceLine, type Term } from './wapi'
+import { wapi, type Session, type SourceLine, type SourceMatrixView, type Term } from './wapi'
 
 const COLS = ['system', 'pivot_id', 'owner'] as const
 
 export function SourceMatrix({ pid, session, rev, scribe, act, aside, glossary = [] }: { pid: string; session: Session; rev: number; scribe: boolean; act: Act; aside?: React.ReactNode; glossary?: Term[] }) {
   const { t } = useI18n()
-  const { data: m, err, reload } = useWorkshopFetch(() => wapi.sourceMatrix(pid), pid, rev)
+  const f = useWorkshopFetch(() => wapi.sourceMatrix(pid), pid, rev)
+  const { err, reload } = f
+  const o = useOverlay<SourceMatrixView>(f.data, f.at)   // L63 : la matrice affichée = lecture du serveur + saisies en cours d'enregistrement
+  const m = o.data
+  const fail = useCallback((e: unknown) => act(() => Promise.reject(e)), [act])   // message traduit, annonce, relecture
+  const write = useBoardWrites(o.ov, f.at, reload, fail)
   if (!m) return <div className="ws-work-board"><FetchNote err={err} has={false} retry={() => void reload()} /></div>
   // revue scout U6 : un terme pas encore trié (passeport ou tampon) n'est pas dans la matrice ; le dire, sinon « 1 sur 1 » rassure à tort
   const inRows = new Set(m.rows.map(r => r.term_id))
   const untriaged = glossary.filter(x => !inRows.has(x.id) && !x.granularity?.decision && !x.candidate).length
   const level = (id?: string | null) => { const l = m.classification_levels.find(x => x.id === id); return l ? (l.label || t('rc.level.' + l.id)) : '' }
-  const save = (l: SourceLine, k: 'system' | 'pivot_id' | 'owner' | 'classification', v: string | null) => { if ((l[k] ?? null) !== v) void act(() => wapi.update(pid, 'data-sources', l.id, { [k]: v })) }
-  const add = (concept: string, termId: string | null) => act(() => wapi.create(pid, 'data-sources', { concept, term_id: termId, origin: { session_id: session.id } }))
+  const save = (l: SourceLine, k: 'system' | 'pivot_id' | 'owner' | 'classification', v: string | null) => { if ((l[k] ?? null) !== v) void write('source:' + stableId(l.id), vp.setSourceField(l.id, k, v), () => wapi.update(pid, 'data-sources', rid(l.id), { [k]: v }), false) }
+  const add = (concept: string, termId: string | null) => { const id = vp.newTmpId('s'); return write('source:' + id, vp.upsertSource(vp.tmpSource(id, concept, termId)), async () => { const r = await wapi.create<SourceLine>(pid, 'data-sources', { concept, term_id: termId, origin: { session_id: session.id } }); bindId(id, r.id); return r }, false, (r: SourceLine) => vp.upsertSource(r)) }
   const cells = (l: SourceLine) => [
       ...COLS.map(k => <td key={k} className={l.gaps.includes(k) ? 'gap' : ''}><Cell value={l[k]} label={t('sm.col.' + k)} disabled={!scribe} onSave={v => save(l, k, v)} testid={'sm-' + k} /></td>),
       <td key="c" className={l.gaps.includes('classification') ? 'gap' : ''}>
         <select value={l.classification ?? ''} disabled={!scribe} aria-label={t('sm.col.classification')} onChange={e => save(l, 'classification', e.target.value || null)} data-testid="sm-class">
           <option value="">{t('ws.choose')}</option>{m.classification_levels.map(x => <option key={x.id} value={x.id}>{x.label || t('rc.level.' + x.id)}</option>)}</select>
         <span className="sr">{level(l.classification)}</span></td>,
-      <td key="x"><button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('sm.delete')} title={t('sm.delete')} onClick={() => void act(() => wapi.remove(pid, 'data-sources', l.id))}><Icon name="trash" /></button></td>,
+      <td key="x"><button type="button" className="btn ghost sm iconly" disabled={!scribe} aria-label={t('sm.delete')} title={t('sm.delete')} onClick={() => void write('source:' + stableId(l.id), vp.removeSource(l.id), () => wapi.remove(pid, 'data-sources', rid(l.id)), false)}><Icon name="trash" /></button></td>,
   ]
   return (
     <div className="ws-work-board">
@@ -42,7 +49,7 @@ export function SourceMatrix({ pid, session, rev, scribe, act, aside, glossary =
             {m.rows.map(r => (
               <tbody key={r.term_id} className={r.covered ? 'ok' : 'todo'} data-testid="sm-row">
                 {(r.sources.length ? r.sources : [null]).map((l, i) => l ? (
-                  <tr key={l.id} data-testid="sm-line">{i === 0 && <th rowSpan={r.sources.length + 1} scope="rowgroup" className="concept"><b>{r.concept}</b>
+                  <tr key={stableId(l.id)} data-testid="sm-line" aria-busy={isTmp(l.id) || undefined}>{i === 0 && <th rowSpan={r.sources.length + 1} scope="rowgroup" className="concept"><b>{r.concept}</b>
                     {r.covered ? <small className="ok"><Icon name="circle-check" />{t('sm.covered')}</small> : <small className="todo"><Icon name="circle-half-stroke" />{t('sm.todo')}</small>}
                     {r.missing_pivot && <small className="todo">{t('sm.noPivot')}</small>}</th>}
                     {cells(l)}</tr>
@@ -51,7 +58,7 @@ export function SourceMatrix({ pid, session, rev, scribe, act, aside, glossary =
                     <td colSpan={5} className="muted sm-none">{t('sm.noSourceHint')}</td></tr>))}
                 <tr className="sm-addrow"><td colSpan={5}><button type="button" className="btn sm ghost" disabled={!scribe} onClick={() => void add(r.concept, r.term_id)} data-testid="sm-add"><Icon name="plus" />{t('sm.addSource')}</button></td></tr>
               </tbody>))}
-            {m.unlinked.length > 0 && <tbody><tr><th colSpan={6} className="sm-sub">{t('sm.unlinked')}</th></tr>{m.unlinked.map(l => <tr key={l.id} data-testid="sm-line"><th className="concept"><b>{l.concept}</b></th>{cells(l)}</tr>)}</tbody>}
+            {m.unlinked.length > 0 && <tbody><tr><th colSpan={6} className="sm-sub">{t('sm.unlinked')}</th></tr>{m.unlinked.map(l => <tr key={stableId(l.id)} data-testid="sm-line"><th className="concept"><b>{l.concept}</b></th>{cells(l)}</tr>)}</tbody>}
           </table>
           {!m.rows.length && <p className="muted sm-empty">{t('sm.empty')}</p>}
         </div>

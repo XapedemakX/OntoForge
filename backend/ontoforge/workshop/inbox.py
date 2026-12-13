@@ -243,9 +243,12 @@ def votes_for(pid: str, names: bool = True, items: Optional[list[dict]] = None) 
     return tallies(_load(pid) if items is None else items, names)
 
 
-def pending_brief(pid: str, limit: int = 12, sid: Optional[str] = None, loaded: Optional[list[dict]] = None) -> list[dict]:
-    """Pending proposals for the projected screen (D-L57-01): text only, marked « pending » by the screen; no author."""
-    items = [x for x in (_load(pid) if loaded is None else loaded) if x["kind"] in PROPOSALS and x["status"] == "pending" and (sid is None or x.get("session_id") in (None, sid))]
+def pending_brief(pid: str, limit: int = 12, sid: Optional[str] = None, loaded: Optional[list[dict]] = None,
+                  strict: bool = False) -> list[dict]:
+    """Pending proposals for the projected screen (D-L57-01): text only, marked « pending » by the screen; no author.
+    L63 (D-L63-01): ``strict``: proposals made without a session are left out."""
+    ok = (sid,) if strict else (None, sid)
+    items = [x for x in (_load(pid) if loaded is None else loaded) if x["kind"] in PROPOSALS and x["status"] == "pending" and (sid is None or x.get("session_id") in ok)]
     return [{"id": x["id"], "kind": x["kind"], "text": x["text"]} for x in items[-limit:]]
 
 

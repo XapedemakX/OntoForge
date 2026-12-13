@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 # Data Therapy run (D-L58-03, D-L58-04): framing, the four phases of the framework, wrap-up; planned minutes (playbook: 45, 30,
 # 30, 45 for phases 1 to 4; framing and wrap-up keep their L56 durations).
@@ -162,6 +162,10 @@ class Session(BaseModel):
     krakie: KrakieSettings = Field(default_factory=KrakieSettings)  # L58 : volume et rôle animateur de Krakie
     agenda: list[AgendaPhase] = Field(default_factory=list)  # L60 : déroulé de la séance (ordre, actives, durées, personnalisées)
     lifecycle_enabled: bool = False  # L60 (D-L60-01) : cycle de vie des termes promus, frise, signal « entité fantôme »
+    # L63 (D-L63-01) : projection stricte : vue projetée, carte, file projetée et compte rendu ne reprennent que les éléments nés
+    # dans la séance (origin.session_id) ; éteint : comportement L62 (éléments sans séance d'origine visibles partout). Vrai par
+    # défaut, y compris pour les séances enregistrées avant L63 (aucune donnée modifiée : voir ``service.orphans``).
+    strict_scope: StrictBool = True
     status: SessionStatus = "live"  # L60 (D-L58-05) : en cours, en pause, close
     status_changed_at: Optional[str] = None
     status_changed_by: Optional[str] = None

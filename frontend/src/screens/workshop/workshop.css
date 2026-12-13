@@ -484,8 +484,8 @@ html.ws-projecting { font-size: clamp(16px, 1.25vw, 32px); }
 .ses-ar small { color: var(--muted); }
 .ses-ar .btn { min-height: 44px; }
 .ses-phone { margin: 0 0 8px; align-items: flex-start; }
-.ses-opts .kk-cap { font-size: 14px; }
-.ses-opts .kk-cap small { font-size: 12.5px; }
+.ses-opts .kk-cap, .ses-scope .kk-cap { font-size: 14px; }
+.ses-opts .kk-cap small, .ses-scope .kk-cap small { font-size: 12.5px; }
 /* interrupteurs du tiroir : cible de 48 × 44 px, piste dessinée dedans */
 .ses-db .ws-tog, .ses-db .ws-tog[aria-checked="true"] { width: 48px; height: 44px; background: transparent; border-radius: 8px; }
 .ses-db .ws-tog::before { content: ""; position: absolute; left: 2px; top: 10px; width: 44px; height: 24px; border-radius: 12px; background: var(--line-strong); }
@@ -570,3 +570,9 @@ html.ws-projecting { font-size: clamp(16px, 1.25vw, 32px); }
 
 /* L62 : témoin de fraîcheur de la vue projetée, discret */
 .wsp-fresh { color: var(--muted); font-size: .75rem; margin-left: .4rem; font-variant-numeric: tabular-nums; }
+
+/* L63 : état discret de la projection stricte (pied de l'écran projeté) et avertissement des éléments masqués (tiroir) */
+.wsp-scope { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; opacity: .75; white-space: nowrap; }
+.ses-orph { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ses-orph small { display: block; }
+.ws-take-ro { color: var(--muted); }

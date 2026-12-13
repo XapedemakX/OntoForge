@@ -191,6 +191,7 @@ try {
     const P = await open('alice', { vp: { width: 390, height: 844 } })
     await P.page.locator('[data-testid=ses-open-phone]').tap(); await P.page.waitForSelector('[data-testid=ses-agenda-read]')
     log('L60 téléphone : déroulé en lecture, éditeur annoncé sur tablette ou ordinateur', /tablette ou (un )?ordinateur/i.test(await P.page.locator('[data-testid=ses-agenda-phone]').innerText()) && await P.page.locator('[data-testid=ses-agenda]').count() === 0)
+    log('L63 téléphone : « Prendre la main » absent du tiroir en vue participant (DF-L60-13)', await P.page.locator('[data-testid=ses-take]').count() === 0)
     log('L60 téléphone : aucun débordement (déroulé)', await overflow(P.page) <= 1, String(await overflow(P.page)))
     const sm = await drawerSmall(P.page)
     log('L60 téléphone : cibles tactiles d\'au moins 40 px (déroulé)', sm.length === 0, sm.slice(0, 6).join(' | '))

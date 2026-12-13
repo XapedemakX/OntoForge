@@ -14,9 +14,12 @@ import datetime as _dt
 import functools
 import hashlib
 import json
+import math
 import os
 import re
 import secrets
+import threading
+import time
 import unicodedata
 from typing import Any, Optional
 
@@ -290,25 +293,94 @@ def require_scribe(pid: str, seat: Optional[str]) -> None:
     raise WorkshopError(409, "scribe_required")
 
 
+# L63 (D-L63-02) : reprise forcée de la main, débit limité (mémoire du processus, comme les autres limiteurs)
+FORCE_WINDOW_S = 600
+_force_lock = threading.Lock()
+_force_by_project: dict[str, float] = {}
+_force_by_user: dict[str, list[float]] = {}
+
+
+def _env_int(name: str, default: int, low: int) -> int:
+    try:
+        return max(low, int(os.environ.get(name, str(default))))
+    except ValueError:
+        return default
+
+
+def force_cooldown_s() -> int:
+    return _env_int("ONTOFORGE_WORKSHOP_FORCE_COOLDOWN_S", 10, 0)
+
+
+def force_per_window() -> int:
+    return _env_int("ONTOFORGE_WORKSHOP_FORCE_PER_WINDOW", 5, 1)
+
+
+def _force_rate(pid: str, me: str) -> None:
+    """At most one forced take per project every ``force_cooldown_s()`` seconds and ``force_per_window()`` per account over
+    ``FORCE_WINDOW_S``: 429 ``force_too_soon`` otherwise (nothing recorded)."""
+    t = time.monotonic()
+    with _force_lock:
+        last = _force_by_project.get(pid)
+        wait = (last + force_cooldown_s() - t) if last is not None else 0
+        mine = [x for x in _force_by_user.get(me, []) if t - x < FORCE_WINDOW_S]
+        if len(mine) >= force_per_window():
+            wait = max(wait, mine[0] + FORCE_WINDOW_S - t)
+        if wait > 0:
+            secs = max(1, math.ceil(wait))
+            err = WorkshopError(429, "force_too_soon", seconds=secs)
+            err.headers = {"Retry-After": str(secs)}
+            raise err
+        _force_by_project[pid] = t
+        _force_by_user[me] = mine + [t]
+        if len(_force_by_project) > 5000:   # borne mémoire
+            _force_by_project.clear()
+        if len(_force_by_user) > 5000:
+            _force_by_user.clear()
+
+
+def reset_force_limits() -> None:
+    with _force_lock:
+        _force_by_project.clear()
+        _force_by_user.clear()
+
+
+def can_force(pid: str) -> bool:
+    """L63 (D-L63-02): any member with the editor or owner role may take the pen by force (never a reader)."""
+    from ..collab import access
+    c = access.current()
+    return c is None or access.role_for(pid, c.identity) in ("owner", "editor")
+
+
 def claim(pid: str, seat: Optional[str], force: bool) -> dict:
-    """Take (or renew) the pen. A busy pen is taken only with ``force`` and if it is idle or the caller owns the project."""
+    """Take (or renew) the pen. A busy pen is taken only with ``force`` by an editor or the owner (L63, D-L63-02; before:
+    the owner only), with ``If-Match`` and a rate limit; the forced take is logged and announced (``took_from``)."""
     from ..collab import access
     d = _read_seat(pid)
     me = user()
     if _matches(d, seat) and d["login"] == me:
         d["last_at"] = iso()
         _write_seat(pid, d)
-        return {"seat": seat, "scribe": scribe_view(pid, seat), "renewed": True}
+        return {"seat": seat, "scribe": scribe_view(pid, seat), "renewed": True, "forced": False}
+    forced = False
     if d and _active(d):
-        c = access.current()
-        is_owner = c is not None and access.role_for(pid, c.identity) == "owner"
-        if not (force and is_owner):
+        allowed = can_force(pid)
+        if not (force and allowed):
             raise WorkshopError(409, "scribe_busy", login=d["login"], since=_hhmm(d.get("since")),
-                                idle_min=max(1, idle_seconds() // 60), scribe=d["login"])
+                                idle_min=max(1, idle_seconds() // 60), scribe=d["login"], can_force=allowed)
+        c = access.current()
+        # pas de reprise « à l'aveugle » : version précise du projet exigée (``*`` refusé) ; le garde l'a déjà comparée à la version
+        # courante (409 ``conflict`` sinon) et sérialise les écritures du projet : jamais au milieu d'une écriture du scribe
+        if c is not None and c.identity.auth and access.parse_etag(c.if_match) in (None, -1):
+            raise WorkshopError(428, "precondition_required")
+        _force_rate(pid, me)
+        forced = True
     token = secrets.token_urlsafe(24)
     t = iso()
     _write_seat(pid, {"login": me, "seat": _hash(token), "since": t, "last_at": t, "previous": d["login"] if d else None})
-    return {"seat": token, "scribe": scribe_view(pid, token), "renewed": False, "took_from": d["login"] if d and d["login"] != me else None}
+    if forced:
+        access.log(pid, me, "scribe_forced", previous=d["login"])
+    return {"seat": token, "scribe": scribe_view(pid, token), "renewed": False,
+            "took_from": d["login"] if d and d["login"] != me else None, "forced": forced}
 
 
 def release(pid: str, seat: Optional[str]) -> None:
@@ -325,7 +397,7 @@ def release(pid: str, seat: Optional[str]) -> None:
 # ---- sessions -----------------------------------------------------------------------------------------------------------
 
 SESSION_FIELDS = {"title", "objective", "scope", "out_of_scope", "date", "phase", "timer", "phase_minutes", "participants", "focus", "show_reactions",
-                  "dots_per_person", "krakie", "agenda", "agenda_template", "lifecycle_enabled"}
+                  "dots_per_person", "krakie", "agenda", "agenda_template", "lifecycle_enabled", "strict_scope"}
 
 
 # ---- L60 : statut de séance, déroulé, libellés de phase ------------------------------------------------------------------
@@ -509,6 +581,10 @@ def apply_session(ws: WorkshopState, s: Session, body: dict) -> None:
         if not isinstance(body["lifecycle_enabled"], bool):
             raise WorkshopError(422, "bad_type", field="lifecycle_enabled", expected="booléen" if lang() == "fr" else "boolean")
         s.lifecycle_enabled = body["lifecycle_enabled"]
+    if "strict_scope" in body:   # L63 (D-L63-01) : projection stricte, réglable par le scribe
+        if not isinstance(body["strict_scope"], bool):
+            raise WorkshopError(422, "bad_type", field="strict_scope", expected="booléen" if lang() == "fr" else "boolean")
+        s.strict_scope = body["strict_scope"]
     if "timer" in body:
         action = choice(body["timer"], "timer", ("start", "pause", "reset"))
         if action == "start" and s.status != "live":   # L60 : minuteurs figés pendant la pause
@@ -1619,6 +1695,7 @@ def workshop_view(pid: str, p: Project, seat: Optional[str] = None) -> dict:
         "phases": [{"id": ph, "label": messages.PHASE_LABELS[ph][1 if lang() == "en" else 0], "planned_min": PHASE_MINUTES[ph]} for ph in PHASES],
         "agenda_templates": agenda_templates_view(),   # L60 : modèles de départ du déroulé
         "disagreement_markers": dz.markers(ws, None, None),   # L60 : marqueurs ≠ des termes en désaccord ouvert
+        "orphans": orphans(ws),   # L63 (D-L63-01) : éléments sans séance d'origine (masqués par une séance stricte)
         "legacy_phases": dict(LEGACY_PHASES),   # L58 : anciennes phases L56/L57 encore acceptées en entrée
         "rule_sheet": rule_sheet_meta(ws),
         "framework": framework_meta(lc),   # L58 : rôles des participants, questions d'or, issues d'un désaccord   # L58 : de quoi construire l'éditeur de fiche de règle
@@ -1691,14 +1768,88 @@ def _projected_focus(ws: WorkshopState, f: Focus) -> Optional[dict]:
     return out
 
 
+# ---- L63 (D-L63-01) : portée d'une séance, éléments orphelins -------------------------------------------------------------
+
+SCOPED = (("glossary", "glossary"), ("questions", "questions"), ("open_points", "open_points"), ("rules", "rules"))
+ATTACH_MAX = 4000
+
+
+def in_scope(s: Session, item_session: Optional[str]) -> bool:
+    """Is an item (by its origin session) shown in the views of session ``s``? Its own items always; items without an origin
+    session only when the session is not strict (L62 behaviour)."""
+    return item_session == s.id or (not s.strict_scope and not item_session)
+
+
+def _orphan_kind(ws: WorkshopState, item_session: Optional[str], known: Optional[set] = None) -> Optional[str]:
+    if not item_session:
+        return "no_session"
+    if item_session not in (known if known is not None else {x.id for x in ws.sessions}):
+        return "deleted_session"
+    return None
+
+
+def orphans(ws: WorkshopState) -> dict:
+    """Counts of the terms, questions, open points and rules whose origin session is empty or deleted (hidden by a strict
+    session). Numbers only."""
+    known = {x.id for x in ws.sessions}
+    out: dict[str, int] = {"count": 0, "no_session": 0, "deleted_session": 0}
+    for key, attr in SCOPED:
+        n = 0
+        for x in getattr(ws, attr):
+            k = _orphan_kind(ws, x.origin.session_id, known)
+            if k:
+                n += 1
+                out[k] += 1
+        out[key] = n
+        out["count"] += n
+    return out
+
+
+def attach_orphans(ws: WorkshopState, sid: str, body: Any) -> dict:
+    """Explicit gesture of the scribe: orphan items (all, or the ``ids`` given) now come from session ``sid``. The origin
+    phase is kept when the session's agenda has it, otherwise emptied; author and date are kept."""
+    s = find(ws.sessions, sid, "session_not_found")
+    check_writable(s, True)
+    body = body_dict(body if body is not None else {}, {"ids"})
+    ids = body.get("ids")
+    if ids is not None:
+        if not isinstance(ids, list) or not all(isinstance(i, str) and len(i) <= 40 for i in ids):
+            raise WorkshopError(422, "bad_type", field="ids", expected="liste de chaînes" if lang() == "fr" else "list of strings")
+        if len(ids) > ATTACH_MAX:
+            raise WorkshopError(422, "too_many", field="ids", max=ATTACH_MAX)
+    wanted = set(ids) if ids is not None else None
+    known = {x.id for x in ws.sessions}
+    phases = {a.id for a in s.agenda}
+    attached: dict[str, list[str]] = {}
+    seen: set[str] = set()
+    t = iso()
+    for key, attr in SCOPED:
+        attached[key] = []
+        for x in getattr(ws, attr):
+            seen.add(x.id)
+            if wanted is not None and x.id not in wanted:
+                continue
+            if _orphan_kind(ws, x.origin.session_id, known) is None:
+                continue
+            x.origin.session_id = sid
+            if x.origin.phase not in phases:
+                x.origin.phase = None
+            x.updated_at = t
+            attached[key].append(x.id)
+    done = {i for v in attached.values() for i in v}
+    skipped = [i for i in (ids or []) if i not in done][:50]
+    return {"session_id": sid, "count": len(done), "attached": attached, "skipped": skipped, "orphans": orphans(ws)}
+
+
 def projection(p: Project, sid: str) -> dict:
     """Read-only view for the projected screen: business vocabulary only (no IRI, no OWL term, no promotion detail)."""
     ws = p.workshop or WorkshopState()
     s = find(ws.sessions, sid, "session_not_found")
     last_event = _events().last_id(p.id)   # L62 : lu AVANT l'état : un événement publié pendant le calcul sera rejoué, jamais perdu
     # L62 : l'écran montre la séance, pas tout le projet : seuls les éléments nés dans cette séance (origin.session_id) sont repris ;
-    # d'une autre séance (ou supprimée) : absents ; sans séance d'origine : repris (éléments du projet). Les totaux de votes restent ceux du projet, par identifiant.
-    here = lambda x: x.origin.session_id in (None, sid)   # noqa: E731
+    # d'une autre séance (ou supprimée) : absents. L63 (D-L63-01) : sans séance d'origine, repris seulement si la séance n'est pas
+    # stricte (``in_scope``). Les totaux de votes restent ceux du projet, par identifiant.
+    here = lambda x: in_scope(s, x.origin.session_id)   # noqa: E731
     terms = [t for t in ws.glossary if here(t)]
     questions = [q for q in ws.questions if here(q)]
     open_points = [o for o in ws.open_points if here(o) and o.status == "open"]
@@ -1726,7 +1877,10 @@ def projection(p: Project, sid: str) -> dict:
                   **tv["phases"][s.phase], "label": phase_label(s, s.phase), "instruction": cur.instruction if cur else ""},
         "agenda": [{"id": a.id, "label": phase_label(s, a.id), "enabled": a.enabled, "planned_min": a.planned_min, "builtin": a.builtin}
                    for a in s.agenda],
-        "disagreement_markers": dz.markers(ws, board, sid),   # L60 : marqueurs ≠ (jamais de prénom)
+        # L60 : marqueurs ≠ (jamais de prénom) ; L63 : séance stricte, ceux des termes de la séance seulement
+        "disagreement_markers": [m for m in dz.markers(ws, board, sid)
+                                 if m["kind"] != "term" or not s.strict_scope or m["id"] in {t.id for t in terms}],
+        "strict_scope": s.strict_scope,   # L63 (D-L63-01)
         "participants": [{"first_name": x.first_name, "role": x.role, "framework_role": x.framework_role} for x in s.participants],
         "focus": focus,
         "glossary": [{"id": t.id, "term": t.term, "definition": t.definition, "synonyms": t.synonyms, "status": t.status,
@@ -1738,7 +1892,7 @@ def projection(p: Project, sid: str) -> dict:
         "open_points": [{"id": o.id, "text": o.text, "owner": o.owner} for o in open_points],
         "rules": [{"id": r.id, "text": r.text} for r in rules],
         "map": concept_map(p, s, only_session=True),
-        "pending": _inbox().pending_brief(p.id, sid=sid, loaded=box),
+        "pending": _inbox().pending_brief(p.id, sid=sid, loaded=box, strict=s.strict_scope),
         "board": _board().projection(p.id, sid, s.phase, board),   # L58 : mur de la séance, sans prénom humain ni bac de Krakie
         "requests": _requests().projection(p.id, ws, sid),   # L61 : compteurs et file des mains levées, sans compte ni prénom
         "last_event_id": last_event, "server_time": iso(),
@@ -1768,7 +1922,7 @@ def concept_map(p: Project, s: Optional[Session] = None, only_session: bool = Fa
         return ln if ln and re.fullmatch(r"[\w .\-]+", ln) else ("unlabelled element" if lang() == "en" else "élément sans libellé")
 
     # L62 : `only_session` (écran projeté) : seuls les termes de la séance comptent (les classes des relations de ces termes sont ajoutées plus bas)
-    scoped = [t for t in ws.glossary if not only_session or s is None or t.origin.session_id in (None, s.id)]
+    scoped = [t for t in ws.glossary if not only_session or s is None or in_scope(s, t.origin.session_id)]   # L63 : selon strict_scope
     for t in scoped:
         if t.promoted and promotion_state(onto, t.promoted) == "active" and t.promoted.iri in onto.classes:
             by_iri.setdefault(t.promoted.iri, {"id": t.id, "label": t.term, "status": t.status, "focus": t.id == focus_id})

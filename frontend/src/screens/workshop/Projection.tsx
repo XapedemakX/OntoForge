@@ -177,6 +177,7 @@ export function Projection({ pid, sid }: { pid: string; sid: string }) {
           {!feed.length && <span>{t('ws.pj.counts', { terms: data.counts.terms, v: data.counts.validated, q: data.counts.questions })}</span>}
         </div>
         <RequestsBand req={data.requests} />
+        {data.strict_scope !== undefined && <span className="wsp-scope" data-testid="wsp-scope" data-strict={data.strict_scope ? 1 : 0} title={t(data.strict_scope ? 'ws.pj.scopeStrictTitle' : 'ws.pj.scopeWideTitle')}><Icon name={data.strict_scope ? 'filter' : 'layer-group'} />{t(data.strict_scope ? 'ws.pj.scopeStrict' : 'ws.pj.scopeWide')}</span>}
         <span className="pts"><Icon name="flag" />{t('ws.openPoints')} : <b>{data.counts.open_points}</b></span>
       </footer>
     </div>

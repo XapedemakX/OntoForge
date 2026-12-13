@@ -2,7 +2,9 @@
 // moins de 100 ms : déplacement d'un post-it, interrupteur, phase, minuteur, ajout d'un post-it, gommette (téléphone 390×844). Un refus
 // du serveur (relais qui répond 422) remet tout en place, avec un message traduit, une annonce `role="alert"` et sans perdre la saisie.
 // Usage : cd frontend && npm run build && cd .. && BACKEND_PORT=8972 FRONT_PORT=4972 PYTHON=python3 node tools/recette/l62_reactivite.mjs
-// Captures : journal/L62/screens/.
+// L63 : étendu aux écritures lourdes (groupe → terme, désaccords, fiches de règle, matrice des sources, participants, glossaire) ; MEASURES_OUT=fichier.json écrit le tableau
+// des mesures ; PROBE_WAIT=4500 DIST_DIR=<ancien build> mesure l'état « avant » (les contrôles de budget échouent alors, c'est voulu).
+// Captures : journal/L62/screens/ (L62) et journal/L63/screens/ (L63).
 import { createRequire } from 'node:module'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, existsSync, readFileSync, statSync } from 'node:fs'
@@ -16,6 +18,7 @@ let chromium
 try { ({ chromium } = require('playwright')) } catch { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')) }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SHOTS = path.join(ROOT, 'journal/L62/screens'); mkdirSync(SHOTS, { recursive: true })
+const SHOTS63 = path.join(ROOT, 'journal/L63/screens'); mkdirSync(SHOTS63, { recursive: true })
 const BP = process.env.BACKEND_PORT || 8962, FP = process.env.FRONT_PORT || 4962
 const PY = process.env.PYTHON || (existsSync('/home/claude/venv/bin/python') ? '/home/claude/venv/bin/python' : 'python3')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -34,7 +37,7 @@ run(PY, ['-m', 'uvicorn', 'ontoforge.main:app', '--port', String(BP), '--log-lev
   cwd: path.join(ROOT, 'backend'), env: { ...process.env, ONTOFORGE_DATA: data, ONTOFORGE_LOCAL_STORE_DIR: path.join(data, 'ls'), ONTOFORGE_LLM_PROVIDER: 'mock',
     ONTOFORGE_AUTH: 'password', ONTOFORGE_AUTH_USERS: `${hashOf('alice')};${hashOf('bob')};${hashOf('carol')}`, ONTOFORGE_SECRET_KEY: secret, ONTOFORGE_COOKIE_SECURE: '0' } })
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8' }
-const DIST = path.join(ROOT, 'frontend/dist')
+const DIST = process.env.DIST_DIR || path.join(ROOT, 'frontend/dist')   // L63 : DIST_DIR = build de comparaison (mesures « avant »)
 // relais /api sans tampon : le flux d'événements (Server-Sent Events) passe octet par octet
 // latence injectée : `net.delay` ms avant chaque requête d'écriture ou de lecture (hors flux d'événements et connexion) ; `net.refuse` : motif d'écriture refusé (422)
 const net = { delay: 0, refuse: null, hits: [] }
@@ -79,7 +82,7 @@ const fetchJ = (page, method, url, body) => page.evaluate(async ([m, u, b]) => {
   return { status: r.status, json: await r.json().catch(() => null) }
 }, [method, url, body])
 const calm = async page => { try { await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, null, { timeout: 7000 }) } catch {} await sleep(200) }
-const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(SHOTS, name + '.png') }) }
+const shot = async (page, name) => { await calm(page); await page.screenshot({ path: path.join(/^(groupe|glossaire|desaccord|sources|fiche|participants|projection|strict|main)/.test(name) ? SHOTS63 : SHOTS, name + '.png') }) }
 /** Attend qu'une condition soit vraie dans la page ; renvoie la durée en ms (ou -1). */
 const until = async (page, fn, arg, timeout = 8000) => { const t0 = Date.now(); try { await page.waitForFunction(fn, arg, { timeout, polling: 50 }); return Date.now() - t0 } catch { return -1 } }
 
@@ -263,6 +266,133 @@ await shot(A.page, 'apres-refus')
   log('téléphone : le retrait de la gommette est immédiat', await B.page.locator('[data-testid=wb-list] [data-testid=wb-note]:has-text("Ordre de réparation") .dots').count() === 0)
   await sleep(LAT + 800)
 }
+
+
+// ---- 5. L63 : écritures lourdes -----------------------------------------------------------------------------------------------------------
+// Chaque geste est mesuré (ms entre le geste et son effet à l'écran, 1,5 s de latence serveur) ; un refus du serveur remet tout en place.
+const rows = []
+const WAIT = Number(process.env.PROBE_WAIT || 300)
+const seatOf = page => page.evaluate(id => sessionStorage.getItem('of.ws.seat.' + id), pid)
+const wcall = async (page, method, url, body) => {
+  const seat = await seatOf(page)
+  return page.evaluate(async ([m, u, b, st]) => { const r = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', ...(st ? { 'X-Workshop-Seat': st } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) }); return { status: r.status, json: await r.json().catch(() => null) } }, [method, url, body, seat])
+}
+const probe2 = (page, type, pred) => page.evaluate(([type, pred]) => {
+  window.__p = { t0: null, t1: null }
+  const fn = new Function('return (' + pred + ')()')
+  const on = () => { window.__p.t0 = performance.now(); document.removeEventListener(type, on, true) }
+  document.addEventListener(type, on, true)
+  const check = () => { if (window.__p.t0 !== null && window.__p.t1 === null && fn()) window.__p.t1 = performance.now() }
+  if (window.__pmo) window.__pmo.disconnect()
+  if (window.__pit) clearInterval(window.__pit)
+  window.__pit = setInterval(check, 4)   // les valeurs de champ changent sans mutation du DOM
+  window.__pmo = new MutationObserver(check); window.__pmo.observe(document.body, { attributes: true, childList: true, subtree: true, characterData: true })
+}, [type, pred])
+const took = page => page.evaluate(() => (window.__p.t1 === null ? -1 : Math.round(window.__p.t1 - window.__p.t0)))
+/** Mesure un geste : `type` = événement qui le déclenche (t0), `pred` = condition de page (source de fonction) qui prouve l'effet. */
+const measure = async (name, page, type, pred, action) => {
+  await probe2(page, type, pred)
+  await action()
+  await sleep(WAIT)
+  const ms = await took(page)
+  rows.push({ name, ms })
+  log(`${name} : effet à l'écran en moins de ${BUDGET} ms avec ${LAT} ms de latence`, ms >= 0 && ms < BUDGET, ms < 0 ? `plus de ${WAIT} ms` : `${ms} ms`)
+  return ms
+}
+const alertText = page => page.locator('[data-testid=ws-alert]').innerText()
+const sid0 = (await fetchJ(A.page, 'GET', W(pid))).json.sessions[0].id
+net.delay = 0
+// semences (sans latence) : deux termes en deux mots, un groupe de post-it, une règle
+const seedTerm = async term => (await wcall(A.page, 'POST', W(pid) + '/glossary', { term, status: 'heard', origin: { session_id: sid0 } })).json
+const tA = await seedTerm('Ordre de fabrication'), tB = await seedTerm('OF')
+const board0 = (await fetchJ(A.page, 'GET', W(pid) + '/board?session_id=' + sid0)).json
+const noteIds = board0.notes.slice(0, 2).map(n => n.id)
+const grp = (await wcall(A.page, 'POST', W(pid) + '/board/groups', { session_id: sid0, name: 'Intervention', x: 40, y: 340, note_ids: noteIds })).json
+await A.page.reload(); await A.page.waitForSelector('[data-testid=ws-screen][data-mode=ba]')
+await A.page.click('[data-testid=ws-phase-discovery]'); await sleep(300)
+net.delay = LAT
+// 5a. groupe → terme
+await measure('groupe → terme', A.page, 'click', `() => !!document.querySelector('[data-testid=wb-term-chip]')`, () => A.page.locator('[data-testid=wb-to-term]').first().click())
+log('groupe → terme : marqué « dans le glossaire » une seule fois, aucune requête de plus qu\'une', net.hits.filter(h => /to-term/.test(h)).length === 1, net.hits.filter(h => /to-term/.test(h)).join(' | '))
+await sleep(LAT + 1200)
+log('groupe → terme : confirmé par le serveur (terme au glossaire, puce toujours là)', (await fetchJ(A.page, 'GET', W(pid))).json.glossary.some(g => g.term === 'Intervention') && await A.page.locator('[data-testid=wb-term-chip]').count() >= 1)
+await shot(A.page, 'groupe-terme')
+// 5b. glossaire : ajouter un terme
+await A.page.click('[data-testid=ws-view-glossary]'); await A.page.waitForSelector('[data-testid=ws-add-term]')
+await measure('glossaire : ajouter un terme', A.page, 'keydown', `() => [...document.querySelectorAll('[data-testid=ws-glossary] [role=option]')].some(e => e.textContent.includes('Chantier'))`,
+  async () => { await A.page.fill('[data-testid=ws-add-term]', 'Chantier'); await A.page.press('[data-testid=ws-add-term]', 'Enter') })
+log('glossaire : champ vidé aussitôt', (await A.page.inputValue('[data-testid=ws-add-term]')) === '')
+await sleep(LAT + 1200)
+log('glossaire : un seul « Chantier » après confirmation', await A.page.locator('[data-testid=ws-glossary] [role=option]:has-text("Chantier")').count() === 1)
+// 5c. désaccords : signaler, trancher
+await A.page.click('[data-testid=ws-view-disagreements]'); await A.page.waitForSelector('[data-testid=dz-view]')
+await A.page.click('[data-testid=dz-report]')
+await A.page.click('[data-testid=dz-r-two_words]')
+await A.page.selectOption('[data-testid=dz-r-a]', { label: 'Ordre de fabrication' }).catch(() => {})
+await A.page.selectOption('[data-testid=dz-r-b]', { label: 'OF' }).catch(() => {})
+const nDz0 = await A.page.locator('[data-testid=dz-item]').count()
+await measure('désaccord : signaler', A.page, 'click', `() => document.querySelectorAll('[data-testid=dz-item]').length > ${nDz0}`, () => A.page.click('[data-testid=dz-r-add]'))
+await sleep(LAT + 1200)
+log('désaccord : un seul signalement après confirmation', await A.page.locator('[data-testid=dz-item]').count() === nDz0 + 1)
+await A.page.locator('[data-testid=dz-item]').first().click()
+await A.page.click('[data-testid=dz-c-keep_both]')
+const nDz1 = await A.page.locator('[data-testid=dz-item]').count()
+await measure('désaccord : trancher', A.page, 'click', `() => document.querySelectorAll('[data-testid=dz-item]').length < ${nDz1}`, () => A.page.click('[data-testid=dz-apply]'))
+await sleep(LAT + 1200)
+await shot(A.page, 'desaccord-tranche')
+// 5d. fiches de règle : créer, enregistrer, classer
+await A.page.click('[data-testid=ws-view-rules]'); await A.page.waitForSelector('[data-testid=rc-list]')
+await A.page.click('[data-testid=rc-new]')
+await A.page.fill('[data-testid=rc-text]', 'Un ordre porte une date de début')
+const nRc0 = await A.page.locator('[data-testid=rc-item]').count()
+await measure('fiche de règle : créer', A.page, 'click', `() => document.querySelectorAll('[data-testid=rc-item]').length > ${nRc0}`, () => A.page.click('[data-testid=rc-save]'))
+await sleep(LAT + 1200)
+log('fiche de règle : une seule fiche après confirmation', await A.page.locator('[data-testid=rc-item]').count() === nRc0 + 1)
+await A.page.fill('[data-testid=rc-because]', 'Pour planifier')
+await measure('fiche de règle : enregistrer un champ', A.page, 'click', `() => document.querySelector('[data-testid=rc-save]').disabled === true`, () => A.page.click('[data-testid=rc-save]'))
+await sleep(LAT + 1200)
+await A.page.selectOption('[data-testid=rc-class]', { index: 1 })
+await measure('fiche de règle : classification', A.page, 'click', `() => document.querySelector('[data-testid=rc-save]').disabled === true`, () => A.page.click('[data-testid=rc-save]'))
+await sleep(LAT + 1200)
+// 5e. matrice des sources : ajouter une ligne, saisir une cellule
+net.delay = 0; await wcall(A.page, 'PUT', W(pid) + '/glossary/' + tA.id, { granularity: { decision: 'concept' } }); await sleep(1500); net.delay = LAT
+await A.page.click('[data-testid=ws-view-sources]'); await A.page.waitForSelector('[data-testid=sm-view]')
+const nSm0 = await A.page.locator('[data-testid=sm-line]').count()
+await measure('sources : ajouter une ligne', A.page, 'click', `() => document.querySelectorAll('[data-testid=sm-line]').length > ${nSm0}`, () => A.page.locator('[data-testid=sm-add]').first().click())
+await sleep(LAT + 1200)
+const gaps0 = await A.page.locator('td.gap').count()
+await measure('sources : saisir un système', A.page, 'keydown', `() => document.querySelectorAll('td.gap').length < ${gaps0}`, async () => { const c = A.page.locator('[data-testid=sm-system]').first(); await c.fill('SAP'); await c.press('Enter') })
+await sleep(LAT + 1200)
+log('sources : valeur enregistrée côté serveur', (await fetchJ(A.page, 'GET', W(pid) + '/data-sources/matrix')).json.rows.some(r => r.sources.some(l => l.system === 'SAP')))
+await shot(A.page, 'sources')
+// 5f. participants : ajouter, changer de rôle (phase de cadrage)
+await A.page.click('[data-testid=ws-phase-framing]'); await sleep(300)
+await A.page.waitForSelector('[data-testid=ws-people]', { timeout: 8000 }).catch(() => {})
+if (await A.page.locator('[data-testid=ws-people]').count()) {
+  const nP0 = await A.page.locator('[data-testid=ws-person]').count()
+  await A.page.fill('[data-testid=ws-person-name]', 'Camille')
+  await measure('participants : ajouter', A.page, 'click', `() => document.querySelectorAll('[data-testid=ws-person]').length > ${nP0}`, () => A.page.click('[data-testid=ws-person-add]'))
+  await sleep(LAT + 1200)
+  log('participants : une seule Camille après confirmation', await A.page.locator('[data-testid=ws-person]').count() === nP0 + 1)
+  const sel = A.page.locator('[data-testid=ws-person-role]').first()
+  await measure('participants : rôle', A.page, 'change', `() => document.querySelector('[data-testid=ws-person-role]').value === 'domain_expert'`, () => sel.selectOption('domain_expert'))
+  await sleep(LAT + 1200)
+  log('participants : rôle enregistré côté serveur', (await fetchJ(A.page, 'GET', W(pid))).json.sessions[0].participants.some(p => p.framework_role === 'domain_expert'))
+} else log('participants : panneau non trouvé en phase de cadrage', false)
+// 5g. refus (422) : tout revient, message traduit, saisie rendue
+net.refuse = /to-term|\/rules|\/data-sources|\/glossary|\/disagreement|\/sessions\//
+{
+  await A.page.click('[data-testid=ws-phase-discovery]').catch(() => {}); await A.page.click('[data-testid=ws-view-glossary]'); await sleep(2200); net.refuse = /to-term|\/rules|\/data-sources|\/glossary|\/disagreement|\/sessions\//
+  await A.page.fill('[data-testid=ws-add-term]', 'Refusé').catch(() => {})
+  await A.page.press('[data-testid=ws-add-term]', 'Enter').catch(() => {})
+  await sleep(BUDGET)
+  log('refus : le terme apparaît d\'abord', await A.page.locator('[data-testid=ws-glossary] [role=option]:has-text("Refusé")').count() === 1)
+  await sleep(LAT + 800)
+  log('refus : le terme disparaît, le mot revient dans le champ, message annoncé', await A.page.locator('[data-testid=ws-glossary] [role=option]:has-text("Refusé")').count() === 0 && (await A.page.inputValue('[data-testid=ws-add-term]')) === 'Refusé' && (await alertText(A.page)).trim().length > 0, await alertText(A.page))
+}
+net.refuse = null
+log('tableau des mesures : ' + rows.length + ' gestes', rows.length >= 9, JSON.stringify(rows))
+if (process.env.MEASURES_OUT) (await import('node:fs')).writeFileSync(process.env.MEASURES_OUT, JSON.stringify(rows, null, 1))
 
 // ---- 4. réduction des animations : aucun mouvement pour l'enregistrement en cours ------------------------------------------------------------------
 {

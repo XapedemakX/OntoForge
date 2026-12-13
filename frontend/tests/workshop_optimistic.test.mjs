@@ -102,3 +102,65 @@ test('isEchoOf : l\'écho de son propre geste (même époque, rang inférieur ou
   assert.equal(isEchoOf('cd34-1', 'ab12-7'), false)    // autre époque : le serveur a redémarré
   assert.equal(isEchoOf('ab12-5', null), false); assert.equal(isEchoOf(undefined, 'ab12-7'), false)
 })
+
+// ---- L63 : écritures lourdes (glossaire, désaccords, fiches de règle, sources, participants, rattachement) ----
+const wv = () => ({
+  sessions: [{ id: 's1', participants: [{ id: 'p1', first_name: 'Ana', role: '', kind: 'human' }, { id: 'k', first_name: 'Krakie', kind: 'krakie' }] }],
+  glossary: [{ id: 't1', term: 'Ordre', definition: '', synonyms: [], not_confused_with: '', origin: { session_id: 's1' } }, { id: 't2', term: 'Commande', definition: 'x', synonyms: [], not_confused_with: '', origin: { session_id: null } }],
+  questions: [{ id: 'q1', text: '?', origin: { session_id: 'gone' } }], open_points: [], rules: [{ id: 'r1', text: 'R', related_terms: [], origin: { session_id: 's1' } }],
+  disagreements: [{ id: 'd1', status: 'open', outcome: null, kind: 'two_words', term_id: 't1', other_term_id: 't2' }], orphans: { count: 2 },
+})
+test('L63 terme provisoire : ajouté, pas de doublon avec la lecture du serveur, retiré par removeTerm', () => {
+  const tmp = vp.tmpTerm('t-tmp-1', 'Nouveau', 's1')
+  assert.equal(vp.upsertTerm(tmp)(wv()).glossary.length, 3)
+  const withSrv = vp.upsertTerm({ ...tmp, id: 't9' })(wv())   // la lecture du serveur porte déjà « Nouveau » sous son vrai identifiant
+  assert.equal(vp.upsertTerm(tmp)({ ...withSrv }).glossary.length, 3)
+  assert.equal(vp.removeTerm('t1')(wv()).glossary.length, 1)
+})
+test('L63 désaccord : fusion (l\'autre devient synonyme), distinction (à ne pas confondre), signalement tranché, point ouvert listé', () => {
+  const merge = vp.applyDisagreement({ kind: 'two_words', outcome: 'merge', termId: 't1', body: { other_term_id: 't2', definition: 'def' }, reported: 'd1', tmpId: 'x-tmp-1' })(wv())
+  assert.deepEqual(merge.glossary.map(g => g.id), ['t1']); assert.deepEqual(merge.glossary[0].synonyms, ['Commande']); assert.equal(merge.glossary[0].definition, 'def')
+  assert.equal(merge.disagreements[0].status, 'resolved')
+  const both = vp.applyDisagreement({ kind: 'two_words', outcome: 'keep_both', termId: 't1', body: { other_term_id: 't2' }, reported: null, tmpId: 'x-tmp-1' })(wv())
+  assert.match(both.glossary[0].not_confused_with, /Commande/); assert.match(both.glossary[1].not_confused_with, /Ordre/)
+  const op = vp.applyDisagreement({ kind: 'two_words', outcome: 'open_point', termId: 't1', body: { other_term_id: 't2', owner: 'Ana', session_id: 's1' }, reported: 'd1', tmpId: 'o-tmp-1' })(wv())
+  assert.equal(op.open_points.length, 1); assert.equal(op.open_points[0].owner, 'Ana')
+  assert.equal(vp.applyDisagreement({ kind: 'two_words', outcome: 'open_point', termId: 't1', body: {}, tmpId: 'o-tmp-1' })(op).open_points.length, 1)   // idempotent
+})
+test('L63 désaccord : la réponse du serveur remplace les provisoires', () => {
+  const eff = vp.applyDisagreement({ kind: 'same_word', outcome: 'keep_both', termId: 't1', body: { term: 'Ordre (2)', definition: 'd' }, tmpId: 't-tmp-9' })(wv())
+  assert.ok(eff.glossary.some(g => g.id === 't-tmp-9'))
+  const ov = new Overlay(); const a = ov.add('k', eff2 => eff(eff2)); const b = ov.add('k:real', vp.reconcileDisagreement({ term: wv().glossary[0], other: null, created: { id: 't7', term: 'Ordre (2)' }, deleted: null, open_point: null }))
+  ov.settle(b, 5); ov.drop(a)
+  assert.deepEqual(ov.view(wv(), 0, 6).glossary.map(g => g.id), ['t1', 't2', 't7'])
+})
+test('L63 fiche de règle : champs, création provisoire, liens termes, suppression', () => {
+  assert.equal(vp.setRuleFields('r1', { severity: 'critical' })(wv()).rules[0].severity, 'critical')
+  assert.equal(vp.upsertRule(vp.tmpRule('r-tmp-1', { text: 'N' }, 's1'))(wv()).rules.length, 2)
+  assert.deepEqual(vp.setRuleTerms('r1', ['t1'])(wv()).rules[0].related_terms, ['t1'])
+  assert.equal(vp.removeRule('r1')(wv()).rules.length, 0)
+})
+test('L63 matrice des sources : cellule (colonne vide recalculée), ajout, suppression', () => {
+  const m = () => ({ rows: [{ term_id: 't1', concept: 'Ordre', sources: [{ id: 'ds1', concept: 'Ordre', term_id: 't1', system: '', pivot_id: '', owner: '', classification: null, gaps: ['system', 'pivot_id', 'owner', 'classification'] }], covered: false, missing_pivot: true }], unlinked: [] })
+  const a = vp.setSourceField('ds1', 'system', 'SAP')(m()); assert.equal(a.rows[0].sources[0].system, 'SAP'); assert.ok(!a.rows[0].sources[0].gaps.includes('system'))
+  assert.ok(vp.setSourceField('ds1', 'system', '')(a).rows[0].sources[0].gaps.includes('system'))
+  assert.equal(vp.upsertSource(vp.tmpSource('s-tmp-1', 'Ordre', 't1'))(m()).rows[0].sources.length, 2)
+  assert.equal(vp.upsertSource(vp.tmpSource('s-tmp-2', 'Libre', null))(m()).unlinked.length, 1)
+  assert.equal(vp.removeSource('ds1')(m()).rows[0].sources.length, 0)
+})
+test('L63 participants : la liste humaine est remplacée, Krakie reste', () => {
+  const v = vp.setParticipants('s1', [{ id: 'p1', first_name: 'Ana', role: 'BA' }, { id: 'p-tmp-1', first_name: 'Bob', role: '' }])(wv())
+  assert.deepEqual(v.sessions[0].participants.map(p => p.id), ['p1', 'p-tmp-1', 'k'])
+  assert.equal(v.sessions[0].participants.filter(p => p.kind === 'krakie').length, 1); assert.equal(v.sessions[0].participants.length, 3)
+})
+test('L63 rattachement des orphelins : sans séance ou séance supprimée, puis réponse du serveur', () => {
+  const a = vp.attachOrphans('s1')(wv())
+  assert.equal(a.glossary[1].origin.session_id, 's1'); assert.equal(a.questions[0].origin.session_id, 's1'); assert.equal(a.orphans.count, 0)
+  const r = vp.attachOrphans('s1', { session_id: 's1', count: 1, attached: { glossary: ['t2'], questions: [], open_points: [], rules: [] }, skipped: [], orphans: { count: 1 } })(wv())
+  assert.equal(r.glossary[1].origin.session_id, 's1'); assert.equal(r.questions[0].origin.session_id, 'gone'); assert.equal(r.orphans.count, 1)
+})
+test('L63 groupe → terme : le groupe porte tout de suite son résultat', () => {
+  const b = { notes: [], pending: [], groups: [{ id: 'g1', name: 'G', result: null }], links: [{ id: 'l1', result: null }], dots: {} }
+  assert.equal(bp.setGroupResult('g1', { kind: 'term', id: 't-tmp-1', at: '' })(b).groups[0].result.id, 't-tmp-1')
+  assert.equal(bp.setLinkResult('l1', { kind: 'term', id: 't-tmp-2', at: '' })(b).links[0].result.kind, 'term')
+})

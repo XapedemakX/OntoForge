@@ -58,6 +58,8 @@ export const ERROR_CODES = [
   // L61 : demandes des participants (journal/L61/contrat.md §2)
   'request_not_found', 'request_target_not_found', 'request_subject_required', 'request_already_open', 'request_limit', 'request_rate',
   'request_bad_transition', 'request_not_author',
+  // L63 : reprise de la main, version du projet (journal/L63/contrat.md §2)
+  'force_too_soon', 'precondition_required', 'conflict',
 ] as const
 const KNOWN = new Set<string>(ERROR_CODES)
 /** Clé i18n d'un code d'erreur, ou null (le message `detail` du serveur sert alors de secours). */
@@ -116,6 +118,7 @@ export const EVENT_TYPES = [
   'disagreement.added', 'disagreement.updated', 'disagreement.deleted',   // L58 : désaccords signalés enregistrés (B1)
   'session.paused', 'session.resumed', 'session.closed', 'session.reopened', 'snapshot.created', 'snapshot.deleted',   // L60
   'term.lifecycle_changed', 'markers.changed',
+  'scribe.taken_over', 'items.attached',   // L63 : reprise de la main, éléments rattachés à une séance
   'request.created', 'request.updated',   // L61 : demandes des participants (ni compte, ni prénom, ni texte)
   'tick', 'reset', 'bye',
 ] as const
@@ -139,7 +142,7 @@ export function scribeNeedsReload(type: string, holdsPen: boolean): boolean {
   if (type === 'tick' || type === 'bye') return false
   if (!holdsPen) return true
   // L58 : post-it, gommettes et liens des participants (tout membre trace un lien), post-it de Krakie au bac
-  return type.startsWith('contribution.') || type === 'votes.changed' || type === 'scribe.changed' || type === 'reset'
+  return type.startsWith('contribution.') || type === 'votes.changed' || type === 'scribe.changed' || type === 'scribe.taken_over' || type === 'items.attached' || type === 'reset'
     || type === 'note.added' || type === 'note.updated' || type === 'note.deleted' || type === 'note.pending' || type === 'dots.changed'
     || type.startsWith('link.')
 }

@@ -207,7 +207,7 @@ await A.page.keyboard.press('Escape')
 await A.page.locator('[data-testid=wb-prov] button').first().click().catch(() => {})
 await A.page.click("[data-testid=wb-link-label]"); await A.page.waitForSelector('[data-testid=wb-link-input]'); await A.page.click("[data-testid=wb-to-relation]")
 await A.page.waitForSelector('[data-testid=wb-link]:has-text("relation candidate")')
-const cand = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.candidate)
+let cand; for (let i = 0; i < 40 && !cand; i++) { cand = (await fetchJ(A.page, 'GET', W(pid))).json.glossary.find(x => x.candidate); if (!cand) await sleep(150) }   // L63 : la relation candidate se voit avant la réponse du serveur
 log('trait → relation candidate au glossaire', !!cand && cand.term === 'concerne')
 // post-it → question (menu du post-it, équivalent clavier)
 await note(A.page, 'Qui valide la clôture').focus(); await A.page.keyboard.press('Enter')
