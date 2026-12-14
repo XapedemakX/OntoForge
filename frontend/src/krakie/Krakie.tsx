@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import draft from './krakie-draft-20px.json'
 
-export type Pose = 'accueil' | 'reflechit' | 'lit' | 'loupe' | 'graphe' | 'contente' | 'inquiete' | 'forge' | 'trophee'
+export type Pose = 'accueil' | 'reflechit' | 'lit' | 'loupe' | 'graphe' | 'contente' | 'inquiete' | 'forge' | 'trophee' | 'bolide'
 const PAL = draft.palette as Record<string, string>
 const BASE = draft.base as string[]
 
