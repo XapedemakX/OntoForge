@@ -11,6 +11,8 @@ import { turtle } from '@codemirror/legacy-modes/mode/turtle'
 import { javascript } from '@codemirror/legacy-modes/mode/javascript'
 import { yaml } from '@codemirror/legacy-modes/mode/yaml'
 import { tags as t } from '@lezer/highlight'
+import { autocompletion, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
+import type { SparqlOption } from './lib/sparqlComplete'
 // ---------- CodeMirror ----------
 const hl = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier], color: 'var(--accent)', fontWeight: '600' },
@@ -38,11 +40,20 @@ export function langFor(name: string): Extension[] {
   return []
 }
 
-export function CodeEditor({ value, onChange, filename = '', readOnly = false, errors, minHeight }: {
+export function CodeEditor({ value, onChange, filename = '', readOnly = false, errors, minHeight, completions }: {
   value: string; onChange?: (v: string) => void; filename?: string; readOnly?: boolean
   errors?: { line: number; message: string }[]; minHeight?: number
+  /** L67 : propositions d'autocomplétion (éditeur SPARQL libre) ; lues à chaque frappe, l'éditeur n'est pas recréé. */
+  completions?: SparqlOption[]
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const comp = useRef(completions); comp.current = completions
+  const source = (ctx: CompletionContext): CompletionResult | null => {
+    const list = comp.current; if (!list?.length) return null
+    const w = ctx.matchBefore(/[\w:<#\/.-]*/)
+    if (!w || (w.from === w.to && !ctx.explicit)) return null
+    return { from: w.from, options: list.map(o => ({ label: o.label, type: o.type, detail: o.detail })), validFor: /^[\w:<#\/.-]*$/ }
+  }
   const view = useRef<EditorView | null>(null)
   const cb = useRef(onChange); cb.current = onChange
   useEffect(() => {
@@ -50,7 +61,7 @@ export function CodeEditor({ value, onChange, filename = '', readOnly = false, e
       parent: host.current!,
       state: EditorState.create({
         doc: value,
-        extensions: [lineNumbers(), history(), keymap.of([...defaultKeymap, ...historyKeymap]), highlightActiveLine(), lintGutter(),
+        extensions: [lineNumbers(), history(), keymap.of([...(completions ? completionKeymap : []), ...defaultKeymap, ...historyKeymap]), ...(completions && !readOnly ? [autocompletion({ override: [source], activateOnTyping: true })] : []), highlightActiveLine(), lintGutter(),
           syntaxHighlighting(hl), baseTheme, EditorView.lineWrapping, ...langFor(filename),
           EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly),
           EditorView.updateListener.of(u => { if (u.docChanged) cb.current?.(u.state.doc.toString()) })],

@@ -2,6 +2,17 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L67 : correctifs de la recherche directe (déc. 2026) {#l67-recherche-correctifs}
+
+Retour d'essai sur l'exemple automaint. Guide : « Requêtes : requêtage interactif », étape 2.
+
+- **Un seul point d'entrée** : l'écran s'ouvre sur l'onglet « Recherche » ; phrase guidée et SPARQL libre sont des onglets à part. Le champ de choix de classe de la phrase guidée ressemblait à la barre (même style) : corrigé, et une phrase qui y est tapée renvoie vers la recherche.
+- **Résultats en direct qui s'affichent vraiment** : sans endpoint choisi, la source est le triplestore local ; s'il est vide, message et bouton « Charger les données de démo ». Total réel au-delà de 200 lignes.
+- **Tolérance** : mots vides de conversation (« je cherche les », « i'm looking for »), pluriels, fautes légères, propositions dès une lettre ; « which model is made by renault ? » et « quels modèles sont fabriqués par renault ? » comprises (relation, valeur cherchée sans casse ni accents).
+- **Résultats progressifs** : la meilleure requête partielle est exécutée ; une fin de phrase non comprise garde les derniers résultats, avec une mention. « Essayez : » quand rien ne correspond.
+- **SPARQL libre** : autocomplétion des noms préfixés, `PREFIX` et mots-clés.
+- Décision D-L67-01 (à confirmer). Contrat : `docs/CONTRACTS.md` §26.
+
 ## L66 : restrictions et listes des nœuds de référence, corrections des revues du lot L64 (déc. 2026) {#l66-restrictions-reference}
 
 Guide : « Règles », D06, D08, D13, D14, N02, N03.

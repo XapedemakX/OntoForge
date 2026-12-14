@@ -95,6 +95,8 @@ sequenceDiagram
   B-->>F: jetons, SPARQL, résultat (200 lignes, 3 s)
 ```
 
+L67 (D-L67-01) : tolérance (`STOP`, `PARTICIPLES`, `_loose` avec `osa` et `tolerance`, premier nom pris comme classe, homonymes de relation dans `_Tok.alts`, valeur inconnue après une relation en `regex` par `accent_regex`), total par `count_query`, onglet « Recherche » par défaut et triplestore local par défaut côté front, autocomplétion de `CodeEditor` (`completions`, `lib/sparqlComplete.ts`). Les classes CSS des jetons sont préfixées (`qs-r-<rôle>`, `qs-u-<usage>`) : un nom nu comme `step` ou `class` heurtait des styles globaux.
+
 Pièges : les positions `start`/`end` des jetons portent sur le texte analysé, pas sur la saisie courante (le front garde ce texte avec l'analyse) ; le repli « un mot d'un libellé composé » parcourt tout l'index (acceptable jusqu'à quelques milliers de libellés, À CONFIRMER au-delà) ; `nl.FR_EN` n'est pas utilisé ici (lexique propre à l'exemple livré).
 
 ## Exécution sur un endpoint {#endpoints}
@@ -126,6 +128,7 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 
 - D-018 : la traduction Curiosity est la deuxième fonction coupée en cas de manque de temps ; elle reste du pseudo-code `À VÉRIFIER`.
 - D-L15-01 : requêtage guidé façon Sparnatural (CONTRACTS §6).
+- D-L67-01 : recherche tolérante, point d'entrée unique, source locale par défaut, résultats progressifs (À CONFIRMER).
 - D-L65-01 : recherche directe déterministe, résultats en direct désactivés par défaut (À CONFIRMER).
 - D-L41-01 : protection des adresses sortantes dès que l'authentification est active ; messages d'erreur sans détail d'hôte.
 

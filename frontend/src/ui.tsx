@@ -78,6 +78,7 @@ const CodeEditorImpl = lazy(() => import('./CodeEditor').then(m => ({ default: m
 export type CodeEditorProps = {
   value: string; onChange?: (v: string) => void; filename?: string; readOnly?: boolean
   errors?: { line: number; message: string }[]; minHeight?: number
+  completions?: import('./lib/sparqlComplete').SparqlOption[]
 }
 export function CodeEditor(props: CodeEditorProps) {
   return <Suspense fallback={<div className="muted" style={{ padding: 12, minHeight: props.minHeight }}>{tr('common.loading')}</div>}><CodeEditorImpl {...props} /></Suspense>

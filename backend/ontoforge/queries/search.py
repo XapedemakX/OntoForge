@@ -48,6 +48,11 @@ _OPS = {  # suites de mots (repliés en ASCII, minuscules) -> opérateur
 }
 _SYM = {">": "gt", ">=": "ge", "<": "lt", "<=": "le", "=": "eq"}
 _AND = {"et", "and"}
+# mots vides : ceux de `nl.STOP` plus les tournures de conversation fr/en (« je cherche les… », « i'm looking for… ») ; aucun mot de domaine
+STOP = nl.STOP | set("""i im m my we us you looking look search searching seek want wanna need needs would like please get got can could
+there here thing things some show shows display tell let lets just also only
+je j cherche recherche recherches veux voudrais voudrait aimerais besoin montre montrer montrez moi nous vous on peux pouvez
+svp stp merci donnez trouvez affichez quoi ya""".split())
 _NEG = {"sans", "without"}
 
 
@@ -56,10 +61,39 @@ def fold(s: str) -> str:
     return to_ascii(s).lower()
 
 
+# participes courants fr/en ramenés à une forme commune (« built by », « fabriqué par », « produit par » ~ « made by ») : vocabulaire
+# général de la langue, pas de domaine ; « by » / « par » sont des mots vides.
+PARTICIPLES = {w: "made" for w in """made built produced manufactured created fabricated constructed
+fabrique fabriquee fabriques fabriquees produit produite produits produites construit construite construits construites
+cree creee crees creees concu concue concus concues realise realisee realises realisees""".split()}
+
+
 def stem(word: str) -> str:
-    """Racinisation minimale, sans lexique : pluriel en -s / -x retiré au-delà de 3 lettres."""
+    """Racinisation minimale, sans lexique de domaine : participes courants unifiés, pluriel en -s / -x retiré au-delà de 3 lettres."""
     w = fold(word)
-    return w[:-1] if len(w) > 3 and w[-1] in "sx" else w
+    if w in PARTICIPLES:
+        return PARTICIPLES[w]
+    w = w[:-1] if len(w) > 3 and w[-1] in "sx" else w
+    return PARTICIPLES.get(w, w)
+
+
+_ACC = {"a": "aàâäáã", "e": "eéèêë", "i": "iîïíì", "o": "oôöóòõ", "u": "uùûüú", "c": "cç", "n": "nñ", "y": "yÿý"}
+
+
+def accent_regex(text: str) -> str:
+    """Motif XPath insensible aux accents (« renault » trouve « Renault », « citroen » trouve « Citroën ») ; tout caractère autre
+    qu'une lettre, un chiffre ou une espace devient « . » (aucun métacaractère de l'utilisateur ne passe)."""
+    out = []
+    for ch in to_ascii(text).lower():
+        if ch in _ACC:
+            out.append("[" + _ACC[ch] + "]")
+        elif ch.isalnum():
+            out.append(ch)
+        elif ch.isspace():
+            out.append("\\s+" if not out or out[-1] != "\\s+" else "")
+        else:
+            out.append(".")
+    return "".join(out)
 
 
 def _split_words(text: str) -> list[str]:
@@ -67,7 +101,7 @@ def _split_words(text: str) -> list[str]:
 
 
 def _key(term: str) -> tuple[str, ...]:
-    return tuple(stem(w) for w in _split_words(term) if fold(w) not in nl.STOP)
+    return tuple(stem(w) for w in _split_words(term) if fold(w) not in STOP)
 
 
 # ------------------------------------------------------------------------------------------ vocabulaire
@@ -147,6 +181,7 @@ class _Tok:
     use: Optional[str] = None    # root | step | filter | column | unlinked
     entry: Optional[_Entry] = None
     group: int = -1              # jetons d'une même correspondance multi-mots
+    alts: list = field(default_factory=list)  # autres entités de même libellé (relation : la première applicable est retenue)
 
 
 def tokenize(text: str) -> list[_Tok]:
@@ -164,36 +199,94 @@ def tokenize(text: str) -> list[_Tok]:
     return out
 
 
-def _match(toks: list[_Tok], idx: dict[tuple[str, ...], list[_Entry]]) -> list[tuple[list[int], _Entry]]:
+def _match(toks: list[_Tok], idx: dict[tuple[str, ...], list[_Entry]]) -> list[tuple[list[int], list[_Entry]]]:
     """Plus longues correspondances, de gauche à droite, sur les mots non vides consécutifs (mots vides tolérés entre)."""
-    found: list[tuple[list[int], _Entry]] = []
+    found: list[tuple[list[int], list[_Entry]]] = []
     i = 0
     n = len(toks)
     while i < n:
         t = toks[i]
-        if t.kind != "word" or t.key in nl.STOP:
+        if t.kind != "word" or t.key in STOP:
             i += 1
             continue
-        best: Optional[tuple[list[int], _Entry]] = None
+        best: Optional[tuple[list[int], list[_Entry]]] = None
         content: list[int] = []
         j = i
         while j < n and len(content) < MAX_NGRAM and toks[j].kind == "word":
-            if toks[j].key not in nl.STOP:
+            if toks[j].key not in STOP:
                 content.append(j)
                 cand = idx.get(tuple(stem(toks[x].text) for x in content))
                 if cand:
-                    best = (list(range(i, j + 1)), cand[0])
+                    best = (list(range(i, j + 1)), cand)
             j += 1
-        if best is None:  # repli : un mot d'un libellé de plusieurs mots (« pages » pour « nombre de pages »), s'il ne désigne qu'une entité
-            part = {(e.kind, e.iri, e.value): e for k, es in idx.items() if len(k) > 1 and stem(t.text) in k for e in es}
-            if len(part) == 1:
-                best = ([i], next(iter(part.values())))
+        if best is None:
+            e = _loose(stem(t.text), idx)
+            if e is not None:
+                best = ([i], [e])
+        elif not any(es[0].kind == "class" for _, es in found) and all(e.kind != "class" for e in best[1]) \
+                and len([x for x in best[0] if toks[x].key not in STOP]) == 1:
+            # premier nom de la phrase : une classe plutôt qu'une relation ou un attribut de même mot (« which model » : la classe
+            # « Vehicle model », pas la relation « has model ») ; l'autre sens reste en alternative
+            c = _loose(stem(toks[best[0][-1]].text), idx, {"class"})
+            if c is not None:
+                best = (best[0], [c, *best[1]])
         if best:
             found.append(best)
             i = best[0][-1] + 1
         else:
             i += 1
     return found
+
+
+def osa(a: str, b: str, cap: int = 3) -> int:
+    """Distance d'édition avec transposition de deux lettres voisines (OSA) ; arrêt dès que `cap` est dépassé."""
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev2: list[int] = []
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        if min(cur) > cap:
+            return cap + 1
+        prev2, prev = prev, cur
+    return prev[-1]
+
+
+def tolerance(word: str) -> int:
+    """Fautes admises : aucune sous 4 lettres, une jusqu'à 6, deux au-delà."""
+    return 0 if len(word) < 4 else 1 if len(word) < 7 else 2
+
+
+def _loose(w: str, idx: dict[tuple[str, ...], list[_Entry]], kinds: Optional[set[str]] = None) -> Optional[_Entry]:
+    """Repli pour un mot seul : (1) mot d'un libellé composé (« pages » pour « nombre de pages ») ; (2) début d'un mot de libellé
+    (4 lettres au moins) ; (3) petite faute (distance d'édition, `tolerance`). Plusieurs candidats : le plus proche, puis classe >
+    attribut > relation > valeur, puis le libellé le plus court (déterministe)."""
+    tol = tolerance(w)
+    best: Optional[tuple[tuple, _Entry]] = None
+    for k, es in idx.items():
+        for kw in k:
+            if kw == w:
+                d = 0 if len(k) > 1 else -1
+            elif len(w) >= 4 and kw.startswith(w):
+                d = 1
+            elif tol:
+                e = osa(w, kw, tol)
+                d = 1 + e if e <= tol else None
+            else:
+                d = None
+            if d is None or d < 0:
+                continue
+            for e in es:
+                if kinds and e.kind not in kinds:
+                    continue
+                rank = (d, _PRIO[e.kind], len(k), len(e.label), e.iri or e.value or "")
+                if best is None or rank < best[0]:
+                    best = (rank, e)
+    return best[1] if best else None
 
 
 def _num_op(toks: list[_Tok], k: int) -> tuple[Optional[str], int]:
@@ -214,11 +307,11 @@ def _is_integer_prop(onto: OntoModel, p: str) -> bool:
 
 
 MSG = {
-    "fr": {"no_class": "Aucune classe reconnue : commencez par un nom de classe (ex. « livres »).",
+    "fr": {"no_class": "Pas encore de classe reconnue : tapez un nom de classe (ex. « livres »).",
            "unlinked": "Pas de chemin trouvé vers « {c} » : terme ignoré.", "strict": "« {p} » : borne stricte traitée comme incluse (≥ ou ≤).",
            "truncated": "Phrase trop longue : seuls les {n} premiers mots sont analysés.", "no_var": "« {p} » ne s'applique à aucune classe citée.",
            "value_alone": "Nombre « {v} » sans attribut devant : ignoré."},
-    "en": {"no_class": "No class recognised: start with a class name (e.g. “books”).",
+    "en": {"no_class": "No class recognised yet: type a class name (e.g. “books”).",
            "unlinked": "No path found to “{c}”: term ignored.", "strict": "“{p}”: strict bound treated as inclusive (≥ or ≤).",
            "truncated": "Sentence too long: only the first {n} words are analysed.", "no_var": "“{p}” does not apply to any class mentioned.",
            "value_alone": "Number “{v}” without an attribute before it: ignored."},
@@ -254,13 +347,14 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
         toks = toks[:MAX_TOKENS]
         a.notes.append(M["truncated"].format(n=MAX_TOKENS))
     a.tokens = toks
-    for g, (pos, e) in enumerate(_match(toks, _index(onto, shapes, sg))):
+    for g, (pos, alts) in enumerate(_match(toks, _index(onto, shapes, sg))):
+        e = alts[0]
         for p in pos:
             t = toks[p]
-            t.role, t.iri, t.label, t.entry, t.group = ("value" if e.kind == "literal" else e.kind), e.iri, e.label, e, g
+            t.role, t.iri, t.label, t.entry, t.group, t.alts = ("value" if e.kind == "literal" else e.kind), e.iri, e.label, e, g, alts
     for t in toks:
         if not t.role:
-            t.role = {"number": "number", "op": "operator", "quoted": "text"}.get(t.kind, "stop" if t.key in nl.STOP else "unknown")
+            t.role = {"number": "number", "op": "operator", "quoted": "text"}.get(t.kind, "stop" if t.key in STOP else "unknown")
 
     # jetons de tête de chaque correspondance, dans l'ordre
     heads: list[int] = []
@@ -297,6 +391,11 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             if e.kind == "value" and e.types:  # type: ignore[union-attr]
                 root_c = e.types[0]  # type: ignore[union-attr]
                 break
+            if e.kind == "relation":  # « made by X » sans classe : domaine de la relation
+                dom = [d for d in onto.object_properties[e.iri].domain if d in onto.classes]  # type: ignore[union-attr,index]
+                if dom:
+                    root_c = dom[0]
+                    break
     if root_c is None:
         a.notes.append(M["no_class"])
         _finish(a, toks)
@@ -325,6 +424,9 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             cur = nv
         return cur
 
+    def placed_class(v: str) -> Optional[str]:
+        return next((c for vv, c in placed if vv == v), None)
+
     def var_for_prop(p: str) -> Optional[str]:
         for v, c in reversed(placed):
             if c and sg.applies(p, c, "out") is not False:
@@ -351,6 +453,11 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 a.notes.append(M["unlinked"].format(c=e.label))
                 a.unmatched.append(t.text)
         elif e.kind == "relation":
+            for alt in [x for x in t.alts if x.kind == "relation"]:  # libellé partagé : la relation applicable à une classe citée
+                if any(c and (sg.applies(alt.iri, c, "out") is not False or sg.applies(alt.iri, c, "in") is True) for _, c in placed):  # type: ignore[arg-type]
+                    e = alt
+                    t.iri, t.label = e.iri, e.label
+                    break
             nxt = heads[k + 1] if k + 1 < len(heads) else None
             ne = toks[nxt].entry if nxt is not None else None
             target_c = ne.iri if ne and ne.kind == "class" else (ne.types[0] if ne and ne.kind == "value" and ne.types else None)
@@ -368,10 +475,22 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 a.unmatched.append(t.text)
                 a.notes.append(M["no_var"].format(p=e.label))
             else:
+                if target_c is None:  # portée déclarée et unique : classe de l'autre extrémité
+                    tg = sg.target_classes(e.iri, placed_class(src), inverse=inv)  # type: ignore[arg-type]
+                    direct = [x["iri"] for x in tg["targets"] if x.get("direct")] or [x["iri"] for x in tg["targets"]]
+                    target_c = direct[0] if tg["restricted"] and direct else None
                 nv = nl._var_for(target_c or e.iri, taken)  # type: ignore[arg-type]
                 steps.append(Step(from_var=src, property_iri=e.iri, inverse=inv, to_var=nv, to_class_iri=target_c, negated=neg))  # type: ignore[arg-type]
                 placed.append((nv, target_c))
                 mark(g, "step")
+                if ne is None or toks[nxt].start > _first_word_after(toks, g):  # type: ignore[index]
+                    # mots inconnus juste après la relation (« made by renault ») : valeur cherchée dans le nom de la cible
+                    words = _unknown_run(toks, g)
+                    if words:
+                        prop = nl._name_prop(sg, target_c) if target_c else RDFS + "label"
+                        filters.append(QFilter(var=nv, kind="regex", property_iri=prop, value=accent_regex(" ".join(toks[x].text for x in words))))
+                        for x in words:
+                            toks[x].role, toks[x].use = "text", "filter"
                 if ne is not None and ne.kind == "class":
                     mark(toks[nxt].group, "step")  # type: ignore[index]
                     k += 1
@@ -392,7 +511,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 k += 1
                 continue
             j = last + 1
-            while j < len(toks) and toks[j].kind == "word" and toks[j].key in nl.STOP and _num_op(toks, j)[0] is None:
+            while j < len(toks) and toks[j].kind == "word" and toks[j].key in STOP and _num_op(toks, j)[0] is None:
                 j += 1
             op, size = _num_op(toks, j)
             vk = sg.value_kind(next(iter(onto.datatype_properties[p].range), ""))  # type: ignore[index]
@@ -402,7 +521,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             if not (nj < len(toks) and toks[nj].kind == "number") and op is None:
                 # forme « plus de 300 pages » : nombre (et opérateur) avant l'attribut
                 b = i - 1
-                while b >= 0 and toks[b].kind == "word" and toks[b].key in nl.STOP and toks[b].use is None:
+                while b >= 0 and toks[b].kind == "word" and toks[b].key in STOP and toks[b].use is None:
                     b -= 1
                 if b >= 0 and toks[b].kind == "number" and toks[b].use is None:
                     for size_b in (2, 1):
@@ -448,6 +567,8 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 filters.append(f)
                 mark(g, "filter")
                 for x in used:
+                    if toks[x].role == "unknown":  # mot d'un opérateur (« supérieure à »)
+                        toks[x].role = "operator"
                     if toks[x].role in ("number", "operator", "text", "stop"):
                         toks[x].use = "filter"
                         consumed.add(x)
@@ -489,6 +610,30 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
     a.sparql = to_sparql(a.guided, onto, onto.meta.prefixes)
     _finish(a, toks)
     return a
+
+
+def count_query(sparql: str) -> str:
+    """Nombre de lignes de la requête générée (sans sa limite) : ses PREFIX, puis `SELECT (COUNT(*) AS ?total)` autour de son corps."""
+    head = [ln for ln in sparql.splitlines() if ln.startswith("PREFIX ")]
+    body = [ln for ln in sparql.splitlines() if not ln.startswith("PREFIX ") and not re.match(r"\s*(LIMIT|OFFSET)\s+\d+\s*$", ln)]
+    return "\n".join(head) + "\nSELECT (COUNT(*) AS ?total) WHERE {\n" + "\n".join(body) + "\n}\n"
+
+
+def _first_word_after(toks: list[_Tok], g: int) -> int:
+    last = max(j for j, x in enumerate(toks) if x.group == g)
+    return toks[last].end
+
+
+def _unknown_run(toks: list[_Tok], g: int) -> list[int]:
+    """Indices des mots inconnus consécutifs qui suivent la correspondance `g` (mots vides sautés avant, pas entre)."""
+    j = max(i for i, x in enumerate(toks) if x.group == g) + 1
+    while j < len(toks) and toks[j].kind == "word" and toks[j].role == "stop":
+        j += 1
+    out = []
+    while j < len(toks) and toks[j].kind == "word" and toks[j].role == "unknown":
+        out.append(j)
+        j += 1
+    return out
 
 
 def _range(p: str, vk: str, lo: Optional[str], hi: Optional[str]) -> QFilter:

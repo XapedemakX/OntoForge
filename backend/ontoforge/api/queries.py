@@ -432,6 +432,15 @@ def search_live(pid: str, body: SearchRequest) -> Any:
         out["run_error"] = {"status": exc.status, "message": str(exc)}
         return out
     r = res.model_dump(mode="json")
+    r["total"] = len(res.rows)
+    if res.truncated:  # L67 : total réel au-delà de la limite (requête de comptage construite par le serveur ; échec sans gravité)
+        r["total"] = None
+        try:
+            cnt = execute(search_mod.count_query(a.sparql), 1)
+            cell = (cnt.rows[0] if cnt.rows else {}).get("total") or {}
+            r["total"] = int(cell.get("value")) if cell.get("value") else None
+        except (ep_mod.EndpointError, HTTPException, ValueError):
+            pass
     r["graph"] = ep_mod.graph_preview(res, [((s.to_var, s.from_var) if s.inverse else (s.from_var, s.to_var)) + (s.property_iri,)
                                             for s in a.guided.steps if not s.negated] if a.guided else [])
     r["endpoint_id"] = ep_id

@@ -10,6 +10,8 @@ import { Results } from './Results'
 import { Library } from './Library'
 import { FreeSparql } from './FreeSparql'
 import { SearchBar } from './SearchBar'
+import { useVocab } from '../../lib/vocabApi'
+import { sparqlVocab } from '../../lib/sparqlComplete'
 import { TempEndpointForm } from './TempEndpoint'
 import { LocalStorePanel } from './LocalStorePanel'
 import { LOCAL, localMode, useLocalMode } from './localStore'
@@ -26,12 +28,18 @@ export function Queries({ p, target }: ScreenProps) {
   const savedActive = useActiveEndpoint()
   const { temp, using } = useTempEndpoint()
   const { local } = useLocalMode()
-  const inline = local ? LOCAL : using ? temp : null
-  const active = local ? { id: 'local', name: t('q.local.opt'), url: '' } : inline && 'url' in inline ? { id: 'temporaire', name: t('q.tmp.name.short'), url: inline.url } : savedActive
+  // L67 : sans endpoint choisi, le triplestore local du projet sert de source par défaut (jamais de silence)
+  const fallbackLocal = !local && !using && !savedActive
+  const useLocal = local || fallbackLocal
+  const inline = useLocal ? LOCAL : using ? temp : null
+  const active = useLocal ? { id: 'local', name: t('q.local.opt'), url: '' } : inline && 'url' in inline ? { id: 'temporaire', name: t('q.tmp.name.short'), url: inline.url } : savedActive
 
   const [tmpOpen, setTmpOpen] = useState(false)
   useEffect(() => { if (using) localMode.set(false) }, [using])  // un endpoint temporaire choisi remplace le triplestore local
-  const [mode, setMode] = useState<'guided' | 'free'>('guided')
+  // L67 : un seul point d'entrée évident, la recherche libre ; phrase guidée et SPARQL libre restent des modes à part
+  const [mode, setMode] = useState<'search' | 'guided' | 'free'>('search')
+  const [qtext, setQtext] = useState('')
+  const [storeKey, setStoreKey] = useState(0)   // le panneau du triplestore se relit après un chargement depuis la barre
   const [state, setState] = useState<QState>(EMPTY)
   const [free, setFree] = useState(() => `PREFIX : <${(p.onto.meta.iri ?? 'https://example.org/onto').replace(/[#/]?$/, '#')}>\nSELECT ?s ?o WHERE {\n  ?s a :Vehicle .\n  ?s ?p ?o .\n} LIMIT 10`)
   const [roots, setRoots] = useState<RootClass[]>([])
@@ -111,8 +119,10 @@ export function Queries({ p, target }: ScreenProps) {
     setTmpOpen(false)
     try { await qapi.setActive(id); const r = await qapi.endpoints(); setEndpoints(r.endpoints); const e = r.endpoints.find(x => x.id === id); announceActiveEndpoint(e ? { id: e.id, name: e.name, url: e.url } : null); toast(t('q.tmp.saved')) } catch (e) { toast((e as Error).message) }
   }
-  const ctx: Ctx = { pid: p.id, lang, endpointId: inline ? null : active?.id ?? null, inline, sug, roots, state, set: f => setState(f), openAdd, setOpenAdd, seed, setSeed }
-  const canRun = mode === 'guided' ? !!guided : !!free.trim()
+  const vocab = useVocab(p.id, lang, p.updated_at)
+  const sparqlCompletions = useMemo(() => sparqlVocab(vocab, p.onto.meta.prefixes ?? {}, p.onto.meta.iri), [vocab, p.onto.meta.prefixes, p.onto.meta.iri])
+  const ctx: Ctx = { toSearch: q => { setQtext(q); setMode('search') }, pid: p.id, lang, endpointId: inline ? null : active?.id ?? null, inline, sug, roots, state, set: f => setState(f), openAdd, setOpenAdd, seed, setSeed }
+  const canRun = mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()
 
   return (
     <div className="page qpage" data-safe>
@@ -120,7 +130,7 @@ export function Queries({ p, target }: ScreenProps) {
         <h1>{t('nav.requetes')}</h1>
         <span className="grow" />
         <label className="qep" data-tour="q-endpoint"><Icon name="plug" /><span className="sr">{t('head.sparql')}</span>
-          <select value={local ? '__local' : inline ? '__temp' : savedActive?.id ?? ''} onChange={e => void pickEndpoint(e.target.value)} aria-label={t('head.sparql')}>
+          <select value={useLocal ? '__local' : inline ? '__temp' : savedActive?.id ?? ''} onChange={e => void pickEndpoint(e.target.value)} aria-label={t('head.sparql')}>
             {!active && <option value="">{t('head.sparqlNone')}</option>}
             {endpoints.map(e => <option key={e.id} value={e.id}>{e.name || e.url}</option>)}
             <option value="__local">{t('q.local.opt')}</option>
@@ -128,19 +138,21 @@ export function Queries({ p, target }: ScreenProps) {
             <option value="__new">{t('q.tmp.new')}</option>
           </select></label>
       </div>
-      {local && <LocalStorePanel pid={p.id} version={p.updated_at} />}
+      {useLocal && <LocalStorePanel key={storeKey} pid={p.id} version={p.updated_at} />}
       {tmpOpen && <TempEndpointForm pid={p.id} initial={temp} onClose={() => setTmpOpen(false)} onSaved={id => void savedAsActive(id)} />}
-      {/* L65 : recherche directe déterministe ; l'assistant n'intervient que sur le bouton dédié (ancienne boîte NlBox remplacée) */}
-      <div className={mob ? 'qnl-wrap' : 'desk'}><SearchBar pid={p.id} lang={lang} version={p.updated_at} endpointId={inline ? null : active?.id ?? null} inline={inline} hasEndpoint={!!active}
-        onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
-        onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
-        onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} /></div>
+      <div className="qmode"><Segmented label={t('q.mode')} value={mode} onChange={setMode}
+        items={mob ? [['search', t('q.mode.search')], ['guided', t('q.mode.guided')]] : [['search', t('q.mode.search')], ['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]} /></div>
       <div className="qmain">
         <div className="qleft">
-          <div className="qmode desk"><Segmented label={t('q.mode')} value={mode} onChange={setMode} items={[['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]} /></div>
+          {mode === 'search' && <SearchBar pid={p.id} lang={lang} version={p.updated_at} text={qtext} setText={setQtext} onStore={() => setStoreKey(k => k + 1)}
+            source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '', local: useLocal, fallback: fallbackLocal }}
+            onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
+            onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
+            onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} />}
+          {mode !== 'search' && <>
           {mob && mode === 'free' && <pre className="q-ro mono" aria-label={t('q.mode.free')}>{free}</pre>}
           <div className={'qbuilder' + (mob ? (mode === 'free' ? ' mob-off' : '') : ' desk')} data-tour="q-builder">
-            {mode === 'guided' ? <Builder ctx={ctx} /> : <FreeSparql pid={p.id} target={target} sparql={free} setSparql={setFree} onRun={() => void exec({ sparql: free })} busy={busy} />}
+            {mode === 'guided' ? <Builder ctx={ctx} /> : <FreeSparql pid={p.id} target={target} sparql={free} setSparql={setFree} onRun={() => void exec({ sparql: free })} busy={busy} completions={sparqlCompletions} />}
           </div>
           <div className={'qrun' + (mob ? ' mob' : ' desk')} data-ag-lift={mob ? '' : undefined}>
             {mode === 'guided' && state.root && <Button size="sm" variant="ghost" icon="rotate-left" onClick={() => { setState(EMPTY); setRes(null); setActiveSaved(null) }}>{t('q.reset')}</Button>}
@@ -149,11 +161,12 @@ export function Queries({ p, target }: ScreenProps) {
             <Button variant="primary" icon="play" disabled={busy || !canRun || !active} onClick={() => void exec(mode === 'guided' ? { guided: guided! } : { sparql: free }, mode === 'guided' ? state.limit : undefined)}>{t('q.run')}</Button>
           </div>
           <div ref={resRef} className="qres-anchor"><Results res={res} busy={busy} error={runErr} ranOnce={ranOnce} /></div>
+          </>}
         </div>
         <aside className="qright">
           {mode === 'guided' && <div className="desk"><CodePanel build={build} error={buildErr} building={building} /></div>}
           <Fold screen="requetes" id="saved" bare title={t('q.lib.saved')} desc={t('fold.requetes.saved')}>
-            <Library pid={p.id} lang={lang} target={target} reloadKey={libKey} activeId={activeSaved} canSave={mode === 'guided' ? !!guided : !!free.trim()}
+            <Library pid={p.id} lang={lang} target={target} reloadKey={libKey} activeId={activeSaved} canSave={mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()}
             onSave={save} onOpen={q => load(q, false)} onRun={q => load(q, true)} onFree={s => { setMode('free'); setFree(s) }} />
           </Fold>
         </aside>

@@ -4,9 +4,10 @@ import { Button, Icon, SeverityBadge } from '../../kit'
 import { useT } from '../../i18n'
 import { CodeEditor, copy, ErrorView, Tabs, useToast } from '../../ui'
 import type { Target } from '../../api'
+import type { SparqlOption } from '../../lib/sparqlComplete'
 
 /** Onglet « SPARQL libre » : saisie SPARQL, exécution sur l'endpoint actif et traduction vers la cible (écran Requêtes d'origine). */
-export function FreeSparql({ pid, target, sparql, setSparql, onRun, busy }: { pid: string; target: Target; sparql: string; setSparql: (s: string) => void; onRun: () => void; busy: boolean }) {
+export function FreeSparql({ pid, target, sparql, setSparql, onRun, busy, completions }: { pid: string; target: Target; sparql: string; setSparql: (s: string) => void; onRun: () => void; busy: boolean; completions?: SparqlOption[] }) {
   const t = useT(); const toast = useToast()
   const [res, setRes] = useState<TranslationResult | null>(null)
   const [err, setErr] = useState<unknown>(null)
@@ -20,7 +21,7 @@ export function FreeSparql({ pid, target, sparql, setSparql, onRun, busy }: { pi
         <div className="qcode-hd"><b>SPARQL</b><span className="grow" />
           <Button size="sm" icon="language" disabled={tb || !sparql.trim()} onClick={translate}>{t('q.free.translate')}</Button>
           <Button size="sm" variant="primary" icon="play" disabled={busy || !sparql.trim()} onClick={onRun}>{t('q.run')}</Button></div>
-        <div className="qfree-box"><CodeEditor value={sparql} onChange={setSparql} filename="q.sparql" /></div>
+        <div className="qfree-box"><CodeEditor value={sparql} onChange={setSparql} filename="q.sparql" completions={completions} /></div>
       </div>
       <div className="qfree-out">
         <div className="qcode-hd"><b>{t('q.free.result')}</b>{res && <SeverityBadge severity={res.lossy ? 'review' : 'auto'} label={res.lossy ? t('q.code.lossy') : t('q.code.exact')} />}<span className="grow" />

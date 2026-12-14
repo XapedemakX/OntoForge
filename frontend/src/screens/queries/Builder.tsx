@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, EmptyState, Icon, IconButton } from '../../kit'
 import { useT } from '../../i18n'
 import { ClassChip } from './ClassChip'
+import { fold, rank } from '../../lib/vocabComplete'
 import { qapi, type InlineOrLocal, type OptionValue, type ClassSuggest, type DataSuggest, type FilterKind, type ObjSuggest, type RootClass, type Target } from './qapi'
 import { allNodes, entityFilter, isEntityFilter, localName, colId, defaultFilter, effectiveCols, isActive, mapNode, uid, varFor, walk, type QFilter, type QNode, type QState } from './model'
 
 export type SugMap = Record<string, ClassSuggest | 'loading' | 'error'>
 export interface Ctx {
+  /** L67 : une phrase tapée dans le choix de classe part dans la recherche libre (point d'entrée unique). */
+  toSearch?: (q: string) => void
   pid: string; lang: string; endpointId: string | null; inline: InlineOrLocal | null; sug: SugMap; roots: RootClass[]
   set: (f: (s: QState) => QState) => void; state: QState
   openAdd: string | null; setOpenAdd: (id: string | null) => void
@@ -47,8 +50,10 @@ function RootPicker({ ctx, onPick }: { ctx: Ctx; onPick?: () => void }) {
   const t = useT()
   const [q, setQ] = useState(ctx.seed)
   const list = useMemo(() => {
-    const n = q.trim().toLowerCase()
-    return ctx.roots.filter(c => !n || c.label.toLowerCase().includes(n) || c.iri.toLowerCase().includes(n)).sort((a, b) => a.label.localeCompare(b.label))
+    const n = fold(q.trim())   // L67 : accents ignorés, pluriel et petite faute tolérés (même règle que la recherche libre)
+    const items = ctx.roots.map(c => ({ kind: 'class' as const, iri: c.iri, label: c.label, terms: [c.label, localName(c.iri)] }))
+    const hit = n ? new Set(rank(items, n, 200).map(s => s.item.iri)) : null
+    return ctx.roots.filter(c => !hit || hit.has(c.iri) || fold(c.label).includes(n)).sort((a, b) => a.label.localeCompare(b.label))
   }, [ctx.roots, q])
   const pick = (c: RootClass) => {
     ctx.set(s => ({ ...s, cols: null, order: null, root: { id: uid(), varName: varFor(c.label, new Set()), classIri: c.iri, label: c.label, filters: [], children: [] } }))
@@ -63,6 +68,9 @@ function RootPicker({ ctx, onPick }: { ctx: Ctx; onPick?: () => void }) {
           {list.map(c => <ClassChip key={c.iri} iri={c.iri} label={c.label} meta={c.known ? t('q.known', { n: c.known }) : undefined} onClick={() => pick(c)} />)}
           {list.length === 0 && <span className="muted">{t('q.root.none')}</span>}
         </div>
+        {ctx.toSearch && q.trim().split(/\s+/).length > 1 && (
+          <div className="qroot-hint" role="status"><Icon name="circle-info" /><span>{t('q.root.sentence')}</span>
+            <Button size="sm" icon="magnifying-glass" data-testid="q-root-tosearch" onClick={() => ctx.toSearch!(q.trim())}>{t('q.root.tosearch')}</Button></div>)}
       </div>
     </div>
   )
