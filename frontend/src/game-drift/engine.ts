@@ -331,8 +331,9 @@ export class DriftEngine {
     if (k.r !== undefined) this.keyR = k.r
   }
 
-  moveLane(delta: -1 | 1) {
+  moveLane(delta: -1 | 1, repeatDelay = 0.28) {
     if (this.phase !== 'playing') return
+    this.laneCooldown = repeatDelay
     const next = Math.max(0, Math.min(2, this.lane + delta))
     if (next !== this.lane) {
       this.lane = next
@@ -496,8 +497,8 @@ export class DriftEngine {
     }
 
     if (this.laneCooldown <= 0) {
-      if (this.keyU && !this.keyD) { this.moveLane(-1); this.laneCooldown = 0.16 }
-      else if (this.keyD && !this.keyU) { this.moveLane(1); this.laneCooldown = 0.16 }
+      if (this.keyU && !this.keyD) this.moveLane(-1, 0.18)
+      else if (this.keyD && !this.keyU) this.moveLane(1, 0.18)
     }
 
     this.turbo = this.keyR && !this.keyL
