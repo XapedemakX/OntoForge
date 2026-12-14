@@ -25,16 +25,55 @@ export function currentWord(text: string, caret: number): { start: number; end: 
 
 const PRIO: Record<VocabKind, number> = { class: 0, attribute: 1, relation: 2, value: 3, term: 4 }
 
-/** Suggestions pour `word` : début d'un terme (score 0) ou début d'un mot d'un terme (score 1) ; `max` au plus, sans doublon de libellé. */
-export function rank(items: VocabItem[], word: string, max = 8, minLen = 2): Suggestion[] {
+/** Mots vides fr/en : pas de suggestion sur eux (« je cherche les… », « i'm looking for… »). */
+export const STOP = new Set(("a au aux avec ce ces d de des du en et je j la le les l me moi mes mon ou par pour que qui sur un une y " +
+  "cherche recherche veux voudrais montre trouve affiche donne liste tous toutes " +
+  "i im m me my the of and or in on by for with without to at from is are all any some show find give list get want need looking look search").split(' '))
+
+/** Distance d'édition avec transposition (OSA), arrêt au-delà de `cap`. */
+export function osa(a: string, b: string, cap = 2): number {
+  if (Math.abs(a.length - b.length) > cap) return cap + 1
+  let prev2: number[] = [], prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1)
+    }
+    if (Math.min(...cur) > cap) return cap + 1
+    prev2 = prev; prev = cur
+  }
+  return prev[b.length]
+}
+/** Fautes admises selon la longueur : aucune sous 4 lettres, une jusqu'à 6, deux au-delà (comme le serveur). */
+export const tolerance = (w: string) => (w.length < 4 ? 0 : w.length < 7 ? 1 : 2)
+const plural = (w: string) => (w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : w)
+
+/** Score d'un terme pour le mot tapé : 0 début du terme, 1 début d'un mot du terme, 2 pluriel ou petite faute ; -1 sinon. */
+function scoreTerm(term: string, w: string): number {
+  const f = fold(term)
+  if (f.startsWith(w)) return 0
+  const words = f.split(/[^a-z0-9]+/).filter(Boolean)
+  if (words.some(x => x.startsWith(w))) return 1
+  const wp = plural(w), tol = tolerance(wp)
+  if (tol === 0) return -1
+  for (const x of words) {
+    if (x.startsWith(wp)) return 2
+    if (osa(wp, plural(x), tol) <= tol) return 2                                   // mot entier avec une faute (« vehicules » → vehicle)
+    if (x.length > wp.length && osa(wp, x.slice(0, wp.length), tol) <= tol) return 2  // début de mot avec une faute (« vehc » → vehicle)
+  }
+  return -1
+}
+
+/** Suggestions pour `word` (dès `minLen` lettres, mots vides exclus) ; `max` au plus, sans doublon de libellé. */
+export function rank(items: VocabItem[], word: string, max = 8, minLen = 1): Suggestion[] {
   const w = fold(word.trim())
-  if (w.length < minLen) return []
+  if (w.length < minLen || STOP.has(w)) return []
   const out: Suggestion[] = []
   for (const item of items) {
     let best: Suggestion | null = null
     for (const term of item.terms) {
-      const f = fold(term)
-      const score = f.startsWith(w) ? 0 : f.split(/[^a-z0-9]+/).some(x => x.startsWith(w)) ? 1 : -1
+      const score = scoreTerm(term, w)
       if (score >= 0 && (!best || score < best.score)) best = { item, match: term, score }
     }
     if (best) out.push(best)
@@ -43,6 +82,25 @@ export function rank(items: VocabItem[], word: string, max = 8, minLen = 2): Sug
   const seen = new Set<string>(); const res: Suggestion[] = []
   for (const s of out) { const k = s.item.kind + '|' + fold(s.item.label); if (seen.has(k)) continue; seen.add(k); res.push(s); if (res.length >= max) break }
   return res
+}
+
+/** Propositions « essayez : » pour des mots non reconnus (suggestions proches) ; sinon les premières classes. */
+export function tryInstead(items: VocabItem[], words: string[], max = 6): { word: string | null; item: VocabItem }[] {
+  const out: { word: string | null; item: VocabItem }[] = []
+  const seen = new Set<string>()
+  for (const w of words) for (const s of rank(items, w, 3, 2)) {
+    if (s.score === 0 && fold(s.item.label) === fold(w)) continue
+    const k = s.item.kind + s.item.label; if (seen.has(k)) continue; seen.add(k); out.push({ word: w, item: s.item })
+  }
+  if (out.length === 0) for (const it of items.filter(i => i.kind === 'class').slice(0, max)) out.push({ word: null, item: it })
+  return out.slice(0, max)
+}
+
+/** Remplace la première occurrence du mot `word` (mot entier) par `by`. */
+export function replaceWord(text: string, word: string, by: string): string {
+  const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])${esc}(?=$|[^\\p{L}\\p{N}])`, 'u')
+  return re.test(text) ? text.replace(re, `$1${by}`) : `${text.trimEnd()} ${by}`
 }
 
 /** Remplace le mot en cours par `insert` (suivi d'une espace) ; renvoie le texte et la nouvelle position du curseur. */

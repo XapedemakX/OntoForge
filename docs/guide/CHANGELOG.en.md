@@ -2,6 +2,17 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L67: direct search fixes (Dec. 2026) {#l67-recherche-correctifs}
+
+Feedback from a trial on the automaint sample. Guide: "Queries: interactive querying", step 2.
+
+- **A single entry point**: the screen opens on the "Search" tab; guided sentence and free SPARQL are separate tabs. The guided sentence's class picker looked like the bar (same style): fixed, and a sentence typed there sends you to search.
+- **Live results that really show**: with no endpoint chosen, the source is the local triplestore; when it is empty, a message and a "Load demo data" button. Real total beyond 200 rows.
+- **Tolerance**: conversational stop words ("i'm looking for", "je cherche les"), plurals, small typos, suggestions from the first letter; "which model is made by renault?" and "quels modèles sont fabriqués par renault ?" understood (relation, value matched ignoring case and accents).
+- **Progressive results**: the best partial query runs; an end of sentence not understood keeps the last results, with a note. "Try:" when nothing matches.
+- **Free SPARQL**: completion of prefixed names, `PREFIX` lines and keywords.
+- Decision D-L67-01 (to be confirmed). Contract: `docs/CONTRACTS.md` §26.
+
 ## L66: restrictions and lists of reference nodes, fixes from the L64 reviews (Dec. 2026) {#l66-restrictions-reference}
 
 Guide: "Rules", D06, D08, D13, D14, N02, N03.

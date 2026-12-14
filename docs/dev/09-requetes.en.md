@@ -95,6 +95,8 @@ sequenceDiagram
   B-->>F: tokens, SPARQL, result (200 rows, 3 s)
 ```
 
+L67 (D-L67-01): tolerance (`STOP`, `PARTICIPLES`, `_loose` with `osa` and `tolerance`, first noun taken as a class, relation homonyms in `_Tok.alts`, unknown value after a relation as a `regex` through `accent_regex`), total through `count_query`, "Search" tab and local triplestore by default on the front, `CodeEditor` completion (`completions`, `lib/sparqlComplete.ts`). Token CSS classes are prefixed (`qs-r-<role>`, `qs-u-<use>`): a bare name such as `step` or `class` clashed with global styles.
+
 Pitfalls: token `start`/`end` positions refer to the analysed text, not the current input (the front keeps that text with the analysis); the "word of a multi-word label" fallback scans the whole index (fine up to a few thousand labels, À CONFIRMER beyond); `nl.FR_EN` is not used here (lexicon specific to the bundled sample).
 
 ## Running on an endpoint {#endpoints}
@@ -126,6 +128,7 @@ Safeguards in `backend/ontoforge/queries/endpoint.py`:
 
 - D-018: Curiosity translation is the second feature cut when time runs short; it stays `À VÉRIFIER` pseudo-code.
 - D-L15-01: Sparnatural-style guided querying (CONTRACTS §6).
+- D-L67-01: tolerant search, single entry point, local source by default, progressive results (À CONFIRMER).
 - D-L65-01: deterministic direct search, live results off by default (À CONFIRMER).
 - D-L41-01: outgoing address protection as soon as authentication is on; error messages without host details.
 

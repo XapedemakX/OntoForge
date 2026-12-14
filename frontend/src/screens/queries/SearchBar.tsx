@@ -1,24 +1,31 @@
-// L65 : barre de recherche en langage naturel (déterministe) : autocomplétion, mots reconnus surlignés, résultats en direct en option.
+// L65 (L67 : point d'entrée unique, source locale par défaut, tolérance, « essayez : ») : barre de recherche en langage naturel (déterministe) : autocomplétion, mots reconnus surlignés, résultats en direct en option.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Icon, Krakie } from '../../kit'
 import { useT } from '../../i18n'
 import { CodeEditor } from '../../ui'
 import { useVocab, searchApi, type SearchAnalysis, type SearchToken } from '../../lib/vocabApi'
 import { useVocabCombo, VocabList } from '../../lib/VocabCombo'
-import { clampDelay, DELAY_MAX, DELAY_MIN, DELAY_STEP, loadLivePrefs, saveLivePrefs } from '../../lib/vocabComplete'
+import { clampDelay, DELAY_MAX, DELAY_MIN, DELAY_STEP, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead } from '../../lib/vocabComplete'
 import { Results } from './Results'
-import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult } from './qapi'
+import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult, type StoreStats } from './qapi'
 import { ApiError } from '../../api'
 
 type Analysis = SearchAnalysis<Guided, RunResult> & { text: string }
 const MAX = 300
 
-export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint, onGuided, onSparql, onAssistant }: {
-  pid: string; lang: string; version?: string; endpointId: string | null; inline: InlineOrLocal | null; hasEndpoint: boolean
+/** `source` : où exécuter (L67 : triplestore local par défaut quand aucun endpoint n'est choisi) ; `text` est tenu par l'écran. */
+export function SearchBar({ pid, lang, version, source, text, setText, onStore, onGuided, onSparql, onAssistant }: {
+  pid: string; lang: string; version?: string
+  source: { endpoint_id?: string; endpoint?: InlineOrLocal; label: string; local: boolean; fallback: boolean }
+  text: string; setText: (s: string) => void; onStore?: () => void
   onGuided: (g: Guided) => void; onSparql: (s: string) => void; onAssistant: (r: NlResult) => void
 }) {
   const t = useT()
-  const [text, setText] = useState('')
+  const [store, setStore] = useState<StoreStats | null>(null)
+  const [loadingDemo, setLoadingDemo] = useState(false)
+  // L67 : dernière requête qui a donné des lignes ; gardée à l'écran tant que la phrase en cours n'en donne pas (résultats progressifs)
+  const [good, setGood] = useState<{ an: Analysis; res: RunResult } | null>(null)
+  useEffect(() => { if (!text.trim()) setGood(null) }, [text])
   const [prefs, setPrefs] = useState(loadLivePrefs)
   const [an, setAn] = useState<Analysis | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,7 +39,7 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
   const items = useVocab(pid, lang, version)
   const combo = useVocabCombo({ items, value: text, setValue: setText, ref })
   useEffect(() => saveLivePrefs(prefs), [prefs])
-  const ep = inline ? { endpoint: inline } : endpointId ? { endpoint_id: endpointId } : {}
+  const ep = source.endpoint ? { endpoint: source.endpoint } : source.endpoint_id ? { endpoint_id: source.endpoint_id } : {}
   const epKey = JSON.stringify(ep)
 
   /** Analyse (et exécution si `run`) ; la requête précédente est annulée. */
@@ -46,7 +53,10 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
       const a = run ? await searchApi.live<Guided, RunResult>(pid, body, c.signal) : await searchApi.parse<Guided, RunResult>(pid, body, c.signal)
       if (c.signal.aborted) return
       setAn({ ...a, text: q })
-      if (run) { setRan(true); setRes(a.result ?? null); setRunErr(a.run_error ? a.run_error.message : null) }
+      if (run) {
+        setRan(true); setRes(a.result ?? null); setRunErr(a.run_error ? a.run_error.message : null)
+        if (a.guided && a.result && a.result.rows.length > 0) setGood({ an: { ...a, text: q }, res: a.result })
+      }
     } catch (e) {
       if ((e as Error).name === 'AbortError' || c.signal.aborted) return
       setErr((e as ApiError).message)
@@ -55,10 +65,22 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
 
   // anti-rebond : analyse à chaque pause de frappe ; exécution seulement si « Résultats en direct » est coché
   useEffect(() => {
-    const h = window.setTimeout(() => void go(text, prefs.live && hasEndpoint), prefs.delay)
+    const h = window.setTimeout(() => void go(text, prefs.live), prefs.delay)
     return () => window.clearTimeout(h)
-  }, [text, prefs.live, prefs.delay, go, hasEndpoint])
+  }, [text, prefs.live, prefs.delay, go])
   useEffect(() => () => ctl.current?.abort(), [])
+  // triplestore local sans données : le dire (et proposer la démo) plutôt qu'un tableau vide muet
+  const emptyLocal = source.local && !!res && res.rows.length === 0
+  useEffect(() => { if (emptyLocal) qapi.storeStats(pid).then(setStore).catch(() => setStore(null)) }, [emptyLocal, pid, version])
+  const noData = emptyLocal && !!store && !store.graphs.some(g => g.kind === 'data')
+  const loadDemo = async () => {
+    setLoadingDemo(true)
+    try { setStore(await qapi.storeLoad(pid, { sample: 'demo' })); onStore?.(); void go(text, true) } catch (e) { setErr((e as Error).message) } finally { setLoadingDemo(false) }
+  }
+  const kept = !!good && !!an && an.text !== good.an.text && (!an.guided || (ran && !!res && res.rows.length === 0))
+  const view = kept ? good!.an : an
+  const shownRes = (kept ? good!.res : res) as (RunResult & { total?: number | null }) | null
+  const tries = an && (an.unmatched.length > 0 || !an.guided) ? tryInstead(items, an.unmatched) : []
 
   const askAssistant = async () => {
     if (!text.trim()) return
@@ -68,8 +90,8 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
   }
 
   return (
-    <section className="qsearch" aria-label={t('qs.title')} data-tour="q-nl" data-testid="qsearch">
-      <form className="qs-form" onSubmit={e => { e.preventDefault(); void go(text, hasEndpoint) }}>
+    <section className="qfind" aria-label={t('qs.title')} data-tour="q-nl" data-testid="qsearch">
+      <form className="qs-form" onSubmit={e => { e.preventDefault(); void go(text, true) }}>
         <span className="qnl-k" aria-hidden="true"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={32} float={false} /></span>
         <div className="vc-wrap qs-input">
           <input ref={ref} type="search" value={text} maxLength={MAX} placeholder={t('qs.ph')} aria-label={t('qs.title')} aria-describedby="qs-help"
@@ -78,7 +100,7 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
             onKeyDown={e => { combo.onKeyDown(e) }} />
           <VocabList combo={combo} />
         </div>
-        <Button variant="primary" icon="play" type="submit" disabled={!text.trim() || !hasEndpoint} title={hasEndpoint ? undefined : t('q.noendpoint')}>{t('q.run')}</Button>
+        <Button variant="primary" icon="play" type="submit" disabled={!text.trim()}>{t('q.run')}</Button>
         <Button icon="wand-magic-sparkles" disabled={!text.trim() || ai === 'busy'} onClick={() => void askAssistant()} data-testid="qs-ai">{ai === 'busy' ? t('q.nl.busy') : t('qs.ai')}</Button>
       </form>
       <div className="qs-opts">
@@ -89,24 +111,33 @@ export function SearchBar({ pid, lang, version, endpointId, inline, hasEndpoint,
             aria-valuetext={t('qs.delay.ms', { n: prefs.delay })} onChange={e => setPrefs(p => ({ ...p, delay: clampDelay(e.target.value) }))} />
           <output aria-hidden="true">{t('qs.delay.ms', { n: prefs.delay })}</output>
         </label>
+        <span className="qs-src" data-testid="qs-source"><Icon name={source.local ? 'database' : 'plug'} /> {t('qs.source', { s: source.label })}{source.fallback && <span className="muted"> {t('qs.source.default')}</span>}</span>
         <span id="qs-help" className="muted tiny">{t('qs.help')}</span>
       </div>
       {ai === 'down' && <div className="notice soon"><Icon name="hourglass-half" /><div>{t('qs.ai.down')}</div></div>}
       {err && <div className="notice error" role="alert">{err}</div>}
       {an && <Reading tokens={an.tokens} text={an.text} />}
-      {an && an.unmatched.length > 0 && <p className="qs-un" data-testid="qs-unmatched"><Icon name="circle-question" /> {t('qs.unmatched')} {an.unmatched.map(u => <mark key={u} className="qs-tok unknown">{u}</mark>)}</p>}
+      {an && an.unmatched.length > 0 && <p className="qs-un" data-testid="qs-unmatched"><Icon name="circle-question" /> {t('qs.unmatched')} {an.unmatched.map(u => <mark key={u} className="qs-tok qs-r-unknown">{u}</mark>)}</p>}
+      {an && !an.guided && <p className="qs-none" role="status" data-testid="qs-nomatch"><Icon name="circle-info" /> {t('qs.nomatch')}</p>}
+      {tries.length > 0 && <p className="qs-try" data-testid="qs-try"><span className="muted">{t('qs.try')}</span>
+        {tries.map(x => <button type="button" key={x.item.kind + x.item.label} className="qo add" title={x.word ? t('qs.try.replace', { w: x.word }) : undefined}
+          onClick={() => { setText(x.word ? replaceWord(text, x.word, x.item.label) : `${text.trimEnd()} ${x.item.label}`.trim()); ref.current?.focus() }}>{x.item.label}</button>)}</p>}
       {an && an.notes.length > 0 && <ul className="qs-notes">{an.notes.map((n, i) => <li key={i} className="muted">{n}</li>)}</ul>}
-      {an?.sparql && (
+      {kept && <p className="qs-kept" role="status" data-testid="qs-kept"><Icon name="clock-rotate-left" /> {an && !an.guided ? t('qs.kept.nomatch') : t('qs.kept.empty')}</p>}
+      {view?.sparql && (
         <div className="qs-out">
           <div className="qs-res">
-            {(prefs.live || ran) && <Results res={res} busy={busy && (prefs.live || ran)} error={runErr} ranOnce={ran} />}
+            {noData && <div className="notice soon" role="status" data-testid="qs-nodata"><Icon name="database" /><div><b>{t('qs.nodata')}</b><div>{t('qs.nodata.body')}</div>
+              {store?.demo && <Button size="sm" icon="flask" disabled={loadingDemo} onClick={() => void loadDemo()} data-testid="qs-demo">{loadingDemo ? t('q.local.loading') : t('q.local.demo')}</Button>}</div></div>}
+            {shownRes && shownRes.total != null && shownRes.total > shownRes.rows.length && <p className="muted tiny" data-testid="qs-total">{t('qs.total', { n: shownRes.rows.length, total: shownRes.total })}</p>}
+            {(prefs.live || ran) && <Results res={shownRes} busy={busy && (prefs.live || ran)} error={kept ? null : runErr} ranOnce={ran} />}
             {!prefs.live && !ran && <p className="muted qres-empty">{t('qs.idle')}</p>}
           </div>
           <div className="qs-code">
             <div className="qcode-hd"><b>SPARQL</b><span className="grow" />
-              {an.guided && <Button size="sm" icon="diagram-project" onClick={() => onGuided(an.guided!)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
-              <Button size="sm" icon="pen" onClick={() => onSparql(an.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button></div>
-            <div className="qs-code-ed" data-testid="qs-sparql"><CodeEditor key={an.sparql.length + an.sparql.slice(-40)} value={an.sparql} readOnly filename="q.sparql" /></div>
+              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => onGuided(view.guided!)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
+              <Button size="sm" icon="pen" onClick={() => onSparql(view.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button></div>
+            <div className="qs-code-ed" data-testid="qs-sparql"><CodeEditor key={view.sparql.length + view.sparql.slice(-40)} value={view.sparql} readOnly filename="q.sparql" /></div>
           </div>
         </div>)}
     </section>
@@ -122,7 +153,7 @@ function Reading({ tokens, text }: { tokens: SearchToken[]; text: string }) {
   tokens.forEach((k, i) => {
     if (k.start > pos) out.push(<span key={'g' + i}>{text.slice(pos, k.start)}</span>)
     const tip = k.role === 'unknown' ? t('qs.role.unknown') : k.label ? `${t('qs.role.' + k.role)} : ${k.label}${k.use ? ' · ' + t('qs.use.' + k.use) : ''}` : t('qs.role.' + k.role)
-    out.push(<mark key={i} className={`qs-tok ${k.role} ${k.use ?? ''}`} title={tip} aria-label={`${k.text} (${tip})`}>{k.text}</mark>)
+    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}`} title={tip} aria-label={`${k.text} (${tip})`}>{k.text}</mark>)
     pos = k.end
   })
   if (pos < text.length) out.push(<span key="end">{text.slice(pos)}</span>)

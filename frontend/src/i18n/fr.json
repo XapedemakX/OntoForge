@@ -3501,7 +3501,7 @@
   "rc.scopeTake": "Reprendre la suggestion",
   "rc.scopeClear": "Effacer la portée",
   "qs.title": "Recherche dans les données",
-  "qs.ph": "Tape ta recherche : par exemple « livres de plus de 300 pages »",
+  "qs.ph": "Tapez votre question : par exemple « quels livres ont plus de 300 pages ? »",
   "qs.help": "Les mots reconnus sont colorés ; la requête SPARQL générée s'affiche à droite et reste modifiable.",
   "qs.live": "Résultats en direct",
   "qs.delay": "Délai après la frappe",
@@ -3534,5 +3534,18 @@
   "vc.kind.attribute": "attribut",
   "vc.kind.value": "valeur",
   "vc.kind.term": "glossaire",
-  "ag.vocab": "Suggestions de vocabulaire"
+  "ag.vocab": "Suggestions de vocabulaire",
+  "q.mode.search": "Recherche",
+  "q.root.sentence": "Une phrase ? La recherche libre la comprend.",
+  "q.root.tosearch": "Chercher cette phrase",
+  "qs.source": "Source : {s}",
+  "qs.source.default": "(par défaut, aucun endpoint choisi)",
+  "qs.nomatch": "Pas encore de classe reconnue : continuez à taper, ou choisissez une proposition.",
+  "qs.try": "Essayez :",
+  "qs.try.replace": "Remplacer « {w} »",
+  "qs.nodata": "Le triplestore local ne contient pas encore de données",
+  "qs.nodata.body": "Il n'a que l'ontologie et ses individus. Chargez les données de démo ou un fichier, ou choisissez un endpoint.",
+  "qs.kept.nomatch": "Fin de phrase pas encore comprise : derniers résultats conservés.",
+  "qs.kept.empty": "Aucun résultat pour la phrase complète : derniers résultats conservés.",
+  "qs.total": "{n} lignes affichées sur {total}"
 }
