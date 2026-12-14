@@ -2,6 +2,44 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L65 : recherche directe dans l'écran Requêtes (déc. 2026) {#l65-recherche-directe}
+
+Guide : « Requêtes : requêtage interactif », étape 2.
+
+- **Barre de recherche en langage naturel**, sans assistant : suggestions de l'ontologie pendant la frappe (classes, attributs, relations, valeurs connues, toutes langues, accents ignorés), au clavier ; mots reconnus colorés, mots inconnus signalés ; nombres et opérateurs simples transformés en filtres (« livres de plus de 300 pages », « pages entre 100 et 200 ») ; requête SPARQL affichée à côté, à reprendre en phrase guidée ou dans l'éditeur.
+- **Résultats en direct** (case à côté de la barre, décochée par défaut) avec un curseur pour régler le délai après la frappe (100 à 1 500 ms, 300 par défaut). Côté serveur : lecture seule, 200 lignes, 3 s au plus, débit limité.
+- **L'assistant seulement sur demande** : bouton « Demander à l'assistant ».
+- **Suggestions de vocabulaire dans la saisie de Krakie** (classes, attributs, relations, termes du glossaire), désactivées par défaut ; rien n'est envoyé avant Envoyer.
+- Décision D-L65-01 (à confirmer). Contrat : `docs/CONTRACTS.md` §26.
+
+## L64d : listes de référence (déc. 2026) {#l64d-listes-reference}
+
+Idées SRC-03 et SRC-16 (veille « sources », relecture Curiosity/Neo4j). Guide : « Les 66 règles de transposition, expliquées » (D04, D08, D14).
+
+- **Nœuds de référence pour les propriétés de données.** Sur un constat D08 (énumération `owl:oneOf`) ou D04 (propriété non fonctionnelle), l'option « Nœuds de référence » fonctionne désormais : la propriété devient une relation vers un type de référence dont la clé est la valeur (`hasStatus` donne le type `Status` et la relation `HasStatus` / `StatusOf` pour Curiosity, `:Status` et `HAS_STATUS` pour Neo4j). Une liste fermée est chargée par le connecteur Curiosity et par `ingest.cypher`. Ce n'est jamais le choix par défaut : la propriété énumérée reste recommandée.
+- **Listes de référence cachées (D14, information).** Une propriété texte portée par au moins 5 individus avec peu de valeurs répétées (10 au plus) est signalée comme liste de référence possible. Rien n'est appliqué : à décider en atelier (déclarer la liste, ou choisir des nœuds de référence).
+- Décision D-L64-04 (à confirmer). Contrat : `docs/CONTRACTS.md` §25.
+
+## L64e : contrôles de conception (déc. 2026) {#l64e-controles-conception}
+
+Douze contrôles s'ajoutent aux bonnes pratiques (BP17 à BP28), affichés sur l'écran Conformité comme les autres, jamais bloquants (avertissement ou information) : propriété inverse d'elle-même (P25, correction proposée : la déclarer symétrique), inverse d'une propriété symétrique ou transitive (P26), inverses dont domaine et portée ne se recoupent pas (P05, intersection et non incohérence), équivalence de propriétés douteuse (P27, heuristique), plusieurs domaines ou portées (P19), propriétés sans inverse (P13, information groupée), union en domaine ou portée, restriction `min 0` (tautologie), restriction `only` qui répète la portée, taxinomie à un seul enfant (conseil de méthode), plusieurs `skos:prefLabel` par langue (S14) et `skos:related` entre concepts liés par `broaderTransitive` (S27), ces deux derniers étant des écarts à la SKOS Reference. Guide : « Contrôles de conception ». Sévérités à confirmer : D-L64-03. Contrat : `docs/CONTRACTS.md` §19.
+## L64 : noms de types lisibles, langues pilotées par SHACL (déc. 2026) {#l64-noms-langues}
+
+Idées SRC-02 et SRC-01 (veille « sources », relues par les experts W3C/SHACL et Curiosity/Neo4j). Guide : « Les 66 règles de transposition, expliquées » (D06, N02, N03).
+
+- **Accents translittérés dans les noms générés.** « Équipement de levage » donne `EquipementDeLevage` (et non plus `QuipementDeLevage`), « Pompe à chaleur » `PompeAChaleur` ; œ → oe, æ → ae, ß → ss, ø → o. Même règle pour Curiosity (classes et propriétés C#, constantes d'arêtes), Neo4j (labels, relations, propriétés) et les identifiants du code C#.
+- **Nom tiré du libellé (N02).** Une classe ou une propriété dont l'IRI est un identifiant codé (`XYZ_0000123`, `Q42`, UUID…) prend le nom de son `skos:prefLabel` ou `rdfs:label` dans la langue de référence des noms (`en` par défaut, réglable par projet). Constat à arbitrer ; l'IRI reste la clé. Deux libellés identiques : le second reçoit l'identifiant en suffixe, de façon stable.
+- **Projets existants : rien ne change sans votre accord.** Les noms de types Curiosity sont persistants dans un espace de travail : un projet créé avant L64 garde ses noms. Le constat d'information N03 liste ceux qui changeraient, et son bouton « Activer les noms ASCII » active l'option. Les nouveaux projets l'ont d'office.
+- **Langues des valeurs multilingues (D06) lues dans les shapes.** `sh:languageIn ("fr")` sur `title` donne une seule propriété `TitleFr` ; `("en" "en-GB")` une seule `TitleEn` (les valeurs `en-GB` y sont rangées) ; `sh:uniqueLang` rend les propriétés par langue scalaires. Sans déclaration, comportement inchangé (langues observées, sinon fr et en) avec une note qui l'explique. Une propriété sans langue n'a jamais de colonne par langue.
+- Catalogue (`docs/ARCHITECTURE.md` §4) resynchronisé : D08, D11, D12, O21, N02, N03. Décision D-L64-01 (à confirmer).
+## L64c : portée d'une règle (déc. 2026) {#l64c-portee-regle}
+
+Idée SRC-06 de la veille (rapport `docs/veille/sources-semantic-approach/rapport.md`, formulation corrigée par la relecture Curiosity/Neo4j). Guide : « Portée d'une règle ».
+
+- **Fiche de règle** : rubrique « Portée de la règle » avec deux choix, nature (structurelle ou métier) et données nécessaires (le lot en mémoire suffit, ou il faut le graphe déjà chargé, autres sources comprises). Valeur suggérée d'après les clauses et les sources, avec ses raisons et l'exécution conseillée ; choix final par une personne ; enregistrement instantané comme les autres champs.
+- **Sorties** : export RuleCard JSON, fiche et compte rendu Word et PDF (colonne « Portée »), instantanés, archive `.krk` (valeurs contrôlées à l'import).
+- **Hors périmètre** : le connecteur généré ne change pas (première version). La portée ne compte pas dans la complétude (D-L64-02, à confirmer par Jerem).
+
 ## L63e : projection stricte, « Prendre la main », écritures instantanées (déc. 2026) {#l63e-ecrans}
 
 Décisions de Jerem du 13/12, côté écrans. Le serveur correspondant est le lot L63 (contrat `journal/L63/contrat.md`).

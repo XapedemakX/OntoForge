@@ -2,6 +2,44 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L65: direct search in the Queries screen (Dec. 2026) {#l65-recherche-directe}
+
+Guide: "Queries: interactive querying", step 2.
+
+- **Natural-language search bar**, without the assistant: ontology suggestions while typing (classes, attributes, relations, known values, every language, accents ignored), keyboard-driven; recognised words coloured, unknown words flagged; numbers and simple operators turned into filters ("books with more than 300 pages", "pages between 100 and 200"); SPARQL query shown alongside, to continue as a guided sentence or in the editor.
+- **Live results** (box next to the bar, unticked by default) with a slider for the delay after typing (100 to 1,500 ms, 300 by default). Server side: read-only, 200 rows, 3 s at most, rate-limited.
+- **The assistant only on request**: "Ask the assistant" button.
+- **Vocabulary suggestions in Krakie's input** (classes, attributes, relations, glossary terms), off by default; nothing is sent before Send.
+- Decision D-L65-01 (to be confirmed). Contract: `docs/CONTRACTS.md` §26.
+
+## L64d: reference lists (Dec. 2026) {#l64d-listes-reference}
+
+Ideas SRC-03 and SRC-16 ("sources" watch, Curiosity/Neo4j review). Guide: "The 66 transposition rules, explained" (D04, D08, D14).
+
+- **Reference nodes for data properties.** On a D08 finding (`owl:oneOf` enumeration) or a D04 finding (non-functional property), the "Reference nodes" option now works: the property becomes a relationship to a reference type whose key is the value (`hasStatus` gives the type `Status` and the relationship `HasStatus` / `StatusOf` for Curiosity, `:Status` and `HAS_STATUS` for Neo4j). A closed list is loaded by the Curiosity connector and by `ingest.cypher`. It is never the default: the enumerated property stays recommended.
+- **Hidden reference lists (D14, information).** A text property carried by at least 5 individuals with few repeated values (10 at most) is flagged as a possible reference list. Nothing is applied: decide in a workshop (declare the list, or choose reference nodes).
+- Decision D-L64-04 (to be confirmed). Contract: `docs/CONTRACTS.md` §25.
+
+## L64e: design checks (Dec. 2026) {#l64e-controles-conception}
+
+Twelve checks join the best practices (BP17 to BP28), shown on the Conformance screen like the others and never blocking (warning or information): property declared as its own inverse (P25, suggested fix: declare it symmetric), inverse of a symmetric or transitive property (P26), inverses whose domain and range do not match (P05, an intersection rather than an inconsistency), doubtful property equivalence (P27, heuristic), several domains or ranges (P19), properties without an inverse (P13, grouped information), union in a domain or range, `min 0` restriction (tautology), `only` restriction repeating the range, single-child taxonomy (method tip), several `skos:prefLabel` per language (S14) and `skos:related` between concepts linked by `broaderTransitive` (S27), the last two being deviations from the SKOS Reference. Guide: “Design checks”. Severities to confirm: D-L64-03. Contract: `docs/CONTRACTS.md` §19.
+## L64: readable type names, SHACL-driven languages (Dec 2026) {#l64-noms-langues}
+
+Ideas SRC-02 and SRC-01 (sources watch, reviewed by the W3C/SHACL and Curiosity/Neo4j experts). Guide: "The 66 transposition rules, explained" (D06, N02, N03).
+
+- **Accents transliterated in generated names.** "Équipement de levage" gives `EquipementDeLevage` (no longer `QuipementDeLevage`), "Pompe à chaleur" `PompeAChaleur`; œ → oe, æ → ae, ß → ss, ø → o. Same rule for Curiosity (C# classes and properties, edge constants), Neo4j (labels, relationships, properties) and C# code identifiers.
+- **Name taken from the label (N02).** A class or property whose IRI is a coded identifier (`XYZ_0000123`, `Q42`, UUID…) takes the name of its `skos:prefLabel` or `rdfs:label` in the reference language for names (`en` by default, set per project). A finding to decide; the IRI stays the key. Two identical labels: the second gets the identifier as a suffix, in a stable way.
+- **Existing projects: nothing changes without your consent.** Curiosity type names persist in a workspace: a project created before L64 keeps its names. Info finding N03 lists those that would change, and its "Turn on ASCII names" button turns the option on. New projects have it from the start.
+- **Languages of multilingual values (D06) read from the shapes.** `sh:languageIn ("fr")` on `title` gives a single `TitleFr` property; `("en" "en-GB")` a single `TitleEn` (`en-GB` values go there); `sh:uniqueLang` makes per-language properties scalar. Without a declaration, unchanged behaviour (observed languages, otherwise fr and en) with a note that explains it. A property without languages never gets a per-language column.
+- Catalogue (`docs/ARCHITECTURE.md` §4) resynchronized: D08, D11, D12, O21, N02, N03. Decision D-L64-01 (to confirm).
+## L64c: scope of a rule (Dec. 2026) {#l64c-portee-regle}
+
+Idea SRC-06 of the source review (report `docs/veille/sources-semantic-approach/rapport.md`, wording corrected by the Curiosity/Neo4j review). Guide: “Scope of a rule”.
+
+- **Rule sheet**: “Rule scope” section with two choices, nature (structural or business) and data needed (the batch in memory is enough, or the graph already loaded is needed, other sources included). Suggested value from the clauses and the sources, with its reasons and the advised execution; final choice by a person; instant save like the other fields.
+- **Outputs**: RuleCard JSON export, Word and PDF sheet and report (“Scope” column), snapshots, `.krk` archive (values checked on import).
+- **Out of scope**: the generated connector does not change (first version). The scope does not count in completeness (D-L64-02, to be confirmed by Jerem).
+
 ## L63e: strict projection, "Take the pen", instant writes (Dec 2026) {#l63e-ecrans}
 
 Jerem's decisions of 13/12, screen side. The matching server work is lot L63 (contract `journal/L63/contrat.md`).

@@ -408,6 +408,31 @@ export const emptyClause = (): Clause => ({ entity: '', attribute: '', operator:
 export interface RuleSheetServer {
   operators?: { condition?: string[]; action?: string[] }; no_value_operators?: string[]; list_operators?: string[]
   severities?: string[]; required?: string[]; limits?: { and_conditions?: number; clause_values?: number; related_terms?: number }
+  scope?: { nature?: string[]; context?: string[] }   // L64 (SRC-06)
+}
+
+// ---- portée d'une règle (L64, SRC-06, D-L64-02) ------------------------------------------------------------------------------
+// Deux axes choisis par une personne ; le serveur calcule une suggestion déterministe (jamais stockée) et le lieu d'exécution.
+export type ScopeNature = 'structural' | 'business'
+export type ScopeContext = 'batch' | 'loaded_graph'
+export interface RuleScope { nature: ScopeNature | null; context: ScopeContext | null }
+export const SCOPE_NATURES: readonly ScopeNature[] = ['structural', 'business']
+export const SCOPE_CONTEXTS: readonly ScopeContext[] = ['batch', 'loaded_graph']
+export const emptyScope = (): RuleScope => ({ nature: null, context: null })
+/** Portée lue d'une fiche (ancienne fiche sans portée, valeur inconnue : rien de choisi). */
+export function scopeIn(raw: unknown): RuleScope {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const n = SCOPE_NATURES.find(x => x === o.nature) ?? null, c = SCOPE_CONTEXTS.find(x => x === o.context) ?? null
+  return { nature: n, context: c }
+}
+/** Valeurs affichées : le choix humain d'abord, sinon la suggestion du serveur (`fromSuggestion` liste les axes repris) ;
+ *  lieu d'exécution conseillé déduit des données nécessaires (`batch` → connecteur, `loaded_graph` → requête après chargement). */
+export function scopeShown(chosen: RuleScope, suggested?: Partial<RuleScope> | null) {
+  const nature = chosen.nature ?? (suggested?.nature as ScopeNature | null | undefined) ?? null
+  const context = chosen.context ?? (suggested?.context as ScopeContext | null | undefined) ?? null
+  const fromSuggestion = (['nature', 'context'] as const).filter(k => chosen[k] === null && !!suggested?.[k])
+  const runsIn = context === null ? null : context === 'batch' ? 'connector' as const : 'post_load_query' as const
+  return { nature, context, fromSuggestion, runsIn }
 }
 export type SheetLen = 'code' | 'domain' | 'name' | 'abstract' | 'rule' | 'because' | 'impact' | 'remarks' | 'source_text' | 'entity' | 'attribute' | 'clause_value'
 export interface SheetMeta { cond: string[]; action: string[]; severities: string[]; maxAnd: number; maxValues: number; len: Record<SheetLen, number>; arity: (op: string) => 'value' | 'values' | 'none' }

@@ -496,7 +496,7 @@ ams:BrandShape a sh:NodeShape ;
 
 ### `GET /api/projects/{pid}/conformance` {#get-api-projects-pid-conformance}
 
-`ConformanceReport`: `profiles` (DL, EL, QL, RL, RDFS), `profile_violations` (reasons per profile), `issues` (`level` = `error` | `warning` | `info`, `code` W01–W07 / BP01–BP16, `message`, `subject`, `spec_ref`), `completeness` (L49).
+`ConformanceReport`: `profiles` (DL, EL, QL, RL, RDFS), `profile_violations` (reasons per profile), `issues` (`level` = `error` | `warning` | `info`, `code` W01–W07 / BP01–BP28, `message`, `subject`, `spec_ref`), `completeness` (L49).
 
 **Response 200**
 

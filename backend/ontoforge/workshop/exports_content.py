@@ -126,6 +126,10 @@ L: dict[str, tuple[str, str]] = {
     "severity": ("Niveau de sévérité", "Severity level"),
     "classification": ("Classification des données", "Data classification"),
     "remarks": ("Remarques et commentaires", "Remarks & comments"),
+    # L64 (SRC-06, D-L64-02) : portée d'une règle
+    "rule_scope": ("Portée de la règle", "Rule scope"),
+    "sc_runs_in": ("Exécution conseillée", "Advised execution"), "sc_to_choose": ("à choisir", "to choose"),
+    "sc_from_sug": ("{v} (suggéré, à confirmer)", "{v} (suggested, to confirm)"), "sc_col": ("Portée", "Scope"),
     "terms": ("Termes du glossaire liés", "Related glossary terms"),
     "provenance": ("Provenance", "Provenance"),
     "none": ("—", "—"),
@@ -295,12 +299,37 @@ def rule_blocks(ws: WorkshopState, x: BusinessRule, lang: str, level: int = 1, h
     sev = {"low": t(lang, "sev_low"), "medium": t(lang, "sev_medium"), "critical": t(lang, "sev_critical")}
     blocks.append(Checks(t(lang, "severity"), [(sev[s], x.severity == s) for s in SEVERITIES]))
     blocks.append(Checks(t(lang, "classification"), [(lab, x.classification == lid) for lid, lab in _levels(ws, lang)]))
+    blocks += _scope_blocks(ws, x, lang, level)
     blocks += [H(level + 1, t(lang, "remarks")), P(safe(x.remarks) or "—")]
     terms = {g.id: g.term for g in ws.glossary}
     related = [terms[i] for i in x.related_terms if i in terms]
     if related:
         blocks.append(KV([(t(lang, "terms"), safe(", ".join(related)))]))
     return blocks, draft
+
+
+def _scope_word(lang: str, v: Optional[str]) -> str:
+    return messages.SCOPE_LABELS[v][_i(lang)] if v else t(lang, "sc_to_choose")
+
+
+def scope_text(ws: WorkshopState, x: BusinessRule, lang: str) -> str:
+    """Short form for a table cell: « nature ; data needed », a value left unchosen shown as suggested."""
+    sug = rulecard.suggest_scope(ws, x)
+    out = []
+    for k in ("nature", "context"):
+        v = getattr(x.scope, k)
+        out.append(_scope_word(lang, v) if v else (t(lang, "sc_from_sug", v=_scope_word(lang, sug[k])) if sug[k] else t(lang, "sc_to_choose")))
+    return " ; ".join(out)
+
+
+def _scope_blocks(ws: WorkshopState, x: BusinessRule, lang: str, level: int) -> list[Block]:
+    """L64 (SRC-06): one compact table (a complete sheet still fits on one page): the two axes (the person's choice, or the
+    suggestion marked « to confirm ») and where the rule should run. The reasons of the suggestion stay in the RuleCard JSON."""
+    i = _i(lang)
+    sug = rulecard.suggest_scope(ws, x)
+    context = x.scope.context or sug["context"]
+    runs = "—" if context is None else messages.SCOPE_RUNS_IN_SHORT["connector" if context == "batch" else "post_load_query"][i]
+    return [KV([(t(lang, "rule_scope"), safe(scope_text(ws, x, lang))), (t(lang, "sc_runs_in"), runs)])]
 
 
 def rule_sheet(p: Project, rule_id: Optional[str], lang: str) -> Doc:
@@ -431,9 +460,10 @@ def session_report(p: Project, sid: str, lang: str, scope: str = "session") -> D
     for r in rules:
         c = rulecard.completeness(r)
         rows.append([safe(r.code or r.id), safe(r.text, 400), safe(_clause_text(lang, r.logic.condition)) or "—",
-                     safe(_clause_text(lang, r.logic.action)) or "—", t(lang, "complete" if c["status"] == "complete" else "incomplete")])
-    b.append(Table([t(lang, "code"), t(lang, "statement").split(" (")[0], t(lang, "if"), t(lang, "then"), t(lang, "completeness")], rows,
-                   [1, 3, 2.5, 2.5, 1.8]))
+                     safe(_clause_text(lang, r.logic.action)) or "—", safe(scope_text(ws, r, lang)),
+                     t(lang, "complete" if c["status"] == "complete" else "incomplete")])
+    b.append(Table([t(lang, "code"), t(lang, "statement").split(" (")[0], t(lang, "if"), t(lang, "then"), t(lang, "sc_col"), t(lang, "completeness")],
+                   rows, [1, 2.6, 2.2, 2.2, 2, 1.6]))
 
     # 6 open points
     b.append(H(1, f"6. {t(lang, 's_open')}"))

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .. import localize
 from ..core.onto_model import RDFS, local_name
-from ..queries import builder, endpoint as ep_mod, options as opt_mod, saved
+from ..queries import builder, endpoint as ep_mod, options as opt_mod, saved, search as search_mod
 from ..localstore import runner as local_runner, store as local_store
 from ..queries.builder import GuidedError, GuidedQuery
 from ..settings import store as settings_store
@@ -92,11 +92,16 @@ def _ep_error(exc: ep_mod.EndpointError) -> HTTPException:
                          headers={"Retry-After": str(exc.retry_after)} if exc.retry_after else None)
 
 
-def _executor(p: Any, eid: Optional[str], inline: Optional[Union[LocalEndpoint, InlineEndpoint]]) -> tuple[str, Callable[[str, int], ep_mod.QueryResult]]:
-    """(identifiant d'endpoint, fonction (sparql, limite) -> résultat) : triplestore local, endpoint temporaire ou enregistré."""
+def _executor(p: Any, eid: Optional[str], inline: Optional[Union[LocalEndpoint, InlineEndpoint]],
+              max_timeout_s: Optional[float] = None) -> tuple[str, Callable[[str, int], ep_mod.QueryResult]]:
+    """(identifiant d'endpoint, fonction (sparql, limite) -> résultat) : triplestore local, endpoint temporaire ou enregistré.
+    `max_timeout_s` (L65, résultats en direct) plafonne le délai d'attente quel que soit l'endpoint."""
     if isinstance(inline, LocalEndpoint):
-        return "local", lambda q, n: local_runner.run_local(p, q, n, inline.timeout_s)
+        t = inline.timeout_s if max_timeout_s is None else min(inline.timeout_s or max_timeout_s, max_timeout_s)
+        return "local", lambda q, n: local_runner.run_local(p, q, n, t)
     ep = _endpoint(eid, inline)
+    if max_timeout_s is not None:
+        ep = ep.model_copy(update={"timeout_s": min(ep.timeout_s, max_timeout_s)})
     return ep.id, lambda q, n: ep_mod.run_select(ep, q, n)
 
 
@@ -359,3 +364,76 @@ def natural_language(pid: str, body: NLRequest) -> Any:
         if k in res:
             res[k] = localize.tr_deep(res[k], msg_lang)
     return dump(res)
+
+
+# ---- recherche directe (L65) -------------------------------------------------------------------
+
+class SearchRequest(BaseModel):
+    """Phrase libre analysée sans assistant ; `live` exécute aussi la requête (lecture seule, 200 lignes, 3 s au plus)."""
+    text: str = Field(..., max_length=search_mod.MAX_TEXT)
+    lang: Optional[str] = None
+    endpoint_id: Optional[str] = Field(None, max_length=200)
+    endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
+
+
+def _parse(p: Any, body: SearchRequest) -> search_mod.Analysis:
+    try:
+        return search_mod.parse(body.text, p.onto, p.shapes, _lang(body.lang), localize.ui_lang())
+    except GuidedError as exc:  # IRI invalide dans l'ontologie elle-même : analyse rendue sans requête
+        a = search_mod.Analysis()
+        a.tokens = search_mod.tokenize(body.text)
+        a.notes.append(str(exc))
+        return a
+
+
+@router.get("/query/search/vocab")
+def search_vocab(pid: str, lang: Optional[str] = None, glossary: bool = False) -> Any:
+    """Vocabulaire d'autocomplétion : classes, relations, attributs, valeurs connues (sans endpoint).
+    `glossary=true` (saisie de l'assistant) ajoute les termes du glossaire de l'atelier et leurs synonymes."""
+    p = load_project(pid)
+    out = search_mod.vocab(p.onto, p.shapes, _lang(lang))
+    if glossary and p.workshop is not None:
+        terms = [{"kind": "term", "iri": None, "label": g.term, "terms": [g.term, *g.synonyms]}
+                 for g in p.workshop.glossary if g.term.strip()][:search_mod.MAX_VOCAB]
+        out["items"] = (out["items"] + terms)[:search_mod.MAX_VOCAB + len(terms)]
+    return out
+
+
+@router.post("/query/search/parse")
+def search_parse(pid: str, body: SearchRequest) -> Any:
+    """Analyse déterministe : jetons annotés, requête guidée, SPARQL. N'exécute rien."""
+    p = load_project(pid)
+    return _parse(p, body).to_json()
+
+
+@router.post("/query/search/live")
+def search_live(pid: str, body: SearchRequest) -> Any:
+    """Analyse puis exécution en lecture seule (SELECT généré par le serveur seulement, jamais le texte de l'utilisateur).
+    Erreur d'exécution rendue dans `run_error` (l'analyse reste affichée)."""
+    p = load_project(pid)
+    a = _parse(p, body)
+    out = a.to_json()
+    out["result"] = out["run_error"] = None
+    if not a.sparql:
+        return out
+    try:
+        form = ep_mod.query_form(a.sparql)
+    except ep_mod.EndpointError:
+        form = "UPDATE"
+    if form != "SELECT":  # défense en profondeur : le constructeur n'émet que des SELECT
+        raise HTTPException(status_code=403, detail="Seules les requêtes de lecture sont exécutées en direct.")
+    try:
+        ep_id, execute = _executor(p, body.endpoint_id, body.endpoint, search_mod.LIVE_TIMEOUT_S)
+        res = execute(a.sparql, search_mod.LIVE_LIMIT)
+    except HTTPException as exc:
+        out["run_error"] = {"status": exc.status_code, "message": str(exc.detail)}
+        return out
+    except ep_mod.EndpointError as exc:
+        out["run_error"] = {"status": exc.status, "message": str(exc)}
+        return out
+    r = res.model_dump(mode="json")
+    r["graph"] = ep_mod.graph_preview(res, [((s.to_var, s.from_var) if s.inverse else (s.from_var, s.to_var)) + (s.property_iri,)
+                                            for s in a.guided.steps if not s.negated] if a.guided else [])
+    r["endpoint_id"] = ep_id
+    out["result"] = r
+    return out

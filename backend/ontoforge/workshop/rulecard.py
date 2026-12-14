@@ -9,7 +9,7 @@ import re as _re
 import unicodedata as _ud
 from typing import Optional
 
-from .model import LIST_OPERATORS, NO_VALUE_OPERATORS, BusinessRule, RuleClause, WorkshopState
+from .model import LIST_OPERATORS, NO_VALUE_OPERATORS, SCOPE_CONTEXTS, SCOPE_NATURES, BusinessRule, RuleClause, WorkshopState
 
 # Fields a sheet needs to be complete, in the order of the sheet. Remarks, AND IF conditions and related terms are optional.
 REQUIRED: tuple[str, ...] = ("code", "domain", "business_analyst", "domain_expert", "abstract", "text", "logic.condition",
@@ -44,7 +44,81 @@ def completeness(x: BusinessRule) -> dict:
     missing = [f for f in REQUIRED if not _filled(x, f)]
     missing += [f"logic.and_conditions[{i}]" for i, c in enumerate(x.logic.and_conditions) if not clause_complete(c)]
     total = len(REQUIRED) + len(x.logic.and_conditions)
-    return {"status": "incomplete" if missing else "complete", "missing": missing, "filled": total - len(missing), "total": total}
+    return {"status": "incomplete" if missing else "complete", "missing": missing, "filled": total - len(missing), "total": total,
+            "scope": scope_status(x)}
+
+
+# ---- portée d'une règle (L64, SRC-06, D-L64-02) ------------------------------------------------------------------------------
+# Two axes chosen by a person; the suggestion below is deterministic (same sheet, same suggestion) and only reads the clauses and
+# the sources of the sheet. It is never stored and never changes the generated connector (first version).
+
+PRESENCE_OPERATORS = frozenset({"is_empty", "is_not_empty"})
+
+
+def scope_status(x: BusinessRule) -> str:
+    """``chosen`` (both axes), ``partial`` (one axis) or ``to_choose``. Not counted in ``status`` (D-L64-02, to confirm)."""
+    n = (x.scope.nature is not None) + (x.scope.context is not None)
+    return "chosen" if n == 2 else "partial" if n else "to_choose"
+
+
+def _source_key(ws: WorkshopState, text: str, sid: Optional[str]) -> str:
+    """Source system of a side of the sheet (matrix line first, typed text otherwise), case and spaces ignored; "" if unknown."""
+    if sid:
+        d = next((s for s in ws.data_sources if s.id == sid), None)
+        if d and d.system.strip():
+            return " ".join(d.system.split()).casefold()
+    return " ".join(text.split()).casefold()
+
+
+def suggest_scope(ws: WorkshopState, x: BusinessRule) -> dict:
+    """Suggested ``{nature, context, reasons: [{axis, code}]}`` from the IF / AND IF / THEN lines and the two sources.
+
+    Nature: ``becomes`` derives a value (business); a condition that compares a value (anything but « is empty » / « is not
+    empty ») or clauses about several entities make a business rule; otherwise (presence, list, fixed value on one entity,
+    what SHACL Core expresses) structural. Context: two different known sources need the graph already loaded; otherwise the
+    batch in memory is enough (the generated connector checks links after the links). Incomplete logic: no suggestion."""
+    act = x.logic.action
+    if act is None or not clause_complete(act):
+        return {"nature": None, "context": None, "reasons": [{"axis": "nature", "code": "logic_incomplete"}]}
+    reasons: list[dict] = []
+    conds = [c for c in (x.logic.condition, *x.logic.and_conditions) if c is not None and clause_complete(c)]   # unfinished lines ignored
+    entities = {_key(c.entity) for c in (*conds, act)}
+    if act.operator == "becomes":
+        nature, why = "business", "derives_value"
+    elif any(c.operator not in PRESENCE_OPERATORS for c in conds):
+        nature, why = "business", "compares_values"
+    elif len(entities) > 1:
+        nature, why = "business", "several_entities"
+    else:
+        nature, why = "structural", "shape_only"
+    reasons.append({"axis": "nature", "code": why})
+    a = _source_key(ws, x.condition_source, x.condition_source_id)
+    b = _source_key(ws, x.action_source, x.action_source_id)
+    if a and b and a != b:
+        context, why = "loaded_graph", "two_sources"
+    elif a and b:
+        context, why = "batch", ("links_after_link" if len(entities) > 1 else "one_source")
+    else:
+        context, why = "batch", "sources_unknown"
+    reasons.append({"axis": "context", "code": why})
+    assert nature in SCOPE_NATURES and context in SCOPE_CONTEXTS
+    return {"nature": nature, "context": context, "reasons": reasons}
+
+
+def scope_view(ws: WorkshopState, x: BusinessRule) -> dict:
+    """Chosen scope, suggestion with its reasons (messages in the interface language), effective values (chosen first) and
+    where the rule should run: ``connector`` (batch) or ``post_load_query`` (graph already loaded)."""
+    from . import messages, service
+    i = 1 if service.lang() == "en" else 0
+    sug = suggest_scope(ws, x)
+    sug["reasons"] = [{**r, "message": messages.SCOPE_REASONS[r["code"]][i]} for r in sug["reasons"]]
+    nature = x.scope.nature or sug["nature"]
+    context = x.scope.context or sug["context"]
+    runs = None if context is None else ("connector" if context == "batch" else "post_load_query")
+    return {"nature": x.scope.nature, "context": x.scope.context, "status": scope_status(x), "suggested": sug,
+            "effective": {"nature": nature, "context": context,
+                          "from_suggestion": [k for k, v in (("nature", x.scope.nature), ("context", x.scope.context)) if v is None and sug[k]]},
+            "runs_in": runs, "runs_in_text": messages.SCOPE_RUNS_IN[runs][i] if runs else ""}
 
 
 def data_gap(ws: WorkshopState, x: BusinessRule) -> bool:
@@ -112,6 +186,7 @@ def card(ws: WorkshopState, x: BusinessRule) -> dict:
         "classification": {"id": x.classification, "label": levels[x.classification]["label"]} if x.classification in levels else None,
         "remarks": x.remarks,
         "related_terms": [{"id": t, "term": terms[t]} for t in x.related_terms if t in terms],
+        "scope": scope_view(ws, x),   # L64 (SRC-06)
         "completeness": completeness(x), "data_gap": data_gap(ws, x),
         "provenance": {"session_id": x.origin.session_id, "phase": x.origin.phase, "author": x.origin.author,
                        "board": [{"kind": s.kind, "text": s.text, "author": s.author} for s in x.sources]},

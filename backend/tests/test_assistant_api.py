@@ -16,7 +16,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("ONTOFORGE_DATA", str(tmp_path))
     monkeypatch.setenv("ONTOFORGE_LLM_PROVIDER", "mock")
 
-    def analyze(onto, shapes, target, decisions=None):
+    def analyze(onto, shapes, target, decisions=None, options=None):  # L64 : options de mapping
         f = Finding(id="C02:car", rule="C02", severity="review", title="Sous-classe", detail="Car ⊑ Vehicle", subject=B + "Car",
                     options=[Option(id="flatten", label="Aplatir", impact="x")], recommended="flatten")
         return PGModel(target=target, findings=[f])

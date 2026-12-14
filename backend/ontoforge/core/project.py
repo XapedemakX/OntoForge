@@ -44,6 +44,18 @@ class GenerationRecord(BaseModel):
     project_updated_at: str = ""  # état du projet au moment de la génération (détection « obsolète »)
 
 
+class MappingOptions(BaseModel):
+    """L64 (D-L64-01) : options de transposition propres au projet.
+
+    `ascii_names` : noms générés translittérés en ASCII (« Équipement » → `Equipement`) et nom tiré du libellé pour une IRI
+    opaque (N02) recommandé. Faux pour un projet antérieur à L64 (champ absent du fichier) : ses noms de types, persistants
+    dans un espace de travail Curiosity, ne changent pas tant que l'option n'est pas activée ; le constat N03 liste ce qui
+    changerait. Vrai pour un projet créé après L64 (`projects/store.create`).
+    `name_lang` : langue de référence des noms tirés des libellés (N02) ; absent = `en`."""
+    ascii_names: bool = False
+    name_lang: Optional[str] = None
+
+
 class Project(BaseModel):
     id: str
     name: str
@@ -71,3 +83,5 @@ class Project(BaseModel):
     # L56 (D-L56-01) : atelier métier (séances, glossaire, questions de compétence, points ouverts, règles). Rétrocompatible : absent
     # (None) pour un projet antérieur, créé à la première écriture. Écrit seulement par les routes /workshop (le PUT du projet le conserve).
     workshop: Optional[WorkshopState] = None
+    # L64 (D-L64-01) : options de mapping. Rétrocompatible : absent = projet antérieur, `ascii_names` faux.
+    mapping_options: MappingOptions = Field(default_factory=MappingOptions)

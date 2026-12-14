@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 # Data Therapy run (D-L58-03, D-L58-04): framing, the four phases of the framework, wrap-up; planned minutes (playbook: 45, 30,
 # 30, 45 for phases 1 to 4; framing and wrap-up keep their L56 durations).
@@ -330,6 +330,21 @@ class RuleLogic(BaseModel):
     action: Optional[RuleClause] = None
 
 
+# L64 (SRC-06, D-L64-02): scope of a rule, two axes chosen by a person. Axis 1 ``nature``: structural (shape of the data:
+# presence, list of values, fixed value on one entity) or business (derived value, comparison of values, several entities).
+# Axis 2 ``context``: ``batch`` (the batch in memory is enough: the generated connector already checks properties when a node is
+# added and links / cardinalities after the links) or ``loaded_graph`` (the graph already loaded is needed, other sources
+# included: query after loading). ``None`` = not chosen yet; the suggestion is computed (``rulecard.suggest_scope``), never stored.
+SCOPE_NATURES: tuple[str, ...] = ("structural", "business")
+SCOPE_CONTEXTS: tuple[str, ...] = ("batch", "loaded_graph")
+
+
+class RuleScope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nature: Optional[Literal["structural", "business"]] = None
+    context: Optional[Literal["batch", "loaded_graph"]] = None
+
+
 class BusinessRule(BaseModel):
     """Business rule as a Rule Capture Sheet (L58). ``text`` is the statement « for a newcomer » (the plain-words rule of
     L56/L57): a rule saved before L58 loads as an incomplete sheet. Nothing here writes the model: the SHACL / SPARQL draft
@@ -352,6 +367,7 @@ class BusinessRule(BaseModel):
     classification: Optional[str] = None  # id of a level of ``WorkshopSettings.classification_levels``
     remarks: str = ""
     related_terms: list[str] = Field(default_factory=list)   # glossary term ids
+    scope: RuleScope = Field(default_factory=RuleScope)      # L64 (SRC-06) : portée choisie par une personne
     category: Optional[RuleCategory] = None
     about: Optional[RuleAbout] = None
     origin: Origin = Field(default_factory=Origin)

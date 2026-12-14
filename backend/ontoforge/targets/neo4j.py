@@ -498,6 +498,12 @@ def _ingest(m: _Model) -> str:
         if sets:
             lines.append("SET " + ",\n    ".join(sets))
         out.append(_pfx("\n".join(lines) + ";", m.pre))
+        if nt.reference_values and key:  # L64 (SRC-03) : liste fermée des nœuds de référence, sans paramètre
+            seed = [T(f"// :{lab} — nœuds de référence : liste fermée (owl:oneOf), à exécuter une fois",
+                      f"// :{lab} — reference nodes: closed list (owl:oneOf), run once"),
+                    "UNWIND [" + ", ".join(literal(x) for x in nt.reference_values) + "] AS v",
+                    f"MERGE (n:{quote(m.merge_label(nt))} {{{quote(key[0])}: v}})"]
+            out.append(_pfx("\n".join(seed) + ";", m.pre))
 
     out.append(T("// ===== Relations =====", "// ===== Relationships ====="))
     for e in m.edges:

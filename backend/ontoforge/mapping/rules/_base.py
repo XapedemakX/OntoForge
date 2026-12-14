@@ -250,6 +250,8 @@ class Ctx:
     # ----- plan de construction (rempli par les apply, lu par les builders) -----
     plan: dict[str, Any] = field(default_factory=dict)
     cache: dict[str, Any] = field(default_factory=dict)
+    # L64 : options de mapping du projet (`ascii_names`, `name_lang`), voir core/project.MappingOptions
+    options: dict[str, Any] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ accès aux constats
     def option(self, fid: str, default: Optional[str] = None) -> Optional[str]:

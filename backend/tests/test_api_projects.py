@@ -33,7 +33,7 @@ def mini_onto() -> OntoModel:
     )
 
 
-def fake_analyze(onto, shapes, target, decisions=None):
+def fake_analyze(onto, shapes, target, decisions=None, options=None):  # L64 : options de mapping
     decisions = decisions or {}
     f = Finding(id="C02:auto:Car", rule="C02", severity="review", title="Sous-classe", detail="Car ⊑ Vehicle",
                 subject=AUTO + "Car", options=[Option(id="flatten", label="Aplatir", impact="discriminant"),

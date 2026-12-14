@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from ontoforge.core.names import fold
 from ontoforge.core.pg_model import PGType
 
 TARGET = "curiosity"
@@ -165,7 +166,9 @@ _RESERVED_NODE_FIELDS = set(CAPABILITIES["reserved_node_fields"])  # type: ignor
 def _pascal(local: str) -> str:
     """'repair_order' / 'repair-order' / 'repairOrder' / 'Repair Order' -> 'RepairOrder'.
 
-    Les majuscules internes sont conservées ('VIN' reste 'VIN', 'hasDTC' -> 'HasDTC')."""
+    Les majuscules internes sont conservées ('VIN' reste 'VIN', 'hasDTC' -> 'HasDTC').
+    L64 : les lettres accentuées sont translittérées ('Équipement' -> 'Equipement', core/names.py)."""
+    local = fold(local or "")
     chunks = [c for c in re.split(r"[^0-9A-Za-z]+", local or "") if c]
     if len(chunks) > 1 and re.fullmatch(r"[A-Z0-9]+(?:[_\- ][A-Z0-9]+)+", local or ""):
         # UPPER_SNAKE (HAS_MODEL) -> HasModel : les séparateurs ne sont pas perdus (HASMODEL).

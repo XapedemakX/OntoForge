@@ -366,4 +366,20 @@ EN: dict[str, str] = {
     "7516d9": "Shapes complete the schema.",
     "7a1a87": "Decision ignored",
     "3c650f": "The recommendation is applied instead.",
+    # L64 : N02, N03
+    "78ad82": "Keep the IRI name",
+    "35060d": "Opaque IRI, label available",
+    "b5c9a9": "The type (or property) name comes from the label in the reference language for names, transliterated to ASCII; the IRI stays the key (uri).",
+    "a13ec6": "Name derived from the identifier (e.g. Xyz0000123): stable but unreadable.",
+    "dc7394": "Name taken from the label",
+    "8f0f13": "ASCII names to turn on",
+    "dd6ab3": "Names not transliterated (older project)",
+    "368c0b": "Project created before L64: names already in use stay unchanged until the option is turned on.",
+    "10ba93": "A coded identifier gives an unreadable type name; the label makes it readable without touching the key. Curiosity: the type name persists in the workspace, choose it before the first load.",
+    # L64 lot D : D04 reference_nodes, D14
+    "7b0a3a": "One value = one shared node, created at ingestion; the property becomes a relationship (open values).",
+    "bd8a16": "Hidden reference list",
+    "b161d3": "Data property with no declared list (neither owl:oneOf nor sh:in), with a text range (xsd:string, normalizedString, token, rdfs:Literal or none), carried by at least 5 individuals with at most 10 distinct values repeated (on average at least twice each); language-tagged values excluded.",
+    "29acf9": "Possible reference list",
+    "0dce6d": "Few, repeated values often signal an implicit reference list; under the open world, observed values do not close the list: a proposal to settle in a workshop, never applied automatically.",
 }

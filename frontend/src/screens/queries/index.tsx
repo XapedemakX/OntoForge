@@ -9,7 +9,7 @@ import { CodePanel } from './CodePanel'
 import { Results } from './Results'
 import { Library } from './Library'
 import { FreeSparql } from './FreeSparql'
-import { NlBox } from './NlBox'
+import { SearchBar } from './SearchBar'
 import { TempEndpointForm } from './TempEndpoint'
 import { LocalStorePanel } from './LocalStorePanel'
 import { LOCAL, localMode, useLocalMode } from './localStore'
@@ -130,8 +130,11 @@ export function Queries({ p, target }: ScreenProps) {
       </div>
       {local && <LocalStorePanel pid={p.id} version={p.updated_at} />}
       {tmpOpen && <TempEndpointForm pid={p.id} initial={temp} onClose={() => setTmpOpen(false)} onSaved={id => void savedAsActive(id)} />}
-      <div className={mob ? 'qnl-wrap' : 'desk'}><NlBox pid={p.id} onResult={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }}
-        onTerm={w => { setMode('guided'); setSeed(w); setOpenAdd(state.root?.id ?? null); if (!state.root) setState(EMPTY) }} /></div>
+      {/* L65 : recherche directe déterministe ; l'assistant n'intervient que sur le bouton dédié (ancienne boîte NlBox remplacée) */}
+      <div className={mob ? 'qnl-wrap' : 'desk'}><SearchBar pid={p.id} lang={lang} version={p.updated_at} endpointId={inline ? null : active?.id ?? null} inline={inline} hasEndpoint={!!active}
+        onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
+        onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
+        onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} /></div>
       <div className="qmain">
         <div className="qleft">
           <div className="qmode desk"><Segmented label={t('q.mode')} value={mode} onChange={setMode} items={[['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]} /></div>

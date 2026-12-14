@@ -1,7 +1,8 @@
 """Catalogue normatif des règles de transposition OWL 2 / SHACL → LPG (source de docs/RULES.md).
 
 66 règles de transposition (ARCHITECTURE §4 corrigé par journal/L0/review-w3c-catalogue.md, D-031/D-031bis)
-+ 3 règles d'outillage (S01, S02 : SHACL ; G02 : décision invalide).
++ 6 règles d'outillage (S01, S02 : SHACL ; G02 : décision invalide ; N02, N03 : nommage, L64 ;
+D14 : liste de référence cachée, L64).
 Identifiants d'options = vocabulaire normatif de samples/trap/expected-findings.yaml (D-031).
 
 Champs : family, construct, detect (texte), severity, title, options {id: {label, impact, targets?}},
@@ -220,7 +221,10 @@ RULES: dict[str, dict] = {
     "D04": r("data", "Propriété de données non fonctionnelle", "Ni FunctionalProperty, ni max/exactly 1, ni "
              "sh:maxCount 1.", "review", "Propriété non fonctionnelle",
              {"list_property": o("Liste", "Tableau homogène (T[] / LIST<T>)."),
-              "scalar": o("Scalaire", "Une seule valeur ; valeurs multiples perdues à l'ingestion.")},
+              "scalar": o("Scalaire", "Une seule valeur ; valeurs multiples perdues à l'ingestion."),
+              # L64 (SRC-03) : option déjà annoncée par les deux profils, implémentée par data.build_reference_nodes
+              "reference_nodes": o("Nœuds de référence", "Une valeur = un nœud partagé, créé à l'ingestion ; la propriété "
+                                   "devient une relation (valeurs ouvertes).")},
              "scalar", "OWA : l'absence de FunctionalProperty ne prouve pas la multivaluation : liste si plusieurs "
              "valeurs sont observées, scalaire sinon.", "none"),
     "D05": r("data", "Typage xsd avec perte", "decimal, hexBinary/base64Binary, dateTimeStamp, owl:real/rational, "
@@ -448,9 +452,32 @@ RULES: dict[str, dict] = {
              "Propriété issue des shapes",
              {"property": o("Ajouter la propriété", "Créée depuis la shape (type sh:datatype)."), "ignore": IGNORE},
              "property", "Les shapes complètent le schéma.", "none"),
+    # L64 (SRC-02, D-L64-01) : règles d'outillage du nommage, hors des 66 règles de transposition (aucun construct OWL perdu).
+    "N02": r("naming", "IRI opaque, libellé disponible", "Nom local de l'IRI opaque (identifiant numérique, style OBO "
+             "`XXX_0000001`, code court, UUID) et `skos:prefLabel` ou `rdfs:label` présent.", "review",
+             "Nom tiré du libellé",
+             {"label_name": o("Nom tiré du libellé", "Le nom du type (ou de la propriété) vient du libellé dans la langue "
+                              "de référence des noms, translittéré en ASCII ; l'IRI reste la clé (uri)."),
+              "keep_iri": o("Garder le nom de l'IRI", "Nom tiré de l'identifiant (ex. Xyz0000123) : stable mais illisible.")},
+             "label_name", "Un identifiant codé donne un nom de type illisible ; le libellé le rend lisible sans toucher "
+             "à la clé. Curiosity : le nom de type est persistant dans l'espace de travail, à choisir avant le premier "
+             "chargement.", "rename"),
+    "N03": r("naming", "Noms non translittérés (projet antérieur)", "Option de mapping `ascii_names` désactivée et au "
+             "moins un nom qui changerait en l'activant.", "info", "Noms ASCII à activer",
+             {"report": REPORT}, "report", "Projet créé avant L64 : les noms déjà utilisés restent inchangés tant que "
+             "l'option n'est pas activée.", "documentation"),
+    # L64 (SRC-16, D-L64-04) : règle d'outillage, heuristique sur les individus (aucun construct OWL perdu).
+    "D14": r("data", "Liste de référence cachée", "Propriété de données sans liste déclarée (ni owl:oneOf, ni sh:in), "
+             "de portée textuelle (xsd:string, normalizedString, token, rdfs:Literal ou absente), portée par au moins 5 "
+             "individus avec au plus 10 valeurs distinctes répétées (en moyenne au moins deux fois chacune) ; hors valeurs "
+             "à langue.", "info", "Liste de référence possible",
+             {"report": REPORT}, "report", "Des valeurs peu nombreuses et répétées signalent souvent une liste de "
+             "référence implicite ; en monde ouvert, les valeurs observées ne ferment pas la liste : proposition à "
+             "arbitrer en atelier, jamais appliquée automatiquement.", "human"),
     "G02": r("general", "Décision invalide", "Option inconnue pour le constat visé.", "review", "Décision ignorée",
              {"report": REPORT}, "report", "La recommandation est appliquée à la place.", "human"),
 }
 
-TRANSPOSITION_RULES = [k for k in RULES if k not in ("S01", "S02", "G02")]
+TOOLING_RULES = ("S01", "S02", "G02", "N02", "N03", "D14")
+TRANSPOSITION_RULES = [k for k in RULES if k not in TOOLING_RULES]
 assert len(TRANSPOSITION_RULES) == 66, len(TRANSPOSITION_RULES)

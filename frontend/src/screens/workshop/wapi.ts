@@ -4,7 +4,7 @@
 import { request, jsonOrEmpty, type Failure } from '../../lib/http'
 import { tr } from '../../i18n'
 import type { ProjectionRequests, RequestKind, RequestsList, RequestView, TargetKind } from './requests'
-import { errorKey, errorParams, seatKey, streamUrl, type AgendaPhase, type AgendaLimits, type AgendaTemplate, type DisagreementMarker, type Lifecycle, type LcState, type LcTransition, type SessionStatus, type Clause, type LiveEvent, type Level, type Phase, type CardEnd, type PromoKind, type RuleSheetServer, type Reaction, type TermStatus, type TimerView } from './logic'
+import { errorKey, errorParams, seatKey, streamUrl, type AgendaPhase, type AgendaLimits, type AgendaTemplate, type DisagreementMarker, type Lifecycle, type LcState, type LcTransition, type SessionStatus, type Clause, type LiveEvent, type Level, type Phase, type CardEnd, type PromoKind, type RuleSheetServer, type RuleScope, type Reaction, type TermStatus, type TimerView } from './logic'
 
 export type FrameworkRole = 'domain_expert' | 'data_owner' | 'neophyte' | 'semantic_bridge' | 'facilitator'
 export interface Participant { id: string; first_name: string; role: string; kind?: 'human' | 'krakie'; framework_role?: FrameworkRole | null }   // kind, framework_role : L58 (Krakie participante, rôle du framework)
@@ -61,6 +61,14 @@ export interface Rule {
   because?: string; condition_source?: string; condition_source_id?: string | null; action_source?: string; action_source_id?: string | null
   impact?: string; severity?: 'low' | 'medium' | 'critical' | null; classification?: string | null; remarks?: string; related_terms?: string[]
   sources?: SourceRef[]; completeness?: Completeness; data_gap?: boolean
+  scope?: RuleScope | null; scope_view?: ScopeView   // L64 (SRC-06) : portée choisie ; suggestion et lieu d'exécution calculés
+}
+/** L64 (SRC-06) : portée telle que la calcule le serveur (`rulecard.scope_view`). */
+export interface ScopeView {
+  nature: RuleScope['nature']; context: RuleScope['context']; status: 'chosen' | 'partial' | 'to_choose'
+  suggested: { nature: RuleScope['nature']; context: RuleScope['context']; reasons: { axis: 'nature' | 'context'; code: string; message: string }[] }
+  effective: { nature: RuleScope['nature']; context: RuleScope['context']; from_suggestion: string[] }
+  runs_in: 'connector' | 'post_load_query' | null; runs_in_text: string
 }
 /** Brouillon SHACL / SPARQL d'une fiche (`GET …/rules/{id}/draft`), jamais appliqué. */
 export interface RuleDraft { rule_id: string; internal_id: string; status: string; applied: boolean; kind: 'inference' | 'constraint'; label: string; shacl: string; sparql: string
@@ -71,7 +79,7 @@ export interface ReportedDisagreement {
   definition: string; reason: string; said_by: string; status: 'open' | 'resolved'; outcome: null | 'keep_both' | 'merge' | 'open_point'; open_point_id: string | null
   created_at: string; updated_at: string
 }
-export interface Completeness { status: 'complete' | 'incomplete' | string; missing: string[]; filled: number; total: number }
+export interface Completeness { status: 'complete' | 'incomplete' | string; missing: string[]; filled: number; total: number; scope?: 'chosen' | 'partial' | 'to_choose' }
 /** Ligne de la matrice des sources (`GET …/data-sources/matrix`) : `gaps` = colonnes vides parmi système, pivot, responsable, classification. */
 export interface SourceLine { id: string; concept: string; term_id?: string | null; system: string; pivot_id: string; owner: string; classification?: string | null; gaps: string[] }
 export interface SourceMatrixView {
@@ -266,7 +274,7 @@ export const wapi = {
   noteToItem: (pid: string, id: string, as?: 'term' | 'question' | 'open_point' | 'rule') => call<{ kind: string; item: { id: string } }>(pid, 'POST', `/board/notes/${encodeURIComponent(id)}/to-item`, as ? { as } : {}),
   krakieOpinion: (pid: string, sid: string, propose = true) => call<KrakieOpinion>(pid, 'POST', '/krakie/opinion', { session_id: sid, propose }),
   sourceMatrix: (pid: string) => call<SourceMatrixView>(pid, 'GET', '/data-sources/matrix'),
-  validateRule: (pid: string, body: Record<string, unknown>, ruleId?: string) => call<{ completeness: Completeness; data_gap: boolean }>(pid, 'POST', '/rules/validate' + (ruleId ? '?rule_id=' + encodeURIComponent(ruleId) : ''), body),
+  validateRule: (pid: string, body: Record<string, unknown>, ruleId?: string) => call<{ completeness: Completeness; data_gap: boolean; scope_view?: ScopeView }>(pid, 'POST', '/rules/validate' + (ruleId ? '?rule_id=' + encodeURIComponent(ruleId) : ''), body),
   linkRuleTerm: (pid: string, rid: string, termId: string) => call<Rule>(pid, 'POST', `/rules/${encodeURIComponent(rid)}/terms`, { term_id: termId }),
   unlinkRuleTerm: (pid: string, rid: string, termId: string) => call<Rule>(pid, 'DELETE', `/rules/${encodeURIComponent(rid)}/terms/${encodeURIComponent(termId)}`),
   ruleCard: (pid: string, rid: string) => call<Record<string, unknown>>(pid, 'GET', `/rules/${encodeURIComponent(rid)}/rulecard`),

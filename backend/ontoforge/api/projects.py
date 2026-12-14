@@ -1,6 +1,7 @@
 """Projets : CRUD, import de fichiers, édition de l'ontologie / des shapes, DSL, export (CONTRACTS.md §2)."""
 from __future__ import annotations
 
+import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
@@ -147,6 +148,8 @@ def put_project(pid: str, body: Project) -> Project:
     body.id = old.id
     body.created_at = old.created_at
     body.generations = old.generations  # l'historique est tenu côté serveur
+    if "mapping_options" not in body.model_fields_set:  # L64 : un client qui ne connaît pas l'option ne la remet pas à faux
+        body.mapping_options = old.mapping_options
     body.workshop = old.workshop  # L56 : l'atelier ne s'écrit que par ses routes (un seul scribe), jamais par un PUT du projet complet
     return store.save(body)
 
@@ -202,6 +205,27 @@ def put_onto(pid: str, body: OntoModel) -> Project:
 def put_shapes(pid: str, body: ShapesModel) -> Project:
     p = load_project(pid)
     p.shapes = body
+    return store.save(p)
+
+
+class MappingOptionsPatch(BaseModel):
+    """L64 : options de mapping à changer (champ absent = inchangé)."""
+    ascii_names: Optional[bool] = None
+    name_lang: Optional[str] = None
+
+
+@router.put("/projects/{pid}/mapping-options", response_model=Project)
+def put_mapping_options(pid: str, body: MappingOptionsPatch) -> Project:
+    """L64 (D-L64-01) : active `ascii_names` (noms translittérés, N02 recommandé) ou fixe la langue de référence des noms.
+    Activer l'option sur un projet antérieur renomme les types listés par le constat N03."""
+    p = load_project(pid)
+    if body.ascii_names is not None:
+        p.mapping_options.ascii_names = body.ascii_names
+    if "name_lang" in body.model_fields_set:
+        lang = (body.name_lang or "").strip().lower() or None
+        if lang is not None and not re.fullmatch(r"[a-z]{1,8}(-[a-z0-9]{1,8})*", lang):
+            raise HTTPException(status_code=422, detail=f"Étiquette de langue invalide « {body.name_lang} »")
+        p.mapping_options.name_lang = lang
     return store.save(p)
 
 

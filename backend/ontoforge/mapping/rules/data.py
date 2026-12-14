@@ -1,10 +1,11 @@
-"""Famille D — propriétés de données : D01–D13 (détection, plan, construction des propriétés)."""
+"""Famille D — propriétés de données : D01–D13 (détection, plan, construction des propriétés), D14 (liste de référence
+cachée, outillage L64) et nœuds de référence des propriétés de données (D08 / D04, option `reference_nodes`, L64)."""
 from __future__ import annotations
 
 from typing import Optional
 
 from ...core.onto_model import OWL, RDF, RDFS, XSD
-from ...core.pg_model import NodeType, PGProperty
+from ...core.pg_model import Cardinality, EdgeType, NodeType, PGProperty
 from ...core.lang import label_lang
 from ._base import TOP_DATA, Ctx, expr_text, add_materialization, add_validation, finding, props_of, upper_first
 from .classes import node_targets, scope, scope_text
@@ -27,6 +28,78 @@ def _dps(ctx: Ctx):
 
 def _langs(ctx: Ctx, p: str) -> list[str]:
     return sorted({f.lang for _, f in ctx.facts_using(p) if f.lang})
+
+
+# ---- L64 (SRC-01) : langues déclarées par SHACL ---------------------------------------------------------------------
+DEFAULT_LANGS = ["fr", "en"]
+
+
+def lang_matches(tag: str, rng: str) -> bool:
+    """`langMatches` de SPARQL (filtrage de base, RFC 4647 §3.3.1) : `*` couvre toute étiquette non vide, `en` couvre `en`
+    et `en-GB` ; casse ignorée."""
+    t, r = (tag or "").lower(), (rng or "").lower()
+    if r == "*":
+        return bool(t)
+    return bool(t) and (t == r or t.startswith(r + "-"))
+
+
+def normalize_ranges(values: list[str]) -> list[str]:
+    """Plages de langue BCP47 de base (`sh:languageIn`) : minuscules, doublons retirés, plage couverte par une autre
+    retirée (`en-gb` si `en` est présent) ; `*` les couvre toutes."""
+    rs = sorted({v.strip().lower() for v in values if v and v.strip()})
+    if "*" in rs:
+        return ["*"]
+    return [r for r in rs if not any(o != r and lang_matches(r, o) for o in rs)]
+
+
+def _lang_shapes(ctx: Ctx, p: str) -> list:
+    """Formes de propriété actives dont le chemin est le prédicat `p` (formes imbriquées et autonomes)."""
+    if ctx.shapes is None:
+        return []
+    seen: dict[str, object] = {}
+    pss = [ps for ns in ctx.shapes.shapes.values() if not ns.deactivated for ps in ns.properties]
+    pss += list(ctx.shapes.property_shapes.values())
+    for ps in pss:
+        if not ps.deactivated and ps.path.kind == "predicate" and ps.path.iri == p:
+            seen.setdefault(ps.id, ps)
+    return [seen[k] for k in sorted(seen)]
+
+
+def lang_plan(ctx: Ctx, p: str) -> dict:
+    """Langues des propriétés par langue de D06 : `sh:languageIn` des shapes du prédicat s'il y en a (plages normalisées,
+    union de plusieurs formes), sinon langues observées, sinon `fr` et `en`. `unique` : `sh:uniqueLang true` sur une forme
+    de propriété du prédicat (au plus une valeur par langue → propriété par langue scalaire). `notes` : explication du
+    choix, reprise dans le constat."""
+    def build():
+        shapes = _lang_shapes(ctx, p)
+        lists = [ps.language_in for ps in shapes if ps.language_in]
+        ranges = normalize_ranges([x for li in lists for x in li])
+        unique = any(ps.unique_lang for ps in shapes)
+        observed = _langs(ctx, p)
+        notes: list[str] = []
+        if ranges and ranges != ["*"]:
+            langs, source = ranges, "shacl"
+            if len({tuple(normalize_ranges(li)) for li in lists}) > 1:
+                notes.append("listes sh:languageIn différentes selon les shapes : union retenue")
+            outside = [t for t in observed if not any(lang_matches(t, r) for r in ranges)]
+            if outside:
+                notes.append(f"valeurs hors sh:languageIn ignorées : {', '.join(outside)}")
+            covered = sorted({t for t in observed if t.lower() not in ranges and any(lang_matches(t, r) for r in ranges)})
+            if covered:
+                notes.append(f"{', '.join(covered)} rangé(s) sous la plage qui les couvre (langMatches)")
+        elif observed:
+            langs, source = observed, "observed"
+            notes.append("sh:languageIn (« * ») permet toute langue : langues observées retenues" if ranges
+                         else "aucune langue déclarée (sh:languageIn) : langues observées dans les données retenues")
+        else:
+            langs, source = list(DEFAULT_LANGS), "default"
+            notes.append(("sh:languageIn (« * ») permet toute langue et aucune n'est observée" if ranges else
+                          "aucune langue déclarée (sh:languageIn) ni observée")
+                         + " : fr et en proposées par défaut, à ajuster (déclarer sh:languageIn dans les shapes)")
+        if unique:
+            notes.append("sh:uniqueLang : une valeur par langue, propriétés par langue scalaires")
+        return {"langs": langs, "source": source, "unique": unique, "declared": bool(ranges) or unique, "notes": notes}
+    return ctx._c(f"langplan:{p}", build)
 
 
 def _max1(ctx: Ctx, p: str) -> bool:
@@ -101,10 +174,11 @@ def detect_d05(ctx):
 def detect_d06(ctx):
     out = []
     for p, v in _dps(ctx):
-        langs = _langs(ctx, p)
-        if set(v.range) & LANG or langs:
-            out.append(finding(ctx, "D06", p, f"{ctx.short(p)} : valeurs à langue ({', '.join(langs) or 'fr, en'})"
-                               + (" ; rdf:langString n'est pas dans la carte OWL 2 (W01)." if RDF + "langString" in v.range else "."),
+        lp = lang_plan(ctx, p)
+        if set(v.range) & LANG or _langs(ctx, p) or lp["declared"]:
+            out.append(finding(ctx, "D06", p, f"{ctx.short(p)} : valeurs à langue ({', '.join(lp['langs'])})"
+                               + (" ; rdf:langString n'est pas dans la carte OWL 2 (W01)." if RDF + "langString" in v.range else ".")
+                               + "".join(f" Note : {n}." for n in lp["notes"]),
                                related=[d for d in v.range if d in LANG]))
     return out
 
@@ -194,9 +268,62 @@ def detect_d13(ctx):
     return list(out.values())
 
 
+# ---- L64 (SRC-16, D-L64-04) : listes de référence cachées --------------------------------------------------------------
+D14_MIN_CARRIERS = 5   # individus portant la propriété, au moins
+D14_MAX_DISTINCT = 10  # valeurs distinctes, au plus
+D14_MIN_REPEAT = 2     # répétition moyenne d'une valeur, au moins (valeurs portées / valeurs distinctes)
+# Portées textuelles seulement : une mesure numérique ou une date à peu de valeurs (cylindrée, année, durée) n'est pas une
+# liste de référence ; c'est le principal faux positif constaté sur l'exemple automaint avec ses données de démonstration.
+D14_TEXT = {XSD + "string", XSD + "normalizedString", XSD + "token", RDFS + "Literal"}
+
+
+def hidden_list(ctx: Ctx, p: str) -> Optional[dict]:
+    """Signal de liste de référence cachée pour la propriété de données `p`, ou None.
+
+    Heuristique sur les individus de l'ontologie (assertions de propriétés de données) : au moins `D14_MIN_CARRIERS`
+    individus portent `p`, au plus `D14_MAX_DISTINCT` valeurs distinctes (au moins deux), chacune répétée en moyenne au
+    moins `D14_MIN_REPEAT` fois. Exclus : liste déjà déclarée (`owl:oneOf` en portée, `sh:in` sur une forme du prédicat),
+    portée non textuelle (nombres, dates, booléens : seules `xsd:string`, `xsd:normalizedString`, `xsd:token`,
+    `rdfs:Literal` ou une portée absente comptent), valeurs à langue, propriété dépréciée. Le monde est ouvert : c'est une proposition, jamais une déduction."""
+    v = ctx.onto.datatype_properties[p]
+    if v.deprecated or not set(v.range) <= D14_TEXT:
+        return None
+    dr, _ = ctx.range_expr(p)
+    if dr and dr.one_of:
+        return None
+    if any(ps.in_ for ps in _lang_shapes(ctx, p)):
+        return None
+    carriers: set[str] = set()
+    counts: dict[str, int] = {}
+    for i, f in ctx.facts_using(p):
+        if f.lang or f.is_iri:
+            return None
+        carriers.add(i)
+        val = str(f.value)
+        counts[val] = counts.get(val, 0) + 1
+    total, distinct = sum(counts.values()), len(counts)
+    if len(carriers) < D14_MIN_CARRIERS or not 2 <= distinct <= D14_MAX_DISTINCT or total < D14_MIN_REPEAT * distinct:
+        return None
+    return {"values": sorted(counts), "carriers": len(carriers), "total": total}
+
+
+def detect_d14(ctx):
+    out = []
+    for p, _ in _dps(ctx):
+        h = hidden_list(ctx, p)
+        if h is None:
+            continue
+        out.append(finding(ctx, "D14", p, f"{ctx.short(p)} : {len(h['values'])} valeurs distinctes "
+                           f"({', '.join(repr(x) for x in h['values'])}) sur {h['carriers']} individus : liste de "
+                           "référence possible. Proposition, pas une déduction (monde ouvert) : déclarer la liste "
+                           "(owl:oneOf, D08, ou sh:in) ou choisir des nœuds de référence (D04) ; question d'atelier "
+                           "« classe ou valeur de liste ? »."))
+    return out
+
+
 DETECT = {"D01": detect_d01, "D02": detect_d02, "D03": detect_d03, "D04": detect_d04, "D05": detect_d05,
           "D06": detect_d06, "D07": detect_d07, "D08": detect_d08, "D09": detect_d09, "D10": detect_d10,
-          "D11": detect_d11, "D12": detect_d12, "D13": detect_d13}
+          "D11": detect_d11, "D12": detect_d12, "D13": detect_d13, "D14": detect_d14}
 
 
 # ================================================================================================ helpers
@@ -252,8 +379,6 @@ def build_props(ctx: Ctx) -> None:
     for p, v in _dps(ctx):
         if v.deprecated and plan.get("deprecated", {}).get(p, "exclude") == "exclude":
             continue
-        if plan.get("enum_props", {}).get(p) == "reference_nodes":
-            pass  # traité plus bas (nœuds de référence)
         # ---- classes porteuses
         union, _ = ctx.union_of(p, "domain")
         if union:
@@ -271,11 +396,18 @@ def build_props(ctx: Ctx) -> None:
             continue
         # ---- type
         typ, base, facets = _range_type(ctx, p)
+        dr, _ = ctx.range_expr(p)
+        ref = reference_choice(ctx, p)
+        if ref:  # L64 (SRC-03) : la propriété devient une relation vers des nœuds de référence (build_reference_nodes)
+            plan.setdefault("data_ref", {})[p] = {
+                "rule": ref, "carriers": nts, "base": base,
+                "values": [str(x.value) for x in dr.one_of] if dr and dr.one_of else [],
+                "single": bool(v.functional or _max1(ctx, p))}
+            continue
         if ctx.option_of("D05", p) == "string_lexical":
             typ = "String"
         is_list = ctx.option_of("D04", p) == "list_property"
         enum = []
-        dr, _ = ctx.range_expr(p)
         if dr and dr.one_of and ctx.option_of("D08", p, default="enum_property") == "enum_property":
             enum = [x.value for x in dr.one_of]
         pattern = None
@@ -285,7 +417,7 @@ def build_props(ctx: Ctx) -> None:
             pattern = fac.get("pattern")
         langs = None
         if ctx.findings.get(f"D06:{p}") and ctx.option_of("D06", p) == "per_language_property":
-            langs = _langs(ctx, p) or ["fr", "en"]
+            langs = lang_plan(ctx, p)["langs"]
         desc = ctx.onto.label(p, label_lang())
         for nt_name in nts:
             nt = pg.node_types[nt_name]
@@ -293,10 +425,71 @@ def build_props(ctx: Ctx) -> None:
                 name = ctx.profile.prop(ctx.local(p), lang)
                 if any(x.name == name and x.source == p for x in nt.properties):
                     continue
-                nt.properties.append(PGProperty(name=name, type=typ, is_list=is_list, source=p, description=desc,
+                one = lang is not None and lang_plan(ctx, p)["unique"]  # L64 : sh:uniqueLang, une valeur par langue
+                nt.properties.append(PGProperty(name=name, type=typ, is_list=is_list and not one, source=p, description=desc,
                                                 enum=enum, pattern=pattern, lang=lang,
                                                 note=("datatype " + ctx.short(base)) if base else None))
             plan.setdefault("prop_facets", {})[p] = fac
+
+
+# ---- L64 (SRC-03, D-L64-04) : nœuds de référence des propriétés de données --------------------------------------------
+def reference_choice(ctx: Ctx, p: str) -> Optional[str]:
+    """Règle dont l'arbitrage demande des nœuds de référence pour `p` (D08 puis D04), sinon None. Jamais par défaut :
+    aucune des deux règles ne recommande `reference_nodes` (choix humain)."""
+    for rule in ("D08", "D04"):
+        if f"{rule}:{p}" in ctx.findings and ctx.option_of(rule, p) == "reference_nodes":
+            return rule
+    return None
+
+
+def _ref_base(local: str) -> str:
+    """Nom de base du type de référence : préfixe `has` retiré (`hasStatus` → `Status`, `has_level` → `level`)."""
+    for pre in ("has_", "has-"):
+        if local.lower().startswith(pre) and len(local) > len(pre):
+            return local[len(pre):]
+    if local.startswith("has") and len(local) > 3 and local[3].isupper():
+        return local[3:]
+    return local
+
+
+def build_reference_nodes(ctx: Ctx) -> None:
+    """Construit, pour chaque propriété de données arbitrée en `reference_nodes`, un type de nœud de référence (clé =
+    valeur lexicale) et une relation depuis chaque type porteur. Appelé après `keys.build_uri` : le type n'a pas de
+    propriété `uri` (une valeur littérale n'a pas d'IRI) ; sa clé est la valeur.
+
+    Noms (profil de la cible, translittérés en ASCII par le lot A) : type `<Base>` (suffixe `Value`, puis numéro, si le
+    nom est pris), relation `Has<Base>` / `HAS_<BASE>`, retour Curiosity dérivé (`<Base>Of`). Liste fermée (`owl:oneOf`) :
+    valeurs dans `NodeType.reference_values` (chargées par le connecteur / `ingest.cypher`) et dans `enum` de la clé."""
+    refs = ctx.plan.get("data_ref", {})
+    pg, prof = ctx.pg, ctx.profile
+    for p in sorted(refs):
+        r = refs[p]
+        base = _ref_base(ctx.local(p))
+        name = prof.node(base)
+        if name in pg.node_types:
+            name = prof.node(base + "_value")
+            k = 2
+            while name in pg.node_types:
+                name, k = f"{prof.node(base + '_value')}{k}", k + 1
+        value = prof.prop("value")
+        label = ctx.onto.label(p, label_lang())
+        dt = ctx.short(r["base"]) if r["base"] else "rdfs:Literal"
+        nt = NodeType(name=name, labels=[name], key=[value], reference_values=list(r["values"]),
+                      description=(f"Nœuds de référence de {ctx.short(p)} ({r['rule']}, reference_nodes) : "
+                                   + (f"liste fermée {', '.join(r['values'])}." if r["values"] else
+                                      "valeurs ouvertes, un nœud par valeur rencontrée à l'ingestion.")))
+        nt.properties.append(PGProperty(name=value, type="String", required=True, unique=True, indexed=True, source=p,
+                                        description=label, enum=list(r["values"]),
+                                        note=f"Valeur lexicale de {ctx.short(p)} (datatype {dt}), clé du nœud de référence."))
+        pg.node_types[name] = nt
+        edge_local = "has_" + base
+        edge, rev = prof.edge(edge_local), prof.reverse(edge_local)
+        for c in r["carriers"]:
+            pg.edge_types.append(EdgeType(name=edge, from_=c, to=name, reverse=rev, source=p, description=label,
+                                          cardinality=Cardinality(out="0..1" if r["single"] else "0..*"),
+                                          note=f"Propriété de données {ctx.short(p)} transposée en relation vers des "
+                                               f"nœuds de référence ({r['rule']})."))
+        r["node_type"], r["edge"] = name, edge
 
 
 def apply_d09_build(ctx: Ctx, f, opt):
@@ -317,6 +510,12 @@ def apply_d09_build(ctx: Ctx, f, opt):
 def apply_d08_build(ctx: Ctx, f, opt):
     dr, _ = ctx.range_expr(f.subject)
     values = [x.value for x in dr.one_of] if dr else []
+    ref = ctx.plan.get("data_ref", {}).get(f.subject)
+    if ref and ref.get("node_type"):  # L64 : liste fermée portée par les nœuds de référence
+        nt, value = ref["node_type"], ctx.profile.prop("value")
+        add_validation(ctx, f, "enum", f"{nt}.{value} ∈ {{{', '.join(str(x) for x in values)}}} (nœuds de référence).",
+                       node_type=nt, prop=value, params={"values": [str(x) for x in values]})
+        return
     for nt, prop in props_of(ctx, f.subject):
         add_validation(ctx, f, "enum", f"{nt.name}.{prop.name} ∈ {{{', '.join(values)}}}.", node_type=nt.name,
                        prop=prop.name, params={"values": values})

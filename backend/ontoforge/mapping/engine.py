@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime as _dt
 from typing import Optional
 
+from ..core.names import ascii_names
 from ..core.onto_model import local_name, OntoModel
 from ..core.pg_model import PGMeta, PGModel, Target
 from ..core.shapes_model import ShapesModel
@@ -38,9 +39,18 @@ def _shape_index(shapes: Optional[ShapesModel], warnings: list[str]) -> dict:
 
 
 def analyze(onto: OntoModel, shapes: Optional[ShapesModel], target: Target,
-            decisions: Optional[dict[str, str]] = None) -> PGModel:
+            decisions: Optional[dict[str, str]] = None, options: Optional[dict] = None) -> PGModel:
+    """`options` (L64) : options de mapping du projet, `{"ascii_names": bool, "name_lang": str|None}`. Absent : noms
+    translittérés en ASCII (comportement d'un projet créé après L64), langue de référence des noms `en`."""
+    opts = {"ascii_names": True, "name_lang": None, **(options or {})}
+    with ascii_names(bool(opts["ascii_names"])):
+        return _analyze(onto, shapes, target, decisions, opts)
+
+
+def _analyze(onto: OntoModel, shapes: Optional[ShapesModel], target: Target,
+             decisions: Optional[dict[str, str]], opts: dict) -> PGModel:
     profile = get_profile(target)
-    ctx = Ctx(onto=onto, shapes=shapes, target=target, profile=profile, decisions=dict(decisions or {}))
+    ctx = Ctx(onto=onto, shapes=shapes, target=target, profile=profile, decisions=dict(decisions or {}), options=opts)
     ctx.sc = _shape_index(shapes, ctx.warnings)
     ctx.g, w = build_unmapped_graph(onto)
     ctx.warnings += w + profile.warnings
@@ -85,6 +95,7 @@ def analyze(onto: OntoModel, shapes: Optional[ShapesModel], target: Target,
         p = REGISTRY.get(f.rule)
         if p and p.build and p.module == "keys":
             p.build(ctx, f, opt(f))
+    data.build_reference_nodes(ctx)  # L64 (SRC-03) : après les clés (pas d'uri sur une valeur littérale)
     objects.build_edges(ctx)
     for f in ordered:
         p = REGISTRY.get(f.rule)
@@ -93,6 +104,8 @@ def analyze(onto: OntoModel, shapes: Optional[ShapesModel], target: Target,
     shacl_rules.build_shacl(ctx)
     individuals.finalize_reference_nodes(ctx)
     for f in naming.finalize(ctx):
+        ctx.findings.setdefault(f.id, f)
+    for f in naming.legacy_names(ctx):  # L64 : N03, projet antérieur sans `ascii_names`
         ctx.findings.setdefault(f.id, f)
     for f in _cycle_notes(ctx):
         ctx.findings.setdefault(f.id, f)

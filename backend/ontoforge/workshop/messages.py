@@ -172,6 +172,38 @@ RULECARD_WARNINGS = {
     "severity_default": ("Sévérité non renseignée : sh:Warning par défaut.", "Severity not set: sh:Warning by default."),
 }
 
+# L64 (SRC-06, D-L64-02) : portée d'une règle, raisons de la valeur suggérée et lieu d'exécution conseillé
+SCOPE_REASONS = {
+    "logic_incomplete": ("Logique SI / ALORS incomplète : pas de suggestion.", "IF / THEN logic incomplete: no suggestion."),
+    "derives_value": ("ALORS « devient » calcule une valeur : règle métier (inférence).", "THEN “becomes” derives a value: business rule (inference)."),
+    "compares_values": ("Une condition compare une valeur : règle métier.", "A condition compares a value: business rule."),
+    "several_entities": ("Les clauses portent sur plusieurs entités : règle métier.", "The clauses are about several entities: business rule."),
+    "shape_only": ("Présence, liste ou valeur fixe sur une seule entité : règle structurelle.",
+                   "Presence, list or fixed value on one entity: structural rule."),
+    "two_sources": ("Condition et action viennent de deux sources différentes : il faut le graphe déjà chargé.",
+                    "Condition and action come from two different sources: the graph already loaded is needed."),
+    "one_source": ("Condition et action viennent de la même source : le lot en mémoire suffit.",
+                   "Condition and action come from the same source: the batch in memory is enough."),
+    "sources_unknown": ("Sources non renseignées : le lot en mémoire par défaut, à confirmer.",
+                        "Sources not filled in: the batch in memory by default, to confirm."),
+    "links_after_link": ("Plusieurs entités du même lot : le connecteur contrôle les liens après les Link.",
+                         "Several entities of the same batch: the connector checks links after the links are made."),
+}
+SCOPE_RUNS_IN = {
+    "connector": ("Dans le connecteur, au chargement du lot (Curiosity : contrôles de propriétés à l'ajout, liens et cardinalités après les Link).",
+                  "In the connector, while the batch loads (Curiosity: property checks when a node is added, links and cardinalities after the links)."),
+    "post_load_query": ("Par requête après chargement, sur le graphe complet (API de requête Curiosity : À VÉRIFIER ; Neo4j : Cypher de validation).",
+                        "By a query after loading, on the whole graph (Curiosity query API: TO BE CHECKED; Neo4j: validation Cypher)."),
+}
+SCOPE_RUNS_IN_SHORT = {
+    "connector": ("dans le connecteur, au chargement du lot", "in the connector, while the batch loads"),
+    "post_load_query": ("par requête après chargement (API de requête Curiosity : À VÉRIFIER)",
+                        "by a query after loading (Curiosity query API: TO BE CHECKED)"),
+}
+SCOPE_LABELS = {"structural": ("structurelle", "structural"), "business": ("métier", "business"),
+                "batch": ("le lot en mémoire suffit", "the batch in memory is enough"),
+                "loaded_graph": ("il faut le graphe déjà chargé", "the graph already loaded is needed")}
+
 # L58 : rôles des participants du framework Data Therapy, questions d'or du test « passeport ou tampon »
 FRAMEWORK_ROLE_LABELS = {"domain_expert": ("Expert métier", "Domain expert"), "data_owner": ("Responsable des données ou du processus", "Data / process owner"),
                          "neophyte": ("Néophyte", "Neophyte"), "semantic_bridge": ("Pont sémantique", "Semantic bridge"),

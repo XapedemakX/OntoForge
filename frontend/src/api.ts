@@ -78,7 +78,7 @@ export interface PGProperty {
 }
 export interface NodeType {
   name: string; labels: string[]; source: string[]; key: string[]; properties: PGProperty[]
-  description?: string | null; icon?: string | null; abstract: boolean; discriminator?: string | null; discriminator_values: string[]
+  description?: string | null; icon?: string | null; abstract: boolean; discriminator?: string | null; discriminator_values: string[]; reference_values?: string[]
 }
 export interface EdgeType {
   name: string; from: string; to: string; reverse?: string | null; source?: string | null; description?: string | null
@@ -118,7 +118,9 @@ export interface Project {
   onto: OntoModel; shapes: ShapesModel; decisions: Record<string, Record<string, string>>
   source_files: string[]; notes?: string | null
   target_versions?: Partial<Record<VersionKey, string>>
+  mapping_options?: MappingOptions   // L64 : absent ou ascii_names faux = projet antérieur (noms inchangés, constat N03)
 }
+export interface MappingOptions { ascii_names: boolean; name_lang?: string | null }
 export type VersionKey = 'neo4j' | 'cypher' | 'curiosity_library' | 'shacl' | 'sparql' | 'rdf'
 export type Support = 'recommended' | 'supported' | 'obsolete' | 'end_of_support' | 'unknown'
 export interface VersionChoice { id: string; label: string; support: Support; maturity?: string | null; note: string }
@@ -248,6 +250,7 @@ export const api = {
     req<{ project: Project; merged: { added: Record<string, number>; skipped_count: number }; digest: string }>('POST', p(id) + '/import/schema/apply', undefined, schemaForm(files, opts, base, digest)),
   putOnto: (id: string, o: OntoModel) => req<Project>('PUT', p(id) + '/onto', o),
   putShapes: (id: string, s: ShapesModel) => req<Project>('PUT', p(id) + '/shapes', s),
+  putMappingOptions: (id: string, o: Partial<MappingOptions>) => req<Project>('PUT', p(id) + '/mapping-options', o),   // L64
   dsl: (id: string, text: string, merge: boolean) => req<{ project: Project; errors: { line: number; message: string }[] }>('POST', p(id) + '/dsl', { text, merge }),
   exportOntology: (id: string, format: string) => req<string>('GET', p(id) + `/export/ontology?format=${format}`, undefined, undefined, true),
   exportShapes: (id: string) => req<string>('GET', p(id) + '/export/shapes?format=turtle', undefined, undefined, true),

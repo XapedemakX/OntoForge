@@ -97,7 +97,7 @@ def test_501_when_function_missing(bare, monkeypatch):
 def test_generate_501_when_no_generator(bare, monkeypatch):
     from ontoforge.core.pg_model import PGModel
     mod = types.ModuleType("ontoforge.mapping.engine")
-    mod.analyze = lambda onto, shapes, target, decisions=None: PGModel(target=target)
+    mod.analyze = lambda onto, shapes, target, decisions=None, options=None: PGModel(target=target)  # L64 : options de mapping
     monkeypatch.setitem(sys.modules, "ontoforge.mapping.engine", mod)
     r = bare.get(f"/api/projects/{bare.pid}/generate/neo4j")
     assert r.status_code == 501 and r.json()["detail"] == "module targets.neo4j pas encore disponible"

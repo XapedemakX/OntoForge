@@ -38,6 +38,9 @@ class NodeType(BaseModel):
     abstract: bool = False
     discriminator: Optional[str] = None  # propriété portant le sous-type (héritage aplati)
     discriminator_values: list[str] = Field(default_factory=list)
+    # L64 (SRC-03, D-L64-04) : valeurs d'une liste fermée (owl:oneOf) chargées comme nœuds de référence par le connecteur
+    # Curiosity et ingest.cypher ; vide pour tout autre type (rétrocompatible).
+    reference_values: list[str] = Field(default_factory=list)
 
 
 class Cardinality(BaseModel):

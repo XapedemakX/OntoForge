@@ -67,7 +67,7 @@ def test_full_sheet_is_complete(ws):  # noqa: F811
     r, v, o = sheet(ws)
     assert r.status_code == 201, r.text
     x = r.json()
-    assert x["completeness"] == {"status": "complete", "missing": [], "filled": 15, "total": 15} and x["data_gap"] is False
+    assert x["completeness"] == {"status": "complete", "missing": [], "filled": 15, "total": 15, "scope": "to_choose"} and x["data_gap"] is False
     assert x["logic"]["condition"]["term_id"] == v["id"] and x["logic"]["action"]["operator"] == "becomes"
     assert x["related_terms"] == [v["id"], o["id"]]
     # mise à jour partielle de la logique : seul l'emplacement donné change

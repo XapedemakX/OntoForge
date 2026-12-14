@@ -407,6 +407,15 @@ Depuis L61, un participant peut, sans interrompre à voix haute, demander une pa
 
 ![Vue projetée : bandeau « 1 main levée » dans le pied de page, sous le mur](img/fr/atelier-demandes-projection.png "La vue projetée : seulement des nombres, aucun prénom.")
 
+### Portée d'une règle {#portee-regle}
+
+La fiche de règle a une rubrique « Portée de la règle » : elle dit où la règle pourra s'exécuter une fois le modèle transposé. Deux choix, chacun par boutons radio (flèches du clavier) :
+
+- **Nature** : structurelle (forme des données : présence obligatoire, liste de valeurs, valeur fixe sur une seule entité) ou métier (valeur calculée par « devient », comparaison de valeurs, plusieurs entités).
+- **Données nécessaires** : « le lot en mémoire suffit » (le connecteur peut la contrôler pendant le chargement : propriétés à l'ajout, liens et cardinalités après les liens) ou « il faut le graphe déjà chargé » (d'autres sources comprises : requête après chargement).
+
+OntoForge propose une valeur d'après les lignes SI / ET SI / ALORS et les deux sources de la fiche, avec ses raisons, et l'exécution conseillée (dans le connecteur, ou par requête après chargement ; l'API de requête Curiosity reste à vérifier). La suggestion est encadrée en pointillé ; « Reprendre la suggestion » remplit les axes encore vides, « Effacer la portée » remet tout à choisir. Le choix final est le vôtre, puis « Enregistrer ». La portée ne compte pas encore dans la complétude de la fiche (décision D-L64-02 à confirmer) et ne change pas le connecteur généré : c'est un guide. Elle figure dans l'export RuleCard JSON, la fiche et le compte rendu Word et PDF (colonne « Portée » ; une valeur non choisie y apparaît « suggéré, à confirmer »), les instantanés et l'archive `.krk`.
+
 ### Exporter une fiche de règle ou le compte rendu {#exporter-fiche-et-compte-rendu}
 
 Depuis la restitution (phase 6), choisissez le format (Word, PDF, Google Docs), le document (compte rendu de la séance, ou toutes les fiches de règle) puis « Exporter ». Une fiche seule s'exporte aussi par l'API (voir `api.md`, « Exports de l'atelier »).
@@ -439,6 +448,26 @@ Depuis L49, l'écran Conformité ajoute trois cartes et neuf constats de bonnes 
 - Versions de l'ontologie : la carte compare l'état courant à la dernière version enregistrée et propose un numéro SemVer. Majeure si une classe, une relation, un attribut ou un datatype est retiré, ou si un axiome qui les définit change (hiérarchie, domaine, portée, caractéristiques, restrictions, clés…) ; mineure pour un ajout (classe, relation, attribut, datatype, individu), les libellés, définitions, commentaires et dépréciations ; correctif pour les autres annotations et l'en-tête. « Enregistrer la version » pose `owl:versionInfo`, `owl:versionIRI` (IRI de l'ontologie suivie de `/1.2.0`), `owl:priorVersion` et `dcterms:modified`, puis garde la note de version générée dans l'historique. Annuler l'enregistrement (Ctrl+Z dans l'éditeur, ou Annuler) retire les annotations et la version de l'historique, qui peut être réenregistrée ; Rétablir la remet. Sans changement depuis la dernière version, l'écran ne propose pas de niveau et l'enregistrement reste désactivé tant que vous ne saisissez pas de numéro. Un numéro saisi plus faible que le niveau des changements est accepté, mais signalé dans la note. Les 30 dernières versions sont gardées.
 
 Constats : BP08 définition manquante · BP09 auteur, source ou statut manquant (une seule ligne si aucune entité n'en a) · BP10 statut inconnu, ou entité dépréciée de statut stable ou testing · BP11 caractéristique sans justification · BP12 dépréciée sans remplaçant, remplaçant introuvable ou lui-même déprécié · BP13 entité dépréciée encore utilisée en domaine, portée ou restriction · BP14 `owl:versionInfo` absent ou hors SemVer · BP15 `owl:versionIRI` égale à l'IRI de l'ontologie, ou numéro de version dans l'espace de noms des termes · BP16 en-tête incomplet.
+
+
+#### Contrôles de conception : BP17 à BP28 {#controles-de-conception}
+
+Depuis L64e, douze contrôles de conception complètent BP01 à BP16. Ils s'affichent dans l'écran Conformité comme les autres bonnes pratiques, sans nouvel écran : avertissement ou information, jamais une erreur bloquante (D-L49-01), et sans effet sur le profil OWL 2 DL ni sur la génération. Chaque message explique le défaut et, quand la correction est sans risque, la propose ; le catalogue OOPS! (`oops.linkeddata.es/catalogue.jsp`) décrit les pièges P05, P13, P19, P25, P26 et P27. P06 (cycle de classes) et P11 (domaine ou portée manquants) restent couverts par BP03 et BP02. Pour BP26, un seul enfant n'est jamais une exigence de SKOS ni d'OWL ; BP27 et BP28 sont de vrais écarts à la SKOS Reference (S14, S27), signalés comme tels mais non bloquants. Les sévérités sont proposées à Jerem (D-L64-03).
+
+| Code | OOPS!/source | Intitulé | Sévérité | Correction sûre | Pourquoi |
+|---|---|---|---|---|---|
+| BP17 | P25 | Propriété déclarée inverse d'elle-même | avertissement | oui : déclarer symétrique | Une propriété égale à sa propre inverse est symétrique (SS §9.2.11). |
+| BP18 | P26 | Inverse d'une propriété symétrique ou transitive | avertissement (symétrique), information (transitive) | non | L'inverse d'une symétrique lui est équivalente ; celle d'une transitive est transitive donc non simple (SS §11.2). |
+| BP19 | P05 | Inverses dont domaine et portée ne se recoupent pas | avertissement | non | Intersection, pas incohérence, sauf classes disjointes (alors aucune valeur possible). |
+| BP20 | P27 | Équivalence de propriétés douteuse | information (heuristique) | non | Domaines ou portées disjoints, ou symétrique contre asymétrique. |
+| BP21 | P19 | Plusieurs domaines ou portées | avertissement | non | Plusieurs axiomes de domaine se cumulent en intersection (SS §9.2.5). |
+| BP22 | P13 | Propriétés objet sans inverse déclarée | information (une ligne groupée) | non | Pas une erreur : OWL 2 exprime l'inverse sans la nommer. |
+| BP23 | SRC-04 | Union de classes en domaine ou en portée | information | non | Souvent une super-classe commune manquante. |
+| BP24 | SRC-04 | Restriction « min 0 » | avertissement | oui : supprimer | Tautologie (SS §8.3.1). |
+| BP25 | SRC-04 | Restriction « only » qui répète la portée | information | oui : supprimer | Seule la portée se répète ; un domaine n'est jamais répété par une restriction de classe. |
+| BP26 | SRC-05 | Taxinomie : un seul enfant | information | non | Conseil de méthode, pas une exigence de SKOS ni d'OWL. |
+| BP27 | SRC-05 | SKOS : plusieurs prefLabel pour une langue | avertissement (écart à la norme) | non | Condition d'intégrité S14 (§5.4). |
+| BP28 | SRC-05 | SKOS : related entre concepts liés par broaderTransitive | avertissement (écart à la norme) | non | Condition d'intégrité S27 (§8.4). |
 
 ### Raisonner avec HermiT {#raisonner-avec-hermit}
 
@@ -606,7 +635,7 @@ L'écran Requêtes construit une requête par une phrase guidée pilotée par l'
 
 1. Choisir l'endpoint : liste en haut à droite (les endpoints se déclarent dans Paramètres) ; un seul est actif à la fois. L'option + Endpoint temporaire… ouvre un formulaire en ligne : URL, authentification (aucune, basic, bearer), secret, graphe par défaut. Tester vérifie la connexion, Utiliser l'active. Il n'est gardé qu'en mémoire du navigateur (ni stockage local, ni serveur) et disparaît au rechargement ; la case « Enregistrer dans les paramètres » en fait un endpoint permanent. Les mêmes garde-fous s'appliquent (lecture seule, délai, secret jamais renvoyé).
    ![Formulaire de l'endpoint temporaire : URL, authentification, secret, graphe par défaut](img/fr/requetes-endpoint-temporaire.png "Endpoint temporaire : 1 l'URL ; il n'est gardé qu'en mémoire du navigateur.")
-2. Poser une question en langage naturel (champ « Pose ta question », bouton Demander) : par exemple « véhicules réparés par Camille ». La réponse remplit la phrase guidée, que vous pouvez modifier, avec une explication, un indicateur de confiance et les termes non reconnus (cliquables : ils ouvrent la recherche de relation). Le mode est « llm » si le fournisseur choisi est réel et configuré, sinon un repli déterministe (correspondance avec les labels de l'ontologie). Tout ce que le LLM invente (classe, relation, filtre inconnus) est retiré avant affichage.
+2. Chercher en langage naturel (barre « Recherche dans les données », L65) : par exemple « livres de plus de 300 pages ». Pendant la frappe, des suggestions tirées de l'ontologie s'affichent (classes, attributs, relations, valeurs connues, dans toutes les langues des libellés, accents ignorés) : flèches pour choisir, Entrée ou Tab pour insérer, Échap pour fermer. La phrase est relue sans assistant : les mots reconnus sont colorés (classe de départ, chemin, filtre, colonne), les nombres et opérateurs simples deviennent des filtres (`>`, `<`, `>=`, `<=`, `=`, « plus de », « moins de », « au moins », « au plus », « entre 10 et 20 », dans les deux ordres : « pages > 300 » ou « plus de 300 pages »), le texte entre guillemets est cherché dans le nom ; les mots non reconnus sont soulignés et listés. La requête SPARQL générée s'affiche à droite ; « Reprendre en phrase guidée » la passe au constructeur, « Ouvrir dans l'éditeur » au SPARQL libre. Entrée ou Exécuter lance la requête. La case « Résultats en direct » (décochée par défaut) l'exécute à chaque pause de frappe ; le curseur à côté règle cette pause (100 à 1 500 ms, 300 par défaut, au clavier par les flèches). Les deux réglages restent dans le navigateur. En direct, le serveur n'exécute que la requête qu'il a lui-même construite, en lecture seule, 200 lignes et 3 secondes au plus. « Demander à l'assistant » envoie la phrase au fournisseur d'IA, seulement sur ce bouton (repli déterministe s'il n'y en a pas) ; la réponse remplit la phrase guidée.
 3. Ou construire la phrase à la main : « Je cherche » une classe ; Ajouter une relation sortante ou entrante proposée (jamais une relation absurde pour la classe) ; chaque étape peut être facultative ou niée (« pas ») ; filtres selon le type (contient, égal, regex, langue, plage numérique, plage de dates, liste) ; plusieurs branches possibles depuis une même variable.
 4. Colonnes, tri et limite : choisir et réordonner (flèches) les colonnes (identifiant, libellé, propriétés de données), le tri, la limite (100 par défaut), et « Inclure les sous-classes » (global, utile si l'endpoint ne raisonne pas).
 5. Exécuter : tableau (tri par colonne, export CSV) ou graphe, durée, indication « tronqué ». Lecture seule : toute requête de modification est refusée.
@@ -631,6 +660,8 @@ Avec un endpoint, la liste est complétée par ses valeurs. Limite : l'autocompl
 Le mode SPARQL libre accepte une requête `SELECT`/`ASK`/`CONSTRUCT`/`DESCRIBE`, la traduit et l'exécute. Sur mobile, seuls la bibliothèque, l'exécution des requêtes sauvegardées et les résultats sont proposés.
 
 ![Résultats d'une requête sous forme de graphe : un carburant relié à des moteurs et à des véhicules](img/fr/requetes-resultats-graphe.png "Les mêmes résultats en graphe.")
+
+Suggestions de vocabulaire dans l'assistant (L65). La case « Suggestions de vocabulaire » sous la saisie de Krakie (décochée par défaut) propose pendant la frappe les classes, attributs, relations et termes du glossaire du projet, avec le même clavier que la barre de recherche. Rien n'est envoyé à l'assistant avant Envoyer.
 
 À savoir : les traductions Curiosity relèvent de la Query API, non vérifiée : tout est `À VÉRIFIER` ; la Query API ne renvoie que les nœuds de fin de traversée, donc les colonnes multiples se lisent en C# après coup. Aucun comptage, agrégat ou tri en langage naturel. « Toulouse » est cherché dans le nom affiché (l'ontologie AutoMaint n'a pas de propriété ville).
 

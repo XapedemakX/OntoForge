@@ -78,6 +78,25 @@ The route `POST /api/projects/{pid}/queries/translate` (in `backend/ontoforge/ap
 
 `backend/ontoforge/queries/nl.py::interpret`: (1) deterministic pre-analysis of the question's words against labels, `skos:altLabel` and local names (simple stemming, small fr → en lexicon); (2) if a real LLM provider is configured (not `mock`), a compact schema summary (`schema_digest`) and the hints are sent, and a `GuidedQuery` JSON is expected back; (3) strict validation of the JSON against the ontology (`sanitize`: steps fixed or removed, discarded terms in `unmatched`); (4) otherwise a fully deterministic fallback (`deterministic`: best classes, shortest paths between named classes). The question is untrusted text: it is fenced by `backend/ontoforge/assistant/untrusted.py::fence` before going to the LLM (chapter [11](11-assistant-krakie.en.md)). Without a usable provider, the route uses the fallback without error.
 
+### Direct search {#recherche-directe}
+
+`backend/ontoforge/queries/search.py` (L65, D-L65-01, CONTRACTS §26), without the assistant. `tokenize` splits the sentence (words, numbers, operators, quoted text) keeping positions; `_index` maps every label (all languages, `skos:altLabel`, split local name) to its folded key (`core.names.to_ascii`, lower case, -s/-x plural removed, `nl.STOP` stop words dropped); `_match` takes the longest run of words (5 at most), otherwise a word of a multi-word label when it names a single entity. `parse` builds the `GuidedQuery`: first class = root (otherwise an attribute's domain or a value's type), further classes through `nl._shortest`, attributes with operator and number before or after, known values as `in_values`; then `builder.to_sparql`, the only place where user text enters the query (escaped). Routes `GET /query/search/vocab`, `POST /query/search/parse` and `/query/search/live` in `api/queries.py`; `_executor(..., max_timeout_s)` caps the timeout (local and remote). Front: `frontend/src/lib/vocabComplete.ts`, `VocabCombo.tsx`, `vocabApi.ts`, `screens/queries/SearchBar.tsx`; the assistant input (`assistant-global/AssistantDock.tsx`) reuses the same combobox with `glossary=true`.
+
+```mermaid
+sequenceDiagram
+  participant U as Input
+  participant F as SearchBar
+  participant B as /query/search/*
+  U->>F: typing
+  F->>F: local suggestions (cached vocabulary)
+  F->>F: pause (delay 100 to 1,500 ms)
+  F->>B: parse (or live when the box is ticked), previous request aborted
+  B->>B: tokenize, _match, GuidedQuery, to_sparql
+  B-->>F: tokens, SPARQL, result (200 rows, 3 s)
+```
+
+Pitfalls: token `start`/`end` positions refer to the analysed text, not the current input (the front keeps that text with the analysis); the "word of a multi-word label" fallback scans the whole index (fine up to a few thousand labels, À CONFIRMER beyond); `nl.FR_EN` is not used here (lexicon specific to the bundled sample).
+
 ## Running on an endpoint {#endpoints}
 
 `backend/ontoforge/api/queries.py::_executor` picks the executor: local triplestore (`endpoint: {kind: "local"}`), temporary endpoint entered inline (`InlineEndpoint`, never saved nor logged) or an endpoint saved in the settings (`endpoint_id`, else the active endpoint; none → 409).
@@ -107,6 +126,7 @@ Safeguards in `backend/ontoforge/queries/endpoint.py`:
 
 - D-018: Curiosity translation is the second feature cut when time runs short; it stays `À VÉRIFIER` pseudo-code.
 - D-L15-01: Sparnatural-style guided querying (CONTRACTS §6).
+- D-L65-01: deterministic direct search, live results off by default (À CONFIRMER).
 - D-L41-01: outgoing address protection as soon as authentication is on; error messages without host details.
 
 ## Pitfalls and limits {#pieges}

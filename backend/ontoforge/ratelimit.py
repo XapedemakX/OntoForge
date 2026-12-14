@@ -1,10 +1,11 @@
 """Limitation de débit de l'API (L39-secu, SEC-10) : fenêtre glissante de 60 s, par adresse IP et par session.
 
-Trois familles de plafonds (requêtes par minute, réglables par variable d'environnement) :
+Quatre familles de plafonds (requêtes par minute, réglables par variable d'environnement) :
 - ``ONTOFORGE_RATE_GLOBAL_PER_MIN``    (900)  toute l'API, hors /api/health ;
 - ``ONTOFORGE_RATE_ASSISTANT_PER_MIN`` (20)   assistant et routes qui appellent un LLM facturé ;
 - ``ONTOFORGE_RATE_HEAVY_PER_MIN``     (120)  import, analyse, génération, validation, triplestore, conformité, graphe, opérations d'édition,
                                       exports, éditeur de fichiers, valeurs et options de requête (L41, L39-04) ; le raisonneur est plafonné à 10.
+- ``ONTOFORGE_RATE_SEARCH_PER_MIN``    (240)  recherche directe L65 (vocabulaire, analyse, résultats en direct), indépendante du délai choisi dans l'écran.
 ``ONTOFORGE_RATE_LIMIT=0`` désactive le limiteur (essais de charge).
 
 Au-delà : réponse 429 avec ``Retry-After``. La clé « session » est l'empreinte du cookie de session reçu (non vérifiée ici : un cookie
@@ -51,6 +52,7 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^/api/import/schema/preview$"), "heavy"),
     (re.compile(_P + r"/generate/[^/]+(/zip)?$"), "heavy"),
     (re.compile(_P + r"/(query/run|queries/translate)$"), "heavy"),
+    (re.compile(_P + r"/query/search/(vocab|parse|live)$"), "search"),   # L65 : recherche directe (frappe avec anti-rebond)
     # L41 (L39-04) : lectures et écritures coûteuses qui n'étaient limitées que par le plafond global
     (re.compile(_P + r"/(conformance|graph|ops|ops/(undo|redo|history)|export/[^/]+|files|files/.+|query/(values|options))$"), "heavy"),
 ]
@@ -66,7 +68,7 @@ def category(path: str) -> Optional[str]:
 def limits() -> dict[str, int]:
     heavy = _num("ONTOFORGE_RATE_HEAVY_PER_MIN", 120)
     return {"global": _num("ONTOFORGE_RATE_GLOBAL_PER_MIN", 900), "assistant": _num("ONTOFORGE_RATE_ASSISTANT_PER_MIN", 20),
-            "heavy": heavy, "reason": min(10, heavy)}
+            "heavy": heavy, "reason": min(10, heavy), "search": _num("ONTOFORGE_RATE_SEARCH_PER_MIN", 240)}
 
 
 class Windows:

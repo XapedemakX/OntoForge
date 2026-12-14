@@ -14,6 +14,7 @@ C = "contribute"   # L56 : lecture du projet + écriture dans la seule file de c
 ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P): (R, ""), ("PUT", P): (W, "project"), ("DELETE", P): (O, "delete"),
     ("POST", P + "/import"): (W, "import"), ("PUT", P + "/onto"): (W, "ontology"), ("PUT", P + "/shapes"): (W, "shapes"),
+    ("PUT", P + "/mapping-options"): (W, "project"),  # L64 : options de mapping (journal : modification du projet)
     ("POST", P + "/dsl"): (W, "ontology"),
     # L48 : import déterministe SQL / CSV / JSON Schema ; l'aperçu est réservé à qui peut écrire (même contrat que l'import)
     ("POST", P + "/import/schema/preview"): (W, ""), ("POST", P + "/import/schema/apply"): (W, "import"),
@@ -41,6 +42,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P + "/query/suggest"): (R, ""), ("POST", P + "/query/build"): (R, ""), ("POST", P + "/query/run"): (R, ""),
     ("GET", P + "/query/values"): (R, ""), ("POST", P + "/query/values"): (R, ""), ("GET", P + "/query/options"): (R, ""),
     ("POST", P + "/query/endpoint-test"): (R, ""), ("POST", P + "/query/nl"): (R, ""),
+    ("GET", P + "/query/search/vocab"): (R, ""), ("POST", P + "/query/search/parse"): (R, ""), ("POST", P + "/query/search/live"): (R, ""),  # L65
     ("GET", P + "/queries/saved"): (R, ""), ("POST", P + "/queries/saved"): (W, "queries"),
     ("GET", P + "/queries/saved/{qid}"): (R, ""), ("PUT", P + "/queries/saved/{qid}"): (W, "queries"),
     ("DELETE", P + "/queries/saved/{qid}"): (W, "queries"), ("GET", P + "/queries/competency/guided"): (R, ""),

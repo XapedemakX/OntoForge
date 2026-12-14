@@ -252,6 +252,22 @@ How to add an optimistic gesture: (1) write the pure patch in `boardPatches.ts` 
 - **Taking the pen** (`take` in `Workshop.tsx`): confirmation when someone else holds an active pen, project reloaded before the forced take (`If-Match`), one retry on conflict; `scribe.taken_over` announced through `role="status"` and, for the previous scribe, `role="alert"`. Codes `force_too_soon`, `precondition_required`, `conflict`; refusals without a code (403, 409, 422, 429): generic message `ws.err.status.<n>`.
 - **Pitfall**: a new participant whose add is refused while a later write is already queued is sent again by that write (known edge case).
 
+## Scope of a rule (L64c) {#portee-regle}
+
+Role: say where a rule of the sheet can run once transposed (SRC-06). Files: `workshop/model.py` (`RuleScope`, `extra="forbid"`), `workshop/rulecard.py` (`suggest_scope` reads the clauses and the sources, `scope_view` adds translated reasons and the place of execution, `scope_status` feeds `completeness.scope`), `workshop/service.py` (`_scope`, partial update per axis), `workshop/exports_content.py` (`_scope_blocks`, `scope_text`), screen `screens/workshop/RuleCards.tsx` (`ScopeSection`) and `logic.ts` (`scopeIn`, `scopeShown`).
+
+```mermaid
+flowchart LR
+  F[Sheet: clauses and sources] --> S[suggest_scope]
+  H[Human choice: scope.nature, scope.context] --> V[scope_view]
+  S --> V
+  V --> E[Screen: suggestion, reasons, advised execution]
+  V --> J[RuleCard JSON]
+  H --> W[Word / PDF, snapshots, .krk]
+```
+
+The suggestion is never stored: it follows the sheet. The screen sends `scope` in the sheet diff; the optimistic patch (`vp.setRuleFields`) applies it at once and the suggestion comes back from the `rules/validate` check (500 ms). Pitfalls: the scope is not in `REQUIRED` (D-L64-02, otherwise complete sheets would become drafts again); the Word / PDF sheet must fit on one page (test `test_rule_sheet_docx_and_pdf_open_with_the_sheet_structure`), hence a single two-row table, the reasons staying in the JSON; on a phone (≤ 700 px) the BA desk does not exist, the acceptance run checks reading at 744 px. To add a reason: a code in `suggest_scope`, its fr/en text in `messages.SCOPE_REASONS`, a case in `tests/test_l64_rule_scope.py`.
+
 ## Decisions {#decisions}
 
 - D-L55-01: single scribe, workshop neutral about the target, optional assistant.
@@ -262,6 +278,7 @@ How to add an optimistic gesture: (1) write the pure patch in `boardPatches.ts` 
 - D-L58-01, D-L58-03, D-L58-04: sticky-note wall (humans on the wall, Krakie in the tray), Data Therapy name, six-phase flow, rule sheet.
 - D-L58-05 to D-L58-10: prioritisation in phase 1; generic rule sheet; facilitator tips (thresholds); AI to the tray; report derived from data and panels removed; named links.
 - D-L59K-01 (approved): `.krk` format; D-L59-01 (provisional): AI activation by an editor, traced.
+- D-L64-02 (to be confirmed): scope of a rule on the sheet, two axes, computed suggestion, outside completeness, connector unchanged.
 
 ## Pitfalls and limits {#pieges}
 

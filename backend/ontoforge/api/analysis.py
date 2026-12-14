@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from .. import localize, standards
 from ..core.lang import LABEL_LANG
+from ..core.names import ascii_names
 from ..localize import gen
 from ..core.pg_model import PGModel
 from ..core.project import GenerationRecord, Project
@@ -53,7 +54,7 @@ def run_analysis(p: Project, target: str, perimeter: Optional[str] = None) -> PG
     onto, shapes, notes = _scope(p, perimeter)
     token = LABEL_LANG.set(localize.labels_lang())  # libellés lus par les règles : langue des libellés des paramètres
     try:
-        pg = analyze(onto, shapes, target, dict(p.decisions.get(target, {})))
+        pg = analyze(onto, shapes, target, dict(p.decisions.get(target, {})), p.mapping_options.model_dump())
     finally:
         LABEL_LANG.reset(token)
     if notes:
@@ -112,7 +113,7 @@ def _generate(p: Project, target: str, perimeter: Optional[str] = None, lang: Op
         if fn is None:
             missing.append(mod)
             continue
-        with gen.using_lang(gl):
+        with gen.using_lang(gl), ascii_names(p.mapping_options.ascii_names):  # L64 : identifiants C# (cs_ident)
             files.update(_as_files(fn(pg, onto)))
     if len(missing) == 3:
         raise not_available(f"targets.{target}")

@@ -32,7 +32,7 @@ from . import rulecard
 from .model import (AGENDA_CUSTOM_MAX, AGENDA_TEMPLATES, AgendaPhase, default_agenda,
                     ACTION_OPERATORS, FRAMEWORK_ROLES, DataSource, Granularity, BREAK_EVERY_MIN, BREAK_MIN, CONDITION_OPERATORS, LEGACY_PHASES, PHASE_MINUTES, PHASES, SEVERITIES,
                     canon_phase, BusinessRule, CompetencyQuestion, Focus, GlossaryTerm, OpenPoint, Origin, Participant,
-                    PhaseTimer, Promotion, RuleAbout, RuleClause, RuleLogic, Session, WorkshopState)
+                    PhaseTimer, Promotion, RuleAbout, RuleClause, RuleLogic, RuleScope, SCOPE_CONTEXTS, SCOPE_NATURES, Session, WorkshopState)
 
 SEAT_FILE = "workshop-seat.json"
 SEAT_HEADER = "X-Workshop-Seat"
@@ -856,7 +856,8 @@ RULE_FIELDS = {"text", "category", "about", "origin",
                # L58 : fiche de règle (Rule Capture Sheet), CONTRACTS §22.1
                "code", "domain", "business_analyst", "domain_expert", "abstract", "logic", "because", "condition_source",
                "condition_source_id", "action_source", "action_source_id", "impact", "severity", "classification", "remarks",
-               "related_terms"}
+               "related_terms",
+               "scope"}   # L64 (SRC-06) : portée {nature, context}, choix humain
 CLAUSE_FIELDS = {"entity", "attribute", "operator", "value", "values", "term_id"}
 CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]*$")
 
@@ -919,6 +920,19 @@ def _classification(ws: WorkshopState, value: Any, field: str) -> Optional[str]:
     return choice(value, field, level_ids(ws), nullable=True) if value not in ("",) else None
 
 
+def _scope(current: RuleScope, raw: Any) -> RuleScope:
+    """L64 (SRC-06): partial update of the two axes; ``null`` for an axis (or for ``scope``) clears the choice."""
+    if raw is None:
+        return RuleScope()
+    raw = body_dict(raw, {"nature", "context"})
+    out = current.model_copy()
+    if "nature" in raw:
+        out.nature = choice(raw["nature"], "scope.nature", SCOPE_NATURES, nullable=True)   # type: ignore[assignment]
+    if "context" in raw:
+        out.context = choice(raw["context"], "scope.context", SCOPE_CONTEXTS, nullable=True)   # type: ignore[assignment]
+    return out
+
+
 def next_rule_code(ws: WorkshopState) -> str:
     n = max((int(m.group(1)) for r in ws.rules if (m := re.fullmatch(r"BR-(\d{1,6})", r.code))), default=0)
     return f"BR-{n + 1:03d}"
@@ -969,6 +983,8 @@ def _apply_rule(ws: WorkshopState, x: BusinessRule, body: dict, creating: bool) 
         x.severity = choice(body["severity"], "severity", SEVERITIES, nullable=True)   # type: ignore[assignment]
     if "classification" in body:
         x.classification = _classification(ws, body["classification"], "classification")
+    if "scope" in body:
+        x.scope = _scope(x.scope, body["scope"])
     if "related_terms" in body:
         rt = body["related_terms"]
         if not isinstance(rt, list):
@@ -1042,6 +1058,7 @@ def rule_sheet_meta(ws: WorkshopState) -> dict:
     return {"operators": {"condition": list(CONDITION_OPERATORS), "action": list(ACTION_OPERATORS)},
             "no_value_operators": sorted(NO_VALUE_OPERATORS), "list_operators": sorted(LIST_OPERATORS),
             "severities": list(SEVERITIES), "required": list(rulecard.REQUIRED),
+            "scope": {"nature": list(SCOPE_NATURES), "context": list(SCOPE_CONTEXTS)},   # L64 (SRC-06)
             "classification_levels": classification_levels_view(ws),
             "limits": {k: LIMITS[k] for k in ("and_conditions", "clause_values", "related_terms")}}
 
@@ -1064,7 +1081,8 @@ def _tips_and_ai_meta(lifecycle: bool = False) -> dict:
 
 def rule_view(ws: WorkshopState, x: BusinessRule) -> dict:
     """A rule as returned by the API: the stored sheet, plus ``completeness`` and ``data_gap`` (computed, never stored)."""
-    return {**x.model_dump(mode="json"), "completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x)}
+    return {**x.model_dump(mode="json"), "completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x),
+            "scope_view": rulecard.scope_view(ws, x)}   # L64 (SRC-06) : suggestion et lieu d'exécution, calculés
 
 
 def validate_rule(ws: WorkshopState, body: Any, rid: Optional[str] = None) -> dict:
@@ -1080,7 +1098,7 @@ def validate_rule(ws: WorkshopState, body: Any, rid: Optional[str] = None) -> di
     _apply_rule(ws, x, {k: v for k, v in body.items() if k != "text"}, False)
     if base is None and "code" not in body:
         x.code = next_rule_code(ws)
-    return {"completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x)}
+    return {"completeness": rulecard.completeness(x), "data_gap": rulecard.data_gap(ws, x), "scope_view": rulecard.scope_view(ws, x)}
 
 
 def create_rule(ws: WorkshopState, body: Any) -> BusinessRule:

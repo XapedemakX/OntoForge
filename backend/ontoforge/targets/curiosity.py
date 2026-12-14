@@ -12,6 +12,7 @@ from collections import OrderedDict
 from typing import Any, Iterable, Optional
 
 from ontoforge import standards
+from ontoforge.core.names import fold
 from ontoforge.core.pg_model import EdgeType, NodeType, PGModel, PGProperty, Validation
 from ontoforge.localize.gen import GL, T, using_lang
 from ontoforge.mapping.profiles import curiosity as profile
@@ -97,7 +98,7 @@ TO_VERIFY_EN = [
 # ---------------------------------------------------------------------------------------------
 def cs_ident(name: str) -> str:
     """Identifiant C# sûr : caractères [A-Za-z0-9_], pas de chiffre en tête, mot-clé échappé par '@'."""
-    s = re.sub(r"[^0-9A-Za-z_]", "_", name or "")
+    s = re.sub(r"[^0-9A-Za-z_]", "_", fold(name or ""))  # L64 : lettres accentuées translittérées
     if not s:
         s = "_"
     if s[0].isdigit():
@@ -913,8 +914,17 @@ def _connector_cs(plan: _Plan) -> str:
     for name, node in plan.nodes.items():
         c = _bare(node.cls)
         L += [f"        private static void Ingest{c}(Graph graph, string dataDir)",
-              "        {",
-              f"            foreach (var n in Read<{node.cls}>(dataDir, {cs_string(name)}))",
+              "        {"]
+        seeds = (pg.node_types[name].reference_values if name in pg.node_types else []) or []
+        if seeds:  # L64 (SRC-03) : liste fermée chargée avant les valeurs lues dans data/<Type>.json
+            L += [f"            foreach (var v in new[] {{ {', '.join(cs_string(x) for x in seeds)} }}) "
+                  + T("// nœuds de référence : liste fermée (owl:oneOf)", "// reference nodes: closed list (owl:oneOf)"),
+                  "            {",
+                  f"                var r = new {node.cls} {{ {node.key_ident} = v }};",
+                  f"                Nodes[({cs_string(name)}, v)] = graph.AddOrUpdate(r); // {T('upsert [S3] ; retour Node : À VÉRIFIER', 'upsert [S3]; returns a Node: TO VERIFY')}",
+                  f"                KeysOf({cs_string(name)}).Add(v);",
+                  "            }"]
+        L += [f"            foreach (var n in Read<{node.cls}>(dataDir, {cs_string(name)}))",
               "            {"]
         if node.key_components:
             strs = [f"string.IsNullOrWhiteSpace(n.{k.ident})" for k in node.key_components if k.cs_type == "string"]

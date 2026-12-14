@@ -8,8 +8,8 @@ import { Icon, useToast } from '../../kit'
 import { errText, useAsk } from './common'
 import { bindId, isTmp, rid, stableId } from './boardWrites'
 import * as vp from './viewPatches'
-import { cardFileName, clauseComplete, clauseOut, clauseText, emptyClause, ruleDiff, sheetMeta, splitValues, type Clause, type SheetMeta } from './logic'
-import { wapi, type RuleDraft, type Completeness, type Rule, type Session, type WorkshopView } from './wapi'
+import { cardFileName, clauseComplete, clauseOut, clauseText, emptyClause, ruleDiff, scopeIn, scopeShown, SCOPE_CONTEXTS, SCOPE_NATURES, sheetMeta, splitValues, type Clause, type RuleScope, type SheetMeta } from './logic'
+import { wapi, type RuleDraft, type Completeness, type Rule, type ScopeView, type Session, type WorkshopView } from './wapi'
 import type { Act } from './Board'
 
 type Form = {
@@ -17,14 +17,15 @@ type Form = {
   logic: { condition: Clause | null; and_conditions: Clause[]; action: Clause | null }
   because: string; condition_source: string; condition_source_id: string | null; action_source: string; action_source_id: string | null
   impact: string; severity: 'low' | 'medium' | 'critical' | null; classification: string | null; remarks: string
+  scope: RuleScope   // L64 (SRC-06) : choix humain, la suggestion vient du serveur
 }
-const KEYS: (keyof Form)[] = ['code', 'domain', 'business_analyst', 'domain_expert', 'abstract', 'text', 'logic', 'because', 'condition_source', 'condition_source_id', 'action_source', 'action_source_id', 'impact', 'severity', 'classification', 'remarks']
+const KEYS: (keyof Form)[] = ['code', 'domain', 'business_analyst', 'domain_expert', 'abstract', 'text', 'logic', 'because', 'condition_source', 'condition_source_id', 'action_source', 'action_source_id', 'impact', 'severity', 'classification', 'remarks', 'scope']
 const fromRule = (r: Rule | null): Form => ({
   code: r?.code ?? '', domain: r?.domain ?? '', business_analyst: r?.business_analyst ?? '', domain_expert: r?.domain_expert ?? '', abstract: r?.abstract ?? '', text: r?.text ?? '',
   logic: { condition: r?.logic?.condition ?? null, and_conditions: r?.logic?.and_conditions ?? [], action: r?.logic?.action ?? null },
   because: r?.because ?? '', condition_source: r?.condition_source ?? '', condition_source_id: r?.condition_source_id ?? null,
   action_source: r?.action_source ?? '', action_source_id: r?.action_source_id ?? null, impact: r?.impact ?? '', severity: r?.severity ?? null,
-  classification: r?.classification ?? null, remarks: r?.remarks ?? '',
+  classification: r?.classification ?? null, remarks: r?.remarks ?? '', scope: scopeIn(r?.scope),
 })
 /** Corps envoyé : clauses normalisées (valeur ou liste selon l'opérateur), lignes ET SI vides retirées. */
 const outForm = (f: Form, ar?: SheetMeta['arity']): Form => ({ ...f, logic: { condition: clauseOut(f.logic.condition, ar), and_conditions: f.logic.and_conditions.map(c => clauseOut(c, ar)).filter((c): c is Clause => !!c), action: clauseOut(f.logic.action, ar) } })
@@ -96,7 +97,7 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
     for (const k of KEYS) if (JSON.stringify(f[k]) !== JSON.stringify(baseSeen[k])) merged[k] = f[k]
     setBaseSeen(base); setF(merged as Form)
   }
-  const [check, setCheck] = useState<{ completeness: Completeness; data_gap: boolean } | null>(null)
+  const [check, setCheck] = useState<{ completeness: Completeness; data_gap: boolean; scope_view?: ScopeView } | null>(null)
   const [draft, setDraft] = useState<RuleDraft | null>(null)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }))
   const setClause = (slot: 'condition' | 'action', c: Clause | null) => setF(o => ({ ...o, logic: { ...o.logic, [slot]: c } }))
@@ -113,6 +114,7 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
   }, [JSON.stringify(f)])   // eslint-disable-line react-hooks/exhaustive-deps
   const comp = check?.completeness ?? rule?.completeness
   const gap = check?.data_gap ?? rule?.data_gap
+  const scopeView = check?.scope_view ?? rule?.scope_view
   const save = async () => {
     if (!f.text.trim()) { toast(t('rc.needText'), { ms: 5000 }); return }
     // L63 : la fiche change à l'écran tout de suite (liste, complétude du serveur reprise à sa réponse) ; refus : valeurs et saisie reviennent, message traduit
@@ -193,6 +195,7 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
                 {levels.map(l => <option key={l.id} value={l.id}>{l.label || t('rc.level.' + l.id)}</option>)}</select></Field>
           </div>
         </fieldset>
+        <ScopeSection scope={f.scope} view={scopeView} ro={ro} onChange={v => set('scope', v)} />
         <fieldset className="rc-sec" disabled={ro}><legend>{t('rc.s.remarks')}</legend>
           <Field label={t('rc.f.remarks')}><textarea rows={2} value={f.remarks} maxLength={L.remarks} onChange={e => set('remarks', e.target.value)} data-testid="rc-remarks" /></Field>
         </fieldset>
@@ -219,6 +222,42 @@ function Editor({ pid, view, session, rule, scribe, act, onCreated, onDeleted }:
         <button type="submit" className="btn primary" disabled={ro || !dirty || !f.text.trim() || !!(rule && isTmp(rule.id))} data-testid="rc-save"><Icon name="floppy-disk" />{rule ? t('common.save') : t('rc.create')}</button>
       </div>
     </form>
+  )
+}
+
+/** L64 (SRC-06) : portée de la règle. Deux groupes de boutons radio (flèches du clavier), la suggestion du serveur avec ses
+ *  raisons, « reprendre la suggestion » (axes encore vides), le lieu d'exécution conseillé. Guide seulement : le connecteur
+ *  généré ne change pas. */
+function ScopeSection({ scope, view, ro, onChange }: { scope: RuleScope; view?: ScopeView; ro: boolean; onChange: (v: RuleScope) => void }) {
+  const { t } = useI18n()
+  const sug = view?.suggested
+  const shown = scopeShown(scope, sug)
+  const canTake = shown.fromSuggestion.length > 0   // un axe non choisi a une suggestion
+  return (
+    <fieldset className="rc-sec" disabled={ro} data-testid="rc-scope"><legend>{t('rc.s.scope')}</legend>
+      <p className="muted rc-help">{t('rc.scopeHelp')}</p>
+      <div className="rc-grid2">
+        <div className="f" role="radiogroup" aria-label={t('rc.f.scopeNature')}>
+          <span>{t('rc.f.scopeNature')}</span>
+          <div className="rc-sevpick rc-scopepick">{SCOPE_NATURES.map(v => <label key={v} className={sug?.nature === v && scope.nature === null ? 'sug' : ''}><input type="radio" name="rc-scope-nature" checked={scope.nature === v} onChange={() => onChange({ ...scope, nature: v })} data-testid={'rc-scope-nature-' + v} />{t('rc.scope.' + v)}</label>)}</div>
+        </div>
+        <div className="f" role="radiogroup" aria-label={t('rc.f.scopeContext')}>
+          <span>{t('rc.f.scopeContext')}</span>
+          <div className="rc-sevpick rc-scopepick">{SCOPE_CONTEXTS.map(v => <label key={v} className={sug?.context === v && scope.context === null ? 'sug' : ''}><input type="radio" name="rc-scope-context" checked={scope.context === v} onChange={() => onChange({ ...scope, context: v })} data-testid={'rc-scope-context-' + v} />{t('rc.scope.' + v)}</label>)}</div>
+        </div>
+      </div>
+      <div className="rc-scopesug" role="status" aria-live="polite" data-testid="rc-scope-suggestion">
+        {sug && (sug.nature || sug.context)
+          ? <p><b>{t('rc.scopeSuggested')}</b> {[sug.nature, sug.context].filter(Boolean).map(v => t('rc.scope.' + v)).join(' ; ')}</p>
+          : <p className="muted">{t('rc.scopeNoSuggestion')}</p>}
+        {(sug?.reasons ?? []).length > 0 && <ul>{sug!.reasons.map(r => <li key={r.axis + r.code}>{r.message}</li>)}</ul>}
+        {shown.runsIn && <p data-testid="rc-scope-runs"><b>{t('rc.scopeRunsIn')}</b> {t('rc.scope.run.' + shown.runsIn)}{shown.fromSuggestion.length > 0 && <span className="muted"> {t('rc.scopeFromSuggestion')}</span>}</p>}
+        <div className="row">
+          <button type="button" className="btn sm" disabled={ro || !canTake} onClick={() => onChange({ nature: scope.nature ?? sug?.nature ?? null, context: scope.context ?? sug?.context ?? null })} data-testid="rc-scope-take">{t('rc.scopeTake')}</button>
+          <button type="button" className="btn sm ghost" disabled={ro || (scope.nature === null && scope.context === null)} onClick={() => onChange({ nature: null, context: null })} data-testid="rc-scope-clear">{t('rc.scopeClear')}</button>
+        </div>
+      </div>
+    </fieldset>
   )
 }
 

@@ -122,10 +122,14 @@ Sortie : liste de constats (`Finding`), chacun avec :
 | D01 | Datatype property, domaine unique | auto | Propriété | `[Property]` |
 | D02 | Sans domaine | review | Rattacher à chaque classe utilisatrice / à la racine | Idem |
 | D03 | Domaine multiple (union) | review | Dupliquer sur chaque label | Dupliquer |
-| D04 | Non fonctionnelle | review | Liste (array) | `string[]` / liste |
+| D04 | Non fonctionnelle | review | Liste (array) ; option nœuds de référence (valeurs ouvertes, L64) | `string[]` / liste ; idem |
 | D05 | Typage xsd avec perte (decimal, gYear, duration, langString, datatypes custom) | review | Selon type (String / Float / Duration…) | Selon type |
-| D06 | `rdf:langString` / labels multilingues | review | Une propriété par langue (`label_fr`) | Une propriété par langue |
+| D06 | `rdf:langString` / labels multilingues ; `sh:languageIn`, `sh:uniqueLang` (L64) | review | Une propriété par langue (`label_fr`) ; langues des plages `sh:languageIn` (`langMatches`), sinon observées, sinon `fr`, `en` | Idem (`LabelFr`) ; `sh:uniqueLang` → scalaire par langue |
 | D07 | `owl:FunctionalProperty` (data) | auto | Scalaire + (optionnel) contrainte de type | Scalaire |
+| D08 | `DataOneOf` (énumération de littéraux) | review | Propriété énumérée + validation (`validation.cypher`) ; option nœuds de référence `:Status {value}` + `HAS_STATUS`, liste chargée par `ingest.cypher` (L64) | Propriété énumérée + validation du connecteur ; option `[Node] Status` (`[Key] Value`) + paire `HasStatus` / `StatusOf`, liste chargée par `Connector.cs` (L64) |
+| D11 | `rdfs:subPropertyOf` entre propriétés de données | lost | Propriété la plus spécifique (option : matérialiser le parent) | Idem |
+| D12 | Plusieurs `rdfs:domain` / `rdfs:range` (données) = intersection | review | Type natif de la portée ; domaine : validation d'appartenance (option : dupliquer par type) | Idem |
+| D14 | Liste de référence cachée : propriété textuelle à peu de valeurs répétées sur les individus (outillage, L64) | info | Proposition seulement (déclarer `owl:oneOf` / `sh:in`, ou nœuds de référence D04) | Idem |
 | O01 | Object property, domaine/portée uniques | auto | Type de relation | Edge + reverse |
 | O02 | Sans domaine ou sans portée | review | Résolu depuis les restrictions, sinon à arbitrer | Idem |
 | O03 | Domaine/portée multiples | review | Un type de relation, plusieurs paires de labels | Un edge par paire |
@@ -139,10 +143,13 @@ Sortie : liste de constats (`Finding`), chacun avec :
 | O11 | `only` (allValuesFrom) | lost | Validation de type de cible | Validation |
 | O12 | `hasValue` | review | Valeur par défaut / propriété fixe | Idem |
 | O13 | Réflexive / irréflexive / asymétrique | lost | Validation | Validation |
+| O21 | Plusieurs `rdfs:domain` / `rdfs:range` (objet) = intersection | review | Validation d'appartenance à tous les domaines / portées (options : type le plus spécifique, dupliquer par type) | Idem |
 | R01 | **Classe de réification** (n-aire : classe portant ≥ 2 object properties fonctionnelles + des data properties) | review | **Relation porteuse de propriétés** | Garder un nœud (les edges Curiosity ne portent pas de propriétés) |
 | A01 | Annotations (`rdfs:label`, `rdfs:comment`, `skos:*`) | auto | Métadonnées du schéma / doc | Idem |
 | I01 | Individus | review | Données de référence (nœuds) ou ignorer | Idem |
 | N01 | Conventions de nommage | auto | `PascalCase` labels, `UPPER_SNAKE` relations, `camelCase` propriétés | `PascalCase` partout |
+| N02 | IRI opaque (identifiant codé) avec libellé (outillage, L64) | review | Nom tiré de `skos:prefLabel` / `rdfs:label` (langue de référence), translittéré en ASCII ; `uri` reste la clé | Idem (nom de type persistant : choisir avant le premier chargement) |
+| N03 | Projet antérieur sans `ascii_names` (outillage, L64) | info | Liste des noms qui changeraient | Idem |
 
 ## 5. Recommandations par profil cible
 

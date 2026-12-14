@@ -1,6 +1,6 @@
 """Bonnes pratiques d'ontologie (L49) : fiche complète, dépréciation, version sémantique, métadonnées d'en-tête.
 
-Règles BP08 à BP16, toutes « info » ou « warning », jamais bloquantes (elles ne touchent ni au profil DL ni à la génération).
+Règles BP08 à BP16 (+ BP17 à BP28 dans design_checks.py, L64e), toutes « info » ou « warning », jamais bloquantes (elles ne touchent ni au profil DL ni à la génération).
 Vocabulaires retenus (justification : docs/CONTRACTS.md §19, D-L49-01) :
 - définition : ``skos:definition`` (SKOS Reference §7) ou ``rdfs:comment`` (RDF Schema 1.1 §3.7, OWL 2 SS §5.5) ;
 - libellés : ``rdfs:label`` (SS §5.5) ou ``skos:prefLabel`` (SKOS §5, sous-propriété de rdfs:label), en fr et en ;
@@ -289,6 +289,9 @@ def lint(onto: OntoModel) -> list[Issue]:
               "license": "licence (dcterms:license)", "created": "date de création (dcterms:created)", "modified": "date de modification (dcterms:modified)"}
         out.append(Issue(level="info", code="BP16", subject=m.iri or None, spec_ref="DCMI Metadata Terms ; OWL 2 SS §3.5 (annotations d'ontologie)",
                          message="En-tête de l'ontologie incomplet, manque : " + ", ".join(fr[k] for k in miss) + "."))
+    # BP17 à BP28 (L64e) : contrôles de conception, jamais bloquants
+    from .design_checks import design_issues
+    out.extend(design_issues(onto))
     return out
 
 

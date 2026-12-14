@@ -252,6 +252,22 @@ Comment ajouter un geste optimiste : (1) écrire le correctif pur dans `boardPat
 - **Prendre la main** (`take` dans `Workshop.tsx`) : confirmation si la main est active chez un autre, projet relu avant la reprise forcée (`If-Match`), un second essai sur conflit ; `scribe.taken_over` annoncé par `role="status"` et, pour l'ancien scribe, `role="alert"`. Codes `force_too_soon`, `precondition_required`, `conflict` ; refus sans code (403, 409, 422, 429) : message générique `ws.err.status.<n>`.
 - **Piège** : un nouveau participant dont l'ajout est refusé alors qu'une écriture suivante est déjà en file est renvoyé par cette écriture (cas limite connu).
 
+## Portée d'une règle (L64c) {#portee-regle}
+
+Rôle : dire où une règle de la fiche pourra s'exécuter une fois transposée (SRC-06). Fichiers : `workshop/model.py` (`RuleScope`, `extra="forbid"`), `workshop/rulecard.py` (`suggest_scope` lit les clauses et les sources, `scope_view` ajoute raisons traduites et lieu d'exécution, `scope_status` alimente `completeness.scope`), `workshop/service.py` (`_scope`, mise à jour partielle par axe), `workshop/exports_content.py` (`_scope_blocks`, `scope_text`), écran `screens/workshop/RuleCards.tsx` (`ScopeSection`) et `logic.ts` (`scopeIn`, `scopeShown`).
+
+```mermaid
+flowchart LR
+  F[Fiche : clauses et sources] --> S[suggest_scope]
+  H[Choix humain : scope.nature, scope.context] --> V[scope_view]
+  S --> V
+  V --> E[Écran : suggestion, raisons, exécution conseillée]
+  V --> J[RuleCard JSON]
+  H --> W[Word / PDF, instantanés, .krk]
+```
+
+La suggestion n'est jamais stockée : elle change avec la fiche. L'écran envoie `scope` dans le diff de la fiche ; le correctif optimiste (`vp.setRuleFields`) l'applique aussitôt et la suggestion revient du contrôle `rules/validate` (500 ms). Pièges : la portée n'entre pas dans `REQUIRED` (D-L64-02, sinon les fiches complètes redeviendraient des brouillons) ; la fiche Word / PDF doit tenir sur une page (test `test_rule_sheet_docx_and_pdf_open_with_the_sheet_structure`), d'où un seul tableau de deux lignes, les raisons restant dans le JSON ; sur téléphone (≤ 700 px) le poste du BA n'existe pas, la recette vérifie la lecture à 744 px. Pour ajouter une raison : un code dans `suggest_scope`, son texte fr/en dans `messages.SCOPE_REASONS`, un cas dans `tests/test_l64_rule_scope.py`.
+
 ## Décisions {#decisions}
 
 - D-L55-01 : un seul scribe, atelier neutre vis-à-vis de la cible, assistant facultatif.
@@ -262,6 +278,7 @@ Comment ajouter un geste optimiste : (1) écrire le correctif pur dans `boardPat
 - D-L58-01, D-L58-03, D-L58-04 : mur à post-it (humains au mur, Krakie au bac), nom Data Therapy, déroulé en six phases, fiche de règle.
 - D-L58-05 à D-L58-10 : priorisation en phase 1 ; fiche de règle générique ; astuces de l'animateur (seuils) ; IA au bac ; compte rendu déduit des données et panneaux retirés ; liens nommés.
 - D-L59K-01 (validée) : format `.krk` ; D-L59-01 (provisoire) : activation de l'IA par un éditeur, tracée.
+- D-L64-02 (à confirmer) : portée d'une règle sur la fiche, deux axes, suggestion calculée, hors complétude, connecteur inchangé.
 
 ## Pièges et limites {#pieges}
 

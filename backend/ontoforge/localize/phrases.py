@@ -124,6 +124,38 @@ PHRASES: dict[str, str] = {
     " ont le même nom après normalisation (« ": " have the same name after normalization (\"",
     " ») ; renommage proposé : ": "\"); proposed renaming: ",
     " : nom hors convention → ": ": name outside the convention → ",
+    # L64 : N02 (nom tiré du libellé), N03 (noms non translittérés)
+    " : identifiant opaque ; nom tiré du libellé « ": ": opaque identifier; name taken from the label \"",
+    " (au lieu d'un nom tiré de l'identifiant). L'IRI reste la clé.": " (instead of a name derived from the identifier). The IRI stays the key.",
+    " déjà pris : suffixé par l'identifiant.": " already taken: suffixed with the identifier.",
+    " Projet antérieur sans l'option ascii_names : nom de l'IRI gardé par défaut.": " Older project without the ascii_names option: the IRI name is kept by default.",
+    "Option ascii_names désactivée (projet antérieur) : ": "ascii_names option off (older project): ",
+    " nom(s) changerai(en)t en l'activant : ": " name(s) would change when it is turned on: ",
+    ". Curiosity : un nom de type est persistant dans l'espace de travail, l'activer revient à renommer ces types (migration).": ". Curiosity: a type name persists in the workspace; turning the option on renames these types (migration).",
+    ". Neo4j : les labels, types de relation et propriétés déjà chargés gardent l'ancien nom (migration à prévoir).": ". Neo4j: labels, relationship types and properties already loaded keep the old name (plan a migration).",
+    "arête ": "edge ",
+    # L64 : D06 piloté par sh:languageIn / sh:uniqueLang
+    " Note : ": " Note: ",
+    "listes sh:languageIn différentes selon les shapes : union retenue": "sh:languageIn lists differ between shapes: union kept",
+    "valeurs hors sh:languageIn ignorées : ": "values outside sh:languageIn ignored: ",
+    " rangé(s) sous la plage qui les couvre (langMatches)": " filed under the range that covers them (langMatches)",
+    "sh:languageIn (« * ») permet toute langue : langues observées retenues": "sh:languageIn (\"*\") allows any language: observed languages kept",
+    "aucune langue déclarée (sh:languageIn) : langues observées dans les données retenues": "no declared language (sh:languageIn): languages observed in the data kept",
+    "sh:languageIn (« * ») permet toute langue et aucune n'est observée": "sh:languageIn (\"*\") allows any language and none is observed",
+    "aucune langue déclarée (sh:languageIn) ni observée": "no language declared (sh:languageIn) or observed",
+    " : fr et en proposées par défaut, à ajuster (déclarer sh:languageIn dans les shapes)": ": fr and en proposed by default, to adjust (declare sh:languageIn in the shapes)",
+    "sh:uniqueLang : une valeur par langue, propriétés par langue scalaires": "sh:uniqueLang: one value per language, per-language properties are scalar",
+    # L64 lot D : nœuds de référence (SRC-03), liste de référence cachée D14 (SRC-16)
+    " valeurs distinctes (": " distinct values (",
+    " individus : liste de référence possible. Proposition, pas une déduction (monde ouvert) : déclarer la liste (owl:oneOf, D08, ou sh:in) ou choisir des nœuds de référence (D04) ; question d'atelier « classe ou valeur de liste ? ».": " individuals: possible reference list. A proposal, not a deduction (open world): declare the list (owl:oneOf, D08, or sh:in) or choose reference nodes (D04); workshop question \"class or list value?\".",
+    "Nœuds de référence de ": "Reference nodes of ",
+    ", reference_nodes) : liste fermée ": ", reference_nodes): closed list ",
+    ", reference_nodes) : valeurs ouvertes, un nœud par valeur rencontrée à l'ingestion.": ", reference_nodes): open values, one node per value met at ingestion.",
+    "Valeur lexicale de ": "Lexical value of ",
+    "), clé du nœud de référence.": "), key of the reference node.",
+    "Propriété de données ": "Data property ",
+    " transposée en relation vers des nœuds de référence (": " mapped to a relationship towards reference nodes (",
+    " (nœuds de référence).": " (reference nodes).",
     "Arête ": "Edge ",
     " = nom d'un type de nœud : renommée ": " = name of a node type: renamed ",
     "Propriété ": "Property ",
@@ -261,6 +293,7 @@ REGEXES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bhas (\d+) portées\b"), r"has \1 ranges"),
     (re.compile(r"\bhas (\d+) rôles fonctionnels\b"), r"has \1 functional roles"),
     (re.compile(r"^ontologie : "), "ontology: "),
+    (re.compile(r"… et (\d+) autres"), r"… and \1 others"),  # L64 : N03
     (re.compile(r"\s:\s(?=\S)"), ": "),
     (re.compile(r"\s;\s(?=\S)"), "; "),
     (re.compile(r"\(fuseau "), "(time zone "),
@@ -898,4 +931,69 @@ PHRASES.update({
     "La clé reste l'IRI (aucun renforcement) et l'unicité des valeurs hasKey devient une validation : rien n'est perdu.":
         "The key stays the IRI (no tightening) and uniqueness of the hasKey values becomes a validation: nothing is lost.",
     "Une seule option possible : aucun choix à faire.": "Only one option is possible: no choice to make.",
+})
+
+# ---- contrôles de conception (L64e) : BP17 à BP28
+PHRASES.update({
+    "Propriété objet ": "Object property ",
+    " : déclarée inverse d'elle-même": ": declared as its own inverse",
+    " (déjà symétrique : retirez l'axiome d'inverse)": " (already symmetric: remove the inverse axiom)",
+    "Dire qu'une propriété est sa propre inverse revient à la déclarer symétrique (SS §9.2.11). ":
+        "Saying a property is its own inverse amounts to declaring it symmetric (SS §9.2.11). ",
+    "Correction proposée : déclarer ": "Suggested fix: declare ",
+    " symétrique et retirer owl:inverseOf.": " symmetric and remove owl:inverseOf.",
+    " : déclarée inverse de ": ": declared as the inverse of ",
+    ", qui est symétrique donc sa propre inverse ; les deux propriétés sont équivalentes. Correction proposée : n'utiliser que ":
+        ", which is symmetric and therefore its own inverse; the two properties are equivalent. Suggested fix: use only ",
+    ", ou déclarer l'équivalence si les deux noms sont voulus.": ", or declare the equivalence if both names are wanted.",
+    " : inverse de ": ": inverse of ",
+    ", qui est transitive ; elle l'est donc aussi, et une propriété transitive n'est pas simple (SS §11.2) : ni cardinalité, ni fonctionnelle, ni asymétrique, ni irréflexive. Vérifiez qu'aucune de ces caractéristiques ne lui est donnée.":
+        ", which is transitive; it is therefore transitive too, and a transitive property is not simple (SS §11.2): no cardinality, functional, asymmetric or irreflexive. Check that none of these is given to it.",
+    "Propriétés inverses ": "Inverse properties ",
+    " : le domaine de ": ": the domain of ",
+    " : la portée de ": ": the range of ",
+    " ne coïncide pas avec la portée de ": " does not match the range of ",
+    " ne coïncide pas avec le domaine de ": " does not match the domain of ",
+    " ; ces classes sont disjointes : la propriété ne peut avoir aucune valeur sans incohérence.":
+        "; these classes are disjoint: the property cannot have any value without inconsistency.",
+    " ; seule leur intersection s'applique, ce n'est pas une incohérence.": "; only their intersection applies, this is not an inconsistency.",
+    " Correction proposée : aligner les deux, ou déclarer une classe commune.": " Suggested fix: align the two, or declare a common class.",
+    "Propriétés ": "Properties ",
+    " : déclarées équivalentes mais ": ": declared equivalent but ",
+    "domaines disjoints": "disjoint domains",
+    "portées disjointes": "disjoint ranges",
+    "l'une symétrique, l'autre asymétrique": "one symmetric, the other asymmetric",
+    " (heuristique, à confirmer). Deux propriétés équivalentes ont exactement les mêmes couples de valeurs ; si l'une n'est qu'un cas de l'autre, utilisez une sous-propriété.":
+        " (heuristic, to be confirmed). Two equivalent properties have exactly the same pairs of values; if one is only a case of the other, use a sub-property.",
+    " : plusieurs domaines déclarés (": ": several domains declared (",
+    " : plusieurs portées déclarées (": ": several ranges declared (",
+    "). Ils se cumulent en une intersection (SS §9.2.5, §9.2.6) : une valeur doit appartenir à tous. ":
+        "). They add up as an intersection (SS §9.2.5, §9.2.6): a value must belong to all of them. ",
+    "Correction proposée : si « l'un ou l'autre » est voulu, utiliser une super-classe commune ou une union ; sinon ignorer ce constat.":
+        "Suggested fix: if “either one” is meant, use a common superclass or a union; otherwise ignore this finding.",
+    " propriété(s) objet sans inverse déclarée : ": " object property(ies) without a declared inverse: ",
+    " (et ": " (and ", " autres)": " more)",
+    "Ce n'est pas une erreur (OWL 2 sait exprimer l'inverse sans la nommer, SS §9.2.4) ; nommez-la si on doit la parcourir dans l'autre sens.":
+        "This is not an error (OWL 2 can express the inverse without naming it, SS §9.2.4); name it if it must be traversed the other way.",
+    " : union de classes en ": ": class union in ",
+    "domaine et en portée": "domain and in range",
+    ". Une union dit seulement « l'une de ces classes » : c'est souvent le signe d'une super-classe commune manquante. Correction proposée : introduire la super-classe commune, ou scinder la propriété en une par classe.":
+        ". A union only says “one of these classes”: it often signals a missing common superclass. Suggested fix: introduce the common superclass, or split the property into one per class.",
+    " : restriction « min 0 » sur ": ": “min 0” restriction on ",
+    ". Elle est toujours vraie (SS §8.3.1) : elle n'ajoute rien et ne rend pas la propriété « facultative », qui l'est déjà en monde ouvert. Correction proposée : supprimer la restriction.":
+        ". It is always true (SS §8.3.1): it adds nothing and does not make the property “optional”, which it already is under the open-world assumption. Suggested fix: remove the restriction.",
+    " : la restriction « only ": ": the “only ",
+    " » sur ": "” restriction on ",
+    " répète la portée déclarée de cette propriété (seule la portée se répète par only ; un domaine n'est jamais répété par une restriction de classe). Correction proposée : supprimer la restriction.":
+        " repeats the declared range of that property (only the range is repeated by only; a domain is never repeated by a class restriction). Suggested fix: remove the restriction.",
+    " classe(s) ou concept(s) à un seul enfant : ": " class(es) or concept(s) with a single child: ",
+    "Un seul enfant peut signaler une branche incomplète ou une subdivision inutile ; ce n'est pas une exigence de SKOS ni d'OWL, seulement un conseil de méthode.":
+        "A single child may signal an incomplete branch or a needless subdivision; neither SKOS nor OWL requires otherwise, this is only a method tip.",
+    " skos:prefLabel pour la langue ": " skos:prefLabel for language ",
+    " skos:prefLabel pour les valeurs sans langue": " skos:prefLabel for values without a language",
+    " (écart à la norme : condition d'intégrité S14, un seul par langue). Correction proposée : garder le libellé préféré et passer les autres en skos:altLabel.":
+        " (deviation from the standard: integrity condition S14, only one per language). Suggested fix: keep the preferred label and turn the others into skos:altLabel.",
+    "Concepts ": "Concepts ",
+    " : liés par skos:related alors que l'un est plus large que l'autre par skos:broaderTransitive (écart à la norme : condition d'intégrité S27, les deux relations sont disjointes). Correction proposée : retirer skos:related, ou corriger la hiérarchie si le lien associatif est le bon.":
+        ": linked by skos:related while one is broader than the other through skos:broaderTransitive (deviation from the standard: integrity condition S27, the two relations are disjoint). Suggested fix: remove skos:related, or correct the hierarchy if the associative link is the right one.",
 })

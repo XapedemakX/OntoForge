@@ -79,6 +79,7 @@ PROJECT_FIELDS: dict[str, str] = {
     "generations": "exporté (historique hérité d'avant L41)", "target_versions": "exporté (versions de normes et de cibles)",
     "business_maps": "exporté (cartes métier)", "decision_notes": "exporté (notes de décision par cible)",
     "workshop": "exporté sauf option « sans atelier »",
+    "mapping_options": "exporté (L64 : noms ASCII, langue de référence des noms ; absent d'une archive ancienne = noms inchangés)",
 }
 # Fichiers et dossiers qu'OntoForge écrit dans le dossier d'un projet, et leur sort. Un fichier inconnu fait échouer les tests.
 PROJECT_DIR_FILES: dict[str, str] = {

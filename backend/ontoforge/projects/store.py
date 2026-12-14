@@ -138,6 +138,9 @@ def create(name: str, description: str = "", **fields) -> Project:
     pid = new_id(name)
     while exists(pid):
         pid = new_id(name)
+    if "mapping_options" not in fields:  # L64 (D-L64-01) : un nouveau projet a des noms ASCII translittérés
+        from ..core.project import MappingOptions
+        fields["mapping_options"] = MappingOptions(ascii_names=True)
     return Project(id=pid, name=name, description=description, created_at=ts, updated_at=ts, **fields)
 
 

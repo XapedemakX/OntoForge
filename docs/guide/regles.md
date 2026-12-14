@@ -56,6 +56,7 @@ Les règles S01, S02 (conflits OWL/SHACL) et G02 (décision invalide) sont de l'
 | **D11** | Sous-propriété de données | lost | `most_specific_type` | `most_specific_type` | Matérialisation |
 | **D12** | Intersection de domaines / portées | review | `native_type` | `native_type` | Validation |
 | **D13** | Restriction sur propriété de données | review | `validation` | `validation` | Validation |
+| **D14** | Liste de référence possible (outillage) | info | `report` | `report` | Arbitrage humain |
 | **O01** | Propriété objet → relation | auto | `edge_pair` | `relationship` | aucune |
 | **O02** | Domaine / portée manquants | review | `edge_pair` | `relationship` | Arbitrage humain |
 | **O03** | Domaine / portée en union | review | `edge_pair` | `relationship` | Validation |
@@ -91,6 +92,8 @@ Les règles S01, S02 (conflits OWL/SHACL) et G02 (décision invalide) sont de l'
 | **I04** | Assertion négative | lost | `validation` | `validation` | Validation |
 | **I05** | Individu multi-typé | review | `primary_parent_discriminator` | `multi_label` | Arbitrage humain |
 | **N01** | Nommage | auto | `rename` | `rename` | Renommage |
+| **N02** | Nom tiré du libellé (outillage) | review | `label_name` | `label_name` | Renommage |
+| **N03** | Noms ASCII à activer (outillage) | info | `report` | `report` | Documentation |
 | **S01** | Conflit OWL / SHACL | review | `shacl_wins` | `shacl_wins` | Arbitrage humain |
 | **S02** | Propriété issue des shapes | review | `property` | `property` | aucune |
 | **G02** | Décision ignorée | review | `report` | `report` | Arbitrage humain |
@@ -669,11 +672,11 @@ ex:tag a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .
 
 **Curiosity** — Recommandation `scalar` — Scalaire : Une seule valeur ; valeurs multiples perdues à l'ingestion.
   Raison : OWA : l'absence de FunctionalProperty ne prouve pas la multivaluation : liste si plusieurs valeurs sont observées, scalaire sinon.
-  Autres options : `list_property` (Liste).
+  Autres options : `list_property` (Liste), `reference_nodes` (Nœuds de référence, voir D08).
 
 **Neo4j** — Recommandation `scalar` — Scalaire : Une seule valeur ; valeurs multiples perdues à l'ingestion.
   Raison : OWA : l'absence de FunctionalProperty ne prouve pas la multivaluation : liste si plusieurs valeurs sont observées, scalaire sinon.
-  Autres options : `list_property` (Liste).
+  Autres options : `list_property` (Liste), `reference_nodes` (Nœuds de référence, voir D08).
 
 **Ce qui se perd** : Choix entre liste (aucune perte) et scalaire (valeurs multiples perdues à l'ingestion) ; sous OWA, l'absence de `Functional` ne prouve pas la multivaluation.
 
@@ -708,9 +711,10 @@ ex:price a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; 
 ### D06 — Valeurs multilingues *(Must it. 1)* {#d06-valeurs-multilingues-must-it-1}
 
 - **Construct** : Valeurs multilingues (rdf:PlainLiteral, @lang)
-- **Détection** : Portée rdf:PlainLiteral / rdf:langString (non conforme, W01) ou littéraux à langue observés.
+- **Détection** : Portée rdf:PlainLiteral / rdf:langString (non conforme, W01), littéraux à langue observés, ou `sh:languageIn` / `sh:uniqueLang` sur une forme de propriété du prédicat (L64).
 - **Sévérité** : review (à arbitrer)
 - **Exemple dans trap** : `am:operationDescription`
+- **Langues (L64)** : si des shapes déclarent `sh:languageIn`, une propriété par plage de langue déclarée. Les plages suivent `langMatches` de SPARQL : `en` couvre `en-GB` (les valeurs `en-GB` vont dans la propriété `en`), la casse est ignorée, une plage couverte par une autre est retirée, `*` veut dire « toute langue » (langues observées retenues). Sans déclaration : langues observées dans les données, sinon `fr` et `en`, avec une note dans le constat qui invite à déclarer `sh:languageIn`. `sh:uniqueLang true` (forme de propriété seulement ; sur une forme de nœud, l'import le signale comme non modélisé) : au plus une valeur par langue, donc propriétés par langue scalaires. Une propriété sans langue (`xsd:string`, aucun littéral à langue, aucune shape) ne reçoit jamais de propriété par langue.
 
 **Exemple OWL**
 
@@ -779,6 +783,18 @@ ex:emissionStandard a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ;
   Autres options : `reference_nodes` (Nœuds de référence).
 
 **Ce qui se perd** : Aucune contrainte d'énumération native : les valeurs sont contrôlées par validation, ou deviennent des nœuds de référence.
+
+**Nœuds de référence (L64, D-L64-04 à confirmer)** : l'option `reference_nodes` (D08, et D04 pour des valeurs ouvertes) n'est jamais recommandée ; elle se choisit sur le constat. La propriété disparaît du type porteur et devient une relation vers un type de référence dont la clé est la valeur lexicale (texte) :
+
+| | Curiosity | Neo4j |
+|---|---|---|
+| Type de référence (`hasStatus` → base `Status` ; `has` retiré) | classe `[Node] Status`, `[Key] Value` | label `:Status`, `value` unique |
+| Nom déjà pris (classe homonyme) | `StatusValue`, puis numéro | idem |
+| Relation | paire `HasStatus` / `StatusOf` | `HAS_STATUS` |
+| Liste fermée (`owl:oneOf`) | `Connector.cs` charge les valeurs avant `data/Status.json` | `ingest.cypher` : `UNWIND [...] AS v MERGE (n:Status {value: v})` |
+| Contrôle | validation `enum` sur `Status.Value` | requête de contrôle sur `Status.value` |
+
+Les noms suivent les profils et la translittération ASCII du lot A (`hasÉtat` → `Etat`). Le type de référence n'a pas de propriété `uri` (une valeur littérale n'a pas d'IRI). Une propriété fonctionnelle (ou `max 1`) donne une relation de cardinalité `0..1`. Quand préférer les nœuds : facette liée Curiosity, libellés multilingues, hiérarchie ou attributs sur la valeur, liste partagée entre types ; sinon `enum_property` suffit (une propriété texte donne déjà une facette de propriété). Déclaration d'une facette liée dans le code C# : À VÉRIFIER (la documentation décrit la configuration dans l'espace de travail). Limites : les restrictions D13 (`some`, `min`) sur la propriété ne sont pas reportées sur la relation ; `sh:in` seul n'alimente pas la liste fermée (seul `owl:oneOf` est lu).
 
 **Compensation** : Validation (contrôle à l'ingestion ou requête de détection)
 
@@ -917,6 +933,25 @@ ex:openedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Repa
 
 **Compensation** : Validation (contrôle à l'ingestion ou requête de détection)
 
+
+### D14 — Liste de référence possible (outillage, L64) {#d14-liste-de-reference-possible-outillage-l64}
+
+- **Construct** : Liste de référence cachée
+- **Détection** : Propriété de données sans liste déclarée (ni `owl:oneOf`, ni `sh:in`), de portée textuelle (`xsd:string`, `normalizedString`, `token`, `rdfs:Literal` ou absente), portée par au moins 5 individus avec au plus 10 valeurs distinctes (au moins deux), chacune répétée en moyenne au moins deux fois. Valeurs à langue exclues.
+- **Sévérité** : info
+- **Exemple dans trap** : `—` (règle d'outillage, hors des 66 règles de transposition)
+
+**Exemple OWL**
+
+```turtle
+ex:level a owl:DatatypeProperty ; rdfs:domain ex:Item ; rdfs:range xsd:string .
+ex:i1 ex:level "low" .  ex:i2 ex:level "high" .  ex:i3 ex:level "low" .
+ex:i4 ex:level "mid" .  ex:i5 ex:level "high" .  ex:i6 ex:level "low" .
+```
+
+Constat : « level : 3 valeurs distinctes ('high', 'low', 'mid') sur 6 individus : liste de référence possible ». C'est une proposition, jamais une déduction : en monde ouvert, les valeurs observées ne ferment pas la liste. Rien n'est appliqué : la propriété reste une propriété. Suites possibles, à décider en atelier (question « classe ou valeur de liste ? ») : déclarer la liste (`owl:oneOf`, qui donne D08, ou `sh:in`), ou choisir `reference_nodes` sur D04. Les nombres, dates et booléens ne sont pas proposés (une mesure à peu de valeurs n'est pas une liste). Seuils : `D14_MIN_CARRIERS`, `D14_MAX_DISTINCT`, `D14_MIN_REPEAT` dans `mapping/rules/data.py`. Le nom de la propriété (`status`, `level`…) n'est pas un critère : ce serait une source de faux positifs.
+
+**Compensation** : Arbitrage humain
 
 ## Propriétés objet (O) {#proprietes-objet-o}
 
@@ -1837,6 +1872,42 @@ ex:dtc_code a owl:DatatypeProperty ; rdfs:domain ex:Diagnostic ; rdfs:range xsd:
 **Ce qui se perd** : Le nom est normalisé (`dtcCode` / `DtcCode`) ; en cas de collision après normalisation, préfixe `has`. L'IRI d'origine reste en `source`.
 
 **Compensation** : Renommage
+
+### N02 — Nom tiré du libellé (outillage, L64) {#n02-nom-tire-du-libelle-outillage-l64}
+
+- **Construct** : IRI opaque, libellé disponible
+- **Détection** : Nom local de l'IRI opaque (identifiant numérique, style OBO `XXX_0000001`, code court comme `Q42`, UUID) et `skos:prefLabel` ou `rdfs:label` présent.
+- **Sévérité** : review (à arbitrer)
+- **Exemple dans trap** : `—` (règle d'outillage, hors des 66 règles de transposition)
+
+**Exemple OWL**
+
+```turtle
+ex:XYZ_0000123 a owl:Class ; rdfs:label "Pompe à chaleur"@fr , "Heat pump"@en .
+```
+
+**Curiosity** — Recommandation `label_name` — Nom tiré du libellé : le nom du type vient du libellé dans la langue de référence des noms (`en` par défaut, réglable par projet), translittéré en ASCII (`HeatPump`, ou `PompeAChaleur` avec la langue `fr`) ; l'IRI reste la clé (`uri`).
+  Raison : Un identifiant codé donne un nom de type illisible. Le nom de type Curiosity est persistant dans l'espace de travail : choisissez-le avant le premier chargement.
+  Autres options : `keep_iri` (Garder le nom de l'IRI : `Xyz0000123`).
+
+**Neo4j** — Recommandation `label_name` — Même règle : label `HeatPump`, propriété `uri` inchangée.
+  Autres options : `keep_iri`.
+
+**Ce qui se perd** : Rien. Le libellé choisi passe par `skos:prefLabel` d'abord, puis `rdfs:label`, dans la langue de référence, puis sans langue. Deux libellés qui donnent le même nom : le premier par ordre d'IRI garde le nom, les suivants reçoivent l'identifiant en suffixe (`HeatPumpXYZ0000124`). L'attribution ne dépend pas des choix faits sur les autres constats, donc les noms restent stables.
+
+**Projet antérieur** : tant que l'option `ascii_names` n'est pas activée, la recommandation est `keep_iri` : aucun nom déjà chargé ne change sans décision.
+
+**Compensation** : Renommage
+
+### N03 — Noms ASCII à activer (outillage, L64) {#n03-noms-ascii-a-activer-outillage-l64}
+
+- **Construct** : Noms non translittérés (projet antérieur)
+- **Détection** : Option de mapping `ascii_names` désactivée (projet créé avant L64) et au moins un nom qui changerait en l'activant.
+- **Sévérité** : info
+
+Avant L64, les lettres accentuées étaient retirées des noms (« Équipement de levage » donnait `QuipementDeLevage`, « Pompe à chaleur » `PompeChaleur`). Depuis L64, elles sont translittérées (`EquipementDeLevage`, `PompeAChaleur` ; œ → oe, ß → ss, ø → o). Un projet antérieur garde ses noms : le constat N03 liste ceux qui changeraient. Le bouton « Activer les noms ASCII » du constat (ou `PUT /api/projects/{pid}/mapping-options`) active l'option. Curiosity : les types listés sont alors renommés dans le code généré, ce qui demande une migration de l'espace de travail (À VÉRIFIER : renommage d'un type existant). Neo4j : les données déjà chargées gardent les anciens labels.
+
+**Compensation** : Documentation
 
 
 ## SHACL (S, outillage) {#shacl-s-outillage}

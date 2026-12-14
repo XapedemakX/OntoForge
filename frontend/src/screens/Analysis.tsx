@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { renderSafeMarkdown } from '../lib/safeMarkdown'
-import { api, curie, type DecisionNote, type Finding, type FindingSeverity } from '../api'
+import { api, curie, type DecisionNote, type Finding, type FindingSeverity, type Project } from '../api'
 import type { ScreenProps } from '../shell/types'
 import { Button, Card, Icon } from '../kit'
 import { useT } from '../i18n'
@@ -10,7 +10,7 @@ import { useMobile } from '../shell/sidePref'
 import { Deck } from './analysis/Deck'
 
 
-export function Analysis({ p, target }: ScreenProps) {
+export function Analysis({ p, setP, target }: ScreenProps) {
   const toast = useToast()
   const t = useT()
   const mob = useMobile()
@@ -107,7 +107,7 @@ export function Analysis({ p, target }: ScreenProps) {
           {byRoot(g).map(([root, fs]) => <BranchGroup key={s + 'b' + root} root={root} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} branch={branch} busy={busy} />)}
           {byRule(g.filter(f => !f.root)).map(([rule, fs]) => <RuleGroup key={s + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} />)}</section> })}
         {group('info').length > 0 && <section className="col"><div className="group-h"><span className="sev info"><Icon name="circle-info" />{t('an.sev.info')}</span><span className="muted">{t('an.nodecision', { n: group('info').length })}</span></div>
-          {byRule(group('info')).map(([rule, fs]) => <RuleGroup key={'i' + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} />)}</section>}
+          {byRule(group('info')).map(([rule, fs]) => <RuleGroup key={'i' + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} setP={setP} />)}</section>}
         {group('auto').length > 0 && <section className="col">
           <div className="group-h" onClick={() => setOpenAuto(o => !o)} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && setOpenAuto(o => !o)}><span className="tw">{openAuto ? '▾' : '▸'}</span><span className="badge auto">{t('an.sev.auto')}</span><span className="muted">{t('an.nodecision', { n: group('auto').length })}</span></div>
           {openAuto && byRule(group('auto')).map(([rule, fs]) => <RuleGroup key={'a' + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} />)}</section>}
@@ -174,9 +174,9 @@ function BranchGroup({ root, fs, pf, projectId, target, notes, decide, decideMan
   )
 }
 
-function RuleGroup({ rule, fs, pf, projectId, target, notes, decide, decideMany, busy }: {
+function RuleGroup({ rule, fs, pf, projectId, target, notes, decide, decideMany, busy, setP }: {
   rule: string; fs: Finding[]; pf: Record<string, string>; projectId: string; target: 'curiosity' | 'neo4j'; notes: Notes
-  decide: Decide; decideMany: DecideMany; busy: boolean
+  decide: Decide; decideMany: DecideMany; busy: boolean; setP?: (p: Project) => void
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -204,12 +204,12 @@ function RuleGroup({ rule, fs, pf, projectId, target, notes, decide, decideMany,
           {todo.length === 0 ? t('an.recoApplied') : t('an.recoApply', { n: todo.length })}</button></div>}
       {!domLabel && !open && <div className="muted" style={{ paddingLeft: 22 }}>{fs[0].detail}</div>}
       {sev === 'auto' && fs[0].auto_reason && <div className="muted" style={{ paddingLeft: 22 }} data-testid="auto-reason">{t('an.auto.reclass', { reason: fs[0].auto_reason })}</div>}
-      {open && <div className="col" style={{ marginTop: 6 }}>{fs.map(f => <FindingCard key={f.id} f={f} pf={pf} projectId={projectId} target={target} note={notes[f.id]} decide={decide} />)}</div>}
+      {open && <div className="col" style={{ marginTop: 6 }}>{fs.map(f => <FindingCard key={f.id} f={f} pf={pf} projectId={projectId} target={target} note={notes[f.id]} decide={decide} setP={setP} />)}</div>}
     </div>
   )
 }
 
-function FindingCard({ f, pf, projectId, target, note, decide }: { f: Finding; pf: Record<string, string>; projectId: string; target: 'curiosity' | 'neo4j'; note?: DecisionNote; decide: Decide }) {
+function FindingCard({ f, pf, projectId, target, note, decide, setP }: { f: Finding; pf: Record<string, string>; projectId: string; target: 'curiosity' | 'neo4j'; note?: DecisionNote; decide: Decide; setP?: (p: Project) => void }) {
   const t = useT()
   const [exp, setExp] = useState<string | null>(null)
   const [expErr, setExpErr] = useState<unknown>(null)
@@ -234,6 +234,11 @@ function FindingCard({ f, pf, projectId, target, note, decide }: { f: Finding; p
           <span className="imp">{o.impact}</span></label>)}
       </div>}
       {f.rationale && <div className="rationale">{f.rationale}</div>}
+      {f.rule === 'N03' && setP && <div className="row">   {/* L64 : activer les noms ASCII d'un projet antérieur (renomme les types listés) */}
+        <button className="btn sm" data-testid="ascii-names-on" disabled={busy} onClick={async () => {
+          setBusy(true); setExpErr(null)
+          try { setP(await api.putMappingOptions(projectId, { ascii_names: true })) } catch (e) { setExpErr(e) } finally { setBusy(false) }
+        }}>{t('an.asciiNames.on')}</button></div>}
       {f.options.length > 0 && <div className="row">
         <ReasonInput value={reason} onChange={setReason} onCommit={f.chosen ? () => decide(f.id, f.chosen!, reason.trim()) : undefined} />
         {f.chosen && reason.trim() !== (note?.reason ?? '') && <button className="btn sm" data-testid="why-save" onClick={() => decide(f.id, f.chosen!, reason.trim())}>{t('an.why.save')}</button>}

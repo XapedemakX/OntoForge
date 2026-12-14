@@ -15,6 +15,9 @@ import { Aquarium } from './Aquarium'
 import { effectiveContext, forSend, forSendSettings, ROUTE_SCREEN, settingsContext, type CtxMode } from './context'
 import { runChat, go } from './run'
 import { getMsgs, getUi, SETTINGS_CONV, setMsgs, setUi, uid, useConversation, useDockUi, type Msg } from './store'
+import { useVocab } from '../lib/vocabApi'
+import { useVocabCombo, VocabList } from '../lib/VocabCombo'
+import { loadAssistVocab, saveAssistVocab } from '../lib/vocabComplete'
 import './dock.css'
 
 const SEL_KEY: Record<string, string> = { class: 'class', prop: 'prop', property: 'prop', shape: 'shape', finding: 'finding', query: 'query' }
@@ -35,6 +38,10 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
   const prop = useProposal()
   const [oneShot, setOneShot] = useState<Partial<AssistantContext> | null>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
+  // L65 : suggestions de vocabulaire pendant la frappe (désactivées par défaut) ; rien n'est envoyé à l'assistant avant « Envoyer »
+  const [vocabOn, setVocabOn] = useState(loadAssistVocab)
+  const vocab = useVocab(p?.id, lang, p?.updated_at, true, vocabOn)
+  const combo = useVocabCombo({ items: vocab, value: text, setValue: setText, ref: taRef, enabled: vocabOn })
   const endRef = useRef<HTMLDivElement>(null)
   const hidden = screen === 'assistant'
   const [hover, setHover] = useState(false)
@@ -150,12 +157,20 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
           : <span className="ag-llm-one" data-testid="ag-llm-one"><Icon name="robot" />{t('ag.llm.one', { name: provLabel(curProv) })}</span>}
       </div>)}
     <div className="ag-box">
-      <textarea ref={taRef} rows={2} value={text} placeholder={t(p ? 'ag.placeholder' : 'ag.placeholder.settings')} aria-label={t(p ? 'ag.placeholder' : 'ag.placeholder.settings')} onChange={e => setText(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text) } }} />
+      <div className="vc-wrap ag-ta">
+        <textarea ref={taRef} rows={2} value={text} placeholder={t(p ? 'ag.placeholder' : 'ag.placeholder.settings')} aria-label={t(p ? 'ag.placeholder' : 'ag.placeholder.settings')}
+          {...(vocabOn ? combo.inputProps : {})} data-testid="ag-input"
+          onChange={e => (vocabOn ? combo.onChange(e.target.value, e.target.selectionStart) : setText(e.target.value))}
+          onKeyDown={e => { if (vocabOn && combo.onKeyDown(e)) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(text) } }} />
+        {vocabOn && <VocabList combo={combo} above />}
+      </div>
       {p && <IconButton icon="file-import" label={t('doc.open')} aria-expanded={docOpen} disabled={busy} onClick={() => setDocOpen(o => !o)} />}
       <Button variant="primary" icon="paper-plane" disabled={busy || !text.trim()} onClick={() => void send(text)}>{t('asst.send')}</Button>
     </div>
-    <span className="muted ag-hint">{t('ag.hint')}</span>
+    <div className="ag-foot">
+      <span className="muted ag-hint">{t('ag.hint')}</span>
+      {p && <label className="ag-vocab"><input type="checkbox" checked={vocabOn} onChange={e => { setVocabOn(e.target.checked); saveAssistVocab(e.target.checked) }} data-testid="ag-vocab" />{t('ag.vocab')}</label>}
+    </div>
   </div>
   )
 

@@ -78,6 +78,25 @@ La route `POST /api/projects/{pid}/queries/translate` (dans `backend/ontoforge/a
 
 `backend/ontoforge/queries/nl.py::interpret` : (1) pré-analyse déterministe des mots de la question contre les libellés, `skos:altLabel` et noms locaux (racinisation simple, petit lexique fr → en) ; (2) si un fournisseur LLM réel est configuré (pas `mock`), envoi d'un résumé compact du schéma (`schema_digest`) et des indices, réponse attendue en JSON `GuidedQuery` ; (3) validation stricte du JSON contre l'ontologie (`sanitize` : étapes corrigées ou retirées, termes écartés dans `unmatched`) ; (4) sinon repli entièrement déterministe (`deterministic` : meilleures classes, plus courts chemins entre classes citées). La question est un texte non fiable : elle est encadrée par `backend/ontoforge/assistant/untrusted.py::fence` avant d'aller au LLM (chapitre [11](11-assistant-krakie.md)). Sans fournisseur exploitable, la route utilise le repli sans erreur.
 
+### Recherche directe {#recherche-directe}
+
+`backend/ontoforge/queries/search.py` (L65, D-L65-01, CONTRACTS §26), sans assistant. `tokenize` découpe la phrase (mots, nombres, opérateurs, textes entre guillemets) en gardant les positions ; `_index` associe à chaque libellé (toutes langues, `skos:altLabel`, nom local découpé) sa clé repliée (`core.names.to_ascii`, minuscules, pluriel -s/-x retiré, mots vides de `nl.STOP` ôtés) ; `_match` prend la plus longue suite de mots (5 au plus) puis, à défaut, un mot d'un libellé composé s'il ne désigne qu'une entité. `parse` construit la `GuidedQuery` : première classe = racine (sinon domaine d'un attribut ou type d'une valeur), classes suivantes par `nl._shortest`, attributs avec opérateur et nombre avant ou après, valeurs connues en `in_values` ; puis `builder.to_sparql`, seul endroit où un texte de l'utilisateur entre dans la requête (échappé). Routes `GET /query/search/vocab`, `POST /query/search/parse` et `/query/search/live` dans `api/queries.py` ; `_executor(..., max_timeout_s)` plafonne le délai (local et distant). Front : `frontend/src/lib/vocabComplete.ts`, `VocabCombo.tsx`, `vocabApi.ts`, `screens/queries/SearchBar.tsx` ; la saisie de l'assistant (`assistant-global/AssistantDock.tsx`) réutilise la même combobox avec `glossary=true`.
+
+```mermaid
+sequenceDiagram
+  participant U as Saisie
+  participant F as SearchBar
+  participant B as /query/search/*
+  U->>F: frappe
+  F->>F: suggestions locales (vocabulaire en cache)
+  F->>F: pause (délai 100 à 1 500 ms)
+  F->>B: parse (ou live si la case est cochée), requête précédente annulée
+  B->>B: tokenize, _match, GuidedQuery, to_sparql
+  B-->>F: jetons, SPARQL, résultat (200 lignes, 3 s)
+```
+
+Pièges : les positions `start`/`end` des jetons portent sur le texte analysé, pas sur la saisie courante (le front garde ce texte avec l'analyse) ; le repli « un mot d'un libellé composé » parcourt tout l'index (acceptable jusqu'à quelques milliers de libellés, À CONFIRMER au-delà) ; `nl.FR_EN` n'est pas utilisé ici (lexique propre à l'exemple livré).
+
 ## Exécution sur un endpoint {#endpoints}
 
 `backend/ontoforge/api/queries.py::_executor` choisit l'exécutant : triplestore local (`endpoint: {kind: "local"}`), endpoint temporaire saisi en ligne (`InlineEndpoint`, jamais enregistré ni journalisé) ou endpoint enregistré dans les paramètres (`endpoint_id`, sinon l'endpoint actif ; aucun → 409).
@@ -107,6 +126,7 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 
 - D-018 : la traduction Curiosity est la deuxième fonction coupée en cas de manque de temps ; elle reste du pseudo-code `À VÉRIFIER`.
 - D-L15-01 : requêtage guidé façon Sparnatural (CONTRACTS §6).
+- D-L65-01 : recherche directe déterministe, résultats en direct désactivés par défaut (À CONFIRMER).
 - D-L41-01 : protection des adresses sortantes dès que l'authentification est active ; messages d'erreur sans détail d'hôte.
 
 ## Pièges et limites {#pieges}

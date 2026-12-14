@@ -584,3 +584,10 @@ button.wb-nat[aria-pressed="true"] { border-color: var(--accent); box-shadow: in
 .wb-pi.saving { opacity: .88; outline: 1px dashed var(--line-strong, #8a8f98); outline-offset: 1px; }
 .wb-grp[aria-busy="true"] { opacity: .92; }
 .ws-tog[aria-busy="true"], .ws-phases button[aria-busy="true"] { cursor: progress; }
+
+/* ——— portée d'une règle (L64, SRC-06) ——— */
+.rc-scopepick label.sug { outline: 1px dashed var(--accent); outline-offset: -1px; border-radius: var(--r-sm); }
+.rc-scopesug { padding: 8px 10px; border-radius: var(--r-md); background: var(--panel2); font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+.rc-scopesug p { margin: 0; }
+.rc-scopesug ul { margin: 0; padding-left: 18px; }
+.rc-scopesug .row { display: flex; gap: 6px; flex-wrap: wrap; }

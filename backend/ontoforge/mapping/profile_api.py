@@ -20,6 +20,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from ..core.names import fold
+
 XSD = "http://www.w3.org/2001/XMLSchema#"
 RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
@@ -51,13 +53,13 @@ _FALLBACK_TYPES: dict[str, tuple[str, bool, str]] = {
 
 
 def _words(local: str) -> list[str]:
-    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", local or "")
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", fold(local or ""))
     s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", s)
     return [w for w in re.split(r"[^A-Za-z0-9]+", s) if w]
 
 
 def _pascal(local: str) -> str:
-    chunks = [c for c in re.split(r"[^0-9A-Za-z]+", local or "") if c]
+    chunks = [c for c in re.split(r"[^0-9A-Za-z]+", fold(local or "")) if c]
     out = "".join(c[0].upper() + c[1:] for c in chunks) or "Unnamed"
     return "N" + out if out[0].isdigit() else out
 

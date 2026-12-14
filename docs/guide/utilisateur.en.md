@@ -395,6 +395,15 @@ Since L61, a participant can ask for a break, a clarification or the floor witho
 
 ![Scribe desk: the “Requests” panel with the actions of each request](img/en/atelier-demandes-volet.png "The scribe's “Requests” panel, filterable by type.")
 
+### Scope of a rule {#portee-regle}
+
+The rule sheet has a “Rule scope” section: it says where the rule can run once the model is transposed. Two choices, each with radio buttons (arrow keys):
+
+- **Nature**: structural (shape of the data: required presence, list of values, fixed value on one entity) or business (value derived with “becomes”, comparison of values, several entities).
+- **Data needed**: “the batch in memory is enough” (the connector can check it while loading: properties when a node is added, links and cardinalities after the links) or “the graph already loaded is needed” (other sources included: query after loading).
+
+OntoForge suggests a value from the IF / AND IF / THEN lines and the two sources of the sheet, with its reasons, and the advised execution (in the connector, or by a query after loading; the Curiosity query API is still to be checked). The suggestion has a dotted outline; “Use the suggestion” fills the axes still empty, “Clear the scope” resets both. The final choice is yours, then “Save”. The scope does not count yet in the completeness of the sheet (decision D-L64-02, to be confirmed) and does not change the generated connector: it is guidance. It appears in the RuleCard JSON export, the Word and PDF sheet and report (“Scope” column; a value not chosen shows as “suggested, to confirm”), the snapshots and the `.krk` archive.
+
 ### Exporting a rule sheet or the report {#exporter-fiche-et-compte-rendu}
 
 From the wrap-up (phase 6), pick the format (Word, PDF, Google Docs), the document (session report, or all rule sheets) and click “Export”. A single sheet can also be exported through the API (see `api.en.md`, “Workshop exports”).
@@ -427,6 +436,26 @@ Since L49, the Conformance screen adds three cards and nine best-practice findin
 - Ontology versions: the card compares the current state with the last recorded version and proposes a SemVer number. Major when a class, relationship, attribute or datatype is removed, or when an axiom defining them changes (hierarchy, domain, range, characteristics, restrictions, keys…); minor for an addition (class, relationship, attribute, datatype, individual), labels, definitions, comments and deprecations; patch for other annotations and the header. "Record the version" sets `owl:versionInfo`, `owl:versionIRI` (the ontology IRI followed by `/1.2.0`), `owl:priorVersion` and `dcterms:modified`, then keeps the generated release note in the history. Undoing the recording (Ctrl+Z in the editor, or Undo) removes the annotations and the version from the history, so it can be recorded again; Redo puts it back. With no change since the last version, the screen proposes no level and recording stays disabled until you type a number. A number lower than the level of the changes is accepted but flagged in the note. The last 30 versions are kept.
 
 Findings: BP08 missing definition · BP09 missing author, source or status (a single line when no entity has any) · BP10 unknown status, or deprecated entity with a stable or testing status · BP11 characteristic without justification · BP12 deprecated without replacement, replacement not found or deprecated too · BP13 deprecated entity still used as domain, range or restriction · BP14 `owl:versionInfo` missing or not SemVer · BP15 `owl:versionIRI` equal to the ontology IRI, or version number in the terms' namespace · BP16 incomplete header.
+
+
+#### Design checks: BP17 to BP28 {#controles-de-conception}
+
+Since L64e, twelve design checks complete BP01 to BP16. They show up on the Conformance screen like the other best practices, with no new screen: warning or information, never a blocking error (D-L49-01), and without effect on the OWL 2 DL profile or on generation. Each message explains the flaw and, when the fix is risk-free, proposes it; the OOPS! catalogue (`oops.linkeddata.es/catalogue.jsp`) describes pitfalls P05, P13, P19, P25, P26 and P27. P06 (class cycle) and P11 (missing domain or range) remain covered by BP03 and BP02. For BP26, a single child is never a SKOS or OWL requirement; BP27 and BP28 are real deviations from the SKOS Reference (S14, S27), flagged as such but non-blocking. The severities are proposed to Jerem (D-L64-03).
+
+| Code | OOPS!/source | Title | Severity | Safe fix | Why |
+|---|---|---|---|---|---|
+| BP17 | P25 | Property declared as its own inverse | warning | yes: declare it symmetric | A property equal to its own inverse is symmetric (SS §9.2.11). |
+| BP18 | P26 | Inverse of a symmetric or transitive property | warning (symmetric), information (transitive) | no | The inverse of a symmetric property is equivalent to it; that of a transitive one is transitive, hence not simple (SS §11.2). |
+| BP19 | P05 | Inverses whose domain and range do not match | warning | no | An intersection, not an inconsistency, unless the classes are disjoint (then no value is possible). |
+| BP20 | P27 | Doubtful property equivalence | information (heuristic) | no | Disjoint domains or ranges, or symmetric versus asymmetric. |
+| BP21 | P19 | Several domains or ranges | warning | no | Several domain axioms add up as an intersection (SS §9.2.5). |
+| BP22 | P13 | Object properties without a declared inverse | information (one grouped line) | no | Not an error: OWL 2 expresses the inverse without naming it. |
+| BP23 | SRC-04 | Class union in a domain or a range | information | no | Often a missing common superclass. |
+| BP24 | SRC-04 | “min 0” restriction | warning | yes: remove it | Tautology (SS §8.3.1). |
+| BP25 | SRC-04 | “only” restriction repeating the range | information | yes: remove it | Only the range is repeated; a domain is never repeated by a class restriction. |
+| BP26 | SRC-05 | Taxonomy: a single child | information | no | Method tip, not a SKOS or OWL requirement. |
+| BP27 | SRC-05 | SKOS: several prefLabel for one language | warning (deviation from the standard) | no | Integrity condition S14 (§5.4). |
+| BP28 | SRC-05 | SKOS: related between concepts linked by broaderTransitive | warning (deviation from the standard) | no | Integrity condition S27 (§8.4). |
 
 ### Reasoning with HermiT {#raisonner-avec-hermit}
 
@@ -594,7 +623,7 @@ The Queries screen builds a query from a guided sentence driven by the ontology 
 
 1. Choose the endpoint: the list at the top right (endpoints are declared in Settings). Only one is active at a time. The "+ Temporary endpoint…" option opens an inline form: URL, authentication (none, basic, bearer), secret, default graph. Test checks the connection, then use it as the active one. It is kept only in the browser's memory (no local storage, no server) and disappears on reload. The "Save in settings" checkbox makes it a permanent endpoint. The same safeguards apply (read-only, timeout, secret never sent back).
    ![Temporary endpoint form: URL, authentication, secret, default graph](img/en/requetes-endpoint-temporaire.png "Temporary endpoint: 1 the URL; it is only kept in the browser's memory.")
-2. Ask a question in natural language ("Ask your question" field, Ask button), for example "vehicles repaired by Camille". The answer fills the guided sentence, which you can edit, with an explanation, a confidence indicator and the unrecognised terms (clickable: they open the relation search). The mode is "llm" if the selected provider is real and configured. Otherwise a deterministic fallback runs (matching against ontology labels). Anything the LLM invents (unknown class, relation or filter) is removed before display.
+2. Search in natural language ("Search the data" bar, L65): for example "books with more than 300 pages". While you type, suggestions taken from the ontology appear (classes, attributes, relations, known values, in every label language, accents ignored): arrows to choose, Enter or Tab to insert, Escape to close. The sentence is read without the assistant: recognised words are coloured (starting class, path, filter, column), numbers and simple operators become filters (`>`, `<`, `>=`, `<=`, `=`, "more than", "less than", "at least", "at most", "between 10 and 20", in either order: "pages > 300" or "more than 300 pages"), quoted text is searched in the name; unrecognised words are underlined and listed. The generated SPARQL query is shown on the right; "Continue as guided sentence" hands it to the builder, "Open in the editor" to free SPARQL. Enter or Run executes it. The "Live results" box (unticked by default) runs it at each pause in typing; the slider next to it sets that pause (100 to 1,500 ms, 300 by default, arrow keys work). Both settings stay in the browser. Live, the server only runs the query it built itself, read-only, 200 rows and 3 seconds at most. "Ask the assistant" sends the sentence to the AI provider, only on that button (deterministic fallback when there is none); the answer fills the guided sentence.
 3. Or build the sentence by hand: "I'm looking for" a class; add a proposed outgoing or incoming relation (never a relation that makes no sense for the class). Each step can be optional or negated ("not"). Filters depend on the type (contains, equals, regex, language, numeric range, date range, list). Several branches can start from the same variable.
 4. Columns, sorting and limit: choose and reorder (arrows) the columns (identifier, label, data properties), the sorting, the limit (100 by default) and "Include subclasses" (global; useful if the endpoint does not reason).
 5. Run: a table (sort by column, CSV export) or a graph, with the duration and a "truncated" indicator. Read-only: any update query is refused.
@@ -619,6 +648,8 @@ With an endpoint, the list is completed with its values. Limit: label autocomple
 Free SPARQL mode accepts a `SELECT`/`ASK`/`CONSTRUCT`/`DESCRIBE` query, translates it and runs it. On mobile, only the library, the execution of saved queries and the results are available.
 
 ![Query results as a graph: one fuel linked to engines and vehicles](img/en/requetes-resultats-graphe.png "The same results as a graph.")
+
+Vocabulary suggestions in the assistant (L65). The "Vocabulary suggestions" box under Krakie's input (unticked by default) suggests the project's classes, attributes, relations and glossary terms while you type, with the same keys as the search bar. Nothing is sent to the assistant before Send.
 
 Good to know: the Curiosity translations rely on the Query API, which is not verified, so everything is `À VÉRIFIER`. The Query API returns only the end nodes of a traversal, so multiple columns have to be read in C# afterwards. There is no counting, aggregate or sorting in natural language. "Toulouse" is searched in the display name (the AutoMaint ontology has no city property).
 

@@ -1,6 +1,6 @@
 # Catalogue normatif des règles de transposition OWL 2 / SHACL → property graph
 
-Propriétaire : lead (L3). Source unique : `backend/ontoforge/mapping/rules/catalog.py` (ce fichier en est le rendu ; toute modification passe par le catalogue). Base : ARCHITECTURE §4 corrigé par `journal/L0/review-w3c-catalogue.md` (D-031, D-031bis : 36 + 30 = **66 règles de transposition**, sévérités K02 et C05 en `review`). Règles de conformité W01–W07 : L2 (`conformance/`). Outillage ajouté par le moteur : S01, S02 (SHACL), G02 (décision invalide).
+Propriétaire : lead (L3). Source unique : `backend/ontoforge/mapping/rules/catalog.py` (ce fichier en est le rendu ; toute modification passe par le catalogue). Base : ARCHITECTURE §4 corrigé par `journal/L0/review-w3c-catalogue.md` (D-031, D-031bis : 36 + 30 = **66 règles de transposition**, sévérités K02 et C05 en `review`). Règles de conformité W01–W07 : L2 (`conformance/`). Outillage ajouté par le moteur : S01, S02 (SHACL), G02 (décision invalide), N02, N03 (nommage, L64), D14 (liste de référence cachée, L64).
 
 ## Conventions
 
@@ -61,16 +61,17 @@ Les shapes (via `shacl/shacl_to_pg.shape_constraints`) enrichissent le modèle :
 | **D01** ¹ | Propriété de données à domaine nommé unique | Un seul rdfs:domain nommé. | auto | `property` : Propriété typée sur le nœud. | `property` | `property` | aucune |
 | **D02** ¹ | Propriété de données sans domaine | Aucun rdfs:domain. | review | `attach_to_users` : Posée sur les types qui l'utilisent (restrictions, shapes, assertions) ; non posée si elle n'est utilisée que via ses sous-propriétés.<br>`ignore` : Propriété non transposée. | `attach_to_users` | `attach_to_users` | arbitrage humain |
 | **D03** | Domaine = owl:unionOf (union explicite) | rdfs:domain [owl:unionOf (…)]. | review | `duplicate_per_type` : Même nom sur chaque membre de l'union. | `duplicate_per_type` | `duplicate_per_type` | aucune |
-| **D04** ¹ | Propriété de données non fonctionnelle | Ni FunctionalProperty, ni max/exactly 1, ni sh:maxCount 1. | review | `list_property` : Tableau homogène (T[] / LIST<T>).<br>`scalar` : Une seule valeur ; valeurs multiples perdues à l'ingestion. | `scalar` | `scalar` | aucune |
+| **D04** ¹ | Propriété de données non fonctionnelle | Ni FunctionalProperty, ni max/exactly 1, ni sh:maxCount 1. | review | `list_property` : Tableau homogène (T[] / LIST<T>).<br>`scalar` : Une seule valeur ; valeurs multiples perdues à l'ingestion.<br>`reference_nodes` : Une valeur = un nœud partagé, créé à l'ingestion ; la propriété devient une relation (valeurs ouvertes, L64). | `scalar` | `scalar` | aucune |
 | **D05** ¹ | Typage xsd avec perte | decimal, hexBinary/base64Binary, dateTimeStamp, owl:real/rational, types hors carte OWL 2 (gYear, date, duration… : aussi W01). | review | `native_type` : decimal → flottant (précision), dateTimeStamp → date-heure à fuseau, gYear → entier…<br>`string_lexical` : Exact mais non calculable / non comparable numériquement. | `native_type` | `native_type` | validation |
-| **D06** ¹ | Valeurs multilingues (rdf:PlainLiteral, @lang) | Portée rdf:PlainLiteral / rdf:langString (non conforme, W01) ou littéraux à langue observés. | review | `per_language_property` : label_fr, label_en ; langues hors liste perdues.<br>`string_property` : Étiquette de langue perdue. | `per_language_property` | `per_language_property` | aucune |
+| **D06** ¹ | Valeurs multilingues (rdf:PlainLiteral, @lang) | Portée rdf:PlainLiteral / rdf:langString (non conforme, W01), littéraux à langue observés, ou `sh:languageIn` / `sh:uniqueLang` sur une forme de propriété du prédicat (L64). Langues : plages `sh:languageIn` normalisées (`langMatches` : `en` couvre `en-GB`, `*` = langues observées), sinon langues observées, sinon `fr`, `en` avec une note ; `sh:uniqueLang` → propriétés par langue scalaires. | review | `per_language_property` : label_fr, label_en ; langues hors liste perdues.<br>`string_property` : Étiquette de langue perdue. | `per_language_property` | `per_language_property` | aucune |
 | **D07** ¹ | owl:FunctionalProperty (données) | Propriété de données fonctionnelle. | auto | `scalar` : Valeur unique (+ contrainte de type si l'édition le permet). | `scalar` | `scalar` | aucune |
-| **D08** | DataOneOf (énumération de littéraux) | Portée owl:oneOf de littéraux. | review | `enum_property` : Texte + contrôle des valeurs (pas de contrainte d'énumération native).<br>`reference_nodes` : Une valeur = un nœud ; la propriété devient une relation. | `enum_property` | `enum_property` | validation |
+| **D08** | DataOneOf (énumération de littéraux) | Portée owl:oneOf de littéraux. | review | `enum_property` : Texte + contrôle des valeurs (pas de contrainte d'énumération native).<br>`reference_nodes` : Une valeur = un nœud ; la propriété devient une relation (L64 : type de référence clé = valeur, liste fermée chargée par le connecteur / `ingest.cypher`). | `enum_property` | `enum_property` | validation |
 | **D09** | Datatype défini / facettes | rdfs:Datatype défini par owl:withRestrictions (min/max, pattern, length). | review | `validation` : Le type de base natif est utilisé ; bornes et motifs deviennent des validations.<br>`native_type` : Facettes perdues. | `validation` | `validation` | validation |
 | **D10** | Portée rdfs:Literal ou absente | Portée non contrainte. | review | `string_property` : Typage d'origine perdu. | `string_property` | `string_property` | aucune |
 | **D11** | rdfs:subPropertyOf entre propriétés de données | Sous-propriété de données. | lost | `most_specific_type` : La super-propriété n'est pas stockée : une requête sur le parent doit lister les sous-propriétés.<br>`materialize_closure` : Valeur recopiée dans le parent (double écriture). | `most_specific_type` | `most_specific_type` | matérialisation |
 | **D12** | Plusieurs rdfs:domain / rdfs:range (données) = intersection | Au moins deux domaines nommés ou deux portées. | review | `native_type` : Type le plus restrictif + validation des bornes.<br>`intersection_domain` : Posée sur les nœuds appartenant à tous les domaines (souvent erreur de modélisation).<br>`duplicate_per_type` : Écart sémantique (rdfs2) : à n'utiliser que si l'ontologie est fautive. | `native_type` | `native_type` | validation |
 | **D13** | Restriction sur propriété de données | some / only / cardinalité / onDataRange. | review | `validation` : exactly 1 / min 1 → propriété obligatoire + contrôle.<br>`ignore` : Aucune génération ni contrôle ; l'axiome est seulement listé au rapport. | `validation` | `validation` | validation |
+| **D14** | Liste de référence cachée (outillage, L64) | Propriété de données sans liste déclarée (ni owl:oneOf, ni sh:in), de portée textuelle (xsd:string, normalizedString, token, rdfs:Literal ou absente), portée par au moins 5 individus avec au plus 10 valeurs distinctes répétées (en moyenne au moins deux fois chacune) ; hors valeurs à langue. | info | `report` : Information conservée dans le rapport de transposition uniquement. | `report` | `report` | arbitrage humain |
 
 ### Propriétés objet (O)
 
@@ -142,6 +143,12 @@ Les shapes (via `shacl/shacl_to_pg.shape_constraints`) enrichissent le modèle :
 | ID | Construct | Détection | Sév. | Options (impact) | Reco Curiosity | Reco Neo4j | Compensation |
 |---|---|---|---|---|---|---|---|
 | **N01** ¹ | Conventions de nommage / collisions | Nom hors convention (snake_case, tiret…) ou collision après normalisation (insensible à la casse). | auto | `rename` : Nom normalisé (Curiosity : PascalCase ; Neo4j : PascalCase / UPPER_SNAKE / camelCase) ; collision → préfixe `has`.<br>`ignore` : Collision possible dans le code généré. | `rename` | `rename` | renommage |
+| **N02** | IRI opaque, libellé disponible (outillage, L64) | Nom local de l'IRI opaque (identifiant numérique, style OBO `XXX_0000001`, code court, UUID) et `skos:prefLabel` ou `rdfs:label` présent. | review | `label_name` : Le nom du type (ou de la propriété) vient du libellé dans la langue de référence des noms, translittéré en ASCII ; l'IRI reste la clé (uri).<br>`keep_iri` : Nom tiré de l'identifiant (ex. Xyz0000123) : stable mais illisible. | `label_name` ² | `label_name` ² | renommage |
+| **N03** | Noms non translittérés (projet antérieur ; outillage, L64) | Option de mapping `ascii_names` désactivée et au moins un nom qui changerait en l'activant. | info | `report` : Information conservée dans le rapport de transposition uniquement. | `report` | `report` | documentation |
+
+² `keep_iri` quand l'option `ascii_names` du projet est désactivée (projet antérieur à L64, D-L64-01).
+
+Translittération (L64) : les noms générés (profils Curiosity et Neo4j, identifiants C# `cs_ident`) passent par `core/names.to_ascii` : NFKD sans diacritiques, ligatures et lettres sans décomposition (œ → oe, æ → ae, ß → ss, ø → o…). « Équipement de levage » → `EquipementDeLevage`. Un projet antérieur garde l'ancien comportement (caractères non ASCII retirés) tant que `mapping_options.ascii_names` n'est pas activé.
 
 ### SHACL (S, outillage)
 
@@ -185,6 +192,7 @@ Les shapes (via `shacl/shacl_to_pg.shape_constraints`) enrichissent le modèle :
 - **D11** — Pas de hiérarchie de propriétés en LPG.
 - **D12** — Plusieurs axiomes de domaine/portée se cumulent (RSEM rdfs2/rdfs3).
 - **D13** — Les restrictions OWL infèrent ; en LPG elles deviennent des contrôles (monde clos).
+- **D14** — Des valeurs peu nombreuses et répétées signalent souvent une liste de référence implicite ; en monde ouvert, les valeurs observées ne ferment pas la liste : proposition à arbitrer en atelier, jamais appliquée automatiquement.
 - **O01** — Correspondance directe.
 - **O02** — Le connecteur doit savoir quels types relier.
 - **O03** — Union explicite seulement (≠ plusieurs rdfs:range : O21).
@@ -220,6 +228,8 @@ Les shapes (via `shacl/shacl_to_pg.shape_constraints`) enrichissent le modèle :
 - **I04** — Pas de fait négatif en LPG (monde clos : l'absence suffit, l'interdiction se valide).
 - **I05** — Mono-type Curiosity.
 - **N01** — Conventions de la cible ; noms uniques exigés.
+- **N02** — Un identifiant codé donne un nom de type illisible ; le libellé le rend lisible sans toucher à la clé. Curiosity : le nom de type est persistant dans l'espace de travail, à choisir avant le premier chargement.
+- **N03** — Projet créé avant L64 : les noms déjà utilisés restent inchangés tant que l'option n'est pas activée.
 - **S01** — Les shapes décrivent le contrat de données ; OWL décrit ce qui est inférable.
 - **S02** — Les shapes complètent le schéma.
 - **G02** — La recommandation est appliquée à la place.

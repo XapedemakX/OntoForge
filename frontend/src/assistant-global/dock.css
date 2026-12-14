@@ -107,3 +107,9 @@
 .ag-llm label > span { flex: none; font-size: 13px; color: var(--muted); }
 .ag-llm select { flex: 1; min-width: 0; width: 100%; max-width: none; min-height: var(--tap); font-size: 16px; text-overflow: ellipsis; }
 .ag-llm-one { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+/* L65 : suggestions de vocabulaire dans la saisie */
+.ag-ta { flex: 1; min-width: 0; display: flex; }
+.ag-ta textarea { flex: 1; resize: none; min-height: 44px; width: 100%; }
+.ag-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ag-vocab { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.ag-sheet .ag-vocab { font-size: var(--fs-sm); min-height: var(--tap); }

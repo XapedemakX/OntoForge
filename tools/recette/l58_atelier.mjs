@@ -365,6 +365,39 @@ log('brouillon SHACL / SPARQL marqué « à relire »', /relire/i.test(await A.p
 const domainWords = /SARI|aircraft|avion|airworth|navigabilit/i
 log('fiche générique : aucun vocabulaire de domaine ou de client dans l\'écran', !domainWords.test(await A.page.locator('[data-testid=rc-editor]').innerText()))
 
+// ---- 7 ter. L64 (SRC-06) : portée de la règle (suggestion, choix au clavier, mise à jour optimiste) ----------------------------
+const SHOTS64 = path.join(ROOT, 'journal/L64/screens'); mkdirSync(SHOTS64, { recursive: true })
+await A.page.click('[data-testid=rc-draft] button[aria-label]').catch(() => {})
+await A.page.locator('[data-testid=rc-scope]').scrollIntoViewIfNeeded()
+const sugTxt = await A.page.locator('[data-testid=rc-scope-suggestion]').innerText()
+log('L64 : suggestion de portée (ALORS « devient », deux sources : métier, graphe chargé)', /Métier/.test(sugTxt) && /graphe déjà chargé/.test(sugTxt) && /À VÉRIFIER/.test(sugTxt), sugTxt.slice(0, 160))
+log('L64 : rien de choisi au départ, complétude inchangée', r1.scope?.nature == null && r1.completeness?.scope === 'to_choose' && r1.completeness?.status === 'complete')
+await A.page.focus('[data-testid=rc-scope-nature-structural]')
+await A.page.keyboard.press('Space')            // choix au clavier
+await A.page.keyboard.press('ArrowRight')       // flèche : passe à « métier » dans le groupe radio
+log('L64 : choix de la nature au clavier', await A.page.isChecked('[data-testid=rc-scope-nature-business]'))
+await A.page.click('[data-testid=rc-scope-take]')   // l'axe restant reprend la suggestion
+log('L64 : « reprendre la suggestion » remplit l\'axe non choisi', await A.page.isChecked('[data-testid=rc-scope-context-loaded_graph]'))
+await A.page.click('[data-testid=rc-save]')
+const t64 = Date.now()
+await until(A.page, () => !!document.querySelector('[data-testid=rc-save][disabled]'))
+log('L64 : enregistrement optimiste (bouton aussitôt grisé)', Date.now() - t64 < 1500, (Date.now() - t64) + ' ms')
+await sleep(500)
+r1 = (await fetchJ(A.page, 'GET', W(pid))).json.rules[0]
+log('L64 : portée enregistrée', r1.scope?.nature === 'business' && r1.scope?.context === 'loaded_graph' && r1.completeness?.scope === 'chosen' && r1.scope_view?.runs_in === 'post_load_query', JSON.stringify(r1.scope))
+await A.page.locator('[data-testid=rc-scope]').screenshot({ path: path.join(SHOTS64, '01-portee-fiche-clair.png') })
+// L64 : lecture sur mobile (fiche de règle, portée visible sans débordement horizontal)
+// connexion déjà faite dans le contexte d'alice (sur mobile, le bouton de déconnexion est dans le menu)
+const M64 = { page: await A.ctx.newPage() }; await M64.page.setViewportSize({ width: 744, height: 1000 })   // petite tablette en portrait : sur téléphone (≤ 700 px) le poste du BA n'existe pas, tout le monde participe (L58)
+const seat64 = await A.page.evaluate(k => sessionStorage.getItem(k), 'of.ws.seat.' + pid)
+await M64.page.goto(`${base}/#/projet/${pid}/atelier`); await M64.page.evaluate(([k, v]) => sessionStorage.setItem(k, v), ['of.ws.seat.' + pid, seat64]); await M64.page.reload(); await M64.page.waitForSelector('[data-testid=ws-screen]')
+await M64.page.click('[data-testid=ws-view-rules]').catch(() => {})
+const mOk = await M64.page.waitForSelector('[data-testid=rc-scope]', { timeout: 8000 }).then(() => true).catch(() => false)
+const mOver = mOk ? await M64.page.locator('[data-testid=rc-scope]').evaluate(e => e.scrollWidth > e.clientWidth + 1) : true
+log('L64 : portée lisible sur petit écran (744 px, une colonne), sans débordement', mOk && !mOver, JSON.stringify({ mOk, mOver, vr: await M64.page.locator('[data-testid=ws-view-rules]').count(), w: mOk ? await M64.page.locator('[data-testid=rc-scope]').evaluate(e => [e.scrollWidth, e.clientWidth, [...e.querySelectorAll('*')].filter(x => x.scrollWidth > e.clientWidth + 1).slice(0, 4).map(x => x.className + ':' + x.scrollWidth)]) : null }))
+if (mOk) { await M64.page.locator('[data-testid=rc-scope]').scrollIntoViewIfNeeded(); await M64.page.locator('[data-testid=rc-scope]').screenshot({ path: path.join(ROOT, 'journal/L64/screens/03-portee-mobile.png') }) }
+await M64.page.close()
+
 // ---- 7 bis. passeport ou tampon (phase 1), matrice des sources (phase 3) ----------------------------------------------------
 await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=wb-wall]')
 await A.page.click('[data-testid=ws-view-glossary]'); await A.page.waitForSelector('[data-testid=ws-glossary]')
@@ -752,6 +785,7 @@ log('mouvements réduits : aucune animation en cours sur le mur', anims === 0, S
 await shot(D.page, '01-mur-ba-sombre')
 await D.page.click('[data-testid=ws-view-rules]'); await D.page.waitForSelector('[data-testid=rc-editor]')
 await shot(D.page, '07-fiche-de-regle-sombre')
+await D.page.locator('[data-testid=rc-scope]').scrollIntoViewIfNeeded(); await D.page.locator('[data-testid=rc-scope]').screenshot({ path: path.join(ROOT, 'journal/L64/screens/02-portee-fiche-sombre.png') })
 await D.page.click('[data-testid=ws-agenda-edit]'); await D.page.waitForSelector('[data-testid=ses-agenda]')
 await shot60(D.page, '43-editeur-deroule-sombre')
 await D.page.keyboard.press('Escape')
@@ -794,7 +828,13 @@ const enDesk = await EA.page.locator('[data-testid=rq-desk]').innerText()
 log('L61 : volet « Requests » en anglais', /Requests/.test(enDesk) && /Give the floor/.test(enDesk) && !/Donner la parole|Demandes/.test(enDesk))
 await shot61(EA.page, '21-poste-ba-volet-demandes-en')
 await EA.page.click('[data-testid=rq-item] [data-testid=rq-a-done]')
+// L64 : portée de la fiche en anglais
+await EA.page.keyboard.press('Escape')
+await EA.page.click('[data-testid=ws-view-rules]'); await EA.page.waitForSelector('[data-testid=rc-scope]')
+const enScope = await EA.page.locator('[data-testid=rc-scope]').innerText()
+log('L64 : portée de la règle en anglais', /Rule scope/i.test(enScope) && /Structural/.test(enScope) && /graph already loaded/.test(enScope) && !/Portée|Métier|graphe/.test(enScope), enScope.slice(0, 120))
 await EA.ctx.close()
+
 await E.ctx.close()
 // clavier : un post-it se choisit et se déplace sans souris (poste du BA)
 await A.page.click('[data-testid=ws-phase-discovery]'); await A.page.waitForSelector('[data-testid=wb-wall]')

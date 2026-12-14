@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from ontoforge.core.names import fold
 from ontoforge.core.pg_model import Option
 
 TARGET = "neo4j"
@@ -181,7 +182,7 @@ def _local(name: str) -> str:
 
 
 def _words(name: str) -> list[str]:
-    s = _local(name)
+    s = fold(_local(name))  # L64 : translittération ASCII (core/names.py)
     s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s)
     s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", s)
     return [w for w in re.split(r"[^A-Za-z0-9]+", s) if w]
