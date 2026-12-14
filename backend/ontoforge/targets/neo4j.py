@@ -48,7 +48,20 @@ def literal(v: Any) -> str:
     if isinstance(v, (list, tuple)):
         return "[" + ", ".join(literal(x) for x in v) + "]"
     s = str(v).replace("\\", "\\\\").replace("'", "\\'")
+    # L66 (revue neo4j 1) : jamais de fin de ligne brute dans une chaîne (cypher-shell et `_pfx` coupent sur « ; » en fin
+    # de ligne) ; séquences documentées du manuel Cypher, U+2028 / U+2029 en \uXXXX
+    for raw, esc in _ESCAPES:
+        s = s.replace(raw, esc)
     return "'" + s + "'"
+
+
+_ESCAPES = (("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t"), ("\b", "\\b"), ("\f", "\\f"),
+            ("\u2028", "\\u2028"), ("\u2029", "\\u2029"))
+
+
+def one_line(text: Optional[str]) -> str:
+    """Texte sûr après `// ` : tout saut de ligne (y compris U+2028 / U+2029) devient une espace (L66, revue neo4j 1)."""
+    return re.sub(r"\s+", " ", text or "").strip()
 
 
 def _snake(name: str) -> str:
@@ -477,6 +490,11 @@ def _ingest(m: _Model) -> str:
         props = m.all_props(nt)
         shape = ", ".join(p.name + ("[]" if p.is_list else "") for p in props)
         lines = [f"// :{':'.join(nt.labels or [nt.name])} — $rows : [{{{shape}}}]"]
+        if nt.reference_of and key:  # L66 (revue neo4j 4) : clé texte des nœuds de référence (D-L64-04)
+            lines.append(T(f"// nœuds de référence : clé {', '.join(key)} toujours STRING (forme lexicale de la valeur) ; "
+                           f"les lignes de relation portent la valeur en texte (\"1\", pas 1 : 1 = '1' est faux en Cypher)",
+                           f"// reference nodes: key {', '.join(key)} is always STRING (lexical form of the value); "
+                           f"relationship rows carry the value as text (\"1\", not 1: 1 = '1' is false in Cypher)"))
         if _dep(nt.description):
             lines.insert(0, f"// {_dep_tag()} :{lab}")
         deps = [p.name for p in props if _dep(p.description)]
@@ -526,8 +544,21 @@ def _ingest(m: _Model) -> str:
                        + _commented(_pfx("\n".join(lines) + T("\nMATCH (a), (b) // clé à définir\n", "\nMATCH (a), (b) // key to define\n")
                                          + "MERGE (a)-[r:" + quote(e.name) + "]->(b);", m.pre)))
             continue
+        ref_to = m.pg.node_types.get(e.to)
         lines.append("MATCH " + pa)
-        lines.append("MATCH " + pb)
+        if ref_to is not None and ref_to.reference_of and not ref_to.reference_values:
+            # L66 (revue neo4j 3) : liste ouverte (D04) : le nœud de référence est créé à l'ingestion de la relation
+            # (MERGE idempotent grâce à la contrainte d'unicité de la clé)
+            lines.insert(1, T(f"// liste ouverte : :{e.to} créé à la première valeur rencontrée (MERGE)",
+                              f"// open list: :{e.to} created on the first value met (MERGE)"))
+            lines.append("MERGE " + pb)
+        else:
+            if ref_to is not None and ref_to.reference_of:
+                lines.insert(1, T(f"// liste fermée : une valeur absente de :{e.to} ne crée aucune relation, sans erreur "
+                                  "(MATCH) ; contrôler les données avant le chargement",
+                                  f"// closed list: a value missing from :{e.to} creates no relationship, without error "
+                                  "(MATCH); check the data before loading"))
+            lines.append("MATCH " + pb)
         mkeys = [p for p in props if p.unique]
         mk = (" {" + ", ".join(f"{quote(p.name)}: {_cast(p, 'row.' + quote(p.name))}" for p in mkeys) + "}") if mkeys else ""
         arrow = f"-[r:{quote(e.name)}{mk}]-" + ("" if (e.symmetric or not e.directed) else ">")
@@ -574,7 +605,7 @@ def _xsd_regex(pattern: str) -> str:
 
 
 def _validation(m: _Model, v: Validation) -> str:
-    head = f"// {v.id} [{v.kind}] {v.description}" + (T(f" (source : {v.source})", f" (source: {v.source})") if v.source else "")
+    head = f"// {v.id} [{v.kind}] {one_line(v.description)}" + (T(f" (source : {v.source})", f" (source: {v.source})") if v.source else "")
     e = m.edge_by_name.get(v.edge_type) if v.edge_type else None
     nt_name = v.node_type or (e.from_ if e else None)
     lab = m.label(nt_name)
@@ -675,7 +706,7 @@ def _validation(m: _Model, v: Validation) -> str:
 
 
 def _materialization(m: _Model, x: Materialization) -> str:
-    head = f"// {x.id} [{x.kind}] {x.description}" + (T(f" (source : {x.source})", f" (source: {x.source})") if x.source else "")
+    head = f"// {x.id} [{x.kind}] {one_line(x.description)}" + (T(f" (source : {x.source})", f" (source: {x.source})") if x.source else "")
     tgt = m.edge_by_name.get(x.edge_type) if x.edge_type else None
     k = x.kind
     stmts: list[str] = []

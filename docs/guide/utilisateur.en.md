@@ -444,14 +444,14 @@ Since L64e, twelve design checks complete BP01 to BP16. They show up on the Conf
 
 | Code | OOPS!/source | Title | Severity | Safe fix | Why |
 |---|---|---|---|---|---|
-| BP17 | P25 | Property declared as its own inverse | warning | yes: declare it symmetric | A property equal to its own inverse is symmetric (SS §9.2.11). |
-| BP18 | P26 | Inverse of a symmetric or transitive property | warning (symmetric), information (transitive) | no | The inverse of a symmetric property is equivalent to it; that of a transitive one is transitive, hence not simple (SS §11.2). |
+| BP17 | P25 | Property declared as its own inverse | warning | yes: declare it symmetric | A property equal to its own inverse is symmetric (SS §9.2.11; content not reread). |
+| BP18 | P26 | Inverse of a symmetric or transitive property | warning (symmetric), information (transitive) | no | The inverse of a symmetric property is equivalent to it; that of a transitive one is transitive, hence not simple (SS §11.1, §11.2; content not reread). |
 | BP19 | P05 | Inverses whose domain and range do not match | warning | no | An intersection, not an inconsistency, unless the classes are disjoint (then no value is possible). |
 | BP20 | P27 | Doubtful property equivalence | information (heuristic) | no | Disjoint domains or ranges, or symmetric versus asymmetric. |
 | BP21 | P19 | Several domains or ranges | warning | no | Several domain axioms add up as an intersection (SS §9.2.5). |
 | BP22 | P13 | Object properties without a declared inverse | information (one grouped line) | no | Not an error: OWL 2 expresses the inverse without naming it. |
 | BP23 | SRC-04 | Class union in a domain or a range | information | no | Often a missing common superclass. |
-| BP24 | SRC-04 | “min 0” restriction | warning | yes: remove it | Tautology (SS §8.3.1). |
+| BP24 | SRC-04 | “min 0” restriction | warning | yes: remove it | Tautology, a consequence of the semantics (SS §8.3.1 object, §8.5.1 data). |
 | BP25 | SRC-04 | “only” restriction repeating the range | information | yes: remove it | Only the range is repeated; a domain is never repeated by a class restriction. |
 | BP26 | SRC-05 | Taxonomy: a single child | information | no | Method tip, not a SKOS or OWL requirement. |
 | BP27 | SRC-05 | SKOS: several prefLabel for one language | warning (deviation from the standard) | no | Integrity condition S14 (§5.4). |

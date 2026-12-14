@@ -375,6 +375,12 @@ class _Reader:
             d[key] = encode_term(v) if v is not None else None
         li = self.one(node, SH.languageIn)
         d["language_in"] = [str(v) for v in self.lst(li)] if li is not None else []
+        if li is not None:  # L66 (revue w3c 2.5, SHACL §4.4.4) : membres attendus = littéraux xsd:string
+            bad = [v for v in self.lst(li) if not isinstance(v, Literal) or v.language
+                   or (v.datatype is not None and v.datatype != XSD.string)]
+            if bad:
+                self.warnings.append(f"{self.label(node)} : sh:languageIn contient des membres qui ne sont pas des "
+                                     f"littéraux xsd:string ({', '.join(sorted(str(v) for v in bad))}) : forme mal formée.")
         for key, p in (("and_", SH["and"]), ("or_", SH["or"]), ("xone", SH.xone)):
             vals = self.objs(node, p)
             if len(vals) > 1:

@@ -132,6 +132,52 @@ PHRASES: dict[str, str] = {
     "Option ascii_names désactivée (projet antérieur) : ": "ascii_names option off (older project): ",
     " nom(s) changerai(en)t en l'activant : ": " name(s) would change when it is turned on: ",
     ". Curiosity : un nom de type est persistant dans l'espace de travail, l'activer revient à renommer ces types (migration).": ". Curiosity: a type name persists in the workspace; turning the option on renames these types (migration).",
+    " Plusieurs skos:prefLabel dans cette langue (voir BP27) : le premier par ordre alphabétique est retenu.":
+        " Several skos:prefLabel in this language (see BP27): the first in alphabetical order is kept.",
+    # L66 : sh:in seul (D08), restrictions et formes reportées sur la relation des nœuds de référence
+    " (sh:in seul, contrôle de validation, sans owl:oneOf).": " (sh:in alone, a validation check, without owl:oneOf).",
+    "étiquettes de langue sh:in ignorées (": "sh:in language tags ignored (",
+    "datatypes sh:in ignorés (": "sh:in datatypes ignored (",
+    ") : la clé garde la forme lexicale (texte)": "): the key keeps the lexical form (text)",
+    ") : la clé garde la forme lexicale": "): the key keeps the lexical form",
+    "IRI exclues de la liste sh:in (": "IRIs excluded from the sh:in list (",
+    ") : une propriété de données attend des littéraux": "): a data property expects literals",
+    " sortante (propriété fonctionnelle ": " outgoing (functional property ",
+    ", nœuds de référence).": ", reference nodes).",
+    " non reportée (restriction d'une sous-classe aplatie : le contrôle de degré ne filtre pas le discriminant) ; à arbitrer.":
+        " not carried over (restriction of a flattened subclass: the degree check does not filter on the discriminator); to arbitrate.",
+    " non reportée (forme d'une sous-classe aplatie : le contrôle de degré ne filtre pas le discriminant) ; à arbitrer.":
+        " not carried over (shape of a flattened subclass: the degree check does not filter on the discriminator); to arbitrate.",
+    " non reportée sur ": " not carried over to ",
+    "la relation de référence": "the reference relationship",
+    "aucune relation de référence sur ce type": "no reference relationship on this type",
+    "seules les cardinalités se reportent sur la relation": "only cardinalities carry over to the relationship",
+    "restriction qualifiée par un autre datatype : le degré de la relation compte toutes les valeurs":
+        "restriction qualified by another datatype: the relationship degree counts every value",
+    ") ; à arbitrer.": "); to arbitrate.",
+    " → relations ": " → relationships ",
+    " (nœuds de référence).": " (reference nodes).",
+    " non reportée (clé texte des nœuds de référence) ; à arbitrer.": " not carried over (text key of the reference nodes); to arbitrate.",
+    " (sh:in, nœuds de référence).": " (sh:in, reference nodes).",
+    # L66 : D14 (owl:oneOf axiome / sh:in validation), D06 (uniqueLang, conjonction), import sh:languageIn
+    "listes sh:languageIn différentes selon les shapes : union retenue (les formes s'appliquent en conjonction : l'intersection serait la stricte validité)":
+        "different sh:languageIn lists across shapes: union kept (shapes apply in conjunction: the intersection would be strict validity)",
+    "sh:uniqueLang compte par étiquette exacte : une étiquette et la plage qui la couvre peuvent coexister, propriétés par langue non déclarées scalaires":
+        "sh:uniqueLang counts per exact tag: a tag and the range covering it may coexist, per-language properties not declared scalar",
+    "sh:uniqueLang porté par une partie des formes seulement : non retenu pour toutes les classes":
+        "sh:uniqueLang carried by only some of the shapes: not kept for every class",
+    " : sh:languageIn contient des membres qui ne sont pas des littéraux xsd:string (": ": sh:languageIn holds members that are not xsd:string literals (",
+    ") : forme mal formée.": "): ill-formed shape.",
+    # L66 : N03 groupé par genre, avertissement de migration, ASCII = choix OntoForge
+    "types : ": "types: ",
+    "propriétés : ": "properties: ",
+    "arêtes : ": "edges: ",
+    " ; … et ": "; … and ",
+    " autres noms": " more names",
+    ". Curiosity : renommer une propriété revient à la supprimer et l'ajouter (les anciennes valeurs gardent l'ancien nom) ; renommer un type ou une arête dans un espace déjà alimenté : À VÉRIFIER (doublons probables). Ne pas activer sans plan de migration.":
+        ". Curiosity: renaming a property means removing and adding it (old values keep the old name); renaming a type or an edge in a workspace that already holds data: TO VERIFY (duplicates likely). Do not turn it on without a migration plan.",
+    " L'ASCII est un choix OntoForge (lisibilité, sûreté du code généré), pas une contrainte de Curiosity ni de Neo4j.":
+        " ASCII is an OntoForge choice (readability, safety of the generated code), not a Curiosity or Neo4j constraint.",
     ". Neo4j : les labels, types de relation et propriétés déjà chargés gardent l'ancien nom (migration à prévoir).": ". Neo4j: labels, relationship types and properties already loaded keep the old name (plan a migration).",
     "arête ": "edge ",
     # L64 : D06 piloté par sh:languageIn / sh:uniqueLang
@@ -147,7 +193,8 @@ PHRASES: dict[str, str] = {
     "sh:uniqueLang : une valeur par langue, propriétés par langue scalaires": "sh:uniqueLang: one value per language, per-language properties are scalar",
     # L64 lot D : nœuds de référence (SRC-03), liste de référence cachée D14 (SRC-16)
     " valeurs distinctes (": " distinct values (",
-    " individus : liste de référence possible. Proposition, pas une déduction (monde ouvert) : déclarer la liste (owl:oneOf, D08, ou sh:in) ou choisir des nœuds de référence (D04) ; question d'atelier « classe ou valeur de liste ? ».": " individuals: possible reference list. A proposal, not a deduction (open world): declare the list (owl:oneOf, D08, or sh:in) or choose reference nodes (D04); workshop question \"class or list value?\".",
+    " individus : liste de référence possible. Proposition, pas une déduction (monde ouvert) : déclarer la liste (owl:oneOf, axiome de portée, si elle fait partie du sens ; sh:in, contrôle de validation, si elle ne sert qu'à valider les données ; D08) ou choisir des nœuds de référence (D04) ; question d'atelier « classe ou valeur de liste ? ».":
+        " individuals: possible reference list. A proposal, not a deduction (open world): declare the list (owl:oneOf, a range axiom, if it is part of the meaning; sh:in, a validation check, if it only validates the data; D08) or choose reference nodes (D04); workshop question \"class or list value?\".",
     "Nœuds de référence de ": "Reference nodes of ",
     ", reference_nodes) : liste fermée ": ", reference_nodes): closed list ",
     ", reference_nodes) : valeurs ouvertes, un nœud par valeur rencontrée à l'ingestion.": ", reference_nodes): open values, one node per value met at ingestion.",

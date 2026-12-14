@@ -6,6 +6,7 @@ modifié perd sa traduction (repli sur le français) au lieu de se tromper de ph
 from __future__ import annotations
 
 EN: dict[str, str] = {
+    "c40f50": "owl:oneOf range of literals, or sh:in of literals alone (L66).",
     "054581": "Class → node type",
     "9edef3": "Node type",
     "c1b856": "A [Node] node type (C# class).",
@@ -379,7 +380,7 @@ EN: dict[str, str] = {
     # L64 lot D : D04 reference_nodes, D14
     "7b0a3a": "One value = one shared node, created at ingestion; the property becomes a relationship (open values).",
     "bd8a16": "Hidden reference list",
-    "b161d3": "Data property with no declared list (neither owl:oneOf nor sh:in), with a text range (xsd:string, normalizedString, token, rdfs:Literal or none), carried by at least 5 individuals with at most 10 distinct values repeated (on average at least twice each); language-tagged values excluded.",
+    "7040c4": "Data property with no declared list (neither owl:oneOf nor sh:in), with a text range (xsd:string, normalizedString, token, rdfs:Literal or none), carried by at least 5 individuals with at most 10 distinct repeated values (on average at least twice each, and at least 3 individuals per value); values with a language tag, values typed other than as text, values over 40 characters or 3 words excluded.",
     "29acf9": "Possible reference list",
     "0dce6d": "Few, repeated values often signal an implicit reference list; under the open world, observed values do not close the list: a proposal to settle in a workshop, never applied automatically.",
 }

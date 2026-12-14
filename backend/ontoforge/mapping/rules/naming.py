@@ -63,13 +63,14 @@ _OPAQUE = (
     re.compile(r"[A-Za-z][A-Za-z0-9]{0,11}_\d{3,}"),       # style OBO : BFO_0000001, NCBITaxon_9606
     re.compile(r"[A-Z]{1,4}\d{2,}"),                       # code court : Q42, C12345
     re.compile(r"[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}"),  # UUID
-    re.compile(r"[^A-Za-z]+"),                              # aucune lettre
 )
+_LETTER = re.compile(r"[^\W\d_]")  # L66 (revue w3c 3.3) : une lettre Unicode (latine, cyrillique, CJK…)
 
 
 def is_opaque(local: str) -> bool:
-    """Vrai si le nom local d'une IRI est un identifiant codé, sans mot lisible (N02)."""
-    return bool(local) and any(rx.fullmatch(local) for rx in _OPAQUE)
+    """Vrai si le nom local d'une IRI est un identifiant codé, sans mot lisible (N02). « Aucune lettre » s'entend au sens
+    Unicode (L66) : un nom local cyrillique ou CJK n'est pas opaque."""
+    return bool(local) and (any(rx.fullmatch(local) for rx in _OPAQUE) or not _LETTER.search(local))
 
 
 def _entity(ctx: Ctx, iri: str):
@@ -82,9 +83,12 @@ def _lang_ok(tag: Optional[str], want: str) -> bool:
 
 
 def label_for_name(ctx: Ctx, iri: str) -> Optional[tuple[str, str, str]]:
-    """(texte, source, langue) du libellé qui nomme une entité : `skos:prefLabel` puis `rdfs:label`, dans la langue de
-    référence des noms (option `name_lang`, sinon `en`), puis sans langue, puis la première langue par ordre alphabétique.
-    Une seule langue de référence : le nom ne dépend pas de la langue de l'interface (D-L64-01)."""
+    """(texte, source, langue) du libellé qui nomme une entité. Ordre : la langue d'abord, puis la propriété. Langue de
+    référence des noms (option `name_lang`, sinon `en`), puis sans langue, puis la première langue par ordre alphabétique ;
+    dans chaque langue, `skos:prefLabel` avant `rdfs:label` (un `rdfs:label@en` passe donc avant un `skos:prefLabel` sans
+    langue). Plusieurs textes d'une même langue : le premier par ordre alphabétique (déterministe ; plusieurs prefLabel
+    d'une langue sont signalés par BP27). Une seule langue de référence : le nom ne dépend pas de la langue de
+    l'interface (D-L64-01)."""
     e = _entity(ctx, iri)
     if e is None:
         return None
@@ -120,7 +124,10 @@ def _n02_plan(ctx: Ctx) -> dict[str, dict]:
                 clash = key
                 name = f"{text} {local_name(iri)}"
             taken.add(_key(to_ascii(name)))
-            out[iri] = {"name": name, "label": text, "source": src, "lang": lang, "clash": clash}
+            e = _entity(ctx, iri)
+            multi = src == "skos:prefLabel" and sum(1 for a in e.annotations if a.property == SKOS_PREF and not a.is_iri
+                                                    and (a.lang or "") == lang and a.value.strip()) > 1
+            out[iri] = {"name": name, "label": text, "source": src, "lang": lang, "clash": clash, "multi_pref": multi}
         return out
     return ctx._c("n02", build)
 
@@ -136,6 +143,8 @@ def detect_n02(ctx: Ctx):
                f"→ {prof(info['name'])} (au lieu d'un nom tiré de l'identifiant). L'IRI reste la clé.")
         if info["clash"]:
             txt += f" Nom « {info['label']} » déjà pris : suffixé par l'identifiant."
+        if info.get("multi_pref"):  # L66 (revue w3c 3.2)
+            txt += " Plusieurs skos:prefLabel dans cette langue (voir BP27) : le premier par ordre alphabétique est retenu."
         if reco:
             txt += " Projet antérieur sans l'option ascii_names : nom de l'IRI gardé par défaut."
         out.append(finding(ctx, "N02", iri, txt, reco=reco))
@@ -200,15 +209,25 @@ def legacy_names(ctx: Ctx) -> list:
                     base = _n02_plan(ctx)[iri]["name"]
                 new = fn(base)
             if old != new:
-                rows.append(f"{kind} {old} → {new}")
+                rows.append((kind, f"{old} → {new}"))
     if not rows:
         return []
-    shown = rows[:N03_MAX] + ([f"… et {len(rows) - N03_MAX} autres"] if len(rows) > N03_MAX else [])
+    # L66 (revue curiosity 1) : liste groupée par genre (types, propriétés, arêtes), N03_MAX noms au plus
+    shown, groups = rows[:N03_MAX], []
+    for kind, label in (("type", "types"), ("propriété", "propriétés"), ("arête", "arêtes")):
+        names = [x for k, x in shown if k == kind]
+        if names:
+            groups.append(f"{label} : " + ", ".join(names))
+    more = f" ; … et {len(rows) - N03_MAX} autres noms" if len(rows) > N03_MAX else ""
     detail = (f"Option ascii_names désactivée (projet antérieur) : {len(rows)} nom(s) changerai(en)t en l'activant : "
-              + " ; ".join(shown) + (". Curiosity : un nom de type est persistant dans l'espace de travail, l'activer "
-                                     "revient à renommer ces types (migration)." if ctx.target == "curiosity" else
-                                     ". Neo4j : les labels, types de relation et propriétés déjà chargés gardent l'ancien "
-                                     "nom (migration à prévoir)."))
+              + " ; ".join(groups) + more
+              + (". Curiosity : renommer une propriété revient à la supprimer et l'ajouter (les anciennes valeurs gardent "
+                 "l'ancien nom) ; renommer un type ou une arête dans un espace déjà alimenté : À VÉRIFIER (doublons "
+                 "probables). Ne pas activer sans plan de migration." if ctx.target == "curiosity" else
+                 ". Neo4j : les labels, types de relation et propriétés déjà chargés gardent l'ancien nom (migration à "
+                 "prévoir).")
+              + " L'ASCII est un choix OntoForge (lisibilité, sûreté du code généré), pas une contrainte de Curiosity ni de "
+                "Neo4j.")
     subject = ctx.onto.meta.iri or "urn:ontoforge:project"
     return [finding(ctx, "N03", subject, detail)]
 

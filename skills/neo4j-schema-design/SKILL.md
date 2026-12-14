@@ -73,6 +73,7 @@ SET n.fuelType = row.fuelType,            // le reste en SET : rejouable
 - Lots de 1 000 à 10 000 lignes par transaction côté driver ; en Cypher pur : `CALL (row) { … } IN TRANSACTIONS OF 1000 ROWS` (variable-scope 5.23+, à VÉRIFIER ; avant : `CALL { WITH row … }`). `IN TRANSACTIONS` exige une transaction implicite (`:auto` dans cypher-shell/Browser).
 - `SET n.p = null` supprime la propriété : un rechargement complet par type reste cohérent.
 - Créer les contraintes avant les données (le MERGE s'appuie sur leur index et reste atomique sous concurrence).
+- Littéraux générés : échapper `\\`, `'`, `\n`, `\r`, `\t`, `\b`, `\f`, U+2028/2029 ; jamais de valeur d'ontologie brute après `//` (un saut de ligne ferait sortir la suite du commentaire). Nœuds de référence (L66) : clé `value` toujours STRING ; liste fermée chargée par `UNWIND … MERGE` puis relation par `MATCH` (valeur hors liste = aucune relation, sans erreur) ; liste ouverte : `MERGE` du nœud de référence à l'ingestion de la relation ; cardinalités de la relation contrôlées par `COUNT { (n)-[:HAS_X]->() }` dans `validation.cypher`.
 - Super-nœuds : une clé de relation à très forte cardinalité (ex. « pays ») dégrade les traversées ; préférer propriété + index, ou typer les relations.
 
 ## 5. Validations Cypher (ce que le schéma ne garantit pas)

@@ -241,7 +241,7 @@ RULES: dict[str, dict] = {
     "D07": r("data", "owl:FunctionalProperty (données)", "Propriété de données fonctionnelle.", "auto",
              "Propriété fonctionnelle", {"scalar": o("Scalaire", "Valeur unique (+ contrainte de type si l'édition le permet).")},
              "scalar", "Correspondance directe.", "none"),
-    "D08": r("data", "DataOneOf (énumération de littéraux)", "Portée owl:oneOf de littéraux.", "review",
+    "D08": r("data", "DataOneOf (énumération de littéraux)", "Portée owl:oneOf de littéraux, ou sh:in de littéraux seul (L66).", "review",
              "Énumération de littéraux",
              {"enum_property": o("Propriété énumérée + validation", "Texte + contrôle des valeurs (pas de contrainte "
                                  "d'énumération native)."),
@@ -469,8 +469,9 @@ RULES: dict[str, dict] = {
     # L64 (SRC-16, D-L64-04) : règle d'outillage, heuristique sur les individus (aucun construct OWL perdu).
     "D14": r("data", "Liste de référence cachée", "Propriété de données sans liste déclarée (ni owl:oneOf, ni sh:in), "
              "de portée textuelle (xsd:string, normalizedString, token, rdfs:Literal ou absente), portée par au moins 5 "
-             "individus avec au plus 10 valeurs distinctes répétées (en moyenne au moins deux fois chacune) ; hors valeurs "
-             "à langue.", "info", "Liste de référence possible",
+             "individus avec au plus 10 valeurs distinctes répétées (en moyenne au moins deux fois chacune, et au moins 3 "
+             "individus par valeur) ; hors valeurs à langue, valeurs typées autrement qu'en texte, valeurs de plus de 40 "
+             "caractères ou 3 mots.", "info", "Liste de référence possible",
              {"report": REPORT}, "report", "Des valeurs peu nombreuses et répétées signalent souvent une liste de "
              "référence implicite ; en monde ouvert, les valeurs observées ne ferment pas la liste : proposition à "
              "arbitrer en atelier, jamais appliquée automatiquement.", "human"),

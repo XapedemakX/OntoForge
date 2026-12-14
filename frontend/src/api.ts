@@ -78,7 +78,7 @@ export interface PGProperty {
 }
 export interface NodeType {
   name: string; labels: string[]; source: string[]; key: string[]; properties: PGProperty[]
-  description?: string | null; icon?: string | null; abstract: boolean; discriminator?: string | null; discriminator_values: string[]; reference_values?: string[]
+  description?: string | null; icon?: string | null; abstract: boolean; discriminator?: string | null; discriminator_values: string[]; reference_values?: string[]; reference_of?: string | null
 }
 export interface EdgeType {
   name: string; from: string; to: string; reverse?: string | null; source?: string | null; description?: string | null

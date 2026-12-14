@@ -404,7 +404,7 @@ def _malformed(ctx: Ctx, out: list[Issue]):
                              message=f"Une restriction de {_anchor(g, r)} n'a pas de owl:onProperty : le graphe n'est pas un axiome OWL 2 valide."))
 
 
-    # OWL 2 SS §8.1.1 (ObjectUnionOf / ObjectIntersectionOf) et §7.1 (DataUnionOf / DataIntersectionOf) : au moins deux membres
+    # OWL 2 SS §8.1.1, §8.1.2 (ObjectIntersectionOf, ObjectUnionOf) et §7.1, §7.2 (DataIntersectionOf, DataUnionOf ; table des matières relue le 14/12) : au moins deux membres
     for pred, nom in ((OWL.unionOf, "owl:unionOf"), (OWL.intersectionOf, "owl:intersectionOf")):
         for s, h in g.subject_objects(pred):
             n = len(rdf_list(g, h))

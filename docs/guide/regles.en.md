@@ -713,7 +713,7 @@ ex:price a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; 
 - **Detection**: Range rdf:PlainLiteral / rdf:langString (non-conformant, W01), language-tagged literals observed, or `sh:languageIn` / `sh:uniqueLang` on a property shape of the predicate (L64).
 - **Severity**: review (to decide)
 - **Example in trap**: `am:operationDescription`
-- **Languages (L64)**: when shapes declare `sh:languageIn`, one property per declared language range. Ranges follow SPARQL `langMatches`: `en` covers `en-GB` (`en-GB` values go to the `en` property), case is ignored, a range covered by another is dropped, `*` means "any language" (observed languages are kept). Without a declaration: languages observed in the data, otherwise `fr` and `en`, with a note in the finding asking to declare `sh:languageIn`. `sh:uniqueLang true` (property shapes only; on a node shape the import reports it as not modelled): at most one value per language, so per-language properties are scalar. A property without languages (`xsd:string`, no language-tagged literal, no shape) never gets per-language properties.
+- **Languages (L64)**: when shapes declare `sh:languageIn`, one property per declared language range. Ranges follow SPARQL `langMatches`: `en` covers `en-GB` (`en-GB` values go to the `en` property), case is ignored, a range covered by another is dropped, `*` means "any language" (observed languages are kept). Without a declaration: languages observed in the data, otherwise `fr` and `en`, with a note in the finding asking to declare `sh:languageIn`. `sh:uniqueLang true` (property shapes only; on a node shape the import reports it as not modelled): at most one value per language, so per-language properties are scalar. L66 (SHACL §4.4.5, content reread by `w3c`): `sh:uniqueLang` counts per exact tag; when an observed tag is filed under a wider range (`en-GB` under `en`), both values may coexist and the per-language property is not declared scalar (note in the finding). `sh:uniqueLang` is kept only if every shape of the predicate carries it, otherwise a note says so. Several `sh:languageIn`: union kept (one property per language for every carrier); shapes apply in conjunction, strict validity would be the intersection, and the note says so. The import reports a `sh:languageIn` member that is not an `xsd:string` literal (ill-formed shape). A property without languages (`xsd:string`, no language-tagged literal, no shape) never gets per-language properties.
 
 **OWL example**
 
@@ -761,7 +761,7 @@ ex:vin a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Vehicle ;
 ### D08 — Literal enumeration {#d08-enumeration-de-litteraux}
 
 - **Construct**: DataOneOf (literal enumeration)
-- **Detection**: Range owl:oneOf of literals.
+- **Detection**: Range owl:oneOf of literals, or sh:in of literals alone (L66).
 - **Severity**: review (to decide)
 - **Example in trap**: `am:emissionStandard`
 
@@ -790,10 +790,16 @@ ex:emissionStandard a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ;
 | Reference type (`hasStatus` → base `Status`; `has` removed) | class `[Node] Status`, `[Key] Value` | label `:Status`, unique `value` |
 | Name already taken (class with the same name) | `StatusValue`, then a number | same |
 | Relationship | pair `HasStatus` / `StatusOf` | `HAS_STATUS` |
-| Closed list (`owl:oneOf`) | `Connector.cs` loads the values before `data/Status.json` | `ingest.cypher`: `UNWIND [...] AS v MERGE (n:Status {value: v})` |
+| Closed list (`owl:oneOf`, or `sh:in` alone, L66) | `Connector.cs` loads the values before `data/Status.json` | `ingest.cypher`: `UNWIND [...] AS v MERGE (n:Status {value: v})`; relationship through `MATCH`: a value outside the list creates no relationship, without error |
+| Open list (D04) | data contract: `data/Tag.json` (one row per distinct value) **and** `data/links/HasTag__<Carrier>__Tag.json`; a link to a value missing from the values file only gives a `Warning` (unknown endpoint) | relationship through `MERGE` of the reference node: the value is created at ingestion (L66) |
+| Functional property | degree check after `Link` (at most one `HasStatus`) | query `COUNT { (n)-[:HAS_STATUS]->() } > 1` in `validation.cypher` (L66) |
 | Check | `enum` validation on `Status.Value` | check query on `Status.value` |
 
-Names follow the profiles and the ASCII transliteration of lot A (`hasÉtat` → `Etat`). The reference type has no `uri` property (a literal value has no IRI). A functional property (or `max 1`) gives a relationship with cardinality `0..1`. When to prefer nodes: a Curiosity linked facet, multilingual labels, a hierarchy or attributes on the value, a list shared between types; otherwise `enum_property` is enough (a text property already gives a property facet). Declaring a linked facet in the C# code: TO VERIFY (the documentation describes the setup in the workspace). Limits: D13 restrictions (`some`, `min`) on the property are not carried over to the relationship; `sh:in` alone does not feed the closed list (only `owl:oneOf` is read).
+Names follow the profiles and the ASCII transliteration of lot A (`hasÉtat` → `Etat`). The reference type has no `uri` property (a literal value has no IRI). A functional property (or `max 1`) gives a relationship with cardinality `0..1`. When to prefer nodes: a Curiosity linked facet, multilingual labels, a hierarchy or attributes on the value, a list shared between types; otherwise `enum_property` is enough (a text property already gives a property facet). Curiosity related facet: configured in the workspace, not in C# (Manage → Search → Facets → Related Facets, enable the reference type; the generated README says so); only an administration API outside the interface remains TO VERIFY. The key is always text (lexical form): an `owl:oneOf` of integers gives values `"1"`, relationship rows must carry the value as text, and the numeric facet or numeric sorting are lost.
+
+**`sh:in` alone (L66)**: without `owl:oneOf`, a `sh:in` list of literals also opens finding D08 (recommendation `enum_property` unchanged; the check then stays the SHACL shape's, with no duplicate). With `reference_nodes`, the closed list is the union of the `sh:in` of every shape of the predicate, deduplicated and sorted (code point order, independent of the order of the shapes). A value's language tag and datatype are ignored (the key keeps the lexical form) and reported in the finding; an IRI is excluded and reported. `owl:oneOf` keeps priority and its declared order; a differing `sh:in` stays checked on the value of the reference type. The two are not equivalent: `owl:oneOf` is a range axiom (another value makes the ontology inconsistent), `sh:in` a validation check (exact equality of RDF terms).
+
+**Restrictions and shapes carried over to the relationship (L66)**: D13 restrictions `some`, `min n`, `max n`, `exactly n` and a shape's `sh:minCount` / `sh:maxCount` move to the `Has<Base>` / `HAS_<BASE>` relationship: relationship cardinality tightened (`some` on a functional property gives `1`), degree check in `Connector.cs` after `Link`, counting query in `validation.cypher`. `sh:pattern` moves to the value of the reference type. Not carried over, and reported by a "not carried over, to arbitrate" validation (`NotChecked` warning at run time on Curiosity, pattern to complete on Neo4j), never silently: `value` (hasValue), `only` or a cardinality qualified by another datatype than the property's, numeric bounds and `sh:lessThan` (the key is text), a restriction of a subclass flattened into the root type (the degree check does not filter on the discriminator). Neo4j: a restriction of a subtype that also carries the parent label is checked on the subtype's label.
 
 **Compensation**: Validation (check at ingestion or detection query)
 
@@ -928,7 +934,7 @@ ex:openedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Repa
   Rationale: OWL restrictions infer; in an LPG they become checks (closed world).
   Other options: `ignore` (Ignore).
 
-**What is lost**: In OWL the axiom infers. In an LPG it can only check: mandatory property plus validation, and the database blocks nothing.
+**What is lost**: In OWL the axiom infers. In an LPG it can only check: mandatory property plus validation, and the database blocks nothing. Property moved to reference nodes (L66): the restriction is carried over to the relationship, or reported as not carried over (see D08).
 
 **Compensation**: Validation (check at ingestion or detection query)
 
@@ -936,7 +942,7 @@ ex:openedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Repa
 ### D14 — Possible reference list (tooling, L64) {#d14-liste-de-reference-possible-outillage-l64}
 
 - **Construct**: Hidden reference list
-- **Detection**: Data property with no declared list (neither `owl:oneOf` nor `sh:in`), with a text range (`xsd:string`, `normalizedString`, `token`, `rdfs:Literal` or none), carried by at least 5 individuals with at most 10 distinct values (at least two), each repeated on average at least twice. Language-tagged values excluded.
+- **Detection**: Data property with no declared list (neither `owl:oneOf` nor `sh:in`), with a text range (`xsd:string`, `normalizedString`, `token`, `rdfs:Literal` or none), carried by at least 5 individuals with at most 10 distinct values (at least two), each repeated on average at least twice, and at least 3 individuals per distinct value (L66). Excluded: language-tagged values, values typed other than `xsd:string`, `normalizedString` or `token` (a missing range no longer lets `"1"^^xsd:integer` through, L66), values over 40 characters or 3 words (L66).
 - **Severity**: info
 - **Example in trap**: `—` (tooling rule, outside the 66 transposition rules)
 
@@ -946,9 +952,10 @@ ex:openedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Repa
 ex:level a owl:DatatypeProperty ; rdfs:domain ex:Item ; rdfs:range xsd:string .
 ex:i1 ex:level "low" .  ex:i2 ex:level "high" .  ex:i3 ex:level "low" .
 ex:i4 ex:level "mid" .  ex:i5 ex:level "high" .  ex:i6 ex:level "low" .
+ex:i7 ex:level "mid" .  ex:i8 ex:level "high" .  ex:i9 ex:level "mid" .
 ```
 
-Finding: "level: 3 distinct values ('high', 'low', 'mid') on 6 individuals: possible reference list". It is a proposal, never a deduction: under the open world, observed values do not close the list. Nothing is applied: the property stays a property. Possible next steps, to decide in a workshop (question "class or list value?"): declare the list (`owl:oneOf`, which gives D08, or `sh:in`), or choose `reference_nodes` on D04. Numbers, dates and booleans are not proposed (a measure with few values is not a list). Thresholds: `D14_MIN_CARRIERS`, `D14_MAX_DISTINCT`, `D14_MIN_REPEAT` in `mapping/rules/data.py`. The property name (`status`, `level`…) is not a criterion: it would cause false positives.
+Finding: "level: 3 distinct values ('high', 'low', 'mid') on 9 individuals: possible reference list". It is a proposal, never a deduction: under the open world, observed values do not close the list. Nothing is applied: the property stays a property. Possible next steps, to decide in a workshop (question "class or list value?"): declare the list (`owl:oneOf`, a range axiom, if the list is part of the meaning; `sh:in`, a validation check, if it only validates the data; both give D08), or choose `reference_nodes` on D04. Numbers, dates and booleans are not proposed (a measure with few values is not a list). Thresholds: `D14_MIN_CARRIERS`, `D14_MAX_DISTINCT`, `D14_MIN_REPEAT`, `D14_COVERAGE`, `D14_MAX_CHARS`, `D14_MAX_WORDS` in `mapping/rules/data.py`. Two first names repeated over 5 individuals are no longer enough (at least 6 individuals for 2 values). The property name (`status`, `level`…) is not a criterion: it would cause false positives.
 
 **Compensation**: Human decision
 
@@ -1875,7 +1882,7 @@ ex:dtc_code a owl:DatatypeProperty ; rdfs:domain ex:Diagnostic ; rdfs:range xsd:
 ### N02 — Name taken from the label (tooling, L64) {#n02-nom-tire-du-libelle-outillage-l64}
 
 - **Construct**: Opaque IRI, label available
-- **Detection**: The IRI local name is opaque (numeric identifier, OBO style `XXX_0000001`, short code such as `Q42`, UUID) and a `skos:prefLabel` or `rdfs:label` exists.
+- **Detection**: The IRI local name is opaque (numeric identifier, OBO style `XXX_0000001`, short code such as `Q42`, UUID, or no letter in the Unicode sense: a Cyrillic or CJK local name is not opaque, L66) and a `skos:prefLabel` or `rdfs:label` exists.
 - **Severity**: review (to decide)
 - **Example in trap**: `—` (tooling rule, outside the 66 transposition rules)
 
@@ -1892,7 +1899,7 @@ ex:XYZ_0000123 a owl:Class ; rdfs:label "Pompe à chaleur"@fr , "Heat pump"@en .
 **Neo4j** — Recommendation `label_name` — Same rule: label `HeatPump`, `uri` property unchanged.
   Other options: `keep_iri`.
 
-**What is lost**: Nothing. The label is taken from `skos:prefLabel` first, then `rdfs:label`, in the reference language, then without a language. When two labels give the same name, the first by IRI order keeps it and the next ones get the identifier as a suffix (`HeatPumpXYZ0000124`). The assignment does not depend on the choices made on other findings, so names stay stable.
+**What is lost**: Nothing. Exact order: language first, then property. Reference language, then no language, then the first language in alphabetical order; within each language, `skos:prefLabel` before `rdfs:label` (so an `rdfs:label@en` wins over a `skos:prefLabel` without a language). Several `skos:prefLabel` in one language: the first in alphabetical order, and the finding refers to BP27. When two labels give the same name, the first by IRI order keeps it and the next ones get the identifier as a suffix (`HeatPumpXYZ0000124`). The assignment does not depend on the choices made on other findings, so names stay stable.
 
 **Older project**: until the `ascii_names` option is turned on, the recommendation is `keep_iri`: no name already loaded changes without a decision.
 
@@ -1904,7 +1911,7 @@ ex:XYZ_0000123 a owl:Class ; rdfs:label "Pompe à chaleur"@fr , "Heat pump"@en .
 - **Detection**: The `ascii_names` mapping option is off (project created before L64) and at least one name would change when it is turned on.
 - **Severity**: info
 
-Before L64, accented letters were removed from names ("Équipement de levage" gave `QuipementDeLevage`, "Pompe à chaleur" `PompeChaleur`). Since L64 they are transliterated (`EquipementDeLevage`, `PompeAChaleur`; œ → oe, ß → ss, ø → o). An older project keeps its names: finding N03 lists those that would change. The finding's "Turn on ASCII names" button (or `PUT /api/projects/{pid}/mapping-options`) turns the option on. Curiosity: the listed types are then renamed in the generated code, which needs a workspace migration (TO VERIFY: renaming an existing type). Neo4j: data already loaded keeps the old labels.
+Before L64, accented letters were removed from names ("Équipement de levage" gave `QuipementDeLevage`, "Pompe à chaleur" `PompeChaleur`). Since L64 they are transliterated (`EquipementDeLevage`, `PompeAChaleur`; œ → oe, ß → ss, ø → o). An older project keeps its names: finding N03 lists those that would change. The finding's "Turn on ASCII names" button (or `PUT /api/projects/{pid}/mapping-options`) turns the option on. The finding lists names by kind: types, properties, edges (L66). Curiosity: renaming a property means removing and adding it (old values keep the old name); renaming a type or an edge in a workspace that already holds data: TO VERIFY (duplicates likely); do not turn it on without a migration plan. Neo4j: data already loaded keeps the old labels. ASCII is an OntoForge choice (readability, safety of the generated code): neither Curiosity nor Neo4j documents a rule that requires it (Neo4j accepts Unicode letters in names).
 
 **Compensation**: Documentation
 

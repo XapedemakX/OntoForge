@@ -33,7 +33,10 @@ ulong unchecked unsafe ushort using virtual void volatile while
 """.split())
 
 # Noms de classes générées : un type de nœud ne doit pas les masquer.
-GENERATED_CLASSES = frozenset({"Edges", "RegisterSchema", "Connector", "Validations", "Graph", "Node", "Program"})
+# L66 (revue curiosity 5) : `Key`, `Property`, `Timestamp` en plus, pour éviter toute ambiguïté avec les attributs C#
+# `[Key]`, `[Property]`, `[Timestamp]` du schéma (classe suffixée `Node`, comme `Node`).
+GENERATED_CLASSES = frozenset({"Edges", "RegisterSchema", "Connector", "Validations", "Graph", "Node", "Program",
+                               "Key", "Property", "Timestamp"})
 
 CS_TYPES = {
     "String": "string", "Integer": "long", "Float": "double", "Decimal": "decimal", "Boolean": "bool",
@@ -918,7 +921,7 @@ def _connector_cs(plan: _Plan) -> str:
         seeds = (pg.node_types[name].reference_values if name in pg.node_types else []) or []
         if seeds:  # L64 (SRC-03) : liste fermée chargée avant les valeurs lues dans data/<Type>.json
             L += [f"            foreach (var v in new[] {{ {', '.join(cs_string(x) for x in seeds)} }}) "
-                  + T("// nœuds de référence : liste fermée (owl:oneOf)", "// reference nodes: closed list (owl:oneOf)"),
+                  + T("// nœuds de référence : liste fermée (owl:oneOf ou sh:in)", "// reference nodes: closed list (owl:oneOf or sh:in)"),
                   "            {",
                   f"                var r = new {node.cls} {{ {node.key_ident} = v }};",
                   f"                Nodes[({cs_string(name)}, v)] = graph.AddOrUpdate(r); // {T('upsert [S3] ; retour Node : À VÉRIFIER', 'upsert [S3]; returns a Node: TO VERIFY')}",
@@ -1047,6 +1050,32 @@ def _readme(plan: _Plan) -> str:
         L.append(f"| `{_bare(node.cls)}` | `{node.key_ident}` | {one_line(rem) or '—'} |")
     for nt in plan.skipped:
         L.append(f"| ~~`{nt.name}`~~ | — | " + T("abstrait, non généré (C04) |", "abstract, not generated (C04) |"))
+    refs = [n for n in plan.nodes.values() if n.nt.reference_of]
+    if refs:  # L66 (revue curiosity 3 et 4) : facette liée et contrat de données des nœuds de référence
+        L += ["", T("## Nœuds de référence", "## Reference nodes"), "",
+              T("La facette liée d'un type de référence se configure dans l'espace de travail, pas en C# : Manage → Search "
+                "→ Facets → Related Facets, activer le type (aucun attribut de facette dans le schéma C#).",
+                "The related facet of a reference type is configured in the workspace, not in C#: Manage → Search → "
+                "Facets → Related Facets, enable the type (no facet attribute in the C# schema)."), ""]
+        for n in refs:
+            t, edges = _bare(n.cls), sorted({e.name for e in pg.edge_types if e.to == n.nt.name})
+            links = ", ".join(f"`data/links/{x}__<{T('Porteur', 'Carrier')}>__{n.nt.name}.json`" for x in edges)
+            if n.nt.reference_values:
+                L.append(T(f"- `{t}` : liste fermée préchargée par `Connector.cs` ({len(n.nt.reference_values)} valeurs) ; "
+                           f"liens : {links} (`to` = valeur). Une valeur hors liste est une extrémité inconnue : "
+                           "lien sauté avec un `Warning`.",
+                           f"- `{t}`: closed list preloaded by `Connector.cs` ({len(n.nt.reference_values)} values); "
+                           f"links: {links} (`to` = value). A value outside the list is an unknown endpoint: link "
+                           "skipped with a `Warning`."))
+            else:
+                L.append(T(f"- `{t}` : valeurs ouvertes. Contrat de données : `data/{n.nt.name}.json` (une ligne par "
+                           f"valeur distincte, `{n.key_ident}` = valeur) **et** {links} (`to` = valeur). Le connecteur ne "
+                           "crée aucun nœud depuis un lien : une valeur absente du fichier des valeurs donne seulement un "
+                           "`Warning` (extrémité inconnue) et le lien est sauté.",
+                           f"- `{t}`: open values. Data contract: `data/{n.nt.name}.json` (one row per distinct value, "
+                           f"`{n.key_ident}` = value) **and** {links} (`to` = value). The connector creates no node from "
+                           "a link: a value missing from the values file only gives a `Warning` (unknown endpoint) and "
+                           "the link is skipped."))
     L += ["", T("## Arêtes", "## Edges"), "", T("| Aller | Retour | De | Vers |", "| Forward | Reverse | From | To |"), "|---|---|---|---|"]
     for i, e in enumerate(plan.edges):
         L.append(f"| `{plan.edge_fwd[i]}` | `{plan.edge_reverse[i]}` | `{e.from_}` | `{e.to}` |"

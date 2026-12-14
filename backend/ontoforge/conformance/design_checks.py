@@ -28,7 +28,7 @@ _LIST_MAX = 8
 CATALOG: dict[str, dict[str, Any]] = {
     "BP17": {"oops": "P25", "level": "warning", "fix": "safe", "ref": f"{OOPS} P25 ; {SS} §9.2.4, §9.2.11",
              "title_fr": "Propriété déclarée inverse d'elle-même", "title_en": "Property declared as its own inverse"},
-    "BP18": {"oops": "P26", "level": "warning/info", "fix": "manual", "ref": f"{OOPS} P26 ; {SS} §9.2.4, §9.2.11, §11.2",
+    "BP18": {"oops": "P26", "level": "warning/info", "fix": "manual", "ref": f"{OOPS} P26 ; {SS} §9.2.4, §9.2.11, §11.1, §11.2",
              "title_fr": "Inverse d'une propriété symétrique ou transitive", "title_en": "Inverse of a symmetric or transitive property"},
     "BP19": {"oops": "P05", "level": "warning", "fix": "manual", "ref": f"{OOPS} P05 ; {SS} §9.2.4, §9.2.5, §9.2.6",
              "title_fr": "Inverses aux domaine et portée qui ne se recoupent pas", "title_en": "Inverse properties with non-matching domain and range"},
@@ -40,7 +40,7 @@ CATALOG: dict[str, dict[str, Any]] = {
              "title_fr": "Propriétés objet sans inverse déclarée", "title_en": "Object properties without a declared inverse"},
     "BP23": {"oops": "", "level": "info", "fix": "manual", "ref": f"{SS} §8.1.2, §9.2.5, §9.2.6 ; {OOPS} P19",
              "title_fr": "Union de classes en domaine ou en portée", "title_en": "Class union in a domain or a range"},
-    "BP24": {"oops": "", "level": "warning", "fix": "safe", "ref": f"{SS} §8.3.1 (ObjectMinCardinality), §8.3.4 (DataMinCardinality)",
+    "BP24": {"oops": "", "level": "warning", "fix": "safe", "ref": f"{SS} §8.3.1 (ObjectMinCardinality), §8.5.1 (DataMinCardinality)",
              "title_fr": "Restriction « min 0 » (tautologie)", "title_en": "“min 0” restriction (tautology)"},
     "BP25": {"oops": "", "level": "info", "fix": "safe", "ref": f"{SS} §8.2.2 (ObjectAllValuesFrom), §9.2.6 (ObjectPropertyRange)",
              "title_fr": "Restriction « only » qui répète la portée", "title_en": "“only” restriction repeating the range"},

@@ -12,6 +12,7 @@ from typing import Optional
 from ...core.pg_model import PGProperty, Validation
 from ._base import Ctx, finding, sha8
 from .classes import node_targets, scope, scope_text
+from . import data as data_rules
 
 
 def _owl_max1(ctx: Ctx, c: str, p: str) -> bool:
@@ -111,6 +112,8 @@ def build_shacl(ctx: Ctx) -> None:
             return f"{base}#v{n}"
         shape_src = (sp.get("shapes") or [c])[0]
         msg = (sp.get("messages") or {}).get("fr")
+        if not inv and ctx.is_data_prop(p) and data_rules.shacl_reference(ctx, nid, c, p, nts, sp, msg, shape_src):
+            continue  # L66 : propriété passée en nœuds de référence (relation + type de référence)
         if not inv and (ctx.is_data_prop(p) or (not ctx.is_obj_prop(p) and ctx.option_of("S02", c, p) == "property")):
             props = [(ctx.pg.node_types[nt], x) for nt in sorted(nts) for x in ctx.pg.node_types[nt].properties
                      if x.source == p]

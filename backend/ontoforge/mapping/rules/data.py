@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from ...core.onto_model import OWL, RDF, RDFS, XSD
-from ...core.pg_model import Cardinality, EdgeType, NodeType, PGProperty
+from ...core.pg_model import Cardinality, EdgeType, NodeType, PGProperty, Validation
 from ...core.lang import label_lang
 from ._base import TOP_DATA, Ctx, expr_text, add_materialization, add_validation, finding, props_of, upper_first
 from .classes import node_targets, scope, scope_text
@@ -74,13 +74,17 @@ def lang_plan(ctx: Ctx, p: str) -> dict:
         shapes = _lang_shapes(ctx, p)
         lists = [ps.language_in for ps in shapes if ps.language_in]
         ranges = normalize_ranges([x for li in lists for x in li])
-        unique = any(ps.unique_lang for ps in shapes)
+        # L66 (revue w3c 2.4) : sh:uniqueLang retenu pour toutes les classes seulement si toutes les formes le portent
+        unique = bool(shapes) and all(ps.unique_lang for ps in shapes)
+        partial_unique = not unique and any(ps.unique_lang for ps in shapes)
         observed = _langs(ctx, p)
         notes: list[str] = []
+        covered: list[str] = []
         if ranges and ranges != ["*"]:
             langs, source = ranges, "shacl"
             if len({tuple(normalize_ranges(li)) for li in lists}) > 1:
-                notes.append("listes sh:languageIn différentes selon les shapes : union retenue")
+                notes.append("listes sh:languageIn différentes selon les shapes : union retenue (les formes "
+                             "s'appliquent en conjonction : l'intersection serait la stricte validité)")
             outside = [t for t in observed if not any(lang_matches(t, r) for r in ranges)]
             if outside:
                 notes.append(f"valeurs hors sh:languageIn ignorées : {', '.join(outside)}")
@@ -96,6 +100,14 @@ def lang_plan(ctx: Ctx, p: str) -> dict:
             notes.append(("sh:languageIn (« * ») permet toute langue et aucune n'est observée" if ranges else
                           "aucune langue déclarée (sh:languageIn) ni observée")
                          + " : fr et en proposées par défaut, à ajuster (déclarer sh:languageIn dans les shapes)")
+        if unique and covered:
+            # L66 (revue w3c 2.2, SHACL §4.4.5) : uniqueLang compte par étiquette exacte ; `en` et `en-GB` rangés sous la
+            # même propriété peuvent coexister : une propriété scalaire en écraserait une (perte silencieuse)
+            unique = False
+            notes.append("sh:uniqueLang compte par étiquette exacte : une étiquette et la plage qui la couvre peuvent "
+                         "coexister, propriétés par langue non déclarées scalaires")
+        elif partial_unique:
+            notes.append("sh:uniqueLang porté par une partie des formes seulement : non retenu pour toutes les classes")
         if unique:
             notes.append("sh:uniqueLang : une valeur par langue, propriétés par langue scalaires")
         return {"langs": langs, "source": source, "unique": unique, "declared": bool(ranges) or unique, "notes": notes}
@@ -194,7 +206,54 @@ def detect_d08(ctx):
         if dr and dr.one_of:
             ctx.consume(node)
             out.append(finding(ctx, "D08", p, f"{ctx.short(p)} ∈ {{{', '.join(repr(x.value) for x in dr.one_of)}}}."))
+            continue
+        vals, notes = shin_values(ctx, p)
+        if vals:  # L66 : sh:in seul (sans owl:oneOf) ouvre aussi l'option des nœuds de référence à liste fermée
+            out.append(finding(ctx, "D08", p, f"{ctx.short(p)} ∈ {{{', '.join(repr(x) for x in vals)}}} (sh:in seul, "
+                               "contrôle de validation, sans owl:oneOf)." + "".join(f" Note : {n}." for n in notes)))
     return out
+
+
+# ---- L66 : liste fermée d'une propriété de données (owl:oneOf, sinon sh:in) ----------------------------------------------
+def shin_values(ctx: Ctx, p: str) -> tuple[list[str], list[str]]:
+    """Valeurs `sh:in` des formes actives dont le chemin est le prédicat `p` (union de toutes les formes), formes
+    lexicales dédoublonnées et triées (ordre des points de code, déterministe), et notes. Étiquette de langue et datatype
+    sont ignorés (la clé du nœud de référence est la forme lexicale) et signalés ; une IRI est exclue et signalée (une
+    propriété de données attend des littéraux)."""
+    vals: set[str] = set()
+    langs: set[str] = set()
+    dts: set[str] = set()
+    iris: set[str] = set()
+    for ps in _lang_shapes(ctx, p):
+        for x in ps.in_:
+            if isinstance(x, str):
+                iris.add(x)
+                continue
+            if x.lang:
+                langs.add(x.lang)
+            if x.datatype and x.datatype != XSD + "string":
+                dts.add(x.datatype)
+            vals.add(str(x.value))
+    notes = []
+    if langs:
+        notes.append(f"étiquettes de langue sh:in ignorées ({', '.join(sorted(langs))}) : la clé garde la forme lexicale")
+    if dts:
+        notes.append(f"datatypes sh:in ignorés ({', '.join(ctx.short(d) for d in sorted(dts))}) : la clé garde la "
+                     "forme lexicale (texte)")
+    if iris:
+        notes.append(f"IRI exclues de la liste sh:in ({', '.join(ctx.short(i) for i in sorted(iris))}) : une propriété "
+                     "de données attend des littéraux")
+    return sorted(vals), notes
+
+
+def reference_list(ctx: Ctx, p: str) -> tuple[list[str], Optional[str]]:
+    """Liste fermée d'une propriété de données : `owl:oneOf` de la portée (ordre déclaré, doublons retirés), sinon `sh:in`
+    seul (trié, dédoublonné) ; source `oneOf`, `sh:in` ou None."""
+    dr, _ = ctx.range_expr(p)
+    if dr and dr.one_of:
+        return list(dict.fromkeys(str(x.value) for x in dr.one_of)), "oneOf"
+    vals, _ = shin_values(ctx, p)
+    return (vals, "sh:in") if vals else ([], None)
 
 
 def detect_d09(ctx):
@@ -275,6 +334,11 @@ D14_MIN_REPEAT = 2     # répétition moyenne d'une valeur, au moins (valeurs po
 # Portées textuelles seulement : une mesure numérique ou une date à peu de valeurs (cylindrée, année, durée) n'est pas une
 # liste de référence ; c'est le principal faux positif constaté sur l'exemple automaint avec ses données de démonstration.
 D14_TEXT = {XSD + "string", XSD + "normalizedString", XSD + "token", RDFS + "Literal"}
+# L66 (revue w3c 1.1, RDF 1.1 Concepts §3.3) : datatype d'une valeur admis (None = littéral simple, soit xsd:string)
+D14_VALUE_TYPES = {None, XSD + "string", XSD + "normalizedString", XSD + "token"}
+D14_MAX_CHARS = 40     # L66 (revue w3c 1.2) : une valeur de liste est courte (40 caractères, 3 mots au plus)
+D14_MAX_WORDS = 3
+D14_COVERAGE = 3       # L66 (revue w3c 1.2) : au moins 3 individus porteurs par valeur distincte
 
 
 def hidden_list(ctx: Ctx, p: str) -> Optional[dict]:
@@ -282,9 +346,10 @@ def hidden_list(ctx: Ctx, p: str) -> Optional[dict]:
 
     Heuristique sur les individus de l'ontologie (assertions de propriétés de données) : au moins `D14_MIN_CARRIERS`
     individus portent `p`, au plus `D14_MAX_DISTINCT` valeurs distinctes (au moins deux), chacune répétée en moyenne au
-    moins `D14_MIN_REPEAT` fois. Exclus : liste déjà déclarée (`owl:oneOf` en portée, `sh:in` sur une forme du prédicat),
+    moins `D14_MIN_REPEAT` fois, et au moins `D14_COVERAGE` individus par valeur distincte (L66). Exclus : liste déjà déclarée (`owl:oneOf` en portée, `sh:in` sur une forme du prédicat),
     portée non textuelle (nombres, dates, booléens : seules `xsd:string`, `xsd:normalizedString`, `xsd:token`,
-    `rdfs:Literal` ou une portée absente comptent), valeurs à langue, propriété dépréciée. Le monde est ouvert : c'est une proposition, jamais une déduction."""
+    `rdfs:Literal` ou une portée absente comptent), valeur typée autrement que `xsd:string`, `xsd:normalizedString` ou
+    `xsd:token` (L66), valeur de plus de 40 caractères ou 3 mots (L66), valeurs à langue, propriété dépréciée. Le monde est ouvert : c'est une proposition, jamais une déduction."""
     v = ctx.onto.datatype_properties[p]
     if v.deprecated or not set(v.range) <= D14_TEXT:
         return None
@@ -296,13 +361,16 @@ def hidden_list(ctx: Ctx, p: str) -> Optional[dict]:
     carriers: set[str] = set()
     counts: dict[str, int] = {}
     for i, f in ctx.facts_using(p):
-        if f.lang or f.is_iri:
+        if f.lang or f.is_iri or f.datatype not in D14_VALUE_TYPES:  # L66 : nombres, dates, booléens typés exclus
+            return None
+        val = str(f.value)
+        if len(val) > D14_MAX_CHARS or len(val.split()) > D14_MAX_WORDS:
             return None
         carriers.add(i)
-        val = str(f.value)
         counts[val] = counts.get(val, 0) + 1
     total, distinct = sum(counts.values()), len(counts)
-    if len(carriers) < D14_MIN_CARRIERS or not 2 <= distinct <= D14_MAX_DISTINCT or total < D14_MIN_REPEAT * distinct:
+    if len(carriers) < D14_MIN_CARRIERS or not 2 <= distinct <= D14_MAX_DISTINCT or total < D14_MIN_REPEAT * distinct \
+            or len(carriers) < D14_COVERAGE * distinct:
         return None
     return {"values": sorted(counts), "carriers": len(carriers), "total": total}
 
@@ -316,8 +384,9 @@ def detect_d14(ctx):
         out.append(finding(ctx, "D14", p, f"{ctx.short(p)} : {len(h['values'])} valeurs distinctes "
                            f"({', '.join(repr(x) for x in h['values'])}) sur {h['carriers']} individus : liste de "
                            "référence possible. Proposition, pas une déduction (monde ouvert) : déclarer la liste "
-                           "(owl:oneOf, D08, ou sh:in) ou choisir des nœuds de référence (D04) ; question d'atelier "
-                           "« classe ou valeur de liste ? »."))
+                           "(owl:oneOf, axiome de portée, si elle fait partie du sens ; sh:in, contrôle de validation, "
+                           "si elle ne sert qu'à valider les données ; D08) ou choisir des nœuds de référence (D04) ; "
+                           "question d'atelier « classe ou valeur de liste ? »."))
     return out
 
 
@@ -399,10 +468,10 @@ def build_props(ctx: Ctx) -> None:
         dr, _ = ctx.range_expr(p)
         ref = reference_choice(ctx, p)
         if ref:  # L64 (SRC-03) : la propriété devient une relation vers des nœuds de référence (build_reference_nodes)
+            values, source = reference_list(ctx, p)
             plan.setdefault("data_ref", {})[p] = {
-                "rule": ref, "carriers": nts, "base": base,
-                "values": [str(x.value) for x in dr.one_of] if dr and dr.one_of else [],
-                "single": bool(v.functional or _max1(ctx, p))}
+                "rule": ref, "carriers": nts, "base": base, "values": values, "source": source,
+                "functional": bool(v.functional), "single": bool(v.functional or _max1(ctx, p))}
             continue
         if ctx.option_of("D05", p) == "string_lexical":
             typ = "String"
@@ -474,9 +543,10 @@ def build_reference_nodes(ctx: Ctx) -> None:
         value = prof.prop("value")
         label = ctx.onto.label(p, label_lang())
         dt = ctx.short(r["base"]) if r["base"] else "rdfs:Literal"
-        nt = NodeType(name=name, labels=[name], key=[value], reference_values=list(r["values"]),
+        src = " (sh:in)" if r.get("source") == "sh:in" else ""
+        nt = NodeType(name=name, labels=[name], key=[value], reference_values=list(r["values"]), reference_of=p,
                       description=(f"Nœuds de référence de {ctx.short(p)} ({r['rule']}, reference_nodes) : "
-                                   + (f"liste fermée {', '.join(r['values'])}." if r["values"] else
+                                   + (f"liste fermée {', '.join(r['values'])}{src}." if r["values"] else
                                       "valeurs ouvertes, un nœud par valeur rencontrée à l'ingestion.")))
         nt.properties.append(PGProperty(name=value, type="String", required=True, unique=True, indexed=True, source=p,
                                         description=label, enum=list(r["values"]),
@@ -484,11 +554,19 @@ def build_reference_nodes(ctx: Ctx) -> None:
         pg.node_types[name] = nt
         edge_local = "has_" + base
         edge, rev = prof.edge(edge_local), prof.reverse(edge_local)
+        rf = ctx.findings.get(f"{r['rule']}:{p}")
         for c in r["carriers"]:
             pg.edge_types.append(EdgeType(name=edge, from_=c, to=name, reverse=rev, source=p, description=label,
                                           cardinality=Cardinality(out="0..1" if r["single"] else "0..*"),
                                           note=f"Propriété de données {ctx.short(p)} transposée en relation vers des "
                                                f"nœuds de référence ({r['rule']})."))
+            if r.get("functional") and rf is not None:
+                # L66 (revue neo4j 2) : propriété fonctionnelle → au plus une relation par porteur, contrôlée
+                # (validation.cypher ; Connector.cs après Link). Les max 1 de restriction (D13) et de forme (sh:maxCount)
+                # sont reportés par leurs propres règles, avec leur portée.
+                add_validation(ctx, rf, "functional", f"{c} : au plus une relation {edge} sortante (propriété "
+                               f"fonctionnelle {ctx.short(p)}, nœuds de référence).", node_type=c, edge_type=edge,
+                               params={"max": 1, "direction": "out"})
         r["node_type"], r["edge"] = name, edge
 
 
@@ -509,12 +587,14 @@ def apply_d09_build(ctx: Ctx, f, opt):
 
 def apply_d08_build(ctx: Ctx, f, opt):
     dr, _ = ctx.range_expr(f.subject)
-    values = [x.value for x in dr.one_of] if dr else []
+    values = [x.value for x in dr.one_of] if dr and dr.one_of else []
     ref = ctx.plan.get("data_ref", {}).get(f.subject)
-    if ref and ref.get("node_type"):  # L64 : liste fermée portée par les nœuds de référence
-        nt, value = ref["node_type"], ctx.profile.prop("value")
-        add_validation(ctx, f, "enum", f"{nt}.{value} ∈ {{{', '.join(str(x) for x in values)}}} (nœuds de référence).",
-                       node_type=nt, prop=value, params={"values": [str(x) for x in values]})
+    if ref and ref.get("node_type"):  # L64 : liste fermée portée par les nœuds de référence (L66 : ou sh:in seul)
+        nt, value, vals = ref["node_type"], ctx.profile.prop("value"), list(ref["values"])
+        add_validation(ctx, f, "enum", f"{nt}.{value} ∈ {{{', '.join(vals)}}} (nœuds de référence).",
+                       node_type=nt, prop=value, params={"values": vals})
+        return
+    if not values:  # L66 : sh:in seul, propriété gardée : la forme SHACL porte déjà le contrôle (build_shacl)
         return
     for nt, prop in props_of(ctx, f.subject):
         add_validation(ctx, f, "enum", f"{nt.name}.{prop.name} ∈ {{{', '.join(values)}}}.", node_type=nt.name,
@@ -541,6 +621,10 @@ def apply_d13_build(ctx: Ctx, f, opt):
     prop_iri = f.related[0]
     nts = set(node_targets(ctx, f.subject))
     rs = [r for r, _ in ctx.all_restrictions(f.subject) if r.property == prop_iri]
+    ref = ctx.plan.get("data_ref", {}).get(prop_iri)
+    if ref and ref.get("edge"):  # L66 : propriété passée en nœuds de référence, restriction reportée sur la relation
+        _d13_reference(ctx, f, ref, rs, nts)
+        return
     for nt, prop in props_of(ctx, prop_iri):
         if nt.name not in nts:
             continue
@@ -557,6 +641,151 @@ def apply_d13_build(ctx: Ctx, f, opt):
                            node_type=nt.name, prop=prop.name,
                            params={"kind": r.kind, "n": r.n, "datatype": r.filler,
                                    **({"discriminator": sc["discriminator"], "values": sc["values"]} if sc else {})})
+
+
+# ---- L66 : restrictions D13 et formes SHACL d'une propriété passée en nœuds de référence -----------------------------------
+_CARD_OUT = {(True, True): "1", (True, False): "1..*", (False, True): "0..1", (False, False): "0..*"}
+
+
+def restriction_bounds(kind: str, n: Optional[int]) -> tuple[Optional[int], Optional[int]]:
+    """Bornes (min, max) du nombre de relations pour une restriction de cardinalité ; (None, None) hors some/min/max/exactly."""
+    if kind == "some":
+        return 1, None
+    if kind == "min":
+        return (n or 0), None
+    if kind == "max":
+        return None, (n or 0)
+    if kind == "exactly":
+        return (n or 0), (n or 0)
+    return None, None
+
+
+def tighten_edge(e: EdgeType, lo: Optional[int], hi: Optional[int]) -> None:
+    """Resserre la cardinalité sortante d'une relation de référence (restriction valable pour tout le type porteur)."""
+    has_lo = (lo or 0) >= 1 or e.cardinality.out in ("1", "1..*")
+    has_hi = (hi is not None and hi <= 1) or e.cardinality.out in ("1", "0..1")
+    e.cardinality.out = _CARD_OUT[(has_lo, has_hi)]
+
+
+def reference_edge_check(ctx: Ctx, f, e: EdgeType, lo: Optional[int], hi: Optional[int], what: str,
+                         sc: Optional[dict], params: dict, holder: Optional[str] = None) -> None:
+    """Validation de cardinalité (ou d'existence) sur la relation `e` d'un porteur, ou perte signalée.
+
+    Portée par discriminant (sous-classe aplatie) : les contrôles générés comptent les relations de tout le type porteur
+    (aucun filtre par discriminant dans validation.cypher ni Connector.cs) ; un contrôle serait faux pour les autres
+    sous-types, donc il est signalé comme non reporté (kind `other` : `NotChecked` Curiosity, patron à compléter Neo4j).
+    `holder` : type porteur du contrôle quand il diffère de `e.from_` (sous-type Neo4j qui porte aussi le label du parent,
+    multi-labels) ; la cardinalité de la relation n'est alors pas resserrée (elle vaut pour tout le parent)."""
+    holder = holder or e.from_
+    if sc is not None:
+        add_validation(ctx, f, "other", f"{e.from_}{scope_text(sc)} : {what} sur {e.name} non reportée (restriction "
+                       "d'une sous-classe aplatie : le contrôle de degré ne filtre pas le discriminant) ; à arbitrer.",
+                       node_type=e.from_, edge_type=e.name,
+                       params={**params, "lost": True, "discriminator": sc["discriminator"], "values": sc["values"]})
+        return
+    if holder == e.from_:
+        tighten_edge(e, lo, hi)
+    kind = "existence" if lo == 1 and hi is None else "cardinality"
+    bounds = ", ".join(x for x in (f"min {lo}" if lo is not None else "", f"max {hi}" if hi is not None else "") if x)
+    add_validation(ctx, f, kind, f"{holder} : {what} → relations {e.name} ({bounds}) (nœuds de référence).",
+                   node_type=holder, edge_type=e.name,
+                   params={**params, "min": lo, "max": hi, "direction": "out"})
+
+
+def reference_loss(ctx: Ctx, f, e: Optional[EdgeType], node_type: Optional[str], what: str, why: str, params: dict) -> None:
+    """Contrainte d'une propriété passée en nœuds de référence qui ne se reporte pas sur la relation : signalée, jamais
+    en silence (validation `other` explicite, `NotChecked` Curiosity, patron à compléter Neo4j), constat gardé à arbitrer."""
+    add_validation(ctx, f, "other", f"{node_type or (e.from_ if e else '')} : {what} non reportée sur "
+                   f"{e.name if e else 'la relation de référence'} ({why}) ; à arbitrer.",
+                   node_type=node_type or (e.from_ if e else None), edge_type=e.name if e else None,
+                   params={**params, "lost": True})
+    if getattr(f, "severity", None) == "auto":
+        f.severity = "review"
+
+
+def _reference_holders(ctx: Ctx, p: str, edge: str, nts: set[str]) -> list[tuple[str, EdgeType]]:
+    """(type porteur du contrôle, relation de référence) : relation partant du type, sinon relation partant d'un label
+    que le type porte aussi (sous-type Neo4j multi-labels)."""
+    edges = [e for e in ctx.pg.edge_types if e.source == p and e.name == edge]
+    out = []
+    for nt in sorted(nts):
+        own = [e for e in edges if e.from_ == nt]
+        labels = ctx.pg.node_types[nt].labels if nt in ctx.pg.node_types else []
+        out += [(nt, e) for e in (own or [e for e in edges if e.from_ in labels])]
+    return out
+
+
+def _d13_reference(ctx: Ctx, f, ref: dict, rs: list, nts: set[str]) -> None:
+    holders = _reference_holders(ctx, f.related[0], ref["edge"], nts)
+    base = ref.get("base")
+    for r in rs:
+        what = f"{r.kind}{' ' + str(r.n) if r.n is not None else ''}{' ' + ctx.short(r.filler) if isinstance(r.filler, str) else ''}"
+        params = {"kind": r.kind, "n": r.n, "datatype": r.filler if isinstance(r.filler, str) else None}
+        if not holders:
+            reference_loss(ctx, f, None, sorted(nts)[0] if nts else None, what,
+                           "aucune relation de référence sur ce type", params)
+            continue
+        for holder, e in holders:
+            sc = scope(ctx, f.subject, holder)
+            lo, hi = restriction_bounds(r.kind, r.n)
+            qualified = r.filler is not None and not (isinstance(r.filler, str) and r.filler in (base, RDFS + "Literal"))
+            if r.kind == "only" and not qualified:
+                continue  # portée déjà celle de la propriété : rien à contrôler de plus
+            if r.kind not in ("some", "min", "max", "exactly"):
+                reference_loss(ctx, f, e, holder, what, "seules les cardinalités se reportent sur la relation", params)
+            elif qualified:
+                reference_loss(ctx, f, e, holder, what, "restriction qualifiée par un autre datatype : le degré de la "
+                               "relation compte toutes les valeurs", params)
+            else:
+                reference_edge_check(ctx, f, e, lo, hi, what, sc, params, holder)
+
+
+def shacl_reference(ctx: Ctx, vid, c: str, p: str, nts: set[str], sp: dict, msg: Optional[str], shape_src: str) -> bool:
+    """Forme SHACL d'une propriété de données passée en nœuds de référence : `sh:minCount` / `sh:maxCount` sur la relation
+    du porteur, `sh:pattern` sur la valeur du nœud de référence, `sh:in` déjà porté par la liste fermée (sinon contrôle
+    sur la valeur) ; le reste (bornes, sh:lessThan…) signalé comme non reporté. Renvoie False si `p` n'est pas concernée."""
+    ref = ctx.plan.get("data_ref", {}).get(p)
+    if not ref or not ref.get("edge"):
+        return False
+    def val(kind, desc, **kw):  # identifiants SH:<classe>:<propriété>#vN, comme build_shacl
+        ctx.pg.validations.append(Validation(id=vid(), kind=kind, description=desc, source=shape_src, **kw))
+
+    nt_ref, value = ref["node_type"], ctx.profile.prop("value")
+    for holder, e in _reference_holders(ctx, p, ref["edge"], nts):
+        sc = scope(ctx, c, holder)
+        scp = {"discriminator": sc["discriminator"], "values": sc["values"]} if sc else {}
+        lo = sp.get("min_count") if (sp.get("min_count") or 0) >= 1 else None
+        hi = sp.get("max_count")
+        if lo is None and hi is None:
+            continue
+        what = " ".join(x for x in (f"sh:minCount {lo}" if lo is not None else "",
+                                    f"sh:maxCount {hi}" if hi is not None else "") if x)
+        if sc is not None:
+            val("other", msg or f"{holder}{scope_text(sc)} : {what} sur {e.name} non reportée (forme d'une sous-classe "
+                "aplatie : le contrôle de degré ne filtre pas le discriminant) ; à arbitrer.",
+                node_type=holder, edge_type=e.name, params={**scp, "min": lo, "max": hi, "lost": True})
+            continue
+        if holder == e.from_:
+            tighten_edge(e, lo, hi)
+        kind = "existence" if lo == 1 and hi is None else "cardinality"
+        val(kind, msg or f"{holder} : {what} → relations {e.name} (nœuds de référence).", node_type=holder,
+            edge_type=e.name, params={"min": lo, "max": hi, "direction": "out"})
+    if sp.get("pattern"):
+        val("pattern", msg or f"{nt_ref}.{value} ~ {sp['pattern'][0]} (nœuds de référence).", node_type=nt_ref,
+            property=value, params={"pattern": sp["pattern"][0]})
+    if sp.get("in"):
+        vals = sorted({str(v["value"]) for v in sp["in"] if isinstance(v, dict)})  # IRI exclues (shin_values)
+        if set(vals) != set(ref["values"]):  # sinon déjà porté par la liste fermée (D08)
+            val("enum", f"{nt_ref}.{value} ∈ {vals} (sh:in, nœuds de référence).", node_type=nt_ref, property=value,
+                params={"values": vals})
+    rng = {k: sp.get(k) for k in ("min_inclusive", "max_inclusive", "min_exclusive", "max_exclusive")
+           if sp.get(k) is not None}
+    lost = (["bornes " + str(rng)] if rng else []) + [f"sh:lessThan {ctx.short(o)}" for o in
+                                                      sp.get("less_than", []) + sp.get("less_than_or_equals", [])]
+    for what in lost:
+        val("other", f"{nt_ref}.{value} : {what} non reportée (clé texte des nœuds de référence) ; à arbitrer.",
+            node_type=nt_ref, property=value, params={"lost": True})
+    return True
 
 
 def apply_d11_build(ctx: Ctx, f, opt):

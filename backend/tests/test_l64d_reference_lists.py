@@ -124,14 +124,15 @@ def _d14(pg):
 
 @pytest.mark.parametrize("target", ["curiosity", "neo4j"])
 def test_d14_hidden_list_is_info_only(target):
-    pg = analyze(_with_individuals(["low", "high", "low", "mid", "high", "low"]), None, target)
+    # L66 (revue w3c 1.2) : au moins 3 individus par valeur distincte, donc 9 pour 3 valeurs
+    pg = analyze(_with_individuals(["low", "high", "low", "mid", "high", "low", "mid", "high", "mid"]), None, target)
     fs = _d14(pg)
     assert len(fs) == 1 and fs[0].severity == "info" and fs[0].subject == LEVEL
-    assert "'high', 'low', 'mid'" in fs[0].detail and "6 individus" in fs[0].detail
+    assert "'high', 'low', 'mid'" in fs[0].detail and "9 individus" in fs[0].detail
     assert [o.id for o in fs[0].options] == ["report"]
     assert any(p.source == LEVEL for p in pg.node_types["Batch"].properties)  # jamais automatique
     assert not any(e.source == LEVEL for e in pg.edge_types)
-    assert pg.summary()["pending"] == analyze(_with_individuals(["a", "b", "c", "d", "e", "f"]), None, target).summary()["pending"]
+    assert pg.summary()["pending"] == analyze(_with_individuals(list("abcdefghi")), None, target).summary()["pending"]
 
 
 @pytest.mark.parametrize("values,kw", [
@@ -148,7 +149,7 @@ def test_d14_negatives(values, kw):
 
 
 def test_d14_untyped_range_counts():
-    assert len(_d14(analyze(_with_individuals(["a", "b", "a", "b", "a"], rng=None), None, "neo4j"))) == 1
+    assert len(_d14(analyze(_with_individuals(["a", "b", "a", "b", "a", "b"], rng=None), None, "neo4j"))) == 1
 
 
 def test_d14_skips_declared_lists():

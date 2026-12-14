@@ -456,14 +456,14 @@ Depuis L64e, douze contrôles de conception complètent BP01 à BP16. Ils s'affi
 
 | Code | OOPS!/source | Intitulé | Sévérité | Correction sûre | Pourquoi |
 |---|---|---|---|---|---|
-| BP17 | P25 | Propriété déclarée inverse d'elle-même | avertissement | oui : déclarer symétrique | Une propriété égale à sa propre inverse est symétrique (SS §9.2.11). |
-| BP18 | P26 | Inverse d'une propriété symétrique ou transitive | avertissement (symétrique), information (transitive) | non | L'inverse d'une symétrique lui est équivalente ; celle d'une transitive est transitive donc non simple (SS §11.2). |
+| BP17 | P25 | Propriété déclarée inverse d'elle-même | avertissement | oui : déclarer symétrique | Une propriété égale à sa propre inverse est symétrique (SS §9.2.11 ; contenu non relu). |
+| BP18 | P26 | Inverse d'une propriété symétrique ou transitive | avertissement (symétrique), information (transitive) | non | L'inverse d'une symétrique lui est équivalente ; celle d'une transitive est transitive donc non simple (SS §11.1, §11.2 ; contenu non relu). |
 | BP19 | P05 | Inverses dont domaine et portée ne se recoupent pas | avertissement | non | Intersection, pas incohérence, sauf classes disjointes (alors aucune valeur possible). |
 | BP20 | P27 | Équivalence de propriétés douteuse | information (heuristique) | non | Domaines ou portées disjoints, ou symétrique contre asymétrique. |
 | BP21 | P19 | Plusieurs domaines ou portées | avertissement | non | Plusieurs axiomes de domaine se cumulent en intersection (SS §9.2.5). |
 | BP22 | P13 | Propriétés objet sans inverse déclarée | information (une ligne groupée) | non | Pas une erreur : OWL 2 exprime l'inverse sans la nommer. |
 | BP23 | SRC-04 | Union de classes en domaine ou en portée | information | non | Souvent une super-classe commune manquante. |
-| BP24 | SRC-04 | Restriction « min 0 » | avertissement | oui : supprimer | Tautologie (SS §8.3.1). |
+| BP24 | SRC-04 | Restriction « min 0 » | avertissement | oui : supprimer | Tautologie, conséquence de la sémantique (SS §8.3.1 objet, §8.5.1 données). |
 | BP25 | SRC-04 | Restriction « only » qui répète la portée | information | oui : supprimer | Seule la portée se répète ; un domaine n'est jamais répété par une restriction de classe. |
 | BP26 | SRC-05 | Taxinomie : un seul enfant | information | non | Conseil de méthode, pas une exigence de SKOS ni d'OWL. |
 | BP27 | SRC-05 | SKOS : plusieurs prefLabel pour une langue | avertissement (écart à la norme) | non | Condition d'intégrité S14 (§5.4). |

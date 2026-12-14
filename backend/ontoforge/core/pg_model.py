@@ -41,6 +41,9 @@ class NodeType(BaseModel):
     # L64 (SRC-03, D-L64-04) : valeurs d'une liste fermée (owl:oneOf) chargées comme nœuds de référence par le connecteur
     # Curiosity et ingest.cypher ; vide pour tout autre type (rétrocompatible).
     reference_values: list[str] = Field(default_factory=list)
+    # L66 : propriété de données d'origine d'un type de nœuds de référence (`reference_nodes`), None sinon (rétrocompatible).
+    # Sert aux générateurs : liste ouverte (aucune valeur) = nœud créé à l'ingestion de la relation (Neo4j MERGE).
+    reference_of: Optional[str] = None
 
 
 class Cardinality(BaseModel):

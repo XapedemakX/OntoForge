@@ -2,6 +2,18 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L66: restrictions and lists of reference nodes, fixes from the L64 reviews (Dec. 2026) {#l66-restrictions-reference}
+
+Guide: "Rules", D06, D08, D13, D14, N02, N03.
+
+- **No more silent loss on reference nodes**: the `some`, `min`, `max`, `exactly` restrictions (D13) and the `sh:minCount` / `sh:maxCount` of a property moved to reference nodes carry over to the `Has<Base>` / `HAS_<BASE>` relationship (cardinality, check after `Link` in the Curiosity connector, counting query in `validation.cypher`). What does not carry over (imposed value, qualification by another datatype, bounds, flattened subclass) is reported as "not carried over, to arbitrate".
+- **Functional property as reference nodes**: "at most one relationship" is now checked on both targets.
+- **`sh:in` alone** feeds the closed list of reference nodes (union of the shapes, sorted, deduplicated; language and datatype ignored and reported).
+- **Neo4j**: values with line breaks escaped (a file no longer breaks); open list created at ingestion (`MERGE`); headers on the text key and on values outside the list.
+- **Curiosity**: generated README with the related facet to enable (Manage → Search → Facets → Related Facets) and the data contract of open lists; classes `Key`, `Property`, `Timestamp` suffixed `Node`.
+- **D14** stricter (typed non-text values, length, 3 individuals per value); **D06**: `sh:uniqueLang` no longer makes scalar a property one of whose tags is filed under a wider range; **N02**: a non-Latin name is no longer "opaque"; **N03** lists types, properties and edges with the migration warning.
+- OWL 2 references fixed (BP24 §8.5.1, BP18 §11.1, profiles §8.1.2 and §7.2). Decision D-L66-01 (to confirm). Contract: `docs/CONTRACTS.md` §25.
+
 ## L65: direct search in the Queries screen (Dec. 2026) {#l65-recherche-directe}
 
 Guide: "Queries: interactive querying", step 2.

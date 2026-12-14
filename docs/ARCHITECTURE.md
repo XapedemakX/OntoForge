@@ -124,12 +124,13 @@ Sortie : liste de constats (`Finding`), chacun avec :
 | D03 | Domaine multiple (union) | review | Dupliquer sur chaque label | Dupliquer |
 | D04 | Non fonctionnelle | review | Liste (array) ; option nœuds de référence (valeurs ouvertes, L64) | `string[]` / liste ; idem |
 | D05 | Typage xsd avec perte (decimal, gYear, duration, langString, datatypes custom) | review | Selon type (String / Float / Duration…) | Selon type |
-| D06 | `rdf:langString` / labels multilingues ; `sh:languageIn`, `sh:uniqueLang` (L64) | review | Une propriété par langue (`label_fr`) ; langues des plages `sh:languageIn` (`langMatches`), sinon observées, sinon `fr`, `en` | Idem (`LabelFr`) ; `sh:uniqueLang` → scalaire par langue |
+| D06 | `rdf:langString` / labels multilingues ; `sh:languageIn`, `sh:uniqueLang` (L64) | review | Une propriété par langue (`label_fr`) ; langues des plages `sh:languageIn` (`langMatches`), sinon observées, sinon `fr`, `en` | Idem (`LabelFr`) ; `sh:uniqueLang` → scalaire par langue, seulement si toutes les formes le portent et qu'aucune étiquette n'est rangée sous une plage plus large (`en-GB` sous `en` : liste gardée, L66) |
 | D07 | `owl:FunctionalProperty` (data) | auto | Scalaire + (optionnel) contrainte de type | Scalaire |
-| D08 | `DataOneOf` (énumération de littéraux) | review | Propriété énumérée + validation (`validation.cypher`) ; option nœuds de référence `:Status {value}` + `HAS_STATUS`, liste chargée par `ingest.cypher` (L64) | Propriété énumérée + validation du connecteur ; option `[Node] Status` (`[Key] Value`) + paire `HasStatus` / `StatusOf`, liste chargée par `Connector.cs` (L64) |
+| D08 | `DataOneOf` (énumération de littéraux), ou `sh:in` de littéraux seul (L66 : contrôle porté par la forme, option nœuds de référence à liste fermée triée) | review | Propriété énumérée + validation (`validation.cypher`) ; option nœuds de référence `:Status {value}` + `HAS_STATUS`, liste chargée par `ingest.cypher` (L64) | Propriété énumérée + validation du connecteur ; option `[Node] Status` (`[Key] Value`) + paire `HasStatus` / `StatusOf`, liste chargée par `Connector.cs` (L64) ; `sh:in` seul : liste = union des formes, triée, dédoublonnée, langue et datatype ignorés et signalés, IRI exclues (L66) |
 | D11 | `rdfs:subPropertyOf` entre propriétés de données | lost | Propriété la plus spécifique (option : matérialiser le parent) | Idem |
 | D12 | Plusieurs `rdfs:domain` / `rdfs:range` (données) = intersection | review | Type natif de la portée ; domaine : validation d'appartenance (option : dupliquer par type) | Idem |
-| D14 | Liste de référence cachée : propriété textuelle à peu de valeurs répétées sur les individus (outillage, L64) | info | Proposition seulement (déclarer `owl:oneOf` / `sh:in`, ou nœuds de référence D04) | Idem |
+| D13 | Restriction sur propriété de données (`some`, `only`, cardinalités) | review | Contrôle sur la propriété ; propriété passée en nœuds de référence (L66) : `some` / `min` / `max` / `exactly` reportées sur `HAS_<BASE>` (cardinalité de la relation resserrée, requête de comptage dans `validation.cypher`, sur le label du sous-type s'il y a lieu) ; restriction qualifiée par un autre datatype, `value`, `only` qualifiée : validation `other` « non reportée, à arbitrer » | Idem sur `Has<Base>` (contrôle de degré après `Link` dans `Connector.cs`) ; restriction d'une sous-classe aplatie : `NotChecked` explicite (le degré ne filtre pas le discriminant) |
+| D14 | Liste de référence cachée : propriété textuelle à peu de valeurs répétées sur les individus (outillage, L64 ; L66 : valeurs typées non texte exclues, 40 caractères et 3 mots au plus, au moins 3 individus par valeur) | info | Proposition seulement (déclarer `owl:oneOf` / `sh:in`, ou nœuds de référence D04) | Idem |
 | O01 | Object property, domaine/portée uniques | auto | Type de relation | Edge + reverse |
 | O02 | Sans domaine ou sans portée | review | Résolu depuis les restrictions, sinon à arbitrer | Idem |
 | O03 | Domaine/portée multiples | review | Un type de relation, plusieurs paires de labels | Un edge par paire |
@@ -148,8 +149,8 @@ Sortie : liste de constats (`Finding`), chacun avec :
 | A01 | Annotations (`rdfs:label`, `rdfs:comment`, `skos:*`) | auto | Métadonnées du schéma / doc | Idem |
 | I01 | Individus | review | Données de référence (nœuds) ou ignorer | Idem |
 | N01 | Conventions de nommage | auto | `PascalCase` labels, `UPPER_SNAKE` relations, `camelCase` propriétés | `PascalCase` partout |
-| N02 | IRI opaque (identifiant codé) avec libellé (outillage, L64) | review | Nom tiré de `skos:prefLabel` / `rdfs:label` (langue de référence), translittéré en ASCII ; `uri` reste la clé | Idem (nom de type persistant : choisir avant le premier chargement) |
-| N03 | Projet antérieur sans `ascii_names` (outillage, L64) | info | Liste des noms qui changeraient | Idem |
+| N02 | IRI opaque (identifiant codé, ou aucune lettre Unicode : un nom cyrillique ou CJK n'est pas opaque, L66) avec libellé (outillage, L64) | review | Nom tiré de `skos:prefLabel` / `rdfs:label` (langue de référence), translittéré en ASCII ; `uri` reste la clé | Idem (nom de type persistant : choisir avant le premier chargement) |
+| N03 | Projet antérieur sans `ascii_names` (outillage, L64) | info | Liste des noms qui changeraient, groupés par types, propriétés, arêtes (L66) ; l'ASCII est un choix OntoForge | Idem ; renommer un type ou une arête dans un espace alimenté : À VÉRIFIER (doublons probables) |
 
 ## 5. Recommandations par profil cible
 

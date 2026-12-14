@@ -2,6 +2,18 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L66 : restrictions et listes des nœuds de référence, corrections des revues du lot L64 (déc. 2026) {#l66-restrictions-reference}
+
+Guide : « Règles », D06, D08, D13, D14, N02, N03.
+
+- **Plus de perte silencieuse sur les nœuds de référence** : les restrictions `some`, `min`, `max`, `exactly` (D13) et les `sh:minCount` / `sh:maxCount` d'une propriété passée en nœuds de référence se reportent sur la relation `Has<Base>` / `HAS_<BASE>` (cardinalité, contrôle après `Link` dans le connecteur Curiosity, requête de comptage dans `validation.cypher`). Ce qui ne se reporte pas (valeur imposée, qualification par un autre datatype, bornes, sous-classe aplatie) est signalé « non reporté, à arbitrer ».
+- **Propriété fonctionnelle en nœuds de référence** : « au plus une relation » est maintenant contrôlé sur les deux cibles.
+- **`sh:in` seul** alimente la liste fermée des nœuds de référence (union des formes, triée, dédoublonnée ; langue et datatype ignorés et signalés).
+- **Neo4j** : valeurs à saut de ligne échappées (un fichier ne casse plus) ; liste ouverte créée à l'ingestion (`MERGE`) ; en-têtes sur la clé texte et les valeurs hors liste.
+- **Curiosity** : README généré avec la facette liée à activer (Manage → Search → Facets → Related Facets) et le contrat de données des listes ouvertes ; classes `Key`, `Property`, `Timestamp` suffixées `Node`.
+- **D14** plus strict (valeurs typées non texte, longueur, 3 individus par valeur) ; **D06** : `sh:uniqueLang` ne rend plus scalaire une propriété dont une étiquette est rangée sous une plage plus large ; **N02** : un nom non latin n'est plus « opaque » ; **N03** liste types, propriétés et arêtes avec l'avertissement de migration.
+- Références OWL 2 corrigées (BP24 §8.5.1, BP18 §11.1, profils §8.1.2 et §7.2). Décision D-L66-01 (à confirmer). Contrat : `docs/CONTRACTS.md` §25.
+
 ## L65 : recherche directe dans l'écran Requêtes (déc. 2026) {#l65-recherche-directe}
 
 Guide : « Requêtes : requêtage interactif », étape 2.
