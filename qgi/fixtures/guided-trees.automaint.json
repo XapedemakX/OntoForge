@@ -1,0 +1,2227 @@
+{
+ "cases": [
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "expected_by_test": 1,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2022 })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2022 })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_and_B",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } && EXISTS { ?m am:modelYear ?modelYear_3 . FILTER((?modelYear_3 >= 2022)) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "filter": {
+         "kind": "number_range",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+         "value": 2022,
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "expected_by_test": 3,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.BrandName IS NOT NULL AND toString(brand_3.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.brandName IS NOT NULL AND toString(brand_3.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_or_B",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?m am:madeBy ?brand_3 . ?brand_3 a am:Brand . FILTER(EXISTS { ?brand_3 am:brandName ?brandName_4 . FILTER((REGEX(STR(?brandName_4), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Toyota",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_e208",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_p308"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "expected_by_test": 3,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.BrandName IS NOT NULL AND toString(brand_3.BrandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } }) AND EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2022 })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.brandName IS NOT NULL AND toString(brand_3.brandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } }) AND EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2022 })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-(A_or_B)_and_C",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?m am:madeBy ?brand_3 . ?brand_3 a am:Brand . FILTER(EXISTS { ?brand_3 am:brandName ?brandName_4 . FILTER((REGEX(STR(?brandName_4), \"p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) }) && EXISTS { ?m am:modelYear ?modelYear_5 . FILTER((?modelYear_5 >= 2022)) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "items": [
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Renault",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         },
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Peugeot",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         }
+        ],
+        "negate": false,
+        "ops": [
+         "or"
+        ],
+        "type": "group"
+       },
+       {
+        "filter": {
+         "kind": "number_range",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+         "value": 2022,
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_duster",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "expected_by_test": 2,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2022 } AND (EXISTS { MATCH (m)-[:MADE_BY]->(brand_2:Brand) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.BrandName IS NOT NULL AND toString(brand_2.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.BrandName IS NOT NULL AND toString(brand_4.BrandName) =~ '(?i).*d[̀-ͯ]*[aàâäáã][̀-ͯ]*[cç][̀-ͯ]*[iîïíì][̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } }))\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2022 } AND (EXISTS { MATCH (m)-[:MADE_BY]->(brand_2:Brand) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.brandName IS NOT NULL AND toString(brand_2.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.brandName IS NOT NULL AND toString(brand_4.brandName) =~ '(?i).*d[̀-ͯ]*[aàâäáã][̀-ͯ]*[cç][̀-ͯ]*[iîïíì][̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } }))\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_and_(B_or_C)",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:modelYear ?modelYear_1 . FILTER((?modelYear_1 >= 2022)) } && (EXISTS { ?m am:madeBy ?brand_2 . ?brand_2 a am:Brand . FILTER(EXISTS { ?brand_2 am:brandName ?brandName_3 . FILTER((REGEX(STR(?brandName_3), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?m am:madeBy ?brand_4 . ?brand_4 a am:Brand . FILTER(EXISTS { ?brand_4 am:brandName ?brandName_5 . FILTER((REGEX(STR(?brandName_5), \"d[̀-ͯ]*[aàâäáã][̀-ͯ]*[cç][̀-ͯ]*[iîïíì][̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) })))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "filter": {
+         "kind": "number_range",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+         "value": 2022,
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       },
+       {
+        "items": [
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Renault",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         },
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Dacia",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         }
+        ],
+        "negate": false,
+        "ops": [
+         "or"
+        ],
+        "type": "group"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 6,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_c3",
+     "https://w3id.org/ontoforge/automaint#model_duster",
+     "https://w3id.org/ontoforge/automaint#model_e208",
+     "https://w3id.org/ontoforge/automaint#model_ioniq_h",
+     "https://w3id.org/ontoforge/automaint#model_p308",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 6,
+    "truncated": false
+   },
+   "expected_by_test": 6,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } }\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } }\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-not_A",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(NOT EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) })\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": true,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 4,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_c3",
+     "https://w3id.org/ontoforge/automaint#model_duster",
+     "https://w3id.org/ontoforge/automaint#model_ioniq_h",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 4,
+    "truncated": false
+   },
+   "expected_by_test": 4,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.BrandName IS NOT NULL AND toString(brand_3.BrandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } }))\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_3:Brand) WHERE EXISTS { MATCH (brand_3) WHERE brand_3.brandName IS NOT NULL AND toString(brand_3.brandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } }))\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-not_(A_or_B)",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(!(EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?m am:madeBy ?brand_3 . ?brand_3 a am:Brand . FILTER(EXISTS { ?brand_3 am:brandName ?brandName_4 . FILTER((REGEX(STR(?brandName_4), \"p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "items": [
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Renault",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         },
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Peugeot",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         }
+        ],
+        "negate": true,
+        "ops": [
+         "or"
+        ],
+        "type": "group"
+       }
+      ],
+      "negate": false,
+      "ops": [],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_p308"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "expected_by_test": 1,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } } AND NOT EXISTS { MATCH (m) WHERE m.ModelName IS NOT NULL AND toString(m.ModelName) =~ '(?i).*[eéèêë][̀-ͯ]*.2.*' })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*.*' } } AND NOT EXISTS { MATCH (m) WHERE m.modelName IS NOT NULL AND toString(m.modelName) =~ '(?i).*[eéèêë][̀-ͯ]*.2.*' })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_and_not_B",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"p[̀-ͯ]*[eéèêë][̀-ͯ]*[uùûüú][̀-ͯ]*g[̀-ͯ]*[eéèêë][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } && NOT EXISTS { ?m am:modelName ?modelName_3 . FILTER((REGEX(STR(?modelName_3), \"[eéèêë][̀-ͯ]*.2\", \"i\"))) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Peugeot",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "filter": {
+         "fold": true,
+         "kind": "text_contains",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelName",
+         "value": "e-2",
+         "var": "_"
+        },
+        "negate": true,
+        "type": "filter"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "expected_by_test": 2,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2022 }) OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.BrandName IS NOT NULL AND toString(brand_4.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE ((EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2022 }) OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.brandName IS NOT NULL AND toString(brand_4.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_and_B_or_C_precedence",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } && EXISTS { ?m am:modelYear ?modelYear_3 . FILTER((?modelYear_3 >= 2022)) }) || EXISTS { ?m am:madeBy ?brand_4 . ?brand_4 a am:Brand . FILTER(EXISTS { ?brand_4 am:brandName ?brandName_5 . FILTER((REGEX(STR(?brandName_5), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "filter": {
+         "kind": "number_range",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+         "value": 2022,
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       },
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Toyota",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and",
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "expected_by_test": 1,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.BrandName IS NOT NULL AND toString(brand_1.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND (EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2022 } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.BrandName IS NOT NULL AND toString(brand_4.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } }))\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) WHERE EXISTS { MATCH (brand_1) WHERE brand_1.brandName IS NOT NULL AND toString(brand_1.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND (EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2022 } OR EXISTS { MATCH (m)-[:MADE_BY]->(brand_4:Brand) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.brandName IS NOT NULL AND toString(brand_4.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } }))\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-A_and_(B_or_C)_explicit",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER(EXISTS { ?brand_1 am:brandName ?brandName_2 . FILTER((REGEX(STR(?brandName_2), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } && (EXISTS { ?m am:modelYear ?modelYear_3 . FILTER((?modelYear_3 >= 2022)) } || EXISTS { ?m am:madeBy ?brand_4 . ?brand_4 a am:Brand . FILTER(EXISTS { ?brand_4 am:brandName ?brandName_5 . FILTER((REGEX(STR(?brandName_5), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) })))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "items": [
+         {
+          "filter": {
+           "kind": "number_range",
+           "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+           "value": 2022,
+           "var": "_"
+          },
+          "negate": false,
+          "type": "filter"
+         },
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Toyota",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         }
+        ],
+        "negate": false,
+        "ops": [
+         "or"
+        ],
+        "type": "group"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "expected_by_test": 2,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m) WHERE m.ModelName IS NOT NULL AND toString(m.ModelName) =~ '(?i).*m[̀-ͯ]*[eéèêë][̀-ͯ]*g[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[eéèêë][̀-ͯ]*.*' } OR EXISTS { MATCH (m) WHERE m.ModelName IS NOT NULL AND toString(m.ModelName) =~ '(?i).*[cç][̀-ͯ]*l[̀-ͯ]*[iîïíì][̀-ͯ]*[oôöóòõ][̀-ͯ]*.*' })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (EXISTS { MATCH (m) WHERE m.modelName IS NOT NULL AND toString(m.modelName) =~ '(?i).*m[̀-ͯ]*[eéèêë][̀-ͯ]*g[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[eéèêë][̀-ͯ]*.*' } OR EXISTS { MATCH (m) WHERE m.modelName IS NOT NULL AND toString(m.modelName) =~ '(?i).*[cç][̀-ͯ]*l[̀-ͯ]*[iîïíì][̀-ͯ]*[oôöóòõ][̀-ͯ]*.*' })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-accent_fold",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER((EXISTS { ?m am:modelName ?modelName_1 . FILTER((REGEX(STR(?modelName_1), \"m[̀-ͯ]*[eéèêë][̀-ͯ]*g[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[eéèêë][̀-ͯ]*\", \"i\"))) } || EXISTS { ?m am:modelName ?modelName_2 . FILTER((REGEX(STR(?modelName_2), \"[cç][̀-ͯ]*l[̀-ͯ]*[iîïíì][̀-ͯ]*[oôöóòõ][̀-ͯ]*\", \"i\"))) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "filter": {
+         "fold": true,
+         "kind": "text_contains",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelName",
+         "value": "megane",
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       },
+       {
+        "filter": {
+         "fold": true,
+         "kind": "text_contains",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelName",
+         "value": "CLIO",
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 4,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_c3",
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 4,
+    "truncated": false
+   },
+   "expected_by_test": 4,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (m.Uri IN ['https://w3id.org/ontoforge/automaint#model_clio', 'https://w3id.org/ontoforge/automaint#model_c3'] OR EXISTS { MATCH (m) WHERE m.ModelYear IS NOT NULL AND m.ModelYear >= 2023 })\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[curiosity] FILTER non traduit en Query API (?m n'est pas une propriété) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE (m.uri IN ['https://w3id.org/ontoforge/automaint#model_clio', 'https://w3id.org/ontoforge/automaint#model_c3'] OR EXISTS { MATCH (m) WHERE m.modelYear IS NOT NULL AND m.modelYear >= 2023 })\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[curiosity] FILTER non traduit en Query API (?m n'est pas une propriété) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-entity_or_value",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(((?m IN (am:model_clio, am:model_c3)) || EXISTS { ?m am:modelYear ?modelYear_1 . FILTER((?modelYear_1 >= 2023)) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "filter": {
+         "is_iri": true,
+         "kind": "in_values",
+         "property_iri": null,
+         "value": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#model_clio",
+          "https://w3id.org/ontoforge/automaint#model_c3"
+         ],
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       },
+       {
+        "filter": {
+         "kind": "number_range",
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+         "value": 2023,
+         "var": "_"
+        },
+        "negate": false,
+        "type": "filter"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "v"
+    ],
+    "distinct_first_column": 10,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_02",
+     "https://w3id.org/ontoforge/automaint#veh_06",
+     "https://w3id.org/ontoforge/automaint#veh_07",
+     "https://w3id.org/ontoforge/automaint#veh_13",
+     "https://w3id.org/ontoforge/automaint#veh_18",
+     "https://w3id.org/ontoforge/automaint#veh_25",
+     "https://w3id.org/ontoforge/automaint#veh_36",
+     "https://w3id.org/ontoforge/automaint#veh_37",
+     "https://w3id.org/ontoforge/automaint#veh_39",
+     "https://w3id.org/ontoforge/automaint#veh_40"
+    ],
+    "rows": 10,
+    "truncated": false
+   },
+   "expected_by_test": 10,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE EXISTS { MATCH (vehicleModel_1:VehicleModel)-[:MADE_BY]->(brand_2:Brand), (v)-[:OF_MODEL]->(vehicleModel_1) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.BrandName IS NOT NULL AND toString(brand_2.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } }\nRETURN DISTINCT v.Uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Vehicle.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE EXISTS { MATCH (vehicleModel_1:VehicleModel)-[:MADE_BY]->(brand_2:Brand), (v)-[:OF_MODEL]->(vehicleModel_1) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.brandName IS NOT NULL AND toString(brand_2.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } }\nRETURN DISTINCT v.uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[curiosity] Type du nœud de départ inconnu : StartAt impossible sans type.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-related_two_levels",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?v\nWHERE {\n  ?v a am:Vehicle .\n  FILTER(EXISTS { ?v am:ofModel ?vehicleModel_1 . ?vehicleModel_1 a am:VehicleModel . ?vehicleModel_1 am:madeBy ?brand_2 . ?brand_2 a am:Brand . FILTER(EXISTS { ?brand_2 am:brandName ?brandName_3 . FILTER((REGEX(STR(?brandName_3), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) })\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "v": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+     "var": "v"
+    },
+    "select": [
+     {
+      "var": "v"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "v"
+    ],
+    "distinct_first_column": 15,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_02",
+     "https://w3id.org/ontoforge/automaint#veh_05",
+     "https://w3id.org/ontoforge/automaint#veh_06",
+     "https://w3id.org/ontoforge/automaint#veh_07",
+     "https://w3id.org/ontoforge/automaint#veh_13",
+     "https://w3id.org/ontoforge/automaint#veh_18",
+     "https://w3id.org/ontoforge/automaint#veh_25",
+     "https://w3id.org/ontoforge/automaint#veh_28",
+     "https://w3id.org/ontoforge/automaint#veh_31",
+     "https://w3id.org/ontoforge/automaint#veh_33",
+     "https://w3id.org/ontoforge/automaint#veh_34",
+     "https://w3id.org/ontoforge/automaint#veh_36",
+     "https://w3id.org/ontoforge/automaint#veh_37",
+     "https://w3id.org/ontoforge/automaint#veh_39",
+     "https://w3id.org/ontoforge/automaint#veh_40"
+    ],
+    "rows": 15,
+    "truncated": false
+   },
+   "expected_by_test": 15,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (vehicleModel_1:VehicleModel)-[:MADE_BY]->(brand_2:Brand), (v)-[:OF_MODEL]->(vehicleModel_1) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.BrandName IS NOT NULL AND toString(brand_2.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (vehicleModel_4:VehicleModel)-[:MADE_BY]->(brand_5:Brand), (v)-[:OF_MODEL]->(vehicleModel_4) WHERE EXISTS { MATCH (brand_5) WHERE brand_5.BrandName IS NOT NULL AND toString(brand_5.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT v.Uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Vehicle.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (vehicleModel_1:VehicleModel)-[:MADE_BY]->(brand_2:Brand), (v)-[:OF_MODEL]->(vehicleModel_1) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.brandName IS NOT NULL AND toString(brand_2.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } OR EXISTS { MATCH (vehicleModel_4:VehicleModel)-[:MADE_BY]->(brand_5:Brand), (v)-[:OF_MODEL]->(vehicleModel_4) WHERE EXISTS { MATCH (brand_5) WHERE brand_5.brandName IS NOT NULL AND toString(brand_5.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT v.uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[curiosity] Type du nœud de départ inconnu : StartAt impossible sans type.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-related_two_levels_or",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?v\nWHERE {\n  ?v a am:Vehicle .\n  FILTER((EXISTS { ?v am:ofModel ?vehicleModel_1 . ?vehicleModel_1 a am:VehicleModel . ?vehicleModel_1 am:madeBy ?brand_2 . ?brand_2 a am:Brand . FILTER(EXISTS { ?brand_2 am:brandName ?brandName_3 . FILTER((REGEX(STR(?brandName_3), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?v am:ofModel ?vehicleModel_4 . ?vehicleModel_4 a am:VehicleModel . ?vehicleModel_4 am:madeBy ?brand_5 . ?brand_5 a am:Brand . FILTER(EXISTS { ?brand_5 am:brandName ?brandName_6 . FILTER((REGEX(STR(?brandName_6), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "v": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Renault",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Toyota",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+     "var": "v"
+    },
+    "select": [
+     {
+      "var": "v"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "v"
+    ],
+    "distinct_first_column": 10,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_02",
+     "https://w3id.org/ontoforge/automaint#veh_04",
+     "https://w3id.org/ontoforge/automaint#veh_06",
+     "https://w3id.org/ontoforge/automaint#veh_07",
+     "https://w3id.org/ontoforge/automaint#veh_09",
+     "https://w3id.org/ontoforge/automaint#veh_13",
+     "https://w3id.org/ontoforge/automaint#veh_21",
+     "https://w3id.org/ontoforge/automaint#veh_22",
+     "https://w3id.org/ontoforge/automaint#veh_38",
+     "https://w3id.org/ontoforge/automaint#veh_39"
+    ],
+    "rows": 10,
+    "truncated": false
+   },
+   "expected_by_test": 10,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (engine_1:Engine)-[:USES_FUEL]->(usesFuel_2:FuelType), (v)-[:HAS_ENGINE]->(engine_1) WHERE usesFuel_2.Uri IN ['https://w3id.org/ontoforge/automaint#Electric'] } AND NOT ((EXISTS { MATCH (vehicleModel_3:VehicleModel)-[:MADE_BY]->(brand_4:Brand), (v)-[:OF_MODEL]->(vehicleModel_3) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.BrandName IS NOT NULL AND toString(brand_4.BrandName) =~ '(?i).*h[̀-ͯ]*[yÿý][̀-ͯ]*[uùûüú][̀-ͯ]*[nñ][̀-ͯ]*d[̀-ͯ]*[aàâäáã][̀-ͯ]*[iîïíì][̀-ͯ]*.*' } } OR EXISTS { MATCH (vehicleModel_6:VehicleModel)-[:MADE_BY]->(brand_7:Brand), (v)-[:OF_MODEL]->(vehicleModel_6) WHERE EXISTS { MATCH (brand_7) WHERE brand_7.BrandName IS NOT NULL AND toString(brand_7.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })))\nRETURN DISTINCT v.Uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Vehicle.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (engine_1:Engine)-[:USES_FUEL]->(usesFuel_2:FuelType), (v)-[:HAS_ENGINE]->(engine_1) WHERE usesFuel_2.uri IN ['https://w3id.org/ontoforge/automaint#Electric'] } AND NOT ((EXISTS { MATCH (vehicleModel_3:VehicleModel)-[:MADE_BY]->(brand_4:Brand), (v)-[:OF_MODEL]->(vehicleModel_3) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.brandName IS NOT NULL AND toString(brand_4.brandName) =~ '(?i).*h[̀-ͯ]*[yÿý][̀-ͯ]*[uùûüú][̀-ͯ]*[nñ][̀-ͯ]*d[̀-ͯ]*[aàâäáã][̀-ͯ]*[iîïíì][̀-ͯ]*.*' } } OR EXISTS { MATCH (vehicleModel_6:VehicleModel)-[:MADE_BY]->(brand_7:Brand), (v)-[:OF_MODEL]->(vehicleModel_6) WHERE EXISTS { MATCH (brand_7) WHERE brand_7.brandName IS NOT NULL AND toString(brand_7.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })))\nRETURN DISTINCT v.uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[curiosity] Type du nœud de départ inconnu : StartAt impossible sans type.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-electric_and_not_(hyundai_or_toyota)",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?v\nWHERE {\n  ?v a am:Vehicle .\n  FILTER((EXISTS { ?v am:hasEngine ?engine_1 . ?engine_1 a am:Engine . ?engine_1 am:usesFuel ?usesFuel_2 . FILTER((?usesFuel_2 IN (am:Electric))) } && !(EXISTS { ?v am:ofModel ?vehicleModel_3 . ?vehicleModel_3 a am:VehicleModel . ?vehicleModel_3 am:madeBy ?brand_4 . ?brand_4 a am:Brand . FILTER(EXISTS { ?brand_4 am:brandName ?brandName_5 . FILTER((REGEX(STR(?brandName_5), \"h[̀-ͯ]*[yÿý][̀-ͯ]*[uùûüú][̀-ͯ]*[nñ][̀-ͯ]*d[̀-ͯ]*[aàâäáã][̀-ͯ]*[iîïíì][̀-ͯ]*\", \"i\"))) }) } || EXISTS { ?v am:ofModel ?vehicleModel_6 . ?vehicleModel_6 a am:VehicleModel . ?vehicleModel_6 am:madeBy ?brand_7 . ?brand_7 a am:Brand . FILTER(EXISTS { ?brand_7 am:brandName ?brandName_8 . FILTER((REGEX(STR(?brandName_8), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) })))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "v": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#hasEngine",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Engine"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#usesFuel",
+          "to_class_iri": null
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "is_iri": true,
+            "kind": "in_values",
+            "property_iri": null,
+            "value": null,
+            "values": [
+             "https://w3id.org/ontoforge/automaint#Electric"
+            ],
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "items": [
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+           },
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Hyundai",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         },
+         {
+          "negate": false,
+          "path": [
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+           },
+           {
+            "inverse": false,
+            "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+            "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+           }
+          ],
+          "type": "related",
+          "where": {
+           "items": [
+            {
+             "filter": {
+              "fold": true,
+              "kind": "text_contains",
+              "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+              "value": "Toyota",
+              "var": "_"
+             },
+             "negate": false,
+             "type": "filter"
+            }
+           ],
+           "negate": false,
+           "ops": [],
+           "type": "group"
+          }
+         }
+        ],
+        "negate": true,
+        "ops": [
+         "or"
+        ],
+        "type": "group"
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "and"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+     "var": "v"
+    },
+    "select": [
+     {
+      "var": "v"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "v"
+    ],
+    "distinct_first_column": 15,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_05",
+     "https://w3id.org/ontoforge/automaint#veh_11",
+     "https://w3id.org/ontoforge/automaint#veh_15",
+     "https://w3id.org/ontoforge/automaint#veh_17",
+     "https://w3id.org/ontoforge/automaint#veh_20",
+     "https://w3id.org/ontoforge/automaint#veh_23",
+     "https://w3id.org/ontoforge/automaint#veh_24",
+     "https://w3id.org/ontoforge/automaint#veh_27",
+     "https://w3id.org/ontoforge/automaint#veh_28",
+     "https://w3id.org/ontoforge/automaint#veh_29",
+     "https://w3id.org/ontoforge/automaint#veh_30",
+     "https://w3id.org/ontoforge/automaint#veh_31",
+     "https://w3id.org/ontoforge/automaint#veh_32",
+     "https://w3id.org/ontoforge/automaint#veh_33",
+     "https://w3id.org/ontoforge/automaint#veh_34"
+    ],
+    "rows": 15,
+    "truncated": false
+   },
+   "expected_by_test": 15,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (engine_1:Engine)-[:USES_FUEL]->(usesFuel_2:FuelType), (v)-[:HAS_ENGINE]->(engine_1) WHERE usesFuel_2.Uri IN ['https://w3id.org/ontoforge/automaint#Diesel'] } OR EXISTS { MATCH (vehicleModel_3:VehicleModel)-[:MADE_BY]->(brand_4:Brand), (v)-[:OF_MODEL]->(vehicleModel_3) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.BrandName IS NOT NULL AND toString(brand_4.BrandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT v.Uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Vehicle.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE (EXISTS { MATCH (engine_1:Engine)-[:USES_FUEL]->(usesFuel_2:FuelType), (v)-[:HAS_ENGINE]->(engine_1) WHERE usesFuel_2.uri IN ['https://w3id.org/ontoforge/automaint#Diesel'] } OR EXISTS { MATCH (vehicleModel_3:VehicleModel)-[:MADE_BY]->(brand_4:Brand), (v)-[:OF_MODEL]->(vehicleModel_3) WHERE EXISTS { MATCH (brand_4) WHERE brand_4.brandName IS NOT NULL AND toString(brand_4.brandName) =~ '(?i).*t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*.*' } })\nRETURN DISTINCT v.uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[curiosity] Type du nœud de départ inconnu : StartAt impossible sans type.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-diesel_or_toyota",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?v\nWHERE {\n  ?v a am:Vehicle .\n  FILTER((EXISTS { ?v am:hasEngine ?engine_1 . ?engine_1 a am:Engine . ?engine_1 am:usesFuel ?usesFuel_2 . FILTER((?usesFuel_2 IN (am:Diesel))) } || EXISTS { ?v am:ofModel ?vehicleModel_3 . ?vehicleModel_3 a am:VehicleModel . ?vehicleModel_3 am:madeBy ?brand_4 . ?brand_4 a am:Brand . FILTER(EXISTS { ?brand_4 am:brandName ?brandName_5 . FILTER((REGEX(STR(?brandName_5), \"t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*\", \"i\"))) }) }))\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "v": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#hasEngine",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Engine"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#usesFuel",
+          "to_class_iri": null
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "is_iri": true,
+            "kind": "in_values",
+            "property_iri": null,
+            "value": null,
+            "values": [
+             "https://w3id.org/ontoforge/automaint#Diesel"
+            ],
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       },
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+         },
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "filter": {
+            "fold": true,
+            "kind": "text_contains",
+            "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+            "value": "Toyota",
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+     "var": "v"
+    },
+    "select": [
+     {
+      "var": "v"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "v"
+    ],
+    "distinct_first_column": 5,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_02",
+     "https://w3id.org/ontoforge/automaint#veh_06",
+     "https://w3id.org/ontoforge/automaint#veh_07",
+     "https://w3id.org/ontoforge/automaint#veh_13",
+     "https://w3id.org/ontoforge/automaint#veh_39"
+    ],
+    "rows": 5,
+    "truncated": false
+   },
+   "expected_by_test": 5,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE EXISTS { MATCH (v)-[:OF_MODEL]->(vehicleModel_1:VehicleModel) WHERE (EXISTS { MATCH (vehicleModel_1)-[:MADE_BY]->(brand_2:Brand) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.BrandName IS NOT NULL AND toString(brand_2.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (vehicleModel_1) WHERE vehicleModel_1.ModelYear IS NOT NULL AND vehicleModel_1.ModelYear >= 2023 }) }\nRETURN DISTINCT v.Uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Vehicle.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (v:Vehicle)\nWHERE EXISTS { MATCH (v)-[:OF_MODEL]->(vehicleModel_1:VehicleModel) WHERE (EXISTS { MATCH (vehicleModel_1)-[:MADE_BY]->(brand_2:Brand) WHERE EXISTS { MATCH (brand_2) WHERE brand_2.brandName IS NOT NULL AND toString(brand_2.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*' } } AND EXISTS { MATCH (vehicleModel_1) WHERE vehicleModel_1.modelYear IS NOT NULL AND vehicleModel_1.modelYear >= 2023 }) }\nRETURN DISTINCT v.uri AS v\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[curiosity] Type du nœud de départ inconnu : StartAt impossible sans type.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-related_nested_conditions",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?v\nWHERE {\n  ?v a am:Vehicle .\n  FILTER(EXISTS { ?v am:ofModel ?vehicleModel_1 . ?vehicleModel_1 a am:VehicleModel . FILTER((EXISTS { ?vehicleModel_1 am:madeBy ?brand_2 . ?brand_2 a am:Brand . FILTER(EXISTS { ?brand_2 am:brandName ?brandName_3 . FILTER((REGEX(STR(?brandName_3), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\"))) }) } && EXISTS { ?vehicleModel_1 am:modelYear ?modelYear_4 . FILTER((?modelYear_4 >= 2023)) })) })\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "v": {
+      "items": [
+       {
+        "negate": false,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#ofModel",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+         }
+        ],
+        "type": "related",
+        "where": {
+         "items": [
+          {
+           "negate": false,
+           "path": [
+            {
+             "inverse": false,
+             "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+             "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+            }
+           ],
+           "type": "related",
+           "where": {
+            "items": [
+             {
+              "filter": {
+               "fold": true,
+               "kind": "text_contains",
+               "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+               "value": "Renault",
+               "var": "_"
+              },
+              "negate": false,
+              "type": "filter"
+             }
+            ],
+            "negate": false,
+            "ops": [],
+            "type": "group"
+           }
+          },
+          {
+           "filter": {
+            "kind": "number_range",
+            "property_iri": "https://w3id.org/ontoforge/automaint#modelYear",
+            "value": 2023,
+            "var": "_"
+           },
+           "negate": false,
+           "type": "filter"
+          }
+         ],
+         "negate": false,
+         "ops": [
+          "and"
+         ],
+         "type": "group"
+        }
+       }
+      ],
+      "negate": false,
+      "ops": [],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+     "var": "v"
+    },
+    "select": [
+     {
+      "var": "v"
+     }
+    ]
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "m"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "expected_by_test": 0,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) }\nRETURN DISTINCT m.Uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Take(1000)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (m:VehicleModel)\nWHERE NOT EXISTS { MATCH (m)-[:MADE_BY]->(brand_1:Brand) }\nRETURN DISTINCT m.uri AS m\nLIMIT 1000",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[curiosity] FILTER non traduit en Query API (EXISTS / NOT EXISTS → calculer l'ensemble puis set.Contains(n.UID)) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l69-related_exists_only_negated",
+   "origin": "backend/tests/test_l69_guided_logic.py::CASES",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?m\nWHERE {\n  ?m a am:VehicleModel .\n  FILTER(NOT EXISTS { ?m am:madeBy ?brand_1 . ?brand_1 a am:Brand . })\n}\nLIMIT 1000\n",
+   "tree": {
+    "limit": 1000,
+    "logic": {
+     "m": {
+      "items": [
+       {
+        "negate": true,
+        "path": [
+         {
+          "inverse": false,
+          "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+          "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+         }
+        ],
+        "type": "related",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [],
+      "type": "group"
+     }
+    },
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "m"
+    },
+    "select": [
+     {
+      "var": "m"
+     }
+    ]
+   }
+  }
+ ],
+ "contract_version": "0.2.0",
+ "dataset": "automaint + automaint-demo-data",
+ "kind": "guided-trees",
+ "row_semantics": "voir free-sentences"
+}

@@ -1,0 +1,104 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:events",
+ "title": "QGI component events",
+ "description": "Événements émis par <qgi-view> : CustomEvent dont event.type = type et event.detail = l'objet décrit ici (bubbles: true, composed: true pour traverser le Shadow DOM). Aucun événement ne transporte de secret, de ligne de résultat complète ni de texte d'erreur brut d'un hôte distant. Noms avec tiret (qgi-…) : utilisables tels quels en HTML, React, Vue et Angular.",
+ "type": "object",
+ "required": ["contract_version", "type", "detail"],
+ "properties": {
+  "contract_version": { "type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$" },
+  "type": { "enum": ["qgi-ready", "qgi-mode-change", "qgi-query-change", "qgi-run-start", "qgi-results", "qgi-error", "qgi-save", "qgi-open-request", "qgi-vocabulary-loaded"] },
+  "detail": { "type": "object" }
+ },
+ "additionalProperties": false,
+ "allOf": [
+  { "if": { "properties": { "type": { "const": "qgi-ready" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/ready" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-mode-change" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/mode_change" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-query-change" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/query_change" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-run-start" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/run_start" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-results" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/results" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-error" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/error" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-save" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/save" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-open-request" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/open_request" } } } },
+  { "if": { "properties": { "type": { "const": "qgi-vocabulary-loaded" } } }, "then": { "properties": { "detail": { "$ref": "#/$defs/vocabulary_loaded" } } } }
+ ],
+ "$defs": {
+  "mode": { "enum": ["search", "guided", "free"] },
+  "ready": {
+   "type": "object", "required": ["modes", "version"],
+   "properties": { "modes": { "type": "array", "items": { "$ref": "#/$defs/mode" } }, "version": { "type": "string" } },
+   "additionalProperties": false
+  },
+  "mode_change": {
+   "type": "object", "required": ["from", "to"],
+   "properties": { "from": { "$ref": "#/$defs/mode" }, "to": { "$ref": "#/$defs/mode" } },
+   "additionalProperties": false
+  },
+  "query_change": {
+   "type": "object", "required": ["mode"],
+   "properties": {
+    "mode": { "$ref": "#/$defs/mode" },
+    "text": { "type": ["string", "null"], "maxLength": 300, "description": "phrase libre (mode search)" },
+    "tree": { "description": "arbre courant, forme $defs/guided de query-tree.schema.json", "type": ["object", "null"] },
+    "sparql": { "type": ["string", "null"], "maxLength": 100000 },
+    "unmatched": { "type": "array", "items": { "type": "string" } }
+   },
+   "additionalProperties": false
+  },
+  "run_start": {
+   "type": "object", "required": ["run_id", "live"],
+   "properties": { "run_id": { "type": "string", "maxLength": 64 }, "live": { "type": "boolean" } },
+   "additionalProperties": false
+  },
+  "results": {
+   "type": "object", "required": ["run_id", "columns", "row_count", "truncated"],
+   "properties": {
+    "run_id": { "type": "string", "maxLength": 64 },
+    "columns": { "type": "array", "items": { "type": "string" } },
+    "row_count": { "type": "integer", "minimum": 0 },
+    "total": { "type": ["integer", "null"], "minimum": 0 },
+    "truncated": { "type": "boolean" },
+    "elapsed_ms": { "type": ["number", "null"] }
+   },
+   "additionalProperties": false
+  },
+  "error": {
+   "type": "object", "required": ["code", "message"],
+   "properties": {
+    "run_id": { "type": ["string", "null"] },
+    "code": { "enum": ["invalid-query", "read-only", "timeout", "rate-limited", "unreachable", "not-configured", "too-large", "internal"] },
+    "status": { "type": ["integer", "null"], "description": "code HTTP renvoyé par l'exécuteur, s'il y en a un" },
+    "message": { "type": "string", "maxLength": 500, "description": "message localisé, déjà épuré par l'exécuteur" }
+   },
+   "additionalProperties": false
+  },
+  "save": {
+   "type": "object", "required": ["name"],
+   "properties": {
+    "id": { "type": ["string", "null"] },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "tree": { "type": ["object", "null"] },
+    "sparql": { "type": ["string", "null"] }
+   },
+   "additionalProperties": false
+  },
+  "open_request": {
+   "type": "object", "required": ["what"],
+   "description": "Le composant demande à l'hôte d'ouvrir quelque chose qu'il ne gère pas (ex. charger des données de démo, régler un endpoint).",
+   "properties": { "what": { "enum": ["endpoint-settings", "demo-data", "assistant", "help"] } },
+   "additionalProperties": false
+  },
+  "vocabulary_loaded": {
+   "type": "object", "required": ["classes", "relations", "attributes", "values"],
+   "properties": {
+    "source": { "type": ["string", "null"] },
+    "classes": { "type": "integer", "minimum": 0 },
+    "relations": { "type": "integer", "minimum": 0 },
+    "attributes": { "type": "integer", "minimum": 0 },
+    "values": { "type": "integer", "minimum": 0 },
+    "truncated": { "type": "boolean" }
+   },
+   "additionalProperties": false
+  }
+ }
+}

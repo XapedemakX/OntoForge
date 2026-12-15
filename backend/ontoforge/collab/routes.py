@@ -43,6 +43,9 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P + "/query/values"): (R, ""), ("POST", P + "/query/values"): (R, ""), ("GET", P + "/query/options"): (R, ""),
     ("POST", P + "/query/endpoint-test"): (R, ""), ("POST", P + "/query/nl"): (R, ""),
     ("GET", P + "/query/search/vocab"): (R, ""), ("POST", P + "/query/search/parse"): (R, ""), ("POST", P + "/query/search/live"): (R, ""),  # L65
+    # L74 : configuration d'instance (requêtes prédéfinies, endpoints nommés) ; exécution en lecture seule, tracée par la route (« predefined »)
+    ("GET", P + "/query/predefined"): (R, ""), ("POST", P + "/query/predefined/{qid}/run"): (R, ""), ("GET", P + "/query/endpoints"): (R, ""),
+    ("GET", P + "/query/qgi-config"): (R, ""),
     ("GET", P + "/queries/saved"): (R, ""), ("POST", P + "/queries/saved"): (W, "queries"),
     ("GET", P + "/queries/saved/{qid}"): (R, ""), ("PUT", P + "/queries/saved/{qid}"): (W, "queries"),
     ("DELETE", P + "/queries/saved/{qid}"): (W, "queries"), ("GET", P + "/queries/competency/guided"): (R, ""),

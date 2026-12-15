@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { api, ApiError, type AdminAccount, type AuditEntry } from '../../api'
+import { api, ApiError, type AdminAccount, type AuditEntry, type QueryConfigStatus } from '../../api'
 import { Button, Card, Icon, Tabs } from '../../kit'
 import { useI18n } from '../../i18n'
 import { copy, ErrorView, useToast } from '../../ui'
@@ -8,7 +8,7 @@ import { setAssistantContext } from '../../lib/assistantContext'
 import '../settings/settings.css'
 import './admin.css'
 
-type Tab = 'accounts' | 'audit'
+type Tab = 'accounts' | 'audit' | 'queries'
 type Ask = { kind: 'reset' | 'delete' | 'revert'; login: string }
 type Prov = { login: string; password: string; kind: 'create' | 'reset' }
 
@@ -61,7 +61,7 @@ export function Admin() {
   return (
     <div className="page set-page adm-page" data-testid="admin-page">
       <div className="page-head"><h1 style={{ margin: 0 }}>{t('adm.title')}</h1><span className="sub">{t('adm.sub')}</span></div>
-      <Tabs value={tab} onChange={setTab} items={[['accounts', t('adm.tab.accounts')], ['audit', t('adm.tab.audit')]]} />
+      <Tabs value={tab} onChange={setTab} items={[['accounts', t('adm.tab.accounts')], ['audit', t('adm.tab.audit')], ['queries', t('adm.tab.queries')]]} />
       {errText ? <div className="notice error" role="alert" data-testid="adm-error"><div>{errText}</div></div> : <ErrorView error={err} what={t('adm.title')} />}
       {tab === 'accounts' && <>
         {prov && (
@@ -124,6 +124,7 @@ export function Admin() {
         </Card>
         <p className="set-hint">{t('adm.rules')}</p>
       </>}
+      {tab === 'queries' && <QueryConfig />}
       {tab === 'audit' && (
         <Card title={<><Icon name="clipboard-list" /> {t('adm.audit')}</>}>
           <p className="set-hint">{t('adm.audit.hint')}</p>
@@ -136,5 +137,50 @@ export function Admin() {
                   <td data-l={t('adm.audit.target')}>{e.target}</td></tr>))}</tbody></table></div>)}
         </Card>)}
     </div>
+  )
+}
+
+/** L74 : état de la configuration d'instance du requêtage, avertissements (chemin, ligne) et rechargement à chaud. */
+function QueryConfig() {
+  const { t, lang } = useI18n()
+  const toast = useToast()
+  const [st, setSt] = useState<QueryConfigStatus | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api.adminQueryConfig().then(setSt).catch(setErr) }, [])
+  const reload = async () => {
+    setBusy(true)
+    try { const r = await api.adminQueryConfigReload(); setSt(r); toast(t('adm.q.reloaded', { q: r.queries, e: r.endpoints.length, w: r.warnings.length })) }
+    catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+  return (
+    <Card title={<><Icon name="list-check" /> {t('adm.q.title')}</>}>
+      <ErrorView error={err} what={t('adm.q.title')} />
+      {!st ? <p className="muted">{t('common.loading')}</p> : <div data-testid="adm-qcfg">
+        <p className="set-hint">{t('adm.q.hint', { env: st.env })}</p>
+        {!st.present ? <p className="muted" data-testid="adm-qcfg-none">{t('adm.q.none')}</p> : <>
+          <p><b>{t('adm.q.source')}</b> <code>{st.source}</code> · {t('adm.q.loaded')} {new Date(st.loaded_at).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'medium' })}</p>
+          <p><b>{t('adm.q.queries')}</b> : {st.queries}{st.query_ids.length ? ' (' + st.query_ids.join(', ') + ')' : ''}</p>
+          <p className="muted">{t('adm.q.limits', { rows: st.limits.rows, timeout: st.limits.timeout_s, mb: Math.round(st.limits.response_bytes / 1048576) })}</p>
+          <h3>{t('adm.q.endpoints')}</h3>
+          <div className="adm-wrap"><table className="adm-table">
+            <thead><tr><th>{t('adm.q.col.id')}</th><th>{t('adm.q.col.label')}</th><th>{t('adm.q.col.kind')}</th><th>{t('adm.q.col.host')}</th><th>{t('adm.q.col.auth')}</th></tr></thead>
+            <tbody>{st.endpoints.map(e => (
+              <tr key={e.id}><td data-l={t('adm.q.col.id')}><code>{e.id}</code>{e.id === st.default_endpoint && <span className="set-chip on" style={{ marginLeft: 6 }}>{t('adm.q.default')}</span>}</td>
+                <td data-l={t('adm.q.col.label')}>{e.label}</td><td data-l={t('adm.q.col.kind')}>{e.kind}{e.provider ? ' · ' + e.provider : ''}</td>
+                <td data-l={t('adm.q.col.host')}>{e.host ?? '—'}</td>
+                <td data-l={t('adm.q.col.auth')}>{e.auth_ref ? <><code>{e.auth_ref}</code> <span className={'set-chip ' + (e.auth_resolved ? 'on' : 'warn')}>{t(e.auth_resolved ? 'adm.q.auth.ok' : 'adm.q.auth.missing')}</span></> : '—'}</td></tr>))}</tbody>
+          </table></div>
+        </>}
+        <h3>{t('adm.q.warnings')}</h3>
+        {!st.warnings.length ? <p className="muted">{t('adm.q.warnings.none')}</p> : (
+          <div className="adm-wrap"><table className="adm-table" data-testid="adm-qcfg-warnings">
+            <thead><tr><th>{t('adm.q.col.where')}</th><th>{t('adm.q.col.msg')}</th></tr></thead>
+            <tbody>{st.warnings.map((w, i) => (
+              <tr key={i}><td data-l={t('adm.q.col.where')}><code>{w.file}{w.line ? ':' + w.line : ''} {w.path}</code></td><td data-l={t('adm.q.col.msg')}>{w.message}</td></tr>))}</tbody>
+          </table></div>)}
+        <div className="row" style={{ marginTop: 8 }}><Button icon="rotate" data-testid="adm-qcfg-reload" disabled={busy} onClick={() => void reload()}>{t('adm.q.reload')}</Button></div>
+      </div>}
+    </Card>
   )
 }

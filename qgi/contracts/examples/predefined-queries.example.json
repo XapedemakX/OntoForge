@@ -1,0 +1,200 @@
+{
+ "contract_version": "0.2.0",
+ "queries": [
+  {
+   "id": "brands",
+   "labels": {
+    "fr": "Toutes les marques",
+    "en": "All brands"
+   },
+   "descriptions": {
+    "fr": "Marques et leur nom.",
+    "en": "Brands and their name."
+   },
+   "group": "catalogue",
+   "tags": [
+    "marque"
+   ],
+   "order": 10,
+   "auto_run": true,
+   "tree": {
+    "root": {
+     "var": "brand",
+     "class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+    },
+    "select": [
+     {
+      "var": "brand"
+     },
+     {
+      "var": "brand",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName"
+     }
+    ],
+    "limit": 100
+   }
+  },
+  {
+   "id": "models_by_brand",
+   "labels": {
+    "fr": "Modèles d'une marque",
+    "en": "Models of a brand"
+   },
+   "descriptions": {
+    "fr": "Modèles fabriqués par la marque choisie (casse et accents ignorés).",
+    "en": "Models made by the chosen brand (case and accents ignored)."
+   },
+   "group": "catalogue",
+   "tags": [
+    "marque",
+    "modèle"
+   ],
+   "order": 20,
+   "tree": {
+    "root": {
+     "var": "model",
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel"
+    },
+    "steps": [
+     {
+      "from_var": "model",
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_var": "brand",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand"
+     }
+    ],
+    "filters": [
+     {
+      "var": "brand",
+      "kind": "equals",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "Renault",
+      "fold": true
+     }
+    ],
+    "select": [
+     {
+      "var": "model"
+     },
+     {
+      "var": "model",
+      "property_iri": "https://w3id.org/ontoforge/automaint#modelName"
+     }
+    ],
+    "limit": 100
+   },
+   "parameters": [
+    {
+     "name": "brand",
+     "type": "text",
+     "labels": {
+      "fr": "Marque",
+      "en": "Brand"
+     },
+     "default": "Renault",
+     "constraints": {
+      "min_length": 1,
+      "max_length": 80
+     },
+     "binds": [
+      "/filters/0/value"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vehicles_by_fuel",
+   "labels": {
+    "fr": "Véhicules par carburant",
+    "en": "Vehicles by fuel"
+   },
+   "group": "parc",
+   "order": 30,
+   "tree": {
+    "root": {
+     "var": "vehicle",
+     "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle"
+    },
+    "steps": [
+     {
+      "from_var": "vehicle",
+      "property_iri": "https://w3id.org/ontoforge/automaint#hasEngine",
+      "to_var": "engine",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Engine"
+     },
+     {
+      "from_var": "engine",
+      "property_iri": "https://w3id.org/ontoforge/automaint#usesFuel",
+      "to_var": "fuel",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#FuelType"
+     }
+    ],
+    "filters": [
+     {
+      "var": "fuel",
+      "kind": "in_values",
+      "values": [
+       "https://w3id.org/ontoforge/automaint#Diesel"
+      ],
+      "is_iri": true
+     }
+    ],
+    "select": [
+     {
+      "var": "vehicle"
+     }
+    ],
+    "limit": 200
+   },
+   "parameters": [
+    {
+     "name": "fuel",
+     "type": "vocabulary_value",
+     "labels": {
+      "fr": "Carburant",
+      "en": "Fuel"
+     },
+     "default": "https://w3id.org/ontoforge/automaint#Diesel",
+     "constraints": {
+      "vocabulary": {
+       "kind": "individual",
+       "class": "https://w3id.org/ontoforge/automaint#FuelType"
+      }
+     },
+     "binds": [
+      "/filters/0/values/0"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "repair_orders_since",
+   "labels": {
+    "fr": "Ordres de réparation ouverts depuis une date",
+    "en": "Repair orders opened since a date"
+   },
+   "group": "atelier",
+   "tags": [
+    "date"
+   ],
+   "order": 40,
+   "endpoint": "project-store",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT DISTINCT ?order WHERE {\n  ?order a am:RepairOrder ;\n         am:openedAt ?opened .\n  FILTER(?opened >= ?since)\n}\nLIMIT 1000",
+   "parameters": [
+    {
+     "name": "since",
+     "type": "date",
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "labels": {
+      "fr": "Depuis le",
+      "en": "Since"
+     },
+     "default": "2025-01-01",
+     "constraints": {
+      "min": "2000-01-01"
+     }
+    }
+   ]
+  }
+ ]
+}

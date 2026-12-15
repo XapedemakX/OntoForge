@@ -119,8 +119,8 @@ def test_sec14_constraints_match_pyproject_pins():
     pins = re.findall(r'"([A-Za-z0-9_.-]+)(?:\[[a-z]+\])?==([0-9][^"]*)"', py)
     assert len(pins) >= 14
     for name, ver in pins:
-        if name in ("pytest", "graphql-core"):
-            continue  # extra dev : hors des images
+        if name in ("pytest", "graphql-core", "jsonschema"):
+            continue  # extra dev : hors des images (jsonschema : L71, validation des contrats QGI)
         assert cons.get(name.lower().replace("_", "-")) == ver, f"{name} {ver} != contraintes {cons.get(name.lower())}"
     assert "pytest" not in cons
 

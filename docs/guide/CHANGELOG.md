@@ -2,6 +2,38 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L72 : cœur TypeScript du composant QGI (déc. 2026) {#l72-qgi-coeur-ts}
+
+Aucun changement visible dans OntoForge : les écrans n'utilisent pas encore le nouveau paquet.
+
+- **Cœur TypeScript** (`qgi/packages/core`) : analyse de la phrase libre, arbre de requête, SPARQL, autocomplétion et requêtes prédéfinies, utilisables dans un navigateur, sous Node ou dans Electron ; résultats identiques à ceux d'OntoForge, au caractère près, sur tout le jeu de tests communs.
+- Décision D-L72-01 (à confirmer) : nom du paquet, alignement de l'autocomplétion de l'écran sur le serveur.
+## L74 : requêtes prédéfinies et endpoints nommés (déc. 2026) {#l74-requetes-predefinies}
+
+- **Requêtes prédéfinies** : un fichier de configuration de l'instance (YAML ou JSON) peut proposer des requêtes prêtes à l'emploi, rangées par groupes, avec des paramètres typés (texte, nombre, date, liste, valeur du projet). Elles apparaissent en haut de l'écran Requêtes ; sans fichier, rien ne change.
+- **Endpoints nommés** : le même fichier déclare les sources interrogeables, choisies par leur nom (aucune adresse ni secret dans la page). Les secrets restent côté serveur (Secret Manager sur Cloud Run).
+- **Sécurité** : lecture seule revalidée, lignes, délai et taille des réponses plafonnés par le serveur, adresses internes refusées après résolution DNS, redirections refusées.
+- **Administration › Requêtes** : état du fichier, entrées ignorées avec leur ligne, rechargement sans redémarrage.
+- Décision D-L74-01 (à confirmer).
+
+## L71 : référence du composant QGI pilotée par le vocabulaire (déc. 2026) {#l71-qgi-reference}
+
+Aucun changement visible dans OntoForge : la recherche libre et la génération SPARQL donnent exactement les mêmes résultats.
+
+- **Recherche et SPARQL sans lecture directe de l'ontologie** : l'analyse d'une phrase et la génération SPARQL ne lisent plus qu'un vocabulaire JSON exporté du projet, première étape du portage vers le composant QGI.
+- **Périmètre du composant** (décision de Jerem) : QGI produit l'arbre de requête et le SPARQL ; les traductions Cypher et Curiosity restent une fonction d'OntoForge.
+- **Contrats ajoutés** : requêtes prédéfinies dans un fichier de configuration (paramètres typés, liés sans concaténation de texte) et endpoints configurables (liste blanche, aucun secret dans la page) ; leur écran viendra à un lot suivant.
+- Corrections : une requête avec un décalage négatif est refusée au lieu de produire un SPARQL invalide.
+- Décision D-L71-01 (à confirmer).
+
+## L70 : cadrage du composant de requêtage QGI (déc. 2026) {#l70-qgi-cadrage}
+
+Aucun changement visible dans OntoForge : lot de préparation.
+
+- **Projet de composant indépendant** : la vue « Requêtes » (barre libre, phrase guidée, SPARQL libre, traductions, bibliothèque) pourra être réutilisée dans d'autres applications sous le nom de travail QGI, OntoForge restant son premier client. Architecture et inventaire de ce qu'il faut découpler : `docs/qgi/`.
+- **Contrats** (arbre de requête, vocabulaire, configuration, événements, adaptateurs) et **jeu de tests communs** tiré du comportement actuel sur l'exemple automaint : `qgi/`.
+- Décision D-L70-01 (à confirmer) : nom, licence, périmètre de la première version.
+
 ## L69 : critères combinés dans la phrase guidée (déc. 2026) {#l69-phrase-guidee-logique}
 
 Guide : « Requêtes : requêtage interactif », étape 3.

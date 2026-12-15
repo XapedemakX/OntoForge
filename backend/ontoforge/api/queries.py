@@ -1,20 +1,23 @@
 """Requêtage interactif façon Sparnatural (L15, CONTRACTS §6) : suggestions, génération, exécution, requêtes sauvegardées."""
 from __future__ import annotations
 
+import copy
 import re
 from typing import Any, Callable, Literal, Optional, Union
 
 from fastapi import APIRouter, Body, HTTPException, Query
-from pydantic import BaseModel, Field, ValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .. import localize
 from ..core.onto_model import RDFS, local_name
-from ..queries import builder, endpoint as ep_mod, options as opt_mod, saved, search as search_mod
+from ..queries import builder, endpoint as ep_mod, instance_config, named_endpoints, options as opt_mod, predefined as predef, saved, search as search_mod
 from ..localstore import runner as local_runner, store as local_store
 from ..queries.builder import GuidedError, GuidedQuery
 from ..settings import store as settings_store
 from ..settings.models import EndpointConfig
-from ._common import check_target, dump, load_project
+from ..queries.vocabulary_export import project_vocabulary
+from ._common import check_target, dump, load_project, load_shared
 
 router = APIRouter(prefix="/api/projects/{pid}", tags=["query-builder"])
 _NAMEISH = re.compile(r"(name|label|title|designation|libelle|nom)", re.I)
@@ -53,6 +56,7 @@ class RunRequest(BaseModel):
     sparql: Optional[str] = None
     endpoint_id: Optional[str] = None
     endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
+    config_endpoint: Optional[str] = Field(None, max_length=64)   # L74 : endpoint nommé de la configuration d'instance (liste blanche)
     limit: int = 100
 
 
@@ -136,7 +140,7 @@ def build(pid: str, body: BuildRequest) -> Any:
     target = check_target(body.target or p.target)
     try:
         pg = run_analysis(p, target)
-        out = dump(builder.build_all(body.guided, p.onto, pg, p.onto.meta.prefixes))
+        out = dump(builder.build_all(body.guided, p.onto, pg, p.onto.meta.prefixes, vocab=_vocabulary(pid, None)))
         lg = localize.ui_lang()
         for k in ("notes", "warnings"):
             if k in out:
@@ -151,11 +155,24 @@ def run(pid: str, body: RunRequest) -> Any:
     p = load_project(pid)
     if (body.guided is None) == (body.sparql is None):
         raise HTTPException(status_code=422, detail="Fournir exactement l'un de « guided » ou « sparql ».")
-    ep_id, execute = _executor(p, body.endpoint_id, body.endpoint)
+    if body.config_endpoint is not None:   # L74 : proxy d'exécution QGI (qgi/contracts/host-proxy.md) : erreurs {detail, code, status}
+        if body.endpoint is not None or body.endpoint_id is not None:
+            return _proxy_error(422, "invalid-query", "« config_endpoint » exclut « endpoint » et « endpoint_id ».")
+        try:
+            ep_id, execute = _named_executor(p, body.config_endpoint)
+        except HTTPException as exc:
+            return _proxy_error(exc.status_code, ep_mod.qgi_code(exc.status_code), str(exc.detail))
+        if not instance_config.free_sparql_allowed(instance_config.current(), ep_id, pid, _role(pid)):
+            # revue S-03 : requête libre (SPARQL ou arbre) fermée par défaut sur un endpoint qui porte un identifiant serveur
+            return _proxy_error(403, "not-configured", f"Requêtes libres non autorisées sur l'endpoint « {ep_id} » : "
+                                "seules ses requêtes prédéfinies s'y exécutent (réglage de l'administrateur).")
+        return _proxy_run(body, ep_id, execute, pid, p)
+    else:
+        ep_id, execute = _executor(p, body.endpoint_id, body.endpoint)
     edges: list[tuple[str, str, str]] = []
     try:
         if body.guided is not None:
-            sparql = builder.to_sparql(body.guided, p.onto, p.onto.meta.prefixes)
+            sparql = builder.to_sparql(body.guided, _vocabulary(pid, None), p.onto.meta.prefixes)
             edges = [((s.to_var, s.from_var) if s.inverse else (s.from_var, s.to_var)) + (s.property_iri,)
                      for s in body.guided.steps if not s.negated]
             limit = min(body.limit, body.guided.limit or body.limit)
@@ -376,13 +393,22 @@ class SearchRequest(BaseModel):
     endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
 
 
-def _parse(p: Any, body: SearchRequest) -> search_mod.Analysis:
+def _vocabulary(pid: str, lang: Optional[str]) -> Any:
+    """L71 : vocabulaire QGI du projet (``vocabulary_from_project``), seul intrant de la recherche ; instance partagée en lecture
+    (``load_shared``) pour que le vocabulaire calculé soit réutilisé tant que ``project.json`` ne change pas."""
+    return project_vocabulary(load_shared(pid), _lang(lang))
+
+
+def _parse(pid: str, body: SearchRequest) -> search_mod.Analysis:
+    v = _vocabulary(pid, body.lang)
     try:
-        return search_mod.parse(body.text, p.onto, p.shapes, _lang(body.lang), localize.ui_lang())
+        return search_mod.parse(body.text, v, _lang(body.lang), localize.ui_lang())
     except GuidedError as exc:  # IRI invalide dans l'ontologie elle-même : analyse rendue sans requête
         a = search_mod.Analysis()
+        a.msg_lang = "en" if localize.ui_lang() == "en" else "fr"
+        a.text = body.text
         a.tokens = search_mod.tokenize(body.text)
-        a.notes.append(str(exc))
+        a.note("analysis_error", message=str(exc))
         return a
 
 
@@ -391,7 +417,7 @@ def search_vocab(pid: str, lang: Optional[str] = None, glossary: bool = False) -
     """Vocabulaire d'autocomplétion : classes, relations, attributs, valeurs connues (sans endpoint).
     `glossary=true` (saisie de l'assistant) ajoute les termes du glossaire de l'atelier et leurs synonymes."""
     p = load_project(pid)
-    out = search_mod.vocab(p.onto, p.shapes, _lang(lang))
+    out = search_mod.vocab(_vocabulary(pid, lang), _lang(lang))
     if glossary and p.workshop is not None:
         terms = [{"kind": "term", "iri": None, "label": g.term, "terms": [g.term, *g.synonyms]}
                  for g in p.workshop.glossary if g.term.strip()][:search_mod.MAX_VOCAB]
@@ -402,8 +428,8 @@ def search_vocab(pid: str, lang: Optional[str] = None, glossary: bool = False) -
 @router.post("/query/search/parse")
 def search_parse(pid: str, body: SearchRequest) -> Any:
     """Analyse déterministe : jetons annotés, requête guidée, SPARQL. N'exécute rien."""
-    p = load_project(pid)
-    return _parse(p, body).to_json()
+    load_project(pid)
+    return _parse(pid, body).to_json()
 
 
 @router.post("/query/search/live")
@@ -411,7 +437,7 @@ def search_live(pid: str, body: SearchRequest) -> Any:
     """Analyse puis exécution en lecture seule (SELECT généré par le serveur seulement, jamais le texte de l'utilisateur).
     Erreur d'exécution rendue dans `run_error` (l'analyse reste affichée)."""
     p = load_project(pid)
-    a = _parse(p, body)
+    a = _parse(pid, body)
     out = a.to_json()
     out["result"] = out["run_error"] = None
     if not a.sparql:
@@ -448,4 +474,218 @@ def search_live(pid: str, body: SearchRequest) -> Any:
                                             for s in a.guided.steps if not s.negated] if a.guided else [])
     r["endpoint_id"] = ep_id
     out["result"] = r
+    return out
+
+
+# ---- configuration d'instance : endpoints nommés et requêtes prédéfinies (L74) -----------------------------------------------
+
+def _proxy_error(status: int, code: str, message: str, retry_after: Optional[int] = None, **extra: Any) -> JSONResponse:
+    """Erreur du proxy d'exécution QGI : ``{detail, code, status, …}`` (code de events.schema.json, $defs/error ; host-proxy.md)."""
+    return JSONResponse(status_code=status, content={"detail": message[:500], "code": code, "status": status, **extra},
+                        headers={"Retry-After": str(retry_after)} if retry_after else None)
+
+
+def _proxy_run(body: "RunRequest", ep_id: str, execute: Callable[[str, int], ep_mod.QueryResult], pid: str, p: Any) -> Any:
+    edges: list[tuple[str, str, str]] = []
+    try:
+        if body.guided is not None:
+            sparql = builder.to_sparql(body.guided, _vocabulary(pid, None), p.onto.meta.prefixes)
+            edges = [((s.to_var, s.from_var) if s.inverse else (s.from_var, s.to_var)) + (s.property_iri,)
+                     for s in body.guided.steps if not s.negated]
+            limit = min(body.limit, body.guided.limit or body.limit)
+        else:
+            sparql, limit = body.sparql or "", body.limit
+        res = execute(sparql, limit)
+    except GuidedError as exc:
+        return _proxy_error(422, "invalid-query", str(exc))
+    except ep_mod.EndpointError as exc:
+        return _proxy_error(exc.status, exc.code, str(exc), exc.retry_after)
+    out = res.model_dump(mode="json")
+    out["graph"] = ep_mod.graph_preview(res, edges)
+    out["endpoint_id"] = ep_id
+    return out
+
+
+def _named_executor(p: Any, eid: str) -> tuple[str, Callable[[str, int], ep_mod.QueryResult]]:
+    """Endpoint nommé de la configuration d'instance, choisi par id dans la liste blanche (404 sinon)."""
+    ep = instance_config.current().endpoint(eid)
+    if ep is None:
+        raise HTTPException(status_code=404, detail=f"Endpoint nommé « {eid[:64]} » inconnu de la configuration de l'instance.")
+    return ep.id, lambda q, n: named_endpoints.execute(p, ep, q, n)
+
+
+class PredefinedRun(BaseModel):
+    values: dict[str, Union[str, int, float, bool, None]] = Field(default_factory=dict)
+    endpoint: Optional[str] = Field(None, max_length=64)
+    limit: Optional[int] = Field(None, ge=1, le=ep_mod.HARD_LIMIT)
+    lang: Optional[str] = Field(None, max_length=10)
+
+    @field_validator("values")
+    @classmethod
+    def _bounded(cls, v: dict) -> dict:
+        if len(v) > 10:
+            raise ValueError("10 paramètres au plus")
+        if any(len(k) > 31 for k in v):
+            raise ValueError("nom de paramètre trop long")
+        if any(isinstance(x, str) and len(x) > 2000 for x in v.values()):
+            raise ValueError("valeur trop longue")
+        return v
+
+
+def _ui(lang: Optional[str]) -> str:
+    return lang if lang in ("fr", "en") else localize.ui_lang()
+
+
+def _role(pid: str) -> Optional[str]:
+    from ..collab import access
+    c = access.current()
+    return access.role_for(pid, c.identity) if c is not None else "owner"
+
+
+def _is_admin() -> bool:
+    from ..collab import access
+    c = access.current()
+    return c is None or c.identity.is_admin
+
+
+def _param_view(prm: dict[str, Any], lang: str, vocab: Any) -> dict[str, Any]:
+    c = prm.get("constraints", {})
+    out: dict[str, Any] = {"name": prm["name"], "type": prm["type"], "label": instance_config.pick(prm["labels"], lang),
+                           "description": instance_config.pick(prm.get("descriptions"), lang) or None,
+                           "required": prm.get("required", True), "default": prm.get("default"), "datatype": prm.get("datatype")}
+    cons = {k: c[k] for k in ("min_length", "max_length", "min", "max", "integer") if k in c}
+    if prm["type"] == "choice":
+        cons["choices"] = [{"value": ch["value"], "label": instance_config.pick(ch.get("labels"), lang) or str(ch["value"])} for ch in c["choices"]]
+    if prm["type"] == "vocabulary_value":
+        spec = c.get("vocabulary", {})
+        cons["vocabulary"] = {"kind": spec.get("kind")}
+        cons["choices"] = _vocab_choices(spec, vocab, lang)
+    out["constraints"] = cons
+    return out
+
+
+def _vocab_choices(spec: dict[str, Any], vocab: Any, lang: str) -> list[dict[str, Any]]:
+    """Valeurs proposées pour un paramètre « valeur du vocabulaire » (100 au plus), d'après le vocabulaire du projet."""
+    if vocab is None:
+        return []
+    kind, out = spec.get("kind"), []
+    lab = lambda e, i: instance_config.pick(e.get("labels"), lang) or local_name(i)  # noqa: E731
+    if kind == "class":
+        out = [{"value": i, "label": lab(e, i)} for i, e in vocab.classes.items()]
+    elif kind == "individual":
+        for i, ind in vocab.individuals.items():
+            if not spec.get("class") or any(spec["class"] in vocab.up(t) for t in ind.get("types", [])):
+                out.append({"value": i, "label": lab(ind, i)})
+    elif kind == "literal":
+        seen = set()
+        for x in vocab.literals:
+            if (not spec.get("property") or x["property"] == spec["property"]) and x["value"] not in seen:
+                seen.add(x["value"])
+                out.append({"value": x["value"], "label": x["value"]})
+    return sorted(out, key=lambda x: str(x["label"]).lower())[:100]
+
+
+def _entry_view(e: dict[str, Any], cfg: Any, lang: str, vocab: Any) -> dict[str, Any]:
+    return {"id": e["id"], "label": instance_config.pick(e["labels"], lang),
+            "description": instance_config.pick(e.get("descriptions"), lang) or None, "group": e.get("group") or None,
+            "tags": e.get("tags", []), "order": e.get("order", 0), "kind": "tree" if "tree" in e else "sparql",
+            "auto_run": bool(e.get("auto_run")) and all(p.get("default") is not None or not p.get("required", True) for p in e.get("parameters", [])),
+            "endpoint": e.get("endpoint"), "pinned_endpoint": bool(e.get("endpoint")),
+            "parameters": [_param_view(prm, lang, vocab) for prm in e.get("parameters", [])]}
+
+
+def _visible_entries(pid: str) -> tuple[Any, list[dict[str, Any]], Any]:
+    p = load_shared(pid)
+    cfg = instance_config.current()
+    vocab = _vocabulary(pid, None) if cfg.queries else None
+    role = _role(pid)
+    return cfg, [e for e in cfg.queries if instance_config.visible(cfg, e, pid, p.name, role, vocab)], vocab
+
+
+@router.get("/query/endpoints")
+def named_endpoints_list(pid: str, lang: Optional[str] = None) -> Any:
+    """Endpoints nommés de la configuration d'instance : id, libellé, type (jamais d'URL, d'hôte ni de nom de secret)."""
+    load_project(pid)
+    cfg = instance_config.current()
+    lg = _ui(lang)
+    return {"configured": cfg.present and bool(cfg.queries or cfg.endpoints), "endpoints": [e.public(lg) for e in cfg.endpoints],
+            "default_endpoint": cfg.default_endpoint}
+
+
+@router.get("/query/predefined")
+def predefined_list(pid: str, lang: Optional[str] = None) -> Any:
+    """Requêtes prédéfinies visibles pour ce projet et ce rôle, libellés dans la langue demandée (sans le SPARQL)."""
+    load_project(pid)
+    cfg, entries, vocab = _visible_entries(pid)
+    lg = _ui(lang)
+    out: dict[str, Any] = {"configured": cfg.present and bool(cfg.queries), "queries": [_entry_view(e, cfg, lg, vocab) for e in entries],
+                           "endpoints": [e.public(lg) for e in cfg.endpoints], "default_endpoint": cfg.default_endpoint,
+                           "limits": {"rows": instance_config.server_max_rows(), "timeout_s": instance_config.server_max_timeout()}}
+    if _is_admin() and cfg.present:
+        out["admin"] = {"warnings": len(cfg.notices)}
+    return out
+
+
+@router.post("/query/predefined/{qid}/run")
+def predefined_run(pid: str, qid: str, body: PredefinedRun) -> Any:
+    """Exécute une requête prédéfinie : paramètres liés par ``predefined.bind`` (jamais concaténés), endpoint de la liste blanche,
+    lecture seule revalidée, bornes du serveur, ligne au journal d'activité du projet."""
+    p = load_project(pid)
+    cfg, entries, vocab = _visible_entries(pid)
+    entry = next((e for e in entries if e["id"] == qid), None)
+    if entry is None:
+        return _proxy_error(404, "not-configured", "Requête prédéfinie introuvable.")
+    pinned = entry.get("endpoint")
+    if pinned and body.endpoint and body.endpoint != pinned:
+        return _proxy_error(422, "not-configured", f"Cette requête s'exécute seulement sur l'endpoint « {pinned} ».")
+    eid = body.endpoint or cfg.endpoint_for(entry)
+    ep = cfg.endpoint(eid)
+    if ep is None:
+        return _proxy_error(404, "not-configured", f"Endpoint nommé « {str(eid)[:64]} » inconnu de la configuration de l'instance.")
+    try:
+        sparql = predef.bind(entry, body.values, vocab)
+    except predef.PredefinedError as exc:
+        m = re.match(r"^/parameters/(\d+)", exc.path)
+        prms = entry.get("parameters", [])
+        name = prms[int(m.group(1))]["name"] if m and int(m.group(1)) < len(prms) else None
+        return _proxy_error(422, "invalid-document", (f"{name} : " if name else "") + exc.message, path=exc.path, parameter=name)
+    tree_limit = (entry.get("tree") or {}).get("limit")
+    requested = min(x for x in (body.limit, tree_limit) if x) if (body.limit or tree_limit) else None
+    try:
+        res = named_endpoints.execute(p, ep, sparql, requested)
+    except ep_mod.EndpointError as exc:
+        return _proxy_error(exc.status, exc.code, str(exc), exc.retry_after)
+    _log_run(pid, qid, ep.id)
+    out = res.model_dump(mode="json")
+    steps = (entry.get("tree") or {}).get("steps", [])
+    out["graph"] = ep_mod.graph_preview(res, [((s["to_var"], s["from_var"]) if s.get("inverse") else (s["from_var"], s["to_var"])) + (s["property_iri"],)
+                                              for s in steps if not s.get("negated")])
+    out["endpoint_id"] = ep.id
+    out["predefined_id"] = qid
+    return out
+
+
+def _log_run(pid: str, qid: str, eid: str) -> None:
+    from ..collab import access
+    c = access.current()
+    access.log(pid, c.identity.user if c is not None else access.LOCAL_USER, "predefined", query=qid, endpoint=eid)
+
+
+@router.get("/query/qgi-config")
+def qgi_config(pid: str) -> Any:
+    """Fragment de configuration QGI (``config.schema.json``) pour un composant en mode « adaptateur d'exécution par proxy » :
+    endpoints vus du navigateur (tous ``kind: host``, exécutés par ce serveur ; ni URL, ni en-tête, ni ``auth_ref``), endpoint par
+    défaut et requêtes prédéfinies visibles pour ce projet et ce rôle, au format ``predefined-queries.schema.json`` (le cœur peut
+    les valider et les lier pour un aperçu ; l'exécution passe toujours par ``POST /query/predefined/{qid}/run``, qui relie côté serveur)."""
+    load_project(pid)
+    cfg, entries, _ = _visible_entries(pid)
+    out: dict[str, Any] = {"contract_version": "0.2.0", "read_only": True,
+                           "endpoint_policy": {"allowed_hosts": [], "user_urls": False, "deny_private_networks": True}}
+    if cfg.endpoints:
+        out["endpoints"] = [{"id": e.id, "labels": dict(e.labels), "kind": "host", "provider": "ontoforge",
+                             "max_rows": min(e.max_rows, instance_config.server_max_rows()),
+                             "timeout_s": min(e.timeout_s, instance_config.server_max_timeout())} for e in cfg.endpoints]
+        out["default_endpoint"] = cfg.default_endpoint
+    if entries:
+        out["predefined_queries"] = {"contract_version": "0.2.0", "queries": [copy.deepcopy(e) for e in entries]}
     return out

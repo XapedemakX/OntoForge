@@ -1,0 +1,14 @@
+{
+ "contract_version": "0.2.0",
+ "modes": ["search", "guided", "free"],
+ "predefined_queries": "queries/predefined.yaml",
+ "endpoints": [
+  { "id": "catalogue", "labels": { "fr": "Catalogue public", "en": "Public catalogue" }, "kind": "sparql-http",
+    "url": "https://sparql.example.org/catalogue/query", "method": "POST", "headers": { "Accept": "application/sparql-results+json" },
+    "timeout_s": 20, "max_rows": 500, "read_only": true, "auth_ref": "catalogue-reader" },
+  { "id": "via-host", "labels": { "fr": "Proxy de l'application", "en": "Application proxy" }, "kind": "host", "provider": "app-proxy" }
+ ],
+ "default_endpoint": "catalogue",
+ "endpoint_policy": { "allowed_hosts": ["sparql.example.org"], "user_urls": false, "deny_private_networks": true },
+ "providers": { "vocabulary": "default", "executor": "app-proxy" }
+}

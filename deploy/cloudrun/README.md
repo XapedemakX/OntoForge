@@ -258,6 +258,36 @@ gcloud builds triggers delete ontoforge-deploy-main --region=$REGION            
 Pour suspendre le déploiement automatique sans le supprimer : console, Cloud Build > Déclencheurs > « Désactiver ». Le coût d'une construction (machine `E2_HIGHCPU_8`, une dizaine de minutes)
 reste de quelques centimes ; une alerte de budget (étape « Coûts ») reste recommandée.
 
+## 9. Requêtes prédéfinies et endpoints nommés (L74, facultatif)
+
+Sans fichier, rien ne change. Le fichier de configuration d'instance (format : `docs/qgi/ARCHITECTURE.md`, section « Configuration d'instance » ; exemple : `qgi/contracts/examples/ontoforge-instance.automaint.yaml`) ne contient **aucun secret**.
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `ONTOFORGE_QUERY_CONFIG` | chemin du fichier (YAML ou JSON) | `query-config.yaml` du dossier des données (`/data`, le bucket) |
+| `ONTOFORGE_QUERY_MAX_ROWS` | plafond de lignes de toute exécution sur un endpoint nommé | 1000 (5000 au plus) |
+| `ONTOFORGE_QUERY_MAX_TIMEOUT_S` | délai maximal | 30 (1 à 300) |
+| `ONTOFORGE_QUERY_MAX_RESPONSE_MB` | taille maximale d'une réponse d'endpoint HTTP | 8 (1 à 64) |
+| `ONTOFORGE_QUERY_ENDPOINT_CONCURRENCY` | appels simultanés au plus vers un même endpoint HTTP (503 + `Retry-After` au-delà) | 4 (1 à 16) |
+| `ONTOFORGE_ENDPOINT_AUTH_<NOM>` | secret désigné par `auth_ref: <nom>` (majuscules, autres caractères en `_`) : `bearer:<jeton>` ou `basic:<identifiant>:<mot de passe>` | aucun |
+
+1. Déposer le fichier (et le fichier de requêtes qu'il cite, dans le même dossier) dans le bucket : `gcloud storage cp query-config.yaml predefined.json gs://$BUCKET/`.
+2. Un endpoint qui porte un `auth_ref` doit être en `https://` ; ses requêtes libres sont fermées sauf `endpoint_access.<id>.free_sparql: true`. Ajouter l'hôte de chaque endpoint `sparql-http` à `endpoint_policy.allowed_hosts` du fichier ET à `ONTOFORGE_EGRESS_ALLOW` de `deploy/cloudrun/env.yaml` (les deux listes s'appliquent).
+3. Secret d'un endpoint (exemple `auth_ref: catalogue-reader`) : le créer dans Secret Manager, le donner au compte d'exécution, l'ajouter aux secrets du service.
+
+```powershell
+Set-Content -NoNewline -Encoding ascii -Path $env:TEMP\of-cat.txt -Value "bearer:<jeton>"
+gcloud secrets create ontoforge-endpoint-catalogue --replication-policy=automatic --data-file="$env:TEMP\of-cat.txt"
+Remove-Item $env:TEMP\of-cat.txt
+gcloud secrets add-iam-policy-binding ontoforge-endpoint-catalogue --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
+gcloud run services update ontoforge --region $REGION `
+  --update-secrets "ONTOFORGE_ENDPOINT_AUTH_CATALOGUE_READER=ontoforge-endpoint-catalogue:latest"
+```
+
+4. Après un changement du fichier : Administration › Requêtes › « Recharger » (aucun redémarrage). Après un changement de secret : nouvelle révision (commande ci-dessus). Les entrées invalides sont ignorées et listées avec leur ligne dans le même onglet.
+
+À VÉRIFIER au premier essai : `--update-secrets` garde les secrets déjà posés (`ONTOFORGE_SECRET_KEY`, `ONTOFORGE_AUTH_USERS`) ; documentation Google non relue ici. Repli : redonner tous les secrets avec `--set-secrets` (étape 5) en ajoutant le nouveau. Le déclencheur (§8) redonne `--set-secrets` sans ce secret : l'ajouter aussi dans `deploy/cloudrun/cloudbuild-trigger.yaml` si un endpoint l'utilise.
+
 ## Coûts et arrêt
 
 Avec `--min-instances 0`, Cloud Run ne facture que pendant les requêtes ; le bucket et les secrets coûtent quelques centimes par mois.

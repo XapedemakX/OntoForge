@@ -69,3 +69,9 @@ API Curiosity (`Q().StartAt`, `OutMany`, accesseurs `Get*`, `Emit`) : documentat
 - Rétrocompatibilité : un groupe tout ET de critères simples redevient la liste de filtres linéaire (SPARQL identique) ; tester l'égalité texte des deux SPARQL.
 - `translate` rend `EXISTS` en `EXISTS { MATCH … WHERE … }` côté Cypher ; Curiosity ne traduit pas `EXISTS` (note `[curiosity]`). Test d'équivalence structurelle : même nombre de `||`/`OR`, de négations (hors `IS NOT NULL`) et de sous-motifs.
 - Comptes attendus calculés à la main sur automaint (données de démo) dans `tests/test_l69_guided_logic.py::CASES` : y ajouter tout nouveau cas.
+
+## Jeu de tests communs et contrats (L70, QGI)
+- Tout comportement de la recherche libre ou de la phrase guidée est figé dans `qgi/fixtures/` (phrase → arbre → SPARQL → comptes sur automaint, Cypher et Curiosity par cible ; `partial` si la Query API est incomplète). Après un changement voulu : `python3 qgi/tools/export_fixtures.py`, relire le diff, commiter avec le code ; `tests/test_l70_qgi.py` échoue sinon.
+- Les cas viennent des tests (`test_l68_search_or.py::EXPECTED`/`OTHERS`, `test_l69_guided_logic.py::CASES`) : y ajouter le cas, pas dans les fixtures.
+- Un champ ajouté à `GuidedQuery`, `Cond`, `QFilter`… doit l'être aussi dans `qgi/contracts/query-tree.schema.json` (test de dérive champ par champ) ; une borne changée (`MAX_LOGIC_*`) aussi dans `x-qgi-bounds`.
+- Positions des jetons = points de code Python ; un portage JavaScript compte en UTF-16 : convertir avant comparaison.

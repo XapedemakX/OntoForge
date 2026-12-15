@@ -1,0 +1,36 @@
+# Configuration d'instance OntoForge (L74) : requêtes prédéfinies et endpoints nommés, sur l'exemple automaint.
+# Emplacement : variable ONTOFORGE_QUERY_CONFIG, sinon $ONTOFORGE_DATA/query-config.yaml. Aucun secret ici : auth_ref est un NOM
+# résolu par le serveur (variable ONTOFORGE_ENDPOINT_AUTH_<NOM>, alimentée par Secret Manager sur Cloud Run).
+contract_version: "0.2.0"
+
+# Document predefined-queries.schema.json : fichier voisin (même dossier ou sous-dossier), ou objet en ligne.
+predefined_queries: predefined-queries.example.json
+
+endpoints:
+  - id: project-store
+    labels: { fr: "Triplestore du projet", en: "Project triplestore" }
+    kind: host
+    provider: ontoforge
+    max_rows: 1000
+  - id: catalogue
+    labels: { fr: "Catalogue public (exemple)", en: "Public catalogue (example)" }
+    kind: sparql-http
+    url: "https://sparql.example.org/catalogue/query"
+    method: POST
+    timeout_s: 5
+    max_rows: 500
+
+default_endpoint: project-store
+
+endpoint_policy:
+  allowed_hosts: ["sparql.example.org"]
+  user_urls: false
+
+# Extension OntoForge (hors contrat QGI) : restreindre une requête à des projets (IDENTIFIANTS de projet, jamais leur nom) ou à des rôles.
+predefined_access:
+  repair_orders_since: { roles: [owner, editor, reader] }
+
+# Extension OntoForge : requêtes libres (SPARQL ou arbre, écran Requêtes) sur un endpoint nommé. Défaut : permises sans auth_ref,
+# refusées sur un endpoint qui porte un auth_ref (son identifiant serveur ne sert qu'aux requêtes prédéfinies). Exemple d'ouverture :
+# endpoint_access:
+#   catalogue: { free_sparql: true, roles: [owner, editor] }

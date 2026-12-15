@@ -143,6 +143,12 @@ Avec l'authentification, un compte administrateur ouvre « Administration » (me
 
 ![Liste des projets vue par un administrateur : filtre Mes projets / Partagés avec moi / Tous, badge Administrateur](img/fr/admin-liste-projets.png "La liste vue par un administrateur : 1 le filtre, 2 le badge « Administrateur » sur un projet d'un autre compte, 3 le propriétaire.")
 
+### Configuration des requêtes de l'instance {#configuration-requetes-instance}
+
+L'onglet « Administration › Requêtes » (L74) montre le fichier de configuration lu (`ONTOFORGE_QUERY_CONFIG`, sinon `query-config.yaml` du dossier des données), les requêtes prédéfinies retenues, les endpoints nommés (identifiant, libellé, type, hôte, nom de l'identifiant serveur et s'il est trouvé, jamais sa valeur), les bornes du serveur et les avertissements. Une entrée invalide (requête, endpoint, règle d'accès) est ignorée : l'avertissement donne le fichier, la ligne, le chemin dans le fichier et le motif. « Recharger » relit le fichier sans redémarrer ; l'action est écrite au journal d'administration. Sans authentification (usage local), le même avertissement et le bouton « Recharger la configuration » apparaissent dans le panneau « Requêtes prédéfinies ». Format du fichier et déploiement : `deploy/cloudrun/README.md` (section 9) et `docs/qgi/ARCHITECTURE.md`.
+
+Règles d'accès (revue de sécurité) : `predefined_access.<requête>.projects` ne compare qu'à l'**identifiant** du projet (un nom se choisit librement à la création). Requêtes libres (SPARQL ou phrase guidée envoyées vers un endpoint nommé) : refusées par défaut sur un endpoint qui porte un identifiant serveur (`auth_ref`) ; `endpoint_access: {<id d'endpoint>: {free_sparql: true, projects: [...], roles: [...]}}` les ouvre et les restreint. Un `auth_ref` exige une URL `https://` ; les en-têtes de cadrage (`Host`, `Content-Length`, `Transfer-Encoding`…) sont refusés. Plafond d'appels simultanés par endpoint : `ONTOFORGE_QUERY_ENDPOINT_CONCURRENCY` (4).
+
 ## 4. Tableau de bord {#tableau-de-bord}
 
 ![Tableau de bord d'un projet : carte de Krakie, quatre étapes, constats restants par cible](img/fr/tableau-de-bord.png "Le tableau de bord : 1 la prochaine action recommandée, 2 les quatre étapes, 3 les constats restants par cible.")
@@ -666,6 +672,17 @@ Le mode SPARQL libre accepte une requête `SELECT`/`ASK`/`CONSTRUCT`/`DESCRIBE`,
 Suggestions de vocabulaire dans l'assistant (L65). La case « Suggestions de vocabulaire » sous la saisie de Krakie (décochée par défaut) propose pendant la frappe les classes, attributs, relations et termes du glossaire du projet, avec le même clavier que la barre de recherche. Rien n'est envoyé à l'assistant avant Envoyer.
 
 À savoir : les traductions Curiosity relèvent de la Query API, non vérifiée : tout est `À VÉRIFIER` ; la Query API ne renvoie que les nœuds de fin de traversée, donc les colonnes multiples se lisent en C# après coup. Aucun comptage, agrégat ou tri en langage naturel. « Toulouse » est cherché dans le nom affiché (l'ontologie AutoMaint n'a pas de propriété ville).
+
+### Requêtes prédéfinies {#requetes-predefinies}
+
+Quand l'administrateur de l'instance a fourni un fichier de configuration (L74), un panneau « Requêtes prédéfinies » s'affiche en haut de l'écran Requêtes ; sans fichier, rien ne change.
+
+1. Choisir une requête dans le menu (rangé par groupes). Sa description s'affiche, puis ses paramètres : texte, nombre, date, choix dans une liste ou valeur connue du projet (liste déroulante). Les valeurs par défaut sont préremplies ; un astérisque marque un paramètre obligatoire.
+2. Exécuter (bouton ou Entrée dans un champ). Une valeur invalide (vide, hors bornes, date mal écrite) est signalée sous le champ et rien n'est envoyé. Certaines requêtes s'exécutent dès qu'on les choisit.
+3. Les résultats s'affichent comme ailleurs (tableau, graphe, export CSV) ; le serveur plafonne le nombre de lignes et la durée.
+4. Source : quand la configuration propose plusieurs endpoints nommés, un sélecteur « Source » permet d'en choisir un par son nom (jamais d'adresse affichée). Une requête liée à sa source verrouille le sélecteur.
+
+Les valeurs saisies ne sont jamais recopiées telles quelles dans la requête : le serveur les vérifie et les insère comme des valeurs typées. Une requête dont les classes n'existent pas dans le projet n'est pas proposée. Chaque exécution apparaît dans l'activité du projet (« a exécuté une requête prédéfinie »).
 
 ## 13. Assistant plein écran {#assistant-plein-ecran}
 

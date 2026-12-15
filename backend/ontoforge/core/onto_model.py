@@ -11,10 +11,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-XSD = "http://www.w3.org/2001/XMLSchema#"
-RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-RDFS = "http://www.w3.org/2000/01/rdf-schema#"
-OWL = "http://www.w3.org/2002/07/owl#"
+from .iris import OWL, RDF, RDFS, XSD, local_name  # noqa: F401  (réexport : source unique, L71)
 
 LangText = dict[str, str]
 """Texte multilingue : {"fr": "Véhicule", "en": "Vehicle", "": "sans langue"}."""
@@ -210,15 +207,6 @@ class OntoModel(BaseModel):
                 out.append(c)
                 stack.extend(self.children(c))
         return out
-
-
-def local_name(iri: str) -> str:
-    for sep in ("#", "/", ":"):
-        if sep in iri:
-            tail = iri.rsplit(sep, 1)[1]
-            if tail:
-                return tail
-    return iri
 
 
 ClassExpr.model_rebuild()

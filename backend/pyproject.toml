@@ -28,7 +28,8 @@ dependencies = [
   "pypdfium2==5.14.0",
 ]
 [project.optional-dependencies]
-dev = ["pytest==8.3.4", "graphql-core==3.2.5"]
+# jsonschema : validation des contrats QGI (tests/test_l70_qgi.py, test_l71_*), sinon sautée en CI (L71)
+dev = ["pytest==8.3.4", "graphql-core==3.2.5", "jsonschema==4.26.0"]
 reasoner = ["owlready2==0.47"]
 
 [build-system]
@@ -41,6 +42,7 @@ include = ["ontoforge*"]
 [tool.setuptools.package-data]
 "ontoforge.assistant" = ["help_map.json"]
 "ontoforge.standards" = ["standards.json"]
+"ontoforge.queries" = ["qgi_constants.json", "qgi_contracts/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

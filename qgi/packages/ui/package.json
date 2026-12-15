@@ -1,0 +1,7 @@
+{
+  "name": "qgi-ui",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Composant web <qgi-view> (Shadow DOM, thème par variables CSS ; React empaqueté). Vide en L70.",
+  "type": "module"
+}

@@ -10,6 +10,12 @@ Sources lues : `backend/ontoforge/queries/translate.py`, `backend/ontoforge/quer
 |---|---|
 | `backend/ontoforge/queries/translate.py` | `translate(sparql, pg, onto) -> TranslationResult` : SPARQL → Cypher, pseudo-code Curiosity, GraphQL, notes de perte |
 | `backend/ontoforge/queries/builder.py` | `GuidedQuery` (racine, étapes, filtres, sélection, tri), `validate_guided`, `to_sparql`, `Suggester` (suggestions pilotées par l'ontologie et les shapes), `build_all`, `guided_from_sparql` |
+| `backend/ontoforge/queries/guided.py` | L71 : arbre de requête (`GuidedQuery`, `Cond`…), `validate_structure`, `lower_logic`, `to_sparql` sur un `Vocabulary` ; pur (ni ontologie ni rdflib), réexporté par `builder.py` |
+| `backend/ontoforge/queries/vocabulary.py` | L71 : `Vocabulary`, lecture du vocabulaire QGI (`qgi/contracts/vocabulary.schema.json`) : libellés, hiérarchie, domaines et portées effectifs, navigation ; mêmes réponses que `Suggester` |
+| `backend/ontoforge/queries/vocabulary_export.py` | L71 : `vocabulary_from_project` (ontologie + shapes → vocabulaire), `project_vocabulary` (cache par instance partagée du projet) |
+| `backend/ontoforge/queries/paths.py` | L71 : `_Graph`, `_shortest`, `_var_for`, `_name_prop`, purs, partagés par la recherche et l'assistant |
+| `backend/ontoforge/queries/predefined.py` | L71 : requêtes prédéfinies QGI : `check` (contrôles de chargement à chemin JSON), `bind` (liaison typée des paramètres) ; pas encore de route |
+| `backend/ontoforge/queries/constants.py` | L71 : constantes partagées (`qgi_constants.json`, copie de `qgi/contracts/constants.json`) |
 | `backend/ontoforge/queries/nl.py` | question en langage naturel → `GuidedQuery` : pré-analyse déterministe, LLM facultatif, validation stricte (`sanitize`), repli déterministe ; point d'entrée `interpret` |
 | `backend/ontoforge/queries/sparql_lock.py` | verrou unique de l'analyseur SPARQL de rdflib (`parse_query`, `parse_update`, `prepare_query`, `translate_parsed`) ; tout appel au parseur du processus serveur y passe (L53, DF-B17) |
 | `backend/ontoforge/queries/endpoint.py` | exécution sur un endpoint SPARQL : `query_form` (refus des mises à jour), `force_limit`, `run_select`, `ping`, `graph_preview` |
@@ -70,7 +76,7 @@ La route `POST /api/projects/{pid}/queries/translate` (dans `backend/ontoforge/a
 
 ## Requêtage guidé {#guide}
 
-`backend/ontoforge/queries/builder.py::GuidedQuery` décrit une « phrase » : `root {var, class_iri}`, `steps` (propriété, sens, classe cible, optionnelle, niée), `filters` (texte, égalité, regex, langue, plages numériques et de dates, liste de valeurs), `select`, `order`, `limit`. `to_sparql` produit du SPARQL 1.1 avec les préfixes de l'ontologie ; `build_all` y ajoute Cypher, Curiosity et GraphQL **en réutilisant `translate`** (pas de second traducteur).
+`backend/ontoforge/queries/guided.py::GuidedQuery` (réexporté par `builder.py`) décrit une « phrase » : `root {var, class_iri}`, `steps` (propriété, sens, classe cible, optionnelle, niée), `filters` (texte, égalité, regex, langue, plages numériques et de dates, liste de valeurs), `select`, `order`, `limit`. `to_sparql` produit du SPARQL 1.1 avec les préfixes de l'ontologie ; `build_all` y ajoute Cypher, Curiosity et GraphQL **en réutilisant `translate`** (pas de second traducteur).
 
 `Suggester` propose, pour une classe, les propriétés sortantes et entrantes valides (domaine et portée, sous-classes, sous-propriétés, unions), les propriétés de données filtrables et les classes cibles, affinées par `sh:class` quand une shape le précise. La route `GET /query/suggest` y ajoute, pour chaque classe cible, le nombre d'individus connus (`options.known_count`).
 
@@ -96,6 +102,8 @@ sequenceDiagram
 ```
 
 L67 (D-L67-01) : tolérance (`STOP`, `PARTICIPLES`, `_loose` avec `osa` et `tolerance`, premier nom pris comme classe, homonymes de relation dans `_Tok.alts`, valeur inconnue après une relation en `regex` par `accent_regex`), total par `count_query`, onglet « Recherche » par défaut et triplestore local par défaut côté front, autocomplétion de `CodeEditor` (`completions`, `lib/sparqlComplete.ts`). Les classes CSS des jetons sont préfixées (`qs-r-<rôle>`, `qs-u-<usage>`) : un nom nu comme `step` ou `class` heurtait des styles globaux.
+
+L71 (D-L71-01) : `parse(texte, vocabulaire, …)` et `vocab(vocabulaire, …)` ne lisent plus que `queries.vocabulary.Vocabulary` ; les routes l'obtiennent par `vocabulary_export.project_vocabulary(load_shared(pid))` (calculé une fois par version de `project.json`). Chaque note est `{code, params, text}` (`search.NOTE_CODES`) : l'API garde `notes` (textes, écran actuel) et ajoute `notes_detail` ; chaque jeton porte aussi `start_utf16` / `end_utf16`. Mots vides, fautes admises et bornes viennent de `qgi/contracts/constants.json`. Équivalence prouvée par `backend/tests/test_l71_vocabulary_reference.py` (73 phrases et 17 arbres rejoués sur le seul fichier de vocabulaire ; réponses de `Vocabulary` égales à celles de `Suggester` sur automaint et trap).
 
 L68 : `_value_groups`, `_group_value`, `any_of`, jetons `sep` ; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` fait passer chaque phrase des recettes par rdflib et Oxigraph : toute nouvelle tournure doit y être ajoutée.
 
@@ -147,6 +155,10 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 | Messages d'erreur | avec la protection active, ni le début de la réponse d'un hôte ni l'adresse d'un endpoint enregistré dans l'erreur (D-L41-01) |
 
 `graph_preview` construit un aperçu `{nodes, edges}` (300 nœuds au plus) à partir des colonnes de résultat et des étapes de la requête guidée.
+
+### Requêtes prédéfinies et endpoints nommés (L74) {#predefinies}
+
+Fichier de configuration d'instance lu par `backend/ontoforge/queries/instance_config.py::load` (jamais d'exception : entrée invalide ignorée, `Notice(path, message, line, file)`), gardé en mémoire (`current`, `reload`). Exécution par `backend/ontoforge/queries/named_endpoints.py::execute` : `localstore.runner.guard` (mise à jour et `SERVICE` : 403), SELECT et ASK seulement, bornes `bounds`, puis triplestore du projet (`host`) ou appel HTTP (`sparql-http`) par `netguard.guarded_client(…, strict=True)` : contrôle SSRF sans exemption interne, même en usage local, redirections refusées, `Accept-Encoding: identity`, réponse lue par morceaux et bornée, délai total borné. Routes : `GET /query/predefined`, `POST /query/predefined/{qid}/run` (`predefined.bind`, erreurs 422 `{detail, path, parameter}`), `GET /query/endpoints`, `config_endpoint` de `POST /query/run`, `GET|POST /api/admin/query-config[/reload]`. Le validateur JSON Schema embarqué `schema_lite.py` remplace `jsonschema` (dépendance de développement seulement) ; parité testée. Écran : `frontend/src/screens/queries/Predefined.tsx`, logique pure `predefined.ts`. Détail et tableau des règles : `docs/qgi/ARCHITECTURE.md`, section « Configuration d'instance ».
 
 ## Librairies {#librairies}
 

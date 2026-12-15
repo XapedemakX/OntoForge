@@ -23,10 +23,17 @@ TEMP_ID = "temporaire"  # identifiant de l'endpoint saisi à la volée (api/quer
 class EndpointError(Exception):
     """Erreur lisible (message français, sans secret). `status` = code HTTP proposé pour l'API."""
 
-    def __init__(self, message: str, status: int = 502, retry_after: Optional[int] = None):
+    def __init__(self, message: str, status: int = 502, retry_after: Optional[int] = None, code: Optional[str] = None):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after  # secondes, pour l'en-tête `Retry-After` d'un 503 « occupé » (L53)
+        self.code = code or qgi_code(status)   # L74 : code d'erreur QGI (events.schema.json, $defs/error)
+
+
+def qgi_code(status: int) -> str:
+    """Code QGI par défaut d'un statut HTTP (L74, contrat du proxy d'exécution : qgi/contracts/host-proxy.md)."""
+    return {403: "read-only", 404: "not-configured", 409: "not-configured", 413: "too-large", 422: "invalid-query", 429: "rate-limited",
+            502: "unreachable", 503: "unreachable", 504: "timeout"}.get(status, "internal")
 
 
 def make_client(timeout: float) -> httpx.Client:
@@ -75,7 +82,7 @@ def query_form(sparql: str) -> str:
         except Exception:  # noqa: BLE001
             raise EndpointError(f"SPARQL invalide : {str(exc).splitlines()[0][:200]}", 422) from None
         raise EndpointError("Requête refusée : seules les requêtes en lecture (SELECT, ASK, CONSTRUCT, DESCRIBE) "
-                            "sont autorisées, pas les mises à jour (UPDATE).", 403) from None
+                            "sont autorisées, pas les mises à jour (UPDATE).", 403, code="read-only") from None
     return str(parsed[1].name).replace("Query", "").upper()
 
 

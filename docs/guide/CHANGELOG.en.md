@@ -2,6 +2,38 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L72: TypeScript core of the QGI component (Dec. 2026) {#l72-qgi-coeur-ts}
+
+No visible change in OntoForge: the screens do not use the new package yet.
+
+- **TypeScript core** (`qgi/packages/core`): free sentence analysis, query tree, SPARQL, autocompletion and predefined queries, usable in a browser, under Node or in Electron; results identical to OntoForge's, character for character, on the whole shared test set.
+- Decision D-L72-01 (to be confirmed): package name, alignment of the screen's autocompletion on the server.
+## L74: predefined queries and named endpoints (Dec. 2026) {#l74-requetes-predefinies}
+
+- **Predefined queries**: an instance configuration file (YAML or JSON) can offer ready-to-use queries, sorted by groups, with typed parameters (text, number, date, list, project value). They appear at the top of the Queries screen; without a file, nothing changes.
+- **Named endpoints**: the same file declares the sources that can be queried, picked by name (no address or secret in the page). Secrets stay on the server (Secret Manager on Cloud Run).
+- **Security**: read-only revalidated, rows, timeout and response size capped by the server, internal addresses refused after DNS resolution, redirects refused.
+- **Administration › Queries**: file status, ignored entries with their line, reload without restart.
+- Decision D-L74-01 (to be confirmed).
+
+## L71: vocabulary-driven reference of the QGI component (Dec. 2026) {#l71-qgi-reference}
+
+No visible change in OntoForge: free search and SPARQL generation give exactly the same results.
+
+- **Search and SPARQL without reading the ontology directly**: sentence analysis and SPARQL generation now only read a JSON vocabulary exported from the project, first step of the port to the QGI component.
+- **Component scope** (Jerem's decision): QGI produces the query tree and SPARQL; Cypher and Curiosity translations remain an OntoForge feature.
+- **Contracts added**: predefined queries in a configuration file (typed parameters, bound without text concatenation) and configurable endpoints (allow-list, no secret in the page); their screen will come in a later work package.
+- Fixes: a query with a negative offset is rejected instead of producing invalid SPARQL.
+- Decision D-L71-01 (to be confirmed).
+
+## L70: framing of the QGI query component (Dec. 2026) {#l70-qgi-cadrage}
+
+No visible change in OntoForge: preparation work package.
+
+- **Standalone component project**: the "Queries" view (free bar, guided sentence, free SPARQL, translations, library) may be reused in other applications under the working name QGI, with OntoForge as its first client. Architecture and inventory of what must be decoupled: `docs/qgi/`.
+- **Contracts** (query tree, vocabulary, configuration, events, adapters) and **shared test set** taken from the current behaviour on the automaint example: `qgi/`.
+- Decision D-L70-01 (to be confirmed): name, licence, scope of the first version.
+
 ## L69: combined criteria in the guided sentence (Dec. 2026) {#l69-phrase-guidee-logique}
 
 Guide: "Queries: interactive querying", step 3.

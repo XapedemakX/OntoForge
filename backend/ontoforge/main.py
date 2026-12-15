@@ -50,6 +50,11 @@ def create_app() -> FastAPI:
     if pub or cfg.enabled or static is not None:
         app.add_middleware(security.SecurityHeaders)
     app.add_middleware(security.BodyLimit, max_bytes=security.max_body_bytes())
+    try:   # L74 : configuration d'instance du requêtage lue au démarrage ; ne lève jamais (entrées invalides ignorées, avertissements)
+        from .queries import instance_config
+        instance_config.current()
+    except Exception:  # noqa: BLE001
+        pass
     hardening.install(app, cfg, pub)  # limitation de débit (SEC-10, le plus extérieur) et avertissements de démarrage (SEC-01, SEC-13, SEC-16)
     return app
 

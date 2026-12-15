@@ -1,6 +1,7 @@
 // Client du requêtage guidé (CONTRACTS §6). Types alignés sur backend/ontoforge/queries/builder.py.
 import { request } from '../../lib/http'
 import { ApiError } from '../../api'
+import type { PList } from './predefined'
 
 export type FilterKind = 'text_contains' | 'equals' | 'regex' | 'lang' | 'number_range' | 'date_range' | 'in_values'
 export type ValueKind = 'text' | 'number' | 'date' | 'boolean' | 'other'
@@ -99,5 +100,10 @@ export const qapi = {
   storeClear: (id: string) => call<StoreStats>('DELETE', P(id) + '/store'),
   storeValidate: (id: string, inference?: string) => call<ShaclCheck>('POST', P(id) + '/store/validate', { inference: inference || 'none' }),
   endpoints: () => call<{ endpoints: Endpoint[]; active_endpoint_id: string | null }>('GET', '/settings/endpoints'),
+  // L74 : requêtes prédéfinies et endpoints nommés de la configuration d'instance
+  predefined: (id: string, lang?: string) => call<PList>('GET', P(id) + '/query/predefined' + q({ lang })),
+  runPredefined: (id: string, qid: string, b: { values: Record<string, string | number>; endpoint?: string | null; limit?: number }) =>
+    call<RunResult & { predefined_id: string }>('POST', P(id) + `/query/predefined/${encodeURIComponent(qid)}/run`, { ...b, endpoint: b.endpoint || undefined }),
+  reloadQueryConfig: () => call<{ warnings: unknown[] }>('POST', '/admin/query-config/reload'),
   setActive: (eid: string | null) => call<{ active_endpoint_id: string | null }>('PUT', '/settings/endpoints/active', { id: eid }),
 }

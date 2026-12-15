@@ -21,21 +21,22 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from ..core.iris import RDFS, XSD, local_name
 from ..core.names import to_ascii
-from ..core.onto_model import RDFS, OntoModel, local_name
-from ..core.shapes_model import ShapesModel
-from . import nl
-from .builder import XSD, Cond, GuidedQuery, QFilter, Root, SelectItem, Step, Suggester, to_sparql
-from .options import data_values
+from . import paths as nl   # L71 : _Graph, _shortest, _var_for, _name_prop (purs) ; plus d'import de l'assistant
+from .constants import CONSTANTS, words
+from .guided import Cond, GuidedQuery, QFilter, Root, SelectItem, Step, to_sparql
+from .vocabulary import Vocabulary
 
-MAX_TEXT = 300          # caractères acceptés par la route
-MAX_TOKENS = 40         # jetons analysés (au-delà : ignorés et signalés)
-MAX_VOCAB = 4000        # entrées du vocabulaire d'autocomplétion
+_A = CONSTANTS["analysis"]
+MAX_TEXT = _A["max_text"]          # caractères acceptés par la route
+MAX_TOKENS = _A["max_tokens"]      # jetons analysés (au-delà : ignorés et signalés)
+MAX_VOCAB = _A["max_vocabulary"]   # entrées du vocabulaire d'autocomplétion
 LIVE_LIMIT = 200        # lignes renvoyées en direct
 LIVE_TIMEOUT_S = 3.0    # délai maximum d'une exécution en direct
-MAX_NGRAM = 5
+MAX_NGRAM = _A["max_ngram"]
 
-SKOS_ALT = nl.SKOS_ALT
+SKOS_ALT = "http://www.w3.org/2004/02/skos/core#altLabel"
 _TOKEN = re.compile(r'"([^"]{0,200})"|«\s*([^»]{0,200}?)\s*»|(<=|>=|<|>|=)|(\d+(?:[.,]\d+)?)|([^\W\d_]+)|([,/;|])')
 _OPS = {  # suites de mots (repliés en ASCII, minuscules) -> opérateur
     ("plus", "de"): "gt", ("plus", "que"): "gt", ("superieur", "a"): "gt", ("superieure", "a"): "gt", ("more", "than"): "gt",
@@ -51,13 +52,11 @@ _OPS = {  # suites de mots (repliés en ASCII, minuscules) -> opérateur
     ("in",): "in", ("en",): "in", ("during",): "in", ("durant",): "in",
 }
 _SYM = {">": "gt", ">=": "ge", "<": "lt", "<=": "le", "=": "eq"}
-_AND = {"et", "and"}
-# mots vides : ceux de `nl.STOP` plus les tournures de conversation fr/en (« je cherche les… », « i'm looking for… ») ; aucun mot de domaine
-STOP = nl.STOP | set("""i im m my we us you looking look search searching seek want wanna need needs would like please get got can could
-there here thing things some show shows display tell let lets just also only
-je j cherche recherche recherches veux voudrais voudrait aimerais besoin montre montrer montrez moi nous vous on peux pouvez
-svp stp merci donnez trouvez affichez quoi ya""".split())
-_NEG = {"sans", "without"}
+_AND = words("conjunction_read_as_or")
+# mots vides fr/en (qgi/contracts/constants.json, L71) : ceux de l'assistant (`nl.STOP`) plus les tournures de conversation
+# (« je cherche les… », « i'm looking for… ») ; aucun mot de domaine
+STOP = words("stop_words")
+_NEG = words("negation")
 
 
 def fold(s: str) -> str:
@@ -151,26 +150,17 @@ def _key(term: str) -> tuple[str, ...]:
 
 # ------------------------------------------------------------------------------------------ vocabulaire
 
-def _entity_terms(onto: OntoModel, iri: str, e: Any) -> list[str]:
-    ts = [*e.labels.values(), local_name(iri)]
-    ts += [str(a.value) for a in getattr(e, "annotations", []) if a.property == SKOS_ALT]
-    return list(dict.fromkeys(t for t in ts if t and t.strip()))
-
-
-def vocab(onto: OntoModel, shapes: Optional[ShapesModel], lang: str = "fr") -> dict[str, Any]:
+def vocab(v: Vocabulary, lang: str = "fr") -> dict[str, Any]:
     """Entrées d'autocomplétion : classes, relations, attributs, valeurs connues (individus, ``sh:in``, DataOneOf)."""
-    sg = Suggester(onto, shapes, lang)
+    v = v.with_lang(lang)
     items: list[dict[str, Any]] = []
-    for kind, coll in (("class", onto.classes), ("relation", onto.object_properties), ("attribute", onto.datatype_properties)):
+    for kind, coll in (("class", v.classes), ("relation", v.relations), ("attribute", v.attributes)):
         for iri, e in coll.items():
-            terms = _entity_terms(onto, iri, e)
-            items.append({"kind": kind, "iri": iri, "label": sg.label(iri), "terms": terms})
-    for iri, ind in onto.individuals.items():
-        items.append({"kind": "value", "iri": iri, "label": sg.label(iri), "terms": _entity_terms(onto, iri, ind),
-                      "of": [t for t in ind.types if t in onto.classes][:3]})
-    for p in onto.datatype_properties:
-        for v in data_values(onto, shapes, None, None, p)[:50]:
-            items.append({"kind": "value", "value": v["value"], "label": v["value"], "terms": [v["value"]], "property": p})
+            items.append({"kind": kind, "iri": iri, "label": v.label(iri), "terms": v.terms(e)})
+    for iri, ind in v.individuals.items():
+        items.append({"kind": "value", "iri": iri, "label": v.label(iri), "terms": v.terms(ind), "of": ind.get("types", [])[:3]})
+    for lit in v.literals:
+        items.append({"kind": "value", "value": lit["value"], "label": lit["value"], "terms": [lit["value"]], "property": lit["property"]})
     items.sort(key=lambda x: ({"class": 0, "attribute": 1, "relation": 2, "value": 3}[x["kind"]], fold(x["label"])))
     return {"items": items[:MAX_VOCAB], "truncated": len(items) > MAX_VOCAB}
 
@@ -188,7 +178,7 @@ class _Entry:
 _PRIO = {"class": 0, "attribute": 1, "relation": 2, "value": 3, "literal": 4}
 
 
-def _index(onto: OntoModel, shapes: Optional[ShapesModel], sg: Suggester) -> dict[tuple[str, ...], list[_Entry]]:
+def _index(v: Vocabulary) -> dict[tuple[str, ...], list[_Entry]]:
     idx: dict[tuple[str, ...], list[_Entry]] = {}
 
     def add(term: str, e: _Entry) -> None:
@@ -196,16 +186,15 @@ def _index(onto: OntoModel, shapes: Optional[ShapesModel], sg: Suggester) -> dic
         if k and len(k) <= MAX_NGRAM:
             idx.setdefault(k, []).append(e)
 
-    for kind, coll in (("class", onto.classes), ("relation", onto.object_properties), ("attribute", onto.datatype_properties)):
+    for kind, coll in (("class", v.classes), ("relation", v.relations), ("attribute", v.attributes)):
         for iri, e in coll.items():
-            for t in _entity_terms(onto, iri, e):
-                add(t, _Entry(kind, iri, sg.label(iri)))
-    for iri, ind in onto.individuals.items():
-        for t in _entity_terms(onto, iri, ind):
-            add(t, _Entry("value", iri, sg.label(iri), types=[x for x in ind.types if x in onto.classes]))
-    for p in onto.datatype_properties:
-        for v in data_values(onto, shapes, None, None, p)[:50]:
-            add(v["value"], _Entry("literal", None, v["value"], prop=p, value=v["value"]))
+            for t in v.terms(e):
+                add(t, _Entry(kind, iri, v.label(iri)))
+    for iri, ind in v.individuals.items():
+        for t in v.terms(ind):
+            add(t, _Entry("value", iri, v.label(iri), types=list(ind.get("types", []))))
+    for lit in v.literals:
+        add(lit["value"], _Entry("literal", None, lit["value"], prop=lit["property"], value=lit["value"]))
     for k in idx:
         idx[k].sort(key=lambda e: (_PRIO[e.kind], e.iri or e.value or ""))
     return idx
@@ -285,7 +274,10 @@ def _match(toks: list[_Tok], idx: dict[tuple[str, ...], list[_Entry]]) -> list[t
     return found
 
 
-def osa(a: str, b: str, cap: int = 3) -> int:
+_TYPO = CONSTANTS["typo"]
+
+
+def osa(a: str, b: str, cap: int = _TYPO["edit_distance_cap"]) -> int:
     """Distance d'édition avec transposition de deux lettres voisines (OSA) ; arrêt dès que `cap` est dépassé."""
     if abs(len(a) - len(b)) > cap:
         return cap + 1
@@ -304,8 +296,8 @@ def osa(a: str, b: str, cap: int = 3) -> int:
 
 
 def tolerance(word: str) -> int:
-    """Fautes admises : aucune sous 4 lettres, une jusqu'à 6, deux au-delà."""
-    return 0 if len(word) < 4 else 1 if len(word) < 7 else 2
+    """Fautes admises : aucune sous 4 lettres, une jusqu'à 6, deux au-delà (`typo.max_typos_by_length` des constantes)."""
+    return next(x["max_typos"] for x in reversed(_TYPO["max_typos_by_length"]) if len(word) >= x["min_length"])
 
 
 def _loose(w: str, idx: dict[tuple[str, ...], list[_Entry]], kinds: Optional[set[str]] = None) -> Optional[_Entry]:
@@ -318,7 +310,7 @@ def _loose(w: str, idx: dict[tuple[str, ...], list[_Entry]], kinds: Optional[set
         for kw in k:
             if kw == w:
                 d = 0 if len(k) > 1 else -1
-            elif len(w) >= 4 and kw.startswith(w):
+            elif len(w) >= _TYPO["prefix_min_length"] and kw.startswith(w):
                 d = 1
             elif tol:
                 e = osa(w, kw, tol)
@@ -347,32 +339,62 @@ def _num_op(toks: list[_Tok], k: int) -> tuple[Optional[str], int]:
     return None, 0
 
 
-def _is_integer_prop(onto: OntoModel, p: str) -> bool:
-    r = onto.datatype_properties[p].range
+def _is_integer_prop(v: Vocabulary, p: str) -> bool:
+    r = v.attribute_ranges(p)
     return bool(r) and r[0] in {XSD + n for n in ("integer", "int", "long", "short", "byte", "nonNegativeInteger", "positiveInteger",
                                                   "negativeInteger", "nonPositiveInteger", "unsignedInt", "unsignedLong")}
 
 
+# L71 : chaque note a un code stable (snake_case), des paramètres typés et un texte localisé dérivé du code ; contrat :
+# qgi/contracts/analysis.schema.json ($defs/note). Le texte garde exactement la forme d'avant L71 (écrans actuels).
+NOTE_CODES = {
+    "no_class": {}, "class_unlinked": {"label": "string"}, "strict_bound_inclusive": {"label": "string"},
+    "sentence_truncated": {"max_tokens": "integer"}, "property_unattached": {"label": "string"},
+    "number_without_attribute": {"number": "string"}, "and_read_as_or": {}, "backslash_u_replaced": {},
+    "ignored_characters": {"characters": "string"}, "result_widened": {"terms": "string[]"},
+    "value_not_searchable": {"value": "string"}, "analysis_error": {"message": "string"},
+}
 MSG = {
     "fr": {"no_class": "Pas encore de classe reconnue : tapez un nom de classe (ex. « livres »).",
-           "unlinked": "Pas de chemin trouvé vers « {c} » : terme ignoré.", "strict": "« {p} » : borne stricte traitée comme incluse (≥ ou ≤).",
-           "truncated": "Phrase trop longue : seuls les {n} premiers mots sont analysés.", "no_var": "« {p} » ne s'applique à aucune classe citée.",
-           "value_alone": "Nombre « {v} » sans attribut devant : ignoré.",
-           "and_or": "« et » entre deux valeurs compris comme « l'une ou l'autre ».",
-           "backslash": "Antislash devant « u » remplacé par une espace (séquence non portable).",
-           "ignored_chars": "Caractères non pris en compte : {c}",
-           "widened": "Non pris en compte : {w}. Le résultat peut être plus large que la question.",
-           "no_value": "Valeur « {v} » sans lettre ni chiffre cherchable : non prise en compte."},
+           "class_unlinked": "Pas de chemin trouvé vers « {label} » : terme ignoré.",
+           "strict_bound_inclusive": "« {label} » : borne stricte traitée comme incluse (≥ ou ≤).",
+           "sentence_truncated": "Phrase trop longue : seuls les {max_tokens} premiers mots sont analysés.",
+           "property_unattached": "« {label} » ne s'applique à aucune classe citée.",
+           "number_without_attribute": "Nombre « {number} » sans attribut devant : ignoré.",
+           "and_read_as_or": "« et » entre deux valeurs compris comme « l'une ou l'autre ».",
+           "backslash_u_replaced": "Antislash devant « u » remplacé par une espace (séquence non portable).",
+           "ignored_characters": "Caractères non pris en compte : {characters}",
+           "result_widened": "Non pris en compte : {terms}. Le résultat peut être plus large que la question.",
+           "value_not_searchable": "Valeur « {value} » sans lettre ni chiffre cherchable : non prise en compte.",
+           "analysis_error": "{message}"},
     "en": {"no_class": "No class recognised yet: type a class name (e.g. “books”).",
-           "unlinked": "No path found to “{c}”: term ignored.", "strict": "“{p}”: strict bound treated as inclusive (≥ or ≤).",
-           "truncated": "Sentence too long: only the first {n} words are analysed.", "no_var": "“{p}” does not apply to any class mentioned.",
-           "value_alone": "Number “{v}” without an attribute before it: ignored.",
-           "and_or": "“and” between two values read as “either one”.",
-           "backslash": "Backslash before “u” replaced by a space (non-portable sequence).",
-           "ignored_chars": "Characters not taken into account: {c}",
-           "widened": "Not taken into account: {w}. The result may be wider than the question.",
-           "no_value": "Value “{v}” has no searchable letter or digit: not taken into account."},
+           "class_unlinked": "No path found to “{label}”: term ignored.",
+           "strict_bound_inclusive": "“{label}”: strict bound treated as inclusive (≥ or ≤).",
+           "sentence_truncated": "Sentence too long: only the first {max_tokens} words are analysed.",
+           "property_unattached": "“{label}” does not apply to any class mentioned.",
+           "number_without_attribute": "Number “{number}” without an attribute before it: ignored.",
+           "and_read_as_or": "“and” between two values read as “either one”.",
+           "backslash_u_replaced": "Backslash before “u” replaced by a space (non-portable sequence).",
+           "ignored_characters": "Characters not taken into account: {characters}",
+           "result_widened": "Not taken into account: {terms}. The result may be wider than the question.",
+           "value_not_searchable": "Value “{value}” has no searchable letter or digit: not taken into account.",
+           "analysis_error": "{message}"},
 }
+
+
+def note_text(code: str, params: dict[str, Any], lang: str = "fr") -> str:
+    """Texte localisé d'une note, dérivé de son code (les listes sont jointes par « , »)."""
+    tpl = MSG["en" if lang == "en" else "fr"][code]
+    return tpl.format(**{k: ", ".join(v) if isinstance(v, list) else v for k, v in params.items()})
+
+
+def utf16_offsets(text: str) -> list[int]:
+    """Position UTF-16 (comme les chaînes JavaScript) de chaque point de code de `text`, plus la fin : off[i] = unités UTF-16
+    avant le i-ème point de code."""
+    off = [0]
+    for ch in text:
+        off.append(off[-1] + (2 if ord(ch) > 0xFFFF else 1))
+    return off
 
 
 class Analysis:
@@ -387,38 +409,51 @@ class Analysis:
         self.text = ""
         self.widened = False   # R6 : une partie de la phrase n'est pas prise en compte : le résultat peut être plus large
         self.alts: list[tuple[QFilter, list[str], bool]] = []   # L69 : filtre « l'une des valeurs » -> (valeurs tapées, exact)
+        self.msg_lang = "fr"
+        self.notes_detail: list[dict[str, Any]] = []   # L71 : {code, params, text} ; `notes` garde les textes (écrans actuels)
+
+    def note(self, code: str, **params: Any) -> None:
+        text = note_text(code, params, self.msg_lang)
+        self.notes_detail.append({"code": code, "params": params, "text": text})
+        self.notes.append(text)
 
     def to_json(self) -> dict[str, Any]:
+        off = utf16_offsets(self.text)
         return {
-            "tokens": [{"start": t.start, "end": t.end, "text": t.text, "role": t.role, "use": t.use, "iri": t.iri, "label": t.label}
-                       for t in self.tokens],
+            "tokens": [{"start": t.start, "end": t.end, "start_utf16": off[t.start], "end_utf16": off[t.end], "text": t.text,
+                        "role": t.role, "use": t.use, "iri": t.iri, "label": t.label} for t in self.tokens],
             "guided": self.guided.model_dump(mode="json") if self.guided else None,
-            "sparql": self.sparql, "unmatched": self.unmatched, "notes": self.notes, "widened": self.widened or bool(self.unmatched),
+            "sparql": self.sparql, "unmatched": self.unmatched, "notes": self.notes, "notes_detail": self.notes_detail,
+            "widened": self.widened or bool(self.unmatched),
             "guided_tree": (lambda g: g.model_dump(mode="json") if g else None)(logic_tree(self.guided, self.alts)),
         }
 
 
-def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str = "fr", msg_lang: str = "fr",
-          limit: int = LIVE_LIMIT) -> Analysis:
+def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", limit: int = LIVE_LIMIT) -> Analysis:
+    """Analyse déterministe de `text` sur le seul vocabulaire `vocab` (L71). `lang` : langue des libellés ; `msg_lang` : langue
+    des textes de notes. Positions des jetons : points de code (`start`, `end`) et unités UTF-16 (`start_utf16`, `end_utf16`) du
+    texte normalisé NFC et tronqué à MAX_TEXT."""
     M = MSG["en" if msg_lang == "en" else "fr"]
     a = Analysis()
-    sg = Suggester(onto, shapes, lang)
+    a.msg_lang = "en" if msg_lang == "en" else "fr"
+    sg = vocab.with_lang(lang)
+    onto = sg
     text = unicodedata.normalize("NFC", text[:MAX_TEXT])
     if re.search(r"\\[uU]", text):  # R5 : rdflib relit \uXXXX même échappé ; l'antislash devant u/U devient une espace
         text = re.sub(r"\\(?=[uU])", " ", text)
-        a.notes.append(M["backslash"])
+        a.note("backslash_u_replaced")
     toks = tokenize(text)
     a.text = text
     covered = "".join(text[t.start:t.end] for t in toks)
     ignored = [ch for ch in text if not ch.isspace() and ch not in covered and ch not in "?!.,;:'’\"«»()-/|"]
     if ignored:
-        a.notes.append(M["ignored_chars"].format(c="".join(dict.fromkeys(ignored))[:12]))
+        a.note("ignored_characters", characters="".join(dict.fromkeys(ignored))[:12])
         a.widened = True
     if len(toks) > MAX_TOKENS:
         toks = toks[:MAX_TOKENS]
-        a.notes.append(M["truncated"].format(n=MAX_TOKENS))
+        a.note("sentence_truncated", max_tokens=MAX_TOKENS)
     a.tokens = toks
-    idx = _index(onto, shapes, sg)
+    idx = _index(sg)
     for g, (pos, alts) in enumerate(_match(toks, idx)):
         e = alts[0]
         for p in pos:
@@ -456,7 +491,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
         for i in heads:
             e = toks[i].entry
             if e.kind == "attribute":  # type: ignore[union-attr]
-                dom = [d for d in onto.datatype_properties[e.iri].domain if d in onto.classes]  # type: ignore[union-attr,index]
+                dom = [d for d in onto.attributes[e.iri]["domain"] if d in onto.classes]  # type: ignore[union-attr,index]
                 if dom:
                     root_c = dom[0]
                     break
@@ -466,12 +501,12 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             if e.kind == "relation":  # « made by X » sans classe : domaine de la relation (R7 : homonyme au libellé tapé d'abord)
                 e = _surface_choice(toks, i, [x for x in toks[i].alts if x.kind == "relation"], onto) or e
                 toks[i].entry, toks[i].iri, toks[i].label = e, e.iri, e.label
-                dom = [d for d in onto.object_properties[e.iri].domain if d in onto.classes]  # type: ignore[union-attr,index]
+                dom = [d for d in onto.relations[e.iri]["domain"] if d in onto.classes]  # type: ignore[union-attr,index]
                 if dom:
                     root_c = dom[0]
                     break
     if root_c is None:
-        a.notes.append(M["no_class"])
+        a.note("no_class")
         _finish(a, toks, M)
         return a
     root = Root(var=nl._var_for(root_c, taken), class_iri=root_c)
@@ -538,7 +573,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 if groups:
                     _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), [_group_value(toks, gr)[1] for gr in groups])  # type: ignore[arg-type]
                     if conn_and and len(groups) > 1:
-                        a.notes.append(M["and_or"])
+                        a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
                         k += 1
             if t.use == "root":
@@ -546,7 +581,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 continue
             mark(g, "step" if v else "unlinked")
             if not v:
-                a.notes.append(M["unlinked"].format(c=e.label))
+                a.note("class_unlinked", label=e.label)
                 a.unmatched.append(t.text)
         elif e.kind == "relation":
             rels = _surface_rank(toks, i, [x for x in t.alts if x.kind == "relation"], onto)
@@ -558,7 +593,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             if pick is None:   # domaine rattachable : le chemin le plus court (« véhicules fabriqués par » : madeBy via le modèle)
                 best_len = None
                 for alt in rels:
-                    dom = [d for d in onto.object_properties[alt.iri].domain if d in onto.classes]  # type: ignore[index]
+                    dom = [d for d in onto.relations[alt.iri]["domain"] if d in onto.classes]  # type: ignore[index]
                     if not dom:
                         continue
                     if var_for_class(dom[0]):
@@ -569,13 +604,13 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                     if n_hops is not None and (best_len is None or n_hops < best_len):
                         pick, best_len = alt, n_hops
                 if pick is not None:
-                    attach([d for d in onto.object_properties[pick.iri].domain if d in onto.classes][0])  # type: ignore[index]
+                    attach([d for d in onto.relations[pick.iri]["domain"] if d in onto.classes][0])  # type: ignore[index]
             if pick is None:
                 pick = next((alt for alt in rels if any(c and sg.applies(alt.iri, c, "out") is None for _, c in placed)), None)  # type: ignore[arg-type]
             if pick is None:
                 # R7 : aucune classe citée ne porte la relation : homonyme au libellé tapé, rattaché par son domaine
                 pick = _surface_choice(toks, i, rels, onto) or e
-                dom = [d for d in onto.object_properties[pick.iri].domain if d in onto.classes]  # type: ignore[index]
+                dom = [d for d in onto.relations[pick.iri]["domain"] if d in onto.classes]  # type: ignore[index]
                 if not (dom and attach(dom[0])):
                     cls = _loose(stem(t.text), idx, {"class"})   # « models » pris pour « has model » : la classe, si elle se rattache
                     if cls is not None and attach(cls.iri):  # type: ignore[arg-type]
@@ -600,7 +635,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             if src is None:
                 mark(g, "unlinked")
                 a.unmatched.append(t.text)
-                a.notes.append(M["no_var"].format(p=e.label))
+                a.note("property_unattached", label=e.label)
             else:
                 if target_c is None:  # portée déclarée et unique : classe de l'autre extrémité
                     tg = sg.target_classes(e.iri, placed_class(src), inverse=inv)  # type: ignore[arg-type]
@@ -621,7 +656,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                         prop = nl._name_prop(sg, target_c) if target_c else RDFS + "label"
                         _text_filter(a, M, filters, toks, groups, last_used, nv, prop, [txt for _, txt in vals])
                     if conn_and and len(groups) > 1:
-                        a.notes.append(M["and_or"])
+                        a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
                         k += 1
                 elif ne is not None and ne.kind == "class":
@@ -631,19 +666,19 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
             p = e.iri
             v = var_for_prop(p)  # type: ignore[arg-type]
             if v is None:
-                dom = [d for d in onto.datatype_properties[p].domain if d in onto.classes]  # type: ignore[index]
+                dom = [d for d in onto.attributes[p]["domain"] if d in onto.classes]  # type: ignore[index]
                 v = attach(dom[0]) if dom else None
             if v is None:
                 mark(g, "unlinked")
                 a.unmatched.append(t.text)
-                a.notes.append(M["no_var"].format(p=e.label))
+                a.note("property_unattached", label=e.label)
                 k += 1
                 continue
             j = last + 1
             while j < len(toks) and toks[j].kind == "word" and toks[j].key in STOP and _num_op(toks, j)[0] is None:
                 j += 1
             op, size = _num_op(toks, j)
-            vk = sg.value_kind(next(iter(onto.datatype_properties[p].range), ""))  # type: ignore[index]
+            vk = sg.attribute_kind(p)  # type: ignore[arg-type]
             nj = j + size
             f: Optional[QFilter] = None
             used = list(range(last + 1, nj))
@@ -688,14 +723,14 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                         if vk == "number" and _is_integer_prop(onto, p) and "." not in n1:  # type: ignore[arg-type]
                             lo, hi = (str(int(n1) + 1), None) if op == "gt" else (None, str(int(n1) - 1))
                         else:
-                            a.notes.append(M["strict"].format(p=e.label))
+                            a.note("strict_bound_inclusive", label=e.label)
                     f = _range(p, vk, lo, hi)
             elif nj < len(toks) and toks[nj].kind == "quoted" and toks[nj].key:
                 # R4/R8 : textes entre guillemets (un ou plusieurs, « or » entre eux) : même repli que les mots nus ; « = » : valeur entière
                 groups, conn_and, last_used = _value_groups(toks, g, start=nj)
                 _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups], exact=op == "eq")
                 if conn_and and len(groups) > 1:
-                    a.notes.append(M["and_or"])
+                    a.note("and_read_as_or")
                 for x in used:
                     if toks[x].role in ("stop", "operator", "unknown"):
                         toks[x].role, toks[x].use = "operator", "filter"
@@ -725,7 +760,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups])
                 mark(g, "filter")
                 if conn_and and len(groups) > 1:
-                    a.notes.append(M["and_or"])
+                    a.note("and_read_as_or")
                 while k + 1 < len(heads) and heads[k + 1] <= last_used:
                     k += 1
             else:
@@ -742,7 +777,7 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 if same is not None:  # deux valeurs connues de la même classe (« diesel or electric ») : l'une ou l'autre
                     same.values.append(e.iri)
                     if i > 0 and any(toks[x].key in _CONN_AND for x in range(prev_value_end + 1, i)):
-                        a.notes.append(M["and_or"])
+                        a.note("and_read_as_or")
                     for x in range(prev_value_end + 1, i):
                         if toks[x].key in _CONN_OR | _CONN_AND:
                             toks[x].role, toks[x].use = "operator", "filter"
@@ -773,17 +808,29 @@ def parse(text: str, onto: OntoModel, shapes: Optional[ShapesModel], lang: str =
                 if exact:
                     toks[i - 1].use = "filter"
             else:
-                a.notes.append(M["no_value"].format(v=t.key[:30]))
+                a.note("value_not_searchable", value=t.key[:30])
                 a.widened = True
     for t in toks:
         if t.kind == "number" and t.use is None:
-            a.notes.append(M["value_alone"].format(v=t.text))
+            a.note("number_without_attribute", number=t.text)
     if select:
         select = [SelectItem(var=v) for v, _ in placed if v not in {s.to_var for s in steps if s.negated}] + select
     a.guided = GuidedQuery(root=root, steps=steps, filters=filters, select=select, limit=limit)
-    a.sparql = to_sparql(a.guided, onto, onto.meta.prefixes)
+    a.sparql = to_sparql(a.guided, sg, sg.prefixes)
     _finish(a, toks, M)
     return a
+
+
+def default_free_sparql(v: Optional[Vocabulary], limit: int = 10) -> str:
+    """L71 (défaut L70) : requête SPARQL libre proposée par défaut, sans classe codée en dur : la première classe du vocabulaire
+    (ordre du document), sinon une requête neutre. IRI compactée par les préfixes du vocabulaire, sinon écrite entière."""
+    from .guided import _Terms, default_prefixes
+    first = next(iter(v.classes), None) if v is not None else None
+    if first is None:
+        return f"SELECT ?s ?p ?o WHERE {{\n  ?s ?p ?o .\n}} LIMIT {limit}\n"
+    t = _Terms(default_prefixes(v))
+    cls = t.iri(first)
+    return t.header() + f"SELECT ?s ?p ?o WHERE {{\n  ?s a {cls} .\n  ?s ?p ?o .\n}} LIMIT {limit}\n"
 
 
 def count_query(sparql: str) -> str:
@@ -851,7 +898,7 @@ def _value_groups(toks: list[_Tok], g: int, start: Optional[int] = None, skip_st
     return groups, used_and, last
 
 
-def _surface_rank(toks: list[_Tok], i: int, cands: list, onto: OntoModel) -> list:
+def _surface_rank(toks: list[_Tok], i: int, cands: list, onto: Vocabulary) -> list:
     """Homonymes rangés par proximité du libellé au mot tapé (distance d'édition au mot de libellé le plus proche) ; les plus proches
     seulement (« fabriqués » : « fabriqué par » et « fabriquée par » à égalité ; « made » : « made by », pas « réalisé à »)."""
     if len(cands) < 2:
@@ -859,20 +906,20 @@ def _surface_rank(toks: list[_Tok], i: int, cands: list, onto: OntoModel) -> lis
     w = fold(toks[i].text)
 
     def dist(e: _Entry) -> int:
-        ent = onto.object_properties.get(e.iri) or onto.datatype_properties.get(e.iri)
-        words = [x for lab in [*(ent.labels.values() if ent else []), local_name(e.iri or "")] for x in re.split(r"[^a-z0-9]+", fold(re.sub(r"([a-z])([A-Z])", r"\1 \2", lab))) if x]
+        ent = onto.relations.get(e.iri) or onto.attributes.get(e.iri)
+        words = [x for lab in [*(ent["labels"].values() if ent else []), local_name(e.iri or "")] for x in re.split(r"[^a-z0-9]+", fold(re.sub(r"([a-z])([A-Z])", r"\1 \2", lab))) if x]
         return min((osa(w, x, 3) for x in words), default=4)
     d = {id(e): dist(e) for e in cands}
     best = min(d.values())
     return [e for e in cands if d[id(e)] == best]
 
 
-def _surface_choice(toks: list[_Tok], i: int, cands: list, onto: OntoModel) -> Optional[_Entry]:
+def _surface_choice(toks: list[_Tok], i: int, cands: list, onto: Vocabulary) -> Optional[_Entry]:
     """Parmi des homonymes (« made by » / « manufactured by » ramenés à « made »), celui dont un libellé contient le mot tapé."""
     w = fold(toks[i].text)
     for e in cands:
-        ent = onto.object_properties.get(e.iri) or onto.datatype_properties.get(e.iri)
-        labels = [*(ent.labels.values() if ent else []), local_name(e.iri)] if e.iri else []
+        ent = onto.relations.get(e.iri) or onto.attributes.get(e.iri)
+        labels = [*(ent["labels"].values() if ent else []), local_name(e.iri)] if e.iri else []
         if any(w in re.split(r"[^a-z0-9]+", fold(x)) for x in labels):
             return e
     return None
@@ -884,7 +931,7 @@ def _text_filter(a: "Analysis", M: dict, filters: list, toks: list[_Tok], groups
     keep = [(gr, tx) for gr, tx in zip(groups, texts) if accent_regex(tx)]
     for gr, tx in zip(groups, texts):
         if not accent_regex(tx):
-            a.notes.append(M["no_value"].format(v=tx[:30]))
+            a.note("value_not_searchable", value=tx[:30])
             a.widened = True
             for x in gr:
                 toks[x].role = "unknown"
@@ -956,7 +1003,7 @@ def _finish(a: Analysis, toks: list[_Tok], M: Optional[dict] = None) -> None:
             a.widened = True
     a.unmatched = list(dict.fromkeys(a.unmatched))
     if M is not None and a.guided is not None and a.unmatched:   # R6 : jamais d'élargissement silencieux
-        a.notes.append(M["widened"].format(w=", ".join(a.unmatched[:6])))
+        a.note("result_widened", terms=a.unmatched[:6])
         a.widened = True
 
 
@@ -995,4 +1042,4 @@ def logic_tree(g: Optional[GuidedQuery], alts: list[tuple[QFilter, list[str], bo
     return g.model_copy(update={"filters": keep, "logic": logic})
 
 
-__all__ = ["vocab", "parse", "tokenize", "fold", "MAX_TEXT", "LIVE_LIMIT", "LIVE_TIMEOUT_S"]
+__all__ = ["vocab", "parse", "tokenize", "fold", "MAX_TEXT", "LIVE_LIMIT", "LIVE_TIMEOUT_S", "NOTE_CODES", "note_text"]

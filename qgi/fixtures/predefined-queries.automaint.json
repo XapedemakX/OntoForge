@@ -1,0 +1,1235 @@
+{
+ "cases": [
+  {
+   "counts": {
+    "columns": [
+     "brand",
+     "brand_brandName"
+    ],
+    "distinct_first_column": 14,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#brand_bosch",
+     "https://w3id.org/ontoforge/automaint#brand_brembo",
+     "https://w3id.org/ontoforge/automaint#brand_citroen",
+     "https://w3id.org/ontoforge/automaint#brand_dacia",
+     "https://w3id.org/ontoforge/automaint#brand_denso",
+     "https://w3id.org/ontoforge/automaint#brand_hyundai",
+     "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+     "https://w3id.org/ontoforge/automaint#brand_michelin",
+     "https://w3id.org/ontoforge/automaint#brand_ngk",
+     "https://w3id.org/ontoforge/automaint#brand_peugeot",
+     "https://w3id.org/ontoforge/automaint#brand_renault",
+     "https://w3id.org/ontoforge/automaint#brand_toyota",
+     "https://w3id.org/ontoforge/automaint#brand_valeo",
+     "https://w3id.org/ontoforge/automaint#brand_varta"
+    ],
+    "rows": 14,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 14,
+   "id": "pq-01",
+   "query": "brands",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand ?brand_brandName\nWHERE {\n  ?brand a am:Brand .\n  OPTIONAL {\n    ?brand am:brandName ?brand_brandName .\n  }\n}\nLIMIT 100\n",
+   "values": null
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 2,
+   "id": "pq-02",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": null
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 1,
+   "id": "pq-03",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "toyota"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_c3"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 1,
+   "id": "pq-04",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^[cç][̀-ͯ]*[iîïíì][̀-ͯ]*t[̀-ͯ]*r[̀-ͯ]*(œ|[oôöóòõ][̀-ͯ]*[eéèêë][̀-ͯ]*)[nñ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "CITROËN"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "vehicle"
+    ],
+    "distinct_first_column": 10,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#veh_11",
+     "https://w3id.org/ontoforge/automaint#veh_15",
+     "https://w3id.org/ontoforge/automaint#veh_17",
+     "https://w3id.org/ontoforge/automaint#veh_20",
+     "https://w3id.org/ontoforge/automaint#veh_23",
+     "https://w3id.org/ontoforge/automaint#veh_24",
+     "https://w3id.org/ontoforge/automaint#veh_27",
+     "https://w3id.org/ontoforge/automaint#veh_29",
+     "https://w3id.org/ontoforge/automaint#veh_30",
+     "https://w3id.org/ontoforge/automaint#veh_32"
+    ],
+    "rows": 10,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 10,
+   "id": "pq-05",
+   "query": "vehicles_by_fuel",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicle\nWHERE {\n  ?vehicle a am:Vehicle .\n  ?vehicle am:hasEngine ?engine .\n  ?engine a am:Engine .\n  ?engine am:usesFuel ?fuel .\n  ?fuel a am:FuelType .\n  FILTER((?fuel IN (am:Diesel)))\n}\nLIMIT 200\n",
+   "values": null
+  },
+  {
+   "counts": {
+    "columns": [
+     "order"
+    ],
+    "distinct_first_column": 120,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#ro_001",
+     "https://w3id.org/ontoforge/automaint#ro_002",
+     "https://w3id.org/ontoforge/automaint#ro_003",
+     "https://w3id.org/ontoforge/automaint#ro_004",
+     "https://w3id.org/ontoforge/automaint#ro_005",
+     "https://w3id.org/ontoforge/automaint#ro_006",
+     "https://w3id.org/ontoforge/automaint#ro_007",
+     "https://w3id.org/ontoforge/automaint#ro_008",
+     "https://w3id.org/ontoforge/automaint#ro_009",
+     "https://w3id.org/ontoforge/automaint#ro_010",
+     "https://w3id.org/ontoforge/automaint#ro_011",
+     "https://w3id.org/ontoforge/automaint#ro_012",
+     "https://w3id.org/ontoforge/automaint#ro_013",
+     "https://w3id.org/ontoforge/automaint#ro_014",
+     "https://w3id.org/ontoforge/automaint#ro_015",
+     "https://w3id.org/ontoforge/automaint#ro_016",
+     "https://w3id.org/ontoforge/automaint#ro_017",
+     "https://w3id.org/ontoforge/automaint#ro_018",
+     "https://w3id.org/ontoforge/automaint#ro_019",
+     "https://w3id.org/ontoforge/automaint#ro_020",
+     "https://w3id.org/ontoforge/automaint#ro_021",
+     "https://w3id.org/ontoforge/automaint#ro_022",
+     "https://w3id.org/ontoforge/automaint#ro_023",
+     "https://w3id.org/ontoforge/automaint#ro_024",
+     "https://w3id.org/ontoforge/automaint#ro_025",
+     "https://w3id.org/ontoforge/automaint#ro_026",
+     "https://w3id.org/ontoforge/automaint#ro_027",
+     "https://w3id.org/ontoforge/automaint#ro_028",
+     "https://w3id.org/ontoforge/automaint#ro_029",
+     "https://w3id.org/ontoforge/automaint#ro_030",
+     "https://w3id.org/ontoforge/automaint#ro_031",
+     "https://w3id.org/ontoforge/automaint#ro_032",
+     "https://w3id.org/ontoforge/automaint#ro_033",
+     "https://w3id.org/ontoforge/automaint#ro_034",
+     "https://w3id.org/ontoforge/automaint#ro_035",
+     "https://w3id.org/ontoforge/automaint#ro_036",
+     "https://w3id.org/ontoforge/automaint#ro_037",
+     "https://w3id.org/ontoforge/automaint#ro_038",
+     "https://w3id.org/ontoforge/automaint#ro_039",
+     "https://w3id.org/ontoforge/automaint#ro_040",
+     "https://w3id.org/ontoforge/automaint#ro_041",
+     "https://w3id.org/ontoforge/automaint#ro_042",
+     "https://w3id.org/ontoforge/automaint#ro_043",
+     "https://w3id.org/ontoforge/automaint#ro_044",
+     "https://w3id.org/ontoforge/automaint#ro_045",
+     "https://w3id.org/ontoforge/automaint#ro_046",
+     "https://w3id.org/ontoforge/automaint#ro_047",
+     "https://w3id.org/ontoforge/automaint#ro_048",
+     "https://w3id.org/ontoforge/automaint#ro_049",
+     "https://w3id.org/ontoforge/automaint#ro_050",
+     "https://w3id.org/ontoforge/automaint#ro_051",
+     "https://w3id.org/ontoforge/automaint#ro_052",
+     "https://w3id.org/ontoforge/automaint#ro_053",
+     "https://w3id.org/ontoforge/automaint#ro_054",
+     "https://w3id.org/ontoforge/automaint#ro_055",
+     "https://w3id.org/ontoforge/automaint#ro_056",
+     "https://w3id.org/ontoforge/automaint#ro_057",
+     "https://w3id.org/ontoforge/automaint#ro_058",
+     "https://w3id.org/ontoforge/automaint#ro_059",
+     "https://w3id.org/ontoforge/automaint#ro_060",
+     "https://w3id.org/ontoforge/automaint#ro_061",
+     "https://w3id.org/ontoforge/automaint#ro_062",
+     "https://w3id.org/ontoforge/automaint#ro_063",
+     "https://w3id.org/ontoforge/automaint#ro_064",
+     "https://w3id.org/ontoforge/automaint#ro_065",
+     "https://w3id.org/ontoforge/automaint#ro_066",
+     "https://w3id.org/ontoforge/automaint#ro_067",
+     "https://w3id.org/ontoforge/automaint#ro_068",
+     "https://w3id.org/ontoforge/automaint#ro_069",
+     "https://w3id.org/ontoforge/automaint#ro_070",
+     "https://w3id.org/ontoforge/automaint#ro_071",
+     "https://w3id.org/ontoforge/automaint#ro_072",
+     "https://w3id.org/ontoforge/automaint#ro_073",
+     "https://w3id.org/ontoforge/automaint#ro_074",
+     "https://w3id.org/ontoforge/automaint#ro_075",
+     "https://w3id.org/ontoforge/automaint#ro_076",
+     "https://w3id.org/ontoforge/automaint#ro_077",
+     "https://w3id.org/ontoforge/automaint#ro_078",
+     "https://w3id.org/ontoforge/automaint#ro_079",
+     "https://w3id.org/ontoforge/automaint#ro_080",
+     "https://w3id.org/ontoforge/automaint#ro_081",
+     "https://w3id.org/ontoforge/automaint#ro_082",
+     "https://w3id.org/ontoforge/automaint#ro_083",
+     "https://w3id.org/ontoforge/automaint#ro_084",
+     "https://w3id.org/ontoforge/automaint#ro_085",
+     "https://w3id.org/ontoforge/automaint#ro_086",
+     "https://w3id.org/ontoforge/automaint#ro_087",
+     "https://w3id.org/ontoforge/automaint#ro_088",
+     "https://w3id.org/ontoforge/automaint#ro_089",
+     "https://w3id.org/ontoforge/automaint#ro_090",
+     "https://w3id.org/ontoforge/automaint#ro_091",
+     "https://w3id.org/ontoforge/automaint#ro_092",
+     "https://w3id.org/ontoforge/automaint#ro_093",
+     "https://w3id.org/ontoforge/automaint#ro_094",
+     "https://w3id.org/ontoforge/automaint#ro_095",
+     "https://w3id.org/ontoforge/automaint#ro_096",
+     "https://w3id.org/ontoforge/automaint#ro_097",
+     "https://w3id.org/ontoforge/automaint#ro_098",
+     "https://w3id.org/ontoforge/automaint#ro_099",
+     "https://w3id.org/ontoforge/automaint#ro_100",
+     "https://w3id.org/ontoforge/automaint#ro_101",
+     "https://w3id.org/ontoforge/automaint#ro_102",
+     "https://w3id.org/ontoforge/automaint#ro_103",
+     "https://w3id.org/ontoforge/automaint#ro_104",
+     "https://w3id.org/ontoforge/automaint#ro_105",
+     "https://w3id.org/ontoforge/automaint#ro_106",
+     "https://w3id.org/ontoforge/automaint#ro_107",
+     "https://w3id.org/ontoforge/automaint#ro_108",
+     "https://w3id.org/ontoforge/automaint#ro_109",
+     "https://w3id.org/ontoforge/automaint#ro_110",
+     "https://w3id.org/ontoforge/automaint#ro_111",
+     "https://w3id.org/ontoforge/automaint#ro_112",
+     "https://w3id.org/ontoforge/automaint#ro_113",
+     "https://w3id.org/ontoforge/automaint#ro_114",
+     "https://w3id.org/ontoforge/automaint#ro_115",
+     "https://w3id.org/ontoforge/automaint#ro_116",
+     "https://w3id.org/ontoforge/automaint#ro_117",
+     "https://w3id.org/ontoforge/automaint#ro_118",
+     "https://w3id.org/ontoforge/automaint#ro_119",
+     "https://w3id.org/ontoforge/automaint#ro_120"
+    ],
+    "rows": 120,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": 120,
+   "id": "pq-06",
+   "query": "repair_orders_since",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT DISTINCT ?order WHERE {\n  VALUES (?since) { (\"2025-01-01T00:00:00\"^^<http://www.w3.org/2001/XMLSchema#dateTime>) }\n  ?order a am:RepairOrder ;\n         am:openedAt ?opened .\n  FILTER(?opened >= ?since)\n}\nLIMIT 1000\n",
+   "values": null
+  },
+  {
+   "counts": {
+    "columns": [
+     "order"
+    ],
+    "distinct_first_column": 52,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#ro_069",
+     "https://w3id.org/ontoforge/automaint#ro_070",
+     "https://w3id.org/ontoforge/automaint#ro_071",
+     "https://w3id.org/ontoforge/automaint#ro_072",
+     "https://w3id.org/ontoforge/automaint#ro_073",
+     "https://w3id.org/ontoforge/automaint#ro_074",
+     "https://w3id.org/ontoforge/automaint#ro_075",
+     "https://w3id.org/ontoforge/automaint#ro_076",
+     "https://w3id.org/ontoforge/automaint#ro_077",
+     "https://w3id.org/ontoforge/automaint#ro_078",
+     "https://w3id.org/ontoforge/automaint#ro_079",
+     "https://w3id.org/ontoforge/automaint#ro_080",
+     "https://w3id.org/ontoforge/automaint#ro_081",
+     "https://w3id.org/ontoforge/automaint#ro_082",
+     "https://w3id.org/ontoforge/automaint#ro_083",
+     "https://w3id.org/ontoforge/automaint#ro_084",
+     "https://w3id.org/ontoforge/automaint#ro_085",
+     "https://w3id.org/ontoforge/automaint#ro_086",
+     "https://w3id.org/ontoforge/automaint#ro_087",
+     "https://w3id.org/ontoforge/automaint#ro_088",
+     "https://w3id.org/ontoforge/automaint#ro_089",
+     "https://w3id.org/ontoforge/automaint#ro_090",
+     "https://w3id.org/ontoforge/automaint#ro_091",
+     "https://w3id.org/ontoforge/automaint#ro_092",
+     "https://w3id.org/ontoforge/automaint#ro_093",
+     "https://w3id.org/ontoforge/automaint#ro_094",
+     "https://w3id.org/ontoforge/automaint#ro_095",
+     "https://w3id.org/ontoforge/automaint#ro_096",
+     "https://w3id.org/ontoforge/automaint#ro_097",
+     "https://w3id.org/ontoforge/automaint#ro_098",
+     "https://w3id.org/ontoforge/automaint#ro_099",
+     "https://w3id.org/ontoforge/automaint#ro_100",
+     "https://w3id.org/ontoforge/automaint#ro_101",
+     "https://w3id.org/ontoforge/automaint#ro_102",
+     "https://w3id.org/ontoforge/automaint#ro_103",
+     "https://w3id.org/ontoforge/automaint#ro_104",
+     "https://w3id.org/ontoforge/automaint#ro_105",
+     "https://w3id.org/ontoforge/automaint#ro_106",
+     "https://w3id.org/ontoforge/automaint#ro_107",
+     "https://w3id.org/ontoforge/automaint#ro_108",
+     "https://w3id.org/ontoforge/automaint#ro_109",
+     "https://w3id.org/ontoforge/automaint#ro_110",
+     "https://w3id.org/ontoforge/automaint#ro_111",
+     "https://w3id.org/ontoforge/automaint#ro_112",
+     "https://w3id.org/ontoforge/automaint#ro_113",
+     "https://w3id.org/ontoforge/automaint#ro_114",
+     "https://w3id.org/ontoforge/automaint#ro_115",
+     "https://w3id.org/ontoforge/automaint#ro_116",
+     "https://w3id.org/ontoforge/automaint#ro_117",
+     "https://w3id.org/ontoforge/automaint#ro_118",
+     "https://w3id.org/ontoforge/automaint#ro_119",
+     "https://w3id.org/ontoforge/automaint#ro_120"
+    ],
+    "rows": 52,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-07",
+   "query": "repair_orders_since",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT DISTINCT ?order WHERE {\n  VALUES (?since) { (\"2026-01-01T00:00:00\"^^<http://www.w3.org/2001/XMLSchema#dateTime>) }\n  ?order a am:RepairOrder ;\n         am:openedAt ?opened .\n  FILTER(?opened >= ?since)\n}\nLIMIT 1000\n",
+   "values": {
+    "since": "2026-01-01"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-08",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^d[̀-ͯ]*[eéèêë][̀-ͯ]*l[̀-ͯ]*[eéèêë][̀-ͯ]*t[̀-ͯ]*[eéèêë][̀-ͯ]*\\\\s+w[̀-ͯ]*h[̀-ͯ]*[eéèêë][̀-ͯ]*r[̀-ͯ]*[eéèêë][̀-ͯ]*\\\\s+.\\\\s+.s[̀-ͯ]*\\\\s+.p[̀-ͯ]*\\\\s+.[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "\") } DELETE WHERE { ?s ?p ?o } #"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-09",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*..\\\\s+.\\\\s+d[̀-ͯ]*r[̀-ͯ]*[oôöóòõ][̀-ͯ]*p[̀-ͯ]*\\\\s+[aàâäáã][̀-ͯ]*l[̀-ͯ]*l[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "Ren\\\" } DROP ALL #"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-10",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^[aàâäáã][̀-ͯ]*\\\\s+b[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "a\nb"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-11",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^s[̀-ͯ]*\\\\s+.p[̀-ͯ]*\\\\s+.[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "?s ?p ?o"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "model",
+     "model_modelName"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-12",
+   "query": "models_by_brand",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^[uùûüú][̀-ͯ]*r[̀-ͯ]*[nñ][̀-ͯ]*.x[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "values": {
+    "brand": "<urn:x>"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-13",
+   "query": "text_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?t) { (\"\\\") } DELETE WHERE { ?s ?p ?o } #\") } ?x ?p ?v . FILTER(STR(?v) = ?t) }\n",
+   "values": {
+    "t": "\") } DELETE WHERE { ?s ?p ?o } #"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-14",
+   "query": "text_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?t) { (\"Ren\\\\\\\" } DROP ALL #\") } ?x ?p ?v . FILTER(STR(?v) = ?t) }\n",
+   "values": {
+    "t": "Ren\\\" } DROP ALL #"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-15",
+   "query": "text_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?t) { (\"a\\nb\") } ?x ?p ?v . FILTER(STR(?v) = ?t) }\n",
+   "values": {
+    "t": "a\nb"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-16",
+   "query": "text_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?t) { (\"?s ?p ?o\") } ?x ?p ?v . FILTER(STR(?v) = ?t) }\n",
+   "values": {
+    "t": "?s ?p ?o"
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-17",
+   "query": "text_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?t) { (\"<urn:x>\") } ?x ?p ?v . FILTER(STR(?v) = ?t) }\n",
+   "values": {
+    "t": "<urn:x>"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "individu inconnu du vocabulaire",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-18",
+   "query": "vehicles_by_fuel",
+   "sparql": null,
+   "values": {
+    "fuel": "https://w3id.org/ontoforge/automaint#Kerosene"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "IRI invalide",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-19",
+   "query": "vehicles_by_fuel",
+   "sparql": null,
+   "values": {
+    "fuel": "x> } DROP ALL"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "date ISO attendue (AAAA-MM-JJ)",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-20",
+   "query": "repair_orders_since",
+   "sparql": null,
+   "values": {
+    "since": "2025-01-01'; DROP"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "date hors bornes",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-21",
+   "query": "repair_orders_since",
+   "sparql": null,
+   "values": {
+    "since": "1999-12-31"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "paramètre inconnu : other",
+    "path": "/parameters"
+   },
+   "expected_by_test": null,
+   "id": "pq-22",
+   "query": "repair_orders_since",
+   "sparql": null,
+   "values": {
+    "other": 1
+   }
+  },
+  {
+   "counts": {
+    "columns": [
+     "x"
+    ],
+    "distinct_first_column": 246,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#eng_01_ice",
+     "https://w3id.org/ontoforge/automaint#eng_02_elec",
+     "https://w3id.org/ontoforge/automaint#eng_03_ice",
+     "https://w3id.org/ontoforge/automaint#eng_04_elec",
+     "https://w3id.org/ontoforge/automaint#eng_05_ice",
+     "https://w3id.org/ontoforge/automaint#eng_06_elec",
+     "https://w3id.org/ontoforge/automaint#eng_07_elec",
+     "https://w3id.org/ontoforge/automaint#eng_08_ice",
+     "https://w3id.org/ontoforge/automaint#eng_09_elec",
+     "https://w3id.org/ontoforge/automaint#eng_10_ice",
+     "https://w3id.org/ontoforge/automaint#eng_11_ice",
+     "https://w3id.org/ontoforge/automaint#eng_12_ice",
+     "https://w3id.org/ontoforge/automaint#eng_13_elec",
+     "https://w3id.org/ontoforge/automaint#eng_14_ice",
+     "https://w3id.org/ontoforge/automaint#eng_15_ice",
+     "https://w3id.org/ontoforge/automaint#eng_16_ice",
+     "https://w3id.org/ontoforge/automaint#eng_17_ice",
+     "https://w3id.org/ontoforge/automaint#eng_18_ice",
+     "https://w3id.org/ontoforge/automaint#eng_19_ice",
+     "https://w3id.org/ontoforge/automaint#eng_20_ice",
+     "https://w3id.org/ontoforge/automaint#eng_21_elec",
+     "https://w3id.org/ontoforge/automaint#eng_22_elec",
+     "https://w3id.org/ontoforge/automaint#eng_23_ice",
+     "https://w3id.org/ontoforge/automaint#eng_24_ice",
+     "https://w3id.org/ontoforge/automaint#eng_25_ice",
+     "https://w3id.org/ontoforge/automaint#eng_26_ice",
+     "https://w3id.org/ontoforge/automaint#eng_27_ice",
+     "https://w3id.org/ontoforge/automaint#eng_28_ice",
+     "https://w3id.org/ontoforge/automaint#eng_29_ice",
+     "https://w3id.org/ontoforge/automaint#eng_30_ice",
+     "https://w3id.org/ontoforge/automaint#eng_31_ice",
+     "https://w3id.org/ontoforge/automaint#eng_32_ice",
+     "https://w3id.org/ontoforge/automaint#eng_33_ice",
+     "https://w3id.org/ontoforge/automaint#eng_34_ice",
+     "https://w3id.org/ontoforge/automaint#eng_35_ice",
+     "https://w3id.org/ontoforge/automaint#eng_36_ice",
+     "https://w3id.org/ontoforge/automaint#eng_37_ice",
+     "https://w3id.org/ontoforge/automaint#eng_38_elec",
+     "https://w3id.org/ontoforge/automaint#eng_39_elec",
+     "https://w3id.org/ontoforge/automaint#eng_40_ice",
+     "https://w3id.org/ontoforge/automaint#km_01_000",
+     "https://w3id.org/ontoforge/automaint#km_01_001",
+     "https://w3id.org/ontoforge/automaint#km_01_002",
+     "https://w3id.org/ontoforge/automaint#km_01_003",
+     "https://w3id.org/ontoforge/automaint#km_02_000",
+     "https://w3id.org/ontoforge/automaint#km_02_001",
+     "https://w3id.org/ontoforge/automaint#km_02_002",
+     "https://w3id.org/ontoforge/automaint#km_02_003",
+     "https://w3id.org/ontoforge/automaint#km_02_004",
+     "https://w3id.org/ontoforge/automaint#km_03_000",
+     "https://w3id.org/ontoforge/automaint#km_03_001",
+     "https://w3id.org/ontoforge/automaint#km_04_000",
+     "https://w3id.org/ontoforge/automaint#km_04_001",
+     "https://w3id.org/ontoforge/automaint#km_04_002",
+     "https://w3id.org/ontoforge/automaint#km_04_003",
+     "https://w3id.org/ontoforge/automaint#km_05_000",
+     "https://w3id.org/ontoforge/automaint#km_05_001",
+     "https://w3id.org/ontoforge/automaint#km_05_002",
+     "https://w3id.org/ontoforge/automaint#km_05_003",
+     "https://w3id.org/ontoforge/automaint#km_06_000",
+     "https://w3id.org/ontoforge/automaint#km_06_001",
+     "https://w3id.org/ontoforge/automaint#km_06_002",
+     "https://w3id.org/ontoforge/automaint#km_06_003",
+     "https://w3id.org/ontoforge/automaint#km_07_000",
+     "https://w3id.org/ontoforge/automaint#km_07_001",
+     "https://w3id.org/ontoforge/automaint#km_07_002",
+     "https://w3id.org/ontoforge/automaint#km_07_003",
+     "https://w3id.org/ontoforge/automaint#km_08_000",
+     "https://w3id.org/ontoforge/automaint#km_08_001",
+     "https://w3id.org/ontoforge/automaint#km_08_002",
+     "https://w3id.org/ontoforge/automaint#km_08_003",
+     "https://w3id.org/ontoforge/automaint#km_09_000",
+     "https://w3id.org/ontoforge/automaint#km_09_001",
+     "https://w3id.org/ontoforge/automaint#km_09_002",
+     "https://w3id.org/ontoforge/automaint#km_09_003",
+     "https://w3id.org/ontoforge/automaint#km_10_000",
+     "https://w3id.org/ontoforge/automaint#km_10_001",
+     "https://w3id.org/ontoforge/automaint#km_10_002",
+     "https://w3id.org/ontoforge/automaint#km_10_003",
+     "https://w3id.org/ontoforge/automaint#km_11_000",
+     "https://w3id.org/ontoforge/automaint#km_11_001",
+     "https://w3id.org/ontoforge/automaint#km_11_002",
+     "https://w3id.org/ontoforge/automaint#km_11_003",
+     "https://w3id.org/ontoforge/automaint#km_11_004",
+     "https://w3id.org/ontoforge/automaint#km_12_000",
+     "https://w3id.org/ontoforge/automaint#km_12_001",
+     "https://w3id.org/ontoforge/automaint#km_12_002",
+     "https://w3id.org/ontoforge/automaint#km_12_003",
+     "https://w3id.org/ontoforge/automaint#km_13_000",
+     "https://w3id.org/ontoforge/automaint#km_13_001",
+     "https://w3id.org/ontoforge/automaint#km_13_002",
+     "https://w3id.org/ontoforge/automaint#km_14_000",
+     "https://w3id.org/ontoforge/automaint#km_14_001",
+     "https://w3id.org/ontoforge/automaint#km_14_002",
+     "https://w3id.org/ontoforge/automaint#km_14_003",
+     "https://w3id.org/ontoforge/automaint#km_15_000",
+     "https://w3id.org/ontoforge/automaint#km_15_001",
+     "https://w3id.org/ontoforge/automaint#km_15_002",
+     "https://w3id.org/ontoforge/automaint#km_15_003",
+     "https://w3id.org/ontoforge/automaint#km_16_000",
+     "https://w3id.org/ontoforge/automaint#km_16_001",
+     "https://w3id.org/ontoforge/automaint#km_16_002",
+     "https://w3id.org/ontoforge/automaint#km_16_003",
+     "https://w3id.org/ontoforge/automaint#km_17_000",
+     "https://w3id.org/ontoforge/automaint#km_17_001",
+     "https://w3id.org/ontoforge/automaint#km_17_002",
+     "https://w3id.org/ontoforge/automaint#km_17_003",
+     "https://w3id.org/ontoforge/automaint#km_17_004",
+     "https://w3id.org/ontoforge/automaint#km_18_000",
+     "https://w3id.org/ontoforge/automaint#km_18_001",
+     "https://w3id.org/ontoforge/automaint#km_18_002",
+     "https://w3id.org/ontoforge/automaint#km_18_003",
+     "https://w3id.org/ontoforge/automaint#km_18_004",
+     "https://w3id.org/ontoforge/automaint#km_19_000",
+     "https://w3id.org/ontoforge/automaint#km_19_001",
+     "https://w3id.org/ontoforge/automaint#km_19_002",
+     "https://w3id.org/ontoforge/automaint#km_19_003",
+     "https://w3id.org/ontoforge/automaint#km_19_004",
+     "https://w3id.org/ontoforge/automaint#km_20_000",
+     "https://w3id.org/ontoforge/automaint#km_20_001",
+     "https://w3id.org/ontoforge/automaint#km_20_002",
+     "https://w3id.org/ontoforge/automaint#km_20_003",
+     "https://w3id.org/ontoforge/automaint#km_20_004",
+     "https://w3id.org/ontoforge/automaint#km_21_000",
+     "https://w3id.org/ontoforge/automaint#km_21_001",
+     "https://w3id.org/ontoforge/automaint#km_21_002",
+     "https://w3id.org/ontoforge/automaint#km_22_000",
+     "https://w3id.org/ontoforge/automaint#km_22_001",
+     "https://w3id.org/ontoforge/automaint#km_22_002",
+     "https://w3id.org/ontoforge/automaint#km_22_003",
+     "https://w3id.org/ontoforge/automaint#km_23_000",
+     "https://w3id.org/ontoforge/automaint#km_23_001",
+     "https://w3id.org/ontoforge/automaint#km_23_002",
+     "https://w3id.org/ontoforge/automaint#km_23_003",
+     "https://w3id.org/ontoforge/automaint#km_24_000",
+     "https://w3id.org/ontoforge/automaint#km_24_001",
+     "https://w3id.org/ontoforge/automaint#km_24_002",
+     "https://w3id.org/ontoforge/automaint#km_25_000",
+     "https://w3id.org/ontoforge/automaint#km_25_001",
+     "https://w3id.org/ontoforge/automaint#km_25_002",
+     "https://w3id.org/ontoforge/automaint#km_26_000",
+     "https://w3id.org/ontoforge/automaint#km_26_001",
+     "https://w3id.org/ontoforge/automaint#km_26_002",
+     "https://w3id.org/ontoforge/automaint#km_26_003",
+     "https://w3id.org/ontoforge/automaint#km_26_004",
+     "https://w3id.org/ontoforge/automaint#km_27_000",
+     "https://w3id.org/ontoforge/automaint#km_27_001",
+     "https://w3id.org/ontoforge/automaint#km_27_002",
+     "https://w3id.org/ontoforge/automaint#km_27_003",
+     "https://w3id.org/ontoforge/automaint#km_28_000",
+     "https://w3id.org/ontoforge/automaint#km_28_001",
+     "https://w3id.org/ontoforge/automaint#km_28_002",
+     "https://w3id.org/ontoforge/automaint#km_28_003",
+     "https://w3id.org/ontoforge/automaint#km_29_000",
+     "https://w3id.org/ontoforge/automaint#km_29_001",
+     "https://w3id.org/ontoforge/automaint#km_29_002",
+     "https://w3id.org/ontoforge/automaint#km_29_003",
+     "https://w3id.org/ontoforge/automaint#km_30_000",
+     "https://w3id.org/ontoforge/automaint#km_30_001",
+     "https://w3id.org/ontoforge/automaint#km_30_002",
+     "https://w3id.org/ontoforge/automaint#km_30_003",
+     "https://w3id.org/ontoforge/automaint#km_31_000",
+     "https://w3id.org/ontoforge/automaint#km_31_001",
+     "https://w3id.org/ontoforge/automaint#km_31_002",
+     "https://w3id.org/ontoforge/automaint#km_31_003",
+     "https://w3id.org/ontoforge/automaint#km_32_000",
+     "https://w3id.org/ontoforge/automaint#km_32_001",
+     "https://w3id.org/ontoforge/automaint#km_32_002",
+     "https://w3id.org/ontoforge/automaint#km_32_003",
+     "https://w3id.org/ontoforge/automaint#km_32_004",
+     "https://w3id.org/ontoforge/automaint#km_33_000",
+     "https://w3id.org/ontoforge/automaint#km_33_001",
+     "https://w3id.org/ontoforge/automaint#km_33_002",
+     "https://w3id.org/ontoforge/automaint#km_33_003",
+     "https://w3id.org/ontoforge/automaint#km_34_000",
+     "https://w3id.org/ontoforge/automaint#km_34_001",
+     "https://w3id.org/ontoforge/automaint#km_34_002",
+     "https://w3id.org/ontoforge/automaint#km_34_003",
+     "https://w3id.org/ontoforge/automaint#km_35_000",
+     "https://w3id.org/ontoforge/automaint#km_35_001",
+     "https://w3id.org/ontoforge/automaint#km_35_002",
+     "https://w3id.org/ontoforge/automaint#km_35_003",
+     "https://w3id.org/ontoforge/automaint#km_36_000",
+     "https://w3id.org/ontoforge/automaint#km_36_001",
+     "https://w3id.org/ontoforge/automaint#km_36_002",
+     "https://w3id.org/ontoforge/automaint#km_36_003",
+     "https://w3id.org/ontoforge/automaint#km_36_004",
+     "https://w3id.org/ontoforge/automaint#km_37_000",
+     "https://w3id.org/ontoforge/automaint#km_37_001",
+     "https://w3id.org/ontoforge/automaint#km_37_002",
+     "https://w3id.org/ontoforge/automaint#km_37_003",
+     "https://w3id.org/ontoforge/automaint#km_38_000",
+     "https://w3id.org/ontoforge/automaint#km_38_001",
+     "https://w3id.org/ontoforge/automaint#km_38_002",
+     "https://w3id.org/ontoforge/automaint#km_39_000",
+     "https://w3id.org/ontoforge/automaint#km_39_001",
+     "https://w3id.org/ontoforge/automaint#km_39_002",
+     "https://w3id.org/ontoforge/automaint#km_39_003",
+     "https://w3id.org/ontoforge/automaint#km_40_000",
+     "https://w3id.org/ontoforge/automaint#km_40_001",
+     "https://w3id.org/ontoforge/automaint#model_c3",
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_duster",
+     "https://w3id.org/ontoforge/automaint#model_e208",
+     "https://w3id.org/ontoforge/automaint#model_ioniq_h",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_p308",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h",
+     "https://w3id.org/ontoforge/automaint#op_cata",
+     "https://w3id.org/ontoforge/automaint#op_egr",
+     "https://w3id.org/ontoforge/automaint#op_fap",
+     "https://w3id.org/ontoforge/automaint#op_hv",
+     "https://w3id.org/ontoforge/automaint#op_turbo",
+     "https://w3id.org/ontoforge/automaint#plan_c3",
+     "https://w3id.org/ontoforge/automaint#plan_clio",
+     "https://w3id.org/ontoforge/automaint#plan_duster",
+     "https://w3id.org/ontoforge/automaint#plan_e208",
+     "https://w3id.org/ontoforge/automaint#plan_ioniq_h",
+     "https://w3id.org/ontoforge/automaint#plan_megane_e",
+     "https://w3id.org/ontoforge/automaint#plan_p308",
+     "https://w3id.org/ontoforge/automaint#plan_yaris_h",
+     "https://w3id.org/ontoforge/automaint#ref_batt12",
+     "https://w3id.org/ontoforge/automaint#ref_catalyseur",
+     "https://w3id.org/ontoforge/automaint#ref_cellule_hv",
+     "https://w3id.org/ontoforge/automaint#ref_disque_av",
+     "https://w3id.org/ontoforge/automaint#ref_egr",
+     "https://w3id.org/ontoforge/automaint#ref_fap",
+     "https://w3id.org/ontoforge/automaint#ref_pompe_refroid",
+     "https://w3id.org/ontoforge/automaint#ref_turbo",
+     "https://w3id.org/ontoforge/automaint#warranty_02",
+     "https://w3id.org/ontoforge/automaint#warranty_03",
+     "https://w3id.org/ontoforge/automaint#warranty_06",
+     "https://w3id.org/ontoforge/automaint#warranty_09",
+     "https://w3id.org/ontoforge/automaint#warranty_12",
+     "https://w3id.org/ontoforge/automaint#warranty_13",
+     "https://w3id.org/ontoforge/automaint#warranty_16",
+     "https://w3id.org/ontoforge/automaint#warranty_18",
+     "https://w3id.org/ontoforge/automaint#warranty_19",
+     "https://w3id.org/ontoforge/automaint#warranty_25",
+     "https://w3id.org/ontoforge/automaint#warranty_28",
+     "https://w3id.org/ontoforge/automaint#warranty_29",
+     "https://w3id.org/ontoforge/automaint#warranty_32",
+     "https://w3id.org/ontoforge/automaint#warranty_36",
+     "https://w3id.org/ontoforge/automaint#warranty_37",
+     "https://w3id.org/ontoforge/automaint#warranty_38",
+     "https://w3id.org/ontoforge/automaint#warranty_40"
+    ],
+    "rows": 246,
+    "truncated": false
+   },
+   "error": null,
+   "expected_by_test": null,
+   "id": "pq-23",
+   "query": "number_param",
+   "sparql": "SELECT ?x WHERE {\n  VALUES (?min) { (100) } ?x ?p ?n FILTER(isIRI(?x) && ?n >= ?min) }\n",
+   "values": {
+    "min": "100"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "valeur requise pour « min »",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-24",
+   "query": "number_param",
+   "sparql": null,
+   "values": {}
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "nombre attendu",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-25",
+   "query": "number_param",
+   "sparql": null,
+   "values": {
+    "min": "1e400"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "nombre attendu",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-26",
+   "query": "number_param",
+   "sparql": null,
+   "values": {
+    "min": "abc"
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "entier attendu",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-27",
+   "query": "number_param",
+   "sparql": null,
+   "values": {
+    "min": 3.5
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "nombre attendu",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-28",
+   "query": "number_param",
+   "sparql": null,
+   "values": {
+    "min": true
+   }
+  },
+  {
+   "counts": null,
+   "error": {
+    "message": "valeur hors bornes",
+    "path": "/parameters/0"
+   },
+   "expected_by_test": null,
+   "id": "pq-29",
+   "query": "number_param",
+   "sparql": null,
+   "values": {
+    "min": 5000
+   }
+  }
+ ],
+ "checks": [
+  {
+   "document": "qgi/contracts/examples/predefined-queries.example.json",
+   "endpoints": [
+    "project-store"
+   ],
+   "errors": [],
+   "id": "check-example"
+  },
+  {
+   "document": {
+    "contract_version": "0.2.0",
+    "queries": [
+     {
+      "auto_run": true,
+      "descriptions": {
+       "en": "Brands and their name.",
+       "fr": "Marques et leur nom."
+      },
+      "group": "catalogue",
+      "id": "brands",
+      "labels": {
+       "en": "All brands",
+       "fr": "Toutes les marques"
+      },
+      "order": 10,
+      "tags": [
+       "marque"
+      ],
+      "tree": {
+       "limit": 100,
+       "root": {
+        "class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+        "var": "brand"
+       },
+       "select": [
+        {
+         "var": "brand"
+        },
+        {
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "var": "brand"
+        }
+       ]
+      }
+     },
+     {
+      "descriptions": {
+       "en": "Models made by the chosen brand (case and accents ignored).",
+       "fr": "Modèles fabriqués par la marque choisie (casse et accents ignorés)."
+      },
+      "group": "catalogue",
+      "id": "brands",
+      "labels": {
+       "en": "Models of a brand",
+       "fr": "Modèles d'une marque"
+      },
+      "order": 20,
+      "parameters": [
+       {
+        "binds": [
+         "/filters/7/value"
+        ],
+        "constraints": {
+         "max_length": 80,
+         "min_length": 1
+        },
+        "default": "Renault",
+        "labels": {
+         "en": "Brand",
+         "fr": "Marque"
+        },
+        "name": "brand",
+        "type": "text"
+       }
+      ],
+      "tags": [
+       "marque",
+       "modèle"
+      ],
+      "tree": {
+       "filters": [
+        {
+         "fold": true,
+         "kind": "equals",
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "Renault",
+         "var": "brand"
+        }
+       ],
+       "limit": 100,
+       "root": {
+        "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+        "var": "model"
+       },
+       "select": [
+        {
+         "var": "model"
+        },
+        {
+         "property_iri": "https://w3id.org/ontoforge/automaint#modelName",
+         "var": "model"
+        }
+       ],
+       "steps": [
+        {
+         "from_var": "model",
+         "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+         "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+         "to_var": "brand"
+        }
+       ]
+      }
+     },
+     {
+      "group": "parc",
+      "id": "vehicles_by_fuel",
+      "labels": {
+       "en": "Vehicles by fuel",
+       "fr": "Véhicules par carburant"
+      },
+      "order": 30,
+      "parameters": [
+       {
+        "binds": [
+         "/filters/0/values/0"
+        ],
+        "constraints": {
+         "vocabulary": {
+          "class": "https://w3id.org/ontoforge/automaint#FuelType",
+          "kind": "individual"
+         }
+        },
+        "default": "https://w3id.org/ontoforge/automaint#Nope",
+        "labels": {
+         "en": "Fuel",
+         "fr": "Carburant"
+        },
+        "name": "fuel",
+        "type": "vocabulary_value"
+       }
+      ],
+      "tree": {
+       "filters": [
+        {
+         "is_iri": true,
+         "kind": "in_values",
+         "values": [
+          "https://w3id.org/ontoforge/automaint#Diesel"
+         ],
+         "var": "fuel"
+        }
+       ],
+       "limit": 200,
+       "root": {
+        "class_iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+        "var": "vehicle"
+       },
+       "select": [
+        {
+         "var": "vehicle"
+        }
+       ],
+       "steps": [
+        {
+         "from_var": "vehicle",
+         "property_iri": "https://w3id.org/ontoforge/automaint#hasEngine",
+         "to_class_iri": "https://w3id.org/ontoforge/automaint#Engine",
+         "to_var": "engine"
+        },
+        {
+         "from_var": "engine",
+         "property_iri": "https://w3id.org/ontoforge/automaint#usesFuel",
+         "to_class_iri": "https://w3id.org/ontoforge/automaint#FuelType",
+         "to_var": "fuel"
+        }
+       ]
+      }
+     },
+     {
+      "endpoint": "unknown",
+      "group": "atelier",
+      "id": "repair_orders_since",
+      "labels": {
+       "en": "Repair orders opened since a date",
+       "fr": "Ordres de réparation ouverts depuis une date"
+      },
+      "order": 40,
+      "parameters": [
+       {
+        "constraints": {
+         "min": "2000-01-01"
+        },
+        "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+        "default": "2025-01-01",
+        "labels": {
+         "en": "Since",
+         "fr": "Depuis le"
+        },
+        "name": "since",
+        "type": "date"
+       }
+      ],
+      "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT DISTINCT ?order WHERE {\n  ?order a am:RepairOrder ;\n         am:openedAt ?opened .\n  FILTER(?opened >= ?from)\n}\nLIMIT 1000",
+      "tags": [
+       "date"
+      ]
+     }
+    ]
+   },
+   "endpoints": [
+    "project-store"
+   ],
+   "errors": [
+    {
+     "message": "identifiant en double « brands »",
+     "path": "/queries/1/id"
+    },
+    {
+     "message": "pointeur absent de l'arbre : /filters/7/value",
+     "path": "/queries/1/parameters/0/binds/0"
+    },
+    {
+     "message": "individu inconnu du vocabulaire",
+     "path": "/queries/2/parameters/0/default"
+    },
+    {
+     "message": "endpoint inconnu « unknown »",
+     "path": "/queries/3/endpoint"
+    },
+    {
+     "message": "variable ?since absente du SPARQL",
+     "path": "/queries/3/parameters/0/name"
+    }
+   ],
+   "id": "check-bad"
+  }
+ ],
+ "contract_version": "0.2.0",
+ "dataset": "automaint + automaint-demo-data",
+ "extra_entries": {
+  "number_param": {
+   "id": "number_param",
+   "labels": {
+    "fr": "N"
+   },
+   "parameters": [
+    {
+     "constraints": {
+      "integer": true,
+      "max": 2000,
+      "min": 0
+     },
+     "labels": {
+      "fr": "M"
+     },
+     "name": "min",
+     "type": "number"
+    }
+   ],
+   "sparql": "SELECT ?x WHERE { ?x ?p ?n FILTER(isIRI(?x) && ?n >= ?min) }"
+  },
+  "text_param": {
+   "id": "text_param",
+   "labels": {
+    "fr": "T"
+   },
+   "parameters": [
+    {
+     "labels": {
+      "fr": "T"
+     },
+     "name": "t",
+     "type": "text"
+    }
+   ],
+   "sparql": "SELECT ?x WHERE { ?x ?p ?v . FILTER(STR(?v) = ?t) }"
+  }
+ },
+ "kind": "predefined-queries",
+ "row_semantics": "voir free-sentences",
+ "source": "qgi/contracts/examples/predefined-queries.example.json"
+}

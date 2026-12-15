@@ -1,0 +1,161 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:vocabulary",
+ "title": "QGI vocabulary",
+ "description": "Vocabulaire fourni au cœur QGI par l'hôte (adaptateur VocabularyProvider) : entités nommées, libellés multilingues, valeurs connues et navigation pré-calculée. Le cœur ne raisonne pas sur OWL : l'hôte calcule les domaines et portées effectifs (super-propriétés, inverses, unions) et la navigation par classe (relations sortantes et entrantes valides, sous-classes, attributs filtrables, formes SHACL comprises). L71 : seul intrant de la référence Python (backend/ontoforge/queries/vocabulary.py) ; l'ordre des listes compte quand il départage (premier domaine, premier type d'un individu). Export de référence : backend/ontoforge/queries/vocabulary_export.py::vocabulary_from_project.",
+ "type": "object",
+ "required": ["contract_version", "source", "languages", "prefixes", "classes", "relations", "attributes", "values", "navigation"],
+ "properties": {
+  "contract_version": { "type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$" },
+  "source": {
+   "type": "object",
+   "required": ["name"],
+   "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "iri": { "type": ["string", "null"] },
+    "version": { "type": ["string", "null"], "description": "Version ou empreinte du schéma côté hôte ; sert de clé de cache." }
+   },
+   "additionalProperties": false
+  },
+  "languages": { "type": "array", "items": { "$ref": "#/$defs/lang" }, "minItems": 1, "uniqueItems": true },
+  "prefixes": { "type": "object", "additionalProperties": { "type": "string" }, "propertyNames": { "pattern": "^([A-Za-z][\\w\\-]*)?$" } },
+  "classes": { "type": "array", "maxItems": 4000, "items": { "$ref": "#/$defs/class" } },
+  "relations": { "type": "array", "maxItems": 4000, "items": { "$ref": "#/$defs/relation" } },
+  "attributes": { "type": "array", "maxItems": 4000, "items": { "$ref": "#/$defs/attribute" } },
+  "values": { "type": "array", "maxItems": 4000, "items": { "$ref": "#/$defs/value" } },
+  "datatypes": { "type": "array", "items": { "$ref": "#/$defs/iri" }, "uniqueItems": true, "description": "L71 : datatypes déclarés par l'ontologie, acceptés dans un filtre de dates en plus des datatypes OWL 2." },
+  "navigation": {
+   "type": "object",
+   "description": "Clé = IRI de classe.",
+   "additionalProperties": { "$ref": "#/$defs/navigation" }
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "lang": { "type": "string", "pattern": "^([A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*)?$", "description": "Étiquette BCP 47 ; chaîne vide = sans langue." },
+  "iri": { "type": "string", "minLength": 1 },
+  "labels": {
+   "type": "object",
+   "propertyNames": { "$ref": "#/$defs/lang" },
+   "additionalProperties": { "type": "string", "maxLength": 500 }
+  },
+  "alt_labels": {
+   "type": "object",
+   "propertyNames": { "$ref": "#/$defs/lang" },
+   "additionalProperties": { "type": "array", "items": { "type": "string", "maxLength": 500 } }
+  },
+  "entity": {
+   "type": "object",
+   "required": ["iri", "labels"],
+   "properties": {
+    "iri": { "$ref": "#/$defs/iri" },
+    "labels": { "$ref": "#/$defs/labels" },
+    "alt_labels": { "$ref": "#/$defs/alt_labels" }
+   }
+  },
+  "class": {
+   "allOf": [{ "$ref": "#/$defs/entity" }],
+   "properties": {
+    "iri": true, "labels": true, "alt_labels": true,
+    "parents": { "type": "array", "items": { "$ref": "#/$defs/iri" }, "description": "super-classes déclarées, y compris hors vocabulaire ; owl:Thing ignoré pour les ancêtres" },
+    "known_individuals": { "type": "integer", "minimum": 0 }
+   },
+   "unevaluatedProperties": false
+  },
+  "relation": {
+   "allOf": [{ "$ref": "#/$defs/entity" }],
+   "properties": {
+    "iri": true, "labels": true, "alt_labels": true,
+    "domain": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "range": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "inverse_of": { "type": ["string", "null"] },
+    "effective_domain": { "$ref": "#/$defs/effective" },
+    "effective_range": { "$ref": "#/$defs/effective" }
+   },
+   "unevaluatedProperties": false
+  },
+  "value_kind": { "enum": ["text", "number", "date", "boolean", "other"] },
+  "effective": {
+   "type": "object",
+   "description": "L71 : domaine ou portée effectifs (déclarations de la propriété, de ses super-propriétés et de son inverse). La propriété s'applique à une classe C : inconnu si declared est faux ; oui si approximate est vrai (expression de classe) ; sinon si chaque élément de all_of et au moins un élément de chaque liste de any_of est C ou un ancêtre de C.",
+   "required": ["declared", "approximate", "all_of", "any_of"],
+   "properties": {
+    "declared": { "type": "boolean" },
+    "approximate": { "type": "boolean" },
+    "all_of": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "any_of": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/iri" } } }
+   },
+   "additionalProperties": false
+  },
+  "attribute": {
+   "allOf": [{ "$ref": "#/$defs/entity" }],
+   "required": ["value_kind", "filter_kinds"],
+   "properties": {
+    "iri": true, "labels": true, "alt_labels": true,
+    "domain": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "datatype": { "type": ["string", "null"] },
+    "value_kind": { "$ref": "#/$defs/value_kind" },
+    "filter_kinds": {
+     "type": "array",
+     "items": { "enum": ["text_contains", "equals", "regex", "lang", "number_range", "date_range", "in_values"] },
+     "uniqueItems": true
+    },
+    "functional": { "type": "boolean" },
+    "ranges": { "type": "array", "items": { "$ref": "#/$defs/iri" }, "minItems": 2, "description": "L71 : tous les datatypes déclarés, dans l'ordre, s'il y en a plusieurs (datatype = le premier)" },
+    "effective_domain": { "$ref": "#/$defs/effective" }
+   },
+   "unevaluatedProperties": false
+  },
+  "value": {
+   "oneOf": [
+    {
+     "description": "Individu nommé (IRI) et ses classes.",
+     "allOf": [{ "$ref": "#/$defs/entity" }],
+     "required": ["kind", "types"],
+     "properties": {
+      "iri": true, "labels": true, "alt_labels": true,
+      "kind": { "const": "individual" },
+      "types": { "type": "array", "items": { "$ref": "#/$defs/iri" }, "maxItems": 20 }
+     },
+     "unevaluatedProperties": false
+    },
+    {
+     "description": "Valeur littérale permise d'un attribut (sh:in, DataOneOf, énumération du modèle cible).",
+     "type": "object",
+     "required": ["kind", "value", "property"],
+     "properties": {
+      "kind": { "const": "literal" },
+      "value": { "type": "string", "maxLength": 500 },
+      "property": { "$ref": "#/$defs/iri" },
+      "lang": { "type": ["string", "null"] },
+      "source": { "type": "string" }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "edge": {
+   "type": "object",
+   "required": ["property", "inverse", "targets"],
+   "properties": {
+    "property": { "$ref": "#/$defs/iri" },
+    "inverse": { "type": "boolean" },
+    "targets": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "targets_restricted": { "type": "boolean", "description": "vrai si l'ontologie restreint les cibles (sinon toute classe est possible)" }
+   },
+   "additionalProperties": false
+  },
+  "navigation": {
+   "type": "object",
+   "required": ["outgoing", "incoming", "attributes"],
+   "properties": {
+    "outgoing": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "incoming": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "attributes": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "subclasses": { "type": "array", "items": { "$ref": "#/$defs/iri" } },
+    "attribute_kinds": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value_kind" }, "description": "L71 : type de valeur de chaque attribut POUR CETTE CLASSE (sh:datatype compris) ; défaut : value_kind de l'attribut" }
+   },
+   "additionalProperties": false
+  }
+ }
+}

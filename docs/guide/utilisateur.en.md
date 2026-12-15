@@ -143,6 +143,12 @@ With authentication on, an administrator account opens "Administration" (left me
 
 ![Project list seen by an administrator: My projects / Shared with me / All filter, Administrator badge](img/en/admin-liste-projets.png "The list seen by an administrator: 1 the filter, 2 the “Administrator” badge on another account's project, 3 the owner.")
 
+### Instance query configuration {#configuration-requetes-instance}
+
+The "Administration › Queries" tab (L74) shows the configuration file that was read (`ONTOFORGE_QUERY_CONFIG`, otherwise `query-config.yaml` in the data folder), the predefined queries kept, the named endpoints (identifier, label, kind, host, name of the server credential and whether it was found, never its value), the server limits and the warnings. An invalid entry (query, endpoint, access rule) is ignored: the warning gives the file, the line, the path in the file and the reason. "Reload" reads the file again without a restart; the action is written to the administration log. Without authentication (local use), the same warning and a "Reload configuration" button appear in the "Predefined queries" panel. File format and deployment: `deploy/cloudrun/README.md` (section 9) and `docs/qgi/ARCHITECTURE.en.md`.
+
+Access rules (security review): `predefined_access.<query>.projects` only compares with the project **identifier** (a name is freely chosen at creation). Free queries (SPARQL or guided sentence sent to a named endpoint): refused by default on an endpoint that carries a server credential (`auth_ref`); `endpoint_access: {<endpoint id>: {free_sparql: true, projects: [...], roles: [...]}}` opens and restricts them. An `auth_ref` requires an `https://` URL; framing headers (`Host`, `Content-Length`, `Transfer-Encoding`…) are refused. Cap on simultaneous calls per endpoint: `ONTOFORGE_QUERY_ENDPOINT_CONCURRENCY` (4).
+
 ## 4. Dashboard {#tableau-de-bord}
 
 ![Project dashboard: Krakie card, four stages, remaining findings per target](img/en/tableau-de-bord.png "The dashboard: 1 the recommended next action, 2 the four stages, 3 the remaining findings per target.")
@@ -654,6 +660,17 @@ Free SPARQL mode accepts a `SELECT`/`ASK`/`CONSTRUCT`/`DESCRIBE` query, translat
 Vocabulary suggestions in the assistant (L65). The "Vocabulary suggestions" box under Krakie's input (unticked by default) suggests the project's classes, attributes, relations and glossary terms while you type, with the same keys as the search bar. Nothing is sent to the assistant before Send.
 
 Good to know: the Curiosity translations rely on the Query API, which is not verified, so everything is `À VÉRIFIER`. The Query API returns only the end nodes of a traversal, so multiple columns have to be read in C# afterwards. There is no counting, aggregate or sorting in natural language. "Toulouse" is searched in the display name (the AutoMaint ontology has no city property).
+
+### Predefined queries {#requetes-predefinies}
+
+When the instance administrator has provided a configuration file (L74), a "Predefined queries" panel appears at the top of the Queries screen; without a file, nothing changes.
+
+1. Pick a query from the menu (sorted by groups). Its description is shown, then its parameters: text, number, date, choice from a list, or a value known to the project (drop-down list). Default values are prefilled; an asterisk marks a required parameter.
+2. Run (button, or Enter in a field). An invalid value (empty, out of range, badly written date) is reported under the field and nothing is sent. Some queries run as soon as they are picked.
+3. Results are shown as elsewhere (table, graph, CSV export); the server caps the number of rows and the duration.
+4. Source: when the configuration offers several named endpoints, a "Source" selector lets you pick one by its name (no address is ever shown). A query tied to its source locks the selector.
+
+Typed values are never copied as such into the query: the server checks them and inserts them as typed values. A query whose classes do not exist in the project is not offered. Each run appears in the project activity ("ran a predefined query").
 
 ## 13. Full-screen assistant {#assistant-plein-ecran}
 

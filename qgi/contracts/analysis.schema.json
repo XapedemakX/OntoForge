@@ -1,0 +1,467 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:analysis",
+ "title": "QGI free-sentence analysis",
+ "description": "Résultat de l'analyse d'une phrase libre par le cœur (référence : backend/ontoforge/queries/search.py::parse, Analysis.to_json ; L71). Positions des jetons dans le texte normalisé NFC et tronqué à max_text : start / end en points de code (Python, compatibilité des écrans actuels d'OntoForge) et start_utf16 / end_utf16 en unités de code UTF-16 (JavaScript : à utiliser par le cœur TypeScript). Notes : code stable snake_case, paramètres typés, texte localisé dérivé du code (comparer les codes, jamais les textes). L'API HTTP d'OntoForge rend en plus notes en texte seul (écrans actuels) et place les objets dans notes_detail.",
+ "type": "object",
+ "required": [
+  "contract_version",
+  "tokens",
+  "unmatched",
+  "notes",
+  "widened"
+ ],
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^0\\.[0-9]+\\.[0-9]+$"
+  },
+  "tokens": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "$ref": "#/$defs/token"
+   }
+  },
+  "unmatched": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/note"
+   }
+  },
+  "widened": {
+   "type": "boolean",
+   "description": "une partie de la phrase n'est pas prise en compte : le résultat peut être plus large que la question"
+  },
+  "tree": {
+   "description": "arbre de requête produit (query-tree, $defs/guided) ou null",
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "tree_logic": {
+   "description": "même requête en arbre ET / OU quand un « l'une des valeurs » a été reconnu, sinon null",
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "sparql": {
+   "type": [
+    "string",
+    "null"
+   ]
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "token": {
+   "type": "object",
+   "required": [
+    "start",
+    "end",
+    "start_utf16",
+    "end_utf16",
+    "text",
+    "role",
+    "use",
+    "iri",
+    "label"
+   ],
+   "properties": {
+    "start": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "end": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "start_utf16": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "end_utf16": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "text": {
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "class",
+      "relation",
+      "attribute",
+      "value",
+      "number",
+      "operator",
+      "text",
+      "stop",
+      "unknown"
+     ]
+    },
+    "use": {
+     "enum": [
+      "root",
+      "step",
+      "filter",
+      "column",
+      "unlinked",
+      null
+     ]
+    },
+    "iri": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "label": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "note": {
+   "type": "object",
+   "required": [
+    "code",
+    "params",
+    "text"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "no_class",
+      "class_unlinked",
+      "strict_bound_inclusive",
+      "sentence_truncated",
+      "property_unattached",
+      "number_without_attribute",
+      "and_read_as_or",
+      "backslash_u_replaced",
+      "ignored_characters",
+      "result_widened",
+      "value_not_searchable",
+      "analysis_error"
+     ]
+    },
+    "params": {
+     "type": "object"
+    },
+    "text": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "no_class"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "class_unlinked"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "label"
+        ],
+        "properties": {
+         "label": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "strict_bound_inclusive"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "label"
+        ],
+        "properties": {
+         "label": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "sentence_truncated"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "max_tokens"
+        ],
+        "properties": {
+         "max_tokens": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "property_unattached"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "label"
+        ],
+        "properties": {
+         "label": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "number_without_attribute"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "number"
+        ],
+        "properties": {
+         "number": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "and_read_as_or"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "backslash_u_replaced"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "ignored_characters"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "characters"
+        ],
+        "properties": {
+         "characters": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "result_widened"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "terms"
+        ],
+        "properties": {
+         "terms": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "maxLength": 300
+          },
+          "maxItems": 6
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "value_not_searchable"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "value"
+        ],
+        "properties": {
+         "value": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "analysis_error"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "message"
+        ],
+        "properties": {
+         "message": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

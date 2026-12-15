@@ -1,0 +1,10 @@
+# L71 : défauts relevés
+
+| Défaut | Emplacement | Constat | Gravité | Suite |
+|---|---|---|---|---|
+| Décalage négatif accepté (L70) | `backend/ontoforge/queries/guided.py` (`GuidedQuery._offset`) | corrigé : `offset` négatif refusé à la validation (422 sur `/query/build`) | mineure | fait |
+| `jsonschema` non déclarée (L70) | `backend/pyproject.toml` | corrigé : extra `dev` (4.26.0) ; les tests de contrat ne sont plus sautés en CI | moyenne | fait |
+| Requête SPARQL libre par défaut codée sur `:Vehicle` (L70) | `frontend/src/screens/queries/index.tsx:45` | non corrigé dans l'écran (aucun changement visible permis en L71) ; règle de référence livrée : `backend/ontoforge/queries/search.py::default_free_sparql` (première classe du vocabulaire, sinon requête neutre), attendue dans `qgi/fixtures/free-sentences.automaint.json` (`default_free_query`) | mineure | à appliquer au montage de `<qgi-view>` (L76) |
+| Classe cible hors vocabulaire | `backend/ontoforge/queries/paths.py` (`_Graph.neighbours`) | une portée déclarée vers une classe non déclarée devient une cible ; si la recherche passe par elle, `for_class` lève `KeyError` (comportement d'origine de `Suggester.for_class`, conservé à l'identique) : erreur 500 possible sur une ontologie incomplète. Non reproduit sur automaint ni trap | mineure | à traiter au port du cœur (L73) : ignorer les classes absentes de la navigation |
+| Libellés alternatifs entrelacés | `backend/ontoforge/queries/vocabulary_export.py` (`_alt`) | les `skos:altLabel` sont regroupés par langue : si un projet alterne les langues, l'ordre des termes d'autocomplétion (`terms`) peut changer ; sans effet sur l'analyse (termes dédoublonnés et index triés). Non observé sur les 3 ontologies testées | mineure | accepté |
+| Contrat 4 000 entrées | `qgi/contracts/vocabulary.schema.json` (`maxItems`) | la référence côté serveur ne tronque pas le vocabulaire (l'analyse indexe tout) ; un vocabulaire envoyé au navigateur d'une grande ontologie dépasserait le contrat | mineure | décider au lot L73 (pagination ou borne relevée) |

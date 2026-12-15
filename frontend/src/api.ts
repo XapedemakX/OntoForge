@@ -171,6 +171,12 @@ export interface GenerateResult { files: Record<string, string>; missing?: strin
 export interface AssistantStatus { provider: string; model: string; configured: boolean }
 export interface DraftResult { proposal: OntoModel; explanation: string; warnings: string[] }
 
+export interface QueryConfigStatus {
+  present: boolean; source: string | null; loaded_at: string; queries: number; query_ids: string[]; default_endpoint: string | null; env: string
+  endpoints: { id: string; label: string; kind: string; host: string | null; provider: string | null; auth_ref: string | null; auth_resolved: boolean | null; max_rows: number; timeout_s: number }[]
+  warnings: { path: string; line: number | null; message: string; file: string }[]
+  limits: { rows: number; timeout_s: number; response_bytes: number }
+}
 export interface AdminAccount { login: string; source: 'config' | 'interface'; managed: boolean; admin: boolean; active: boolean; must_change: boolean; created_at: string | null; last_login: string | null; lang: 'fr' | 'en' | null; projects?: number; pw_override?: boolean; cfg_changed?: boolean }
 export interface AuditEntry { at: string; actor: string; action: string; target: string; detail?: Record<string, unknown> }
 
@@ -311,6 +317,9 @@ export const api = {
   adminSetAdmin: (login: string, admin: boolean) => req<{ account: AdminAccount }>('POST', `/admin/accounts/${encodeURIComponent(login)}/admin`, { admin }),
   adminDelete: (login: string, transferTo?: string) => req<{ ok: boolean; projects_moved: number }>('DELETE', `/admin/accounts/${encodeURIComponent(login)}${transferTo ? '?transfer_to=' + encodeURIComponent(transferTo) : ''}`),
   adminAudit: () => req<{ entries: AuditEntry[] }>('GET', '/admin/audit'),
+  // L74 : configuration d'instance du requêtage (requêtes prédéfinies, endpoints nommés)
+  adminQueryConfig: () => req<QueryConfigStatus>('GET', '/admin/query-config'),
+  adminQueryConfigReload: () => req<QueryConfigStatus>('POST', '/admin/query-config/reload'),
   translate: (id: string, t: Target, sparql: string) => req<TranslationResult>('POST', p(id) + `/queries/translate?target=${t}`, { sparql }),
   competency: (id: string, t: Target) => req<CompetencyQuestion[]>('GET', p(id) + `/queries/competency?target=${t}`),
   settings: () => req<PublicSettings>('GET', '/settings'),

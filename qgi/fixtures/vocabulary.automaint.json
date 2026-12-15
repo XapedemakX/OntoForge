@@ -1,0 +1,2770 @@
+{
+ "attributes": [
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Brand"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Brand"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#brandName",
+   "labels": {
+    "en": "brand name",
+    "fr": "nom de marque"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "date_range",
+    "equals"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#closedAt",
+   "labels": {
+    "en": "closed at",
+    "fr": "clos le"
+   },
+   "value_kind": "date"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Engine"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#displacementCc",
+   "labels": {
+    "en": "displacement (cc)",
+    "fr": "cylindrée (cm3)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Party"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Party"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#displayName",
+   "labels": {
+    "en": "display name",
+    "fr": "nom affiché"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#dtcCode",
+   "labels": {
+    "en": "code",
+    "fr": "code"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "date_range",
+    "equals"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#firstRegistrationDate",
+   "labels": {
+    "en": "first registration date",
+    "fr": "date de première mise en circulation"
+   },
+   "value_kind": "date"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#intervalKm",
+   "labels": {
+    "en": "interval (km)",
+    "fr": "intervalle (km)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#intervalMonths",
+   "labels": {
+    "en": "interval (months)",
+    "fr": "intervalle (mois)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Recall"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Recall"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "date_range",
+    "equals"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#issuedAt",
+   "labels": {
+    "en": "issued at",
+    "fr": "émis le"
+   },
+   "value_kind": "date"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#manufacturerPartNumber",
+   "labels": {
+    "en": "manufacturer part number",
+    "fr": "référence fabricant"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#modelName",
+   "labels": {
+    "en": "model name",
+    "fr": "nom du modèle"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "https://w3id.org/ontoforge/automaint#ModelYear",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#modelYear",
+   "labels": {
+    "en": "model year",
+    "fr": "année modèle"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "date_range",
+    "equals"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#openedAt",
+   "labels": {
+    "en": "opened at",
+    "fr": "ouvert le"
+   },
+   "value_kind": "date"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#operationCode",
+   "labels": {
+    "en": "operation code",
+    "fr": "code opération"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#orderNumber",
+   "labels": {
+    "en": "order number",
+    "fr": "numéro d'ordre"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Engine"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#powerKw",
+   "labels": {
+    "en": "power (kW)",
+    "fr": "puissance (kW)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MileageReading"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MileageReading"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "date_range",
+    "equals"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#readingDate",
+   "labels": {
+    "en": "reading date",
+    "fr": "date du relevé"
+   },
+   "value_kind": "date"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MileageReading"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MileageReading"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#readingMileageKm",
+   "labels": {
+    "en": "mileage (km)",
+    "fr": "kilométrage relevé"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Recall"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Recall"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#recallNumber",
+   "labels": {
+    "en": "recall number",
+    "fr": "numéro de rappel"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#registrationNumber",
+   "labels": {
+    "en": "registration number",
+    "fr": "immatriculation"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#standardDurationMin",
+   "labels": {
+    "en": "standard duration (min)",
+    "fr": "durée standard (min)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#unitPrice",
+   "labels": {
+    "en": "unit price",
+    "fr": "prix unitaire"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#string",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "text_contains",
+    "equals",
+    "regex",
+    "lang",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#vin",
+   "labels": {
+    "en": "VIN",
+    "fr": "VIN"
+   },
+   "value_kind": "text"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Warranty"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Warranty"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#warrantyDurationMonths",
+   "labels": {
+    "en": "warranty duration (months)",
+    "fr": "durée de garantie (mois)"
+   },
+   "value_kind": "number"
+  },
+  {
+   "alt_labels": {},
+   "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Warranty"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Warranty"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "filter_kinds": [
+    "equals",
+    "number_range",
+    "in_values"
+   ],
+   "functional": false,
+   "iri": "https://w3id.org/ontoforge/automaint#warrantyMaxKm",
+   "labels": {
+    "en": "maximum mileage",
+    "fr": "kilométrage maximal"
+   },
+   "value_kind": "number"
+  }
+ ],
+ "classes": [
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Brand",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Brand",
+    "fr": "Marque"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Organization"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Combustion vehicle",
+    "fr": "Véhicule thermique"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Customer",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Customer",
+    "fr": "Client"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Person"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Diagnostic trouble code",
+    "fr": "Code défaut"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#ElectricMotor",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Electric motor",
+    "fr": "Moteur électrique"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Electric vehicle",
+    "fr": "Véhicule électrique"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Engine",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Engine",
+    "fr": "Moteur"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#FuelType",
+   "known_individuals": 4,
+   "labels": {
+    "en": "Fuel type",
+    "fr": "Carburant"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Garage",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Garage",
+    "fr": "Garage"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Organization"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#InternalCombustionEngine",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Internal combustion engine",
+    "fr": "Moteur thermique"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#MaintenancePlan",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Maintenance plan",
+    "fr": "Plan d'entretien"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#MileageReading",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Mileage reading",
+    "fr": "Relevé kilométrique"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Organization",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Organization",
+    "fr": "Organisation"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Party"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Part",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Part",
+    "fr": "Pièce"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#PartReference",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Part reference",
+    "fr": "Référence de pièce"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Party",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Party",
+    "fr": "Partie"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Person",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Person",
+    "fr": "Personne"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Party"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Recall",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Recall",
+    "fr": "Rappel constructeur"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#RepairOrder",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Repair order",
+    "fr": "Ordre de réparation"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#ServiceOperation",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Service operation",
+    "fr": "Opération de service"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Technician",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Technician",
+    "fr": "Technicien"
+   },
+   "parents": [
+    "https://w3id.org/ontoforge/automaint#Person"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Vehicle",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Vehicle",
+    "fr": "Véhicule"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Vehicle model",
+    "fr": "Modèle de véhicule"
+   },
+   "parents": []
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Warranty",
+   "known_individuals": 0,
+   "labels": {
+    "en": "Warranty",
+    "fr": "Garantie"
+   },
+   "parents": []
+  }
+ ],
+ "contract_version": "0.2.0",
+ "datatypes": [
+  "https://w3id.org/ontoforge/automaint#ModelYear"
+ ],
+ "languages": [
+  "en",
+  "fr"
+ ],
+ "navigation": {
+  "https://w3id.org/ontoforge/automaint#Brand": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#brandName": "text",
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#brandName",
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#madeBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasManufacturer",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#PartReference"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#CombustionVehicle": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate": "date",
+    "https://w3id.org/ontoforge/automaint#registrationNumber": "text",
+    "https://w3id.org/ontoforge/automaint#vin": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate",
+    "https://w3id.org/ontoforge/automaint#registrationNumber",
+    "https://w3id.org/ontoforge/automaint#vin"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#concerns",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#covers",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Warranty"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#installedIn",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#readingOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasActiveCode",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ElectricMotor",
+      "https://w3id.org/ontoforge/automaint#Engine",
+      "https://w3id.org/ontoforge/automaint#InternalCombustionEngine"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ofModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ownedBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Customer"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Customer": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#ownedBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#dtcCode": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#dtcCode"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#addresses",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ServiceOperation"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasActiveCode",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#ElectricMotor": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displacementCc": "number",
+    "https://w3id.org/ontoforge/automaint#powerKw": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displacementCc",
+    "https://w3id.org/ontoforge/automaint#powerKw"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#usesFuel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#FuelType"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#ElectricVehicle": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate": "date",
+    "https://w3id.org/ontoforge/automaint#registrationNumber": "text",
+    "https://w3id.org/ontoforge/automaint#vin": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate",
+    "https://w3id.org/ontoforge/automaint#registrationNumber",
+    "https://w3id.org/ontoforge/automaint#vin"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#concerns",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#covers",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Warranty"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#installedIn",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#readingOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasActiveCode",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ElectricMotor",
+      "https://w3id.org/ontoforge/automaint#Engine",
+      "https://w3id.org/ontoforge/automaint#InternalCombustionEngine"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ofModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ownedBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Customer"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Engine": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displacementCc": "number",
+    "https://w3id.org/ontoforge/automaint#powerKw": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displacementCc",
+    "https://w3id.org/ontoforge/automaint#powerKw"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#usesFuel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#FuelType"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": [
+    "https://w3id.org/ontoforge/automaint#ElectricMotor",
+    "https://w3id.org/ontoforge/automaint#InternalCombustionEngine"
+   ]
+  },
+  "https://w3id.org/ontoforge/automaint#FuelType": {
+   "attribute_kinds": {},
+   "attributes": [],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#usesFuel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ElectricMotor",
+      "https://w3id.org/ontoforge/automaint#Engine",
+      "https://w3id.org/ontoforge/automaint#InternalCombustionEngine"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Garage": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#performedAt",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#worksAt",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Technician"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#InternalCombustionEngine": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displacementCc": "number",
+    "https://w3id.org/ontoforge/automaint#powerKw": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displacementCc",
+    "https://w3id.org/ontoforge/automaint#powerKw"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#usesFuel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#FuelType"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#MaintenancePlan": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#intervalKm": "number",
+    "https://w3id.org/ontoforge/automaint#intervalMonths": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#intervalKm",
+    "https://w3id.org/ontoforge/automaint#intervalMonths"
+   ],
+   "incoming": [],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#plannedFor",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#prescribes",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ServiceOperation"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#MileageReading": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#readingDate": "date",
+    "https://w3id.org/ontoforge/automaint#readingMileageKm": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#readingMileageKm",
+    "https://w3id.org/ontoforge/automaint#readingDate"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#readingOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Organization": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [],
+   "outgoing": [],
+   "subclasses": [
+    "https://w3id.org/ontoforge/automaint#Brand",
+    "https://w3id.org/ontoforge/automaint#Garage"
+   ]
+  },
+  "https://w3id.org/ontoforge/automaint#Part": {
+   "attribute_kinds": {},
+   "attributes": [],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#partOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#installedIn",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#instanceOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#PartReference"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#partOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#PartReference": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#manufacturerPartNumber": "text",
+    "https://w3id.org/ontoforge/automaint#unitPrice": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#manufacturerPartNumber",
+    "https://w3id.org/ontoforge/automaint#unitPrice"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#concernsPart",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Recall"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#instanceOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#usesPart",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ServiceOperation"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasManufacturer",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Brand"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Party": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [],
+   "outgoing": [],
+   "subclasses": [
+    "https://w3id.org/ontoforge/automaint#Brand",
+    "https://w3id.org/ontoforge/automaint#Customer",
+    "https://w3id.org/ontoforge/automaint#Garage",
+    "https://w3id.org/ontoforge/automaint#Organization",
+    "https://w3id.org/ontoforge/automaint#Person",
+    "https://w3id.org/ontoforge/automaint#Technician"
+   ]
+  },
+  "https://w3id.org/ontoforge/automaint#Person": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [],
+   "outgoing": [],
+   "subclasses": [
+    "https://w3id.org/ontoforge/automaint#Customer",
+    "https://w3id.org/ontoforge/automaint#Technician"
+   ]
+  },
+  "https://w3id.org/ontoforge/automaint#Recall": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#issuedAt": "date",
+    "https://w3id.org/ontoforge/automaint#recallNumber": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#issuedAt",
+    "https://w3id.org/ontoforge/automaint#recallNumber"
+   ],
+   "incoming": [],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#appliesToModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#concernsPart",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#PartReference"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#RepairOrder": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#closedAt": "date",
+    "https://w3id.org/ontoforge/automaint#openedAt": "date",
+    "https://w3id.org/ontoforge/automaint#orderNumber": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#closedAt",
+    "https://w3id.org/ontoforge/automaint#openedAt",
+    "https://w3id.org/ontoforge/automaint#orderNumber"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#assignedTo",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Technician"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#concerns",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#includesOperation",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ServiceOperation"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#performedAt",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Garage"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#ServiceOperation": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#operationCode": "text",
+    "https://w3id.org/ontoforge/automaint#standardDurationMin": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#operationCode",
+    "https://w3id.org/ontoforge/automaint#standardDurationMin"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#includesOperation",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#prescribes",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#addresses",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#usesPart",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#PartReference"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Technician": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#displayName": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#displayName"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#assignedTo",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#worksAt",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Garage"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Vehicle": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate": "date",
+    "https://w3id.org/ontoforge/automaint#registrationNumber": "text",
+    "https://w3id.org/ontoforge/automaint#vin": "text"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#firstRegistrationDate",
+    "https://w3id.org/ontoforge/automaint#registrationNumber",
+    "https://w3id.org/ontoforge/automaint#vin"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#concerns",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#covers",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Warranty"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#installedIn",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Part"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#readingOf",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasActiveCode",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasEngine",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#ElectricMotor",
+      "https://w3id.org/ontoforge/automaint#Engine",
+      "https://w3id.org/ontoforge/automaint#InternalCombustionEngine"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ofModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#VehicleModel"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#RepairOrder"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MileageReading"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#ownedBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Customer"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": [
+    "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+    "https://w3id.org/ontoforge/automaint#ElectricVehicle"
+   ]
+  },
+  "https://w3id.org/ontoforge/automaint#VehicleModel": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#modelName": "text",
+    "https://w3id.org/ontoforge/automaint#modelYear": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#modelName",
+    "https://w3id.org/ontoforge/automaint#modelYear"
+   ],
+   "incoming": [
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#appliesToModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Recall"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#ofModel",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    },
+    {
+     "inverse": true,
+     "property": "https://w3id.org/ontoforge/automaint#plannedFor",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#madeBy",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#Brand"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  },
+  "https://w3id.org/ontoforge/automaint#Warranty": {
+   "attribute_kinds": {
+    "https://w3id.org/ontoforge/automaint#warrantyDurationMonths": "number",
+    "https://w3id.org/ontoforge/automaint#warrantyMaxKm": "number"
+   },
+   "attributes": [
+    "https://w3id.org/ontoforge/automaint#warrantyMaxKm",
+    "https://w3id.org/ontoforge/automaint#warrantyDurationMonths"
+   ],
+   "incoming": [],
+   "outgoing": [
+    {
+     "inverse": false,
+     "property": "https://w3id.org/ontoforge/automaint#covers",
+     "targets": [
+      "https://w3id.org/ontoforge/automaint#CombustionVehicle",
+      "https://w3id.org/ontoforge/automaint#ElectricVehicle",
+      "https://w3id.org/ontoforge/automaint#Vehicle"
+     ],
+     "targets_restricted": true
+    }
+   ],
+   "subclasses": []
+  }
+ },
+ "prefixes": {
+  "am": "https://w3id.org/ontoforge/automaint#",
+  "dcterms": "http://purl.org/dc/terms/",
+  "skos": "http://www.w3.org/2004/02/skos/core#"
+ },
+ "relations": [
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#addresses",
+   "labels": {
+    "en": "addresses code",
+    "fr": "traite le code"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Recall"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Recall"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#appliesToModel",
+   "labels": {
+    "en": "applies to model",
+    "fr": "concerne le modèle"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Technician"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#assignedTo",
+   "labels": {
+    "en": "assigned to",
+    "fr": "affecté à"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Technician"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+   "iri": "https://w3id.org/ontoforge/automaint#concerns",
+   "labels": {
+    "en": "concerns",
+    "fr": "concerne"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Recall"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Recall"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#concernsPart",
+   "labels": {
+    "en": "concerns part reference",
+    "fr": "concerne la référence"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Warranty"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Warranty"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#covers",
+   "labels": {
+    "en": "covers",
+    "fr": "couvre"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#hasActiveCode",
+   "labels": {
+    "en": "has active code",
+    "fr": "a le code actif"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#DiagnosticTroubleCode"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Engine"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#hasEngine",
+   "labels": {
+    "en": "has engine",
+    "fr": "a pour moteur"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Brand"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#hasManufacturer",
+   "labels": {
+    "en": "manufactured by",
+    "fr": "fabriquée par"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Brand"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MileageReading"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+   "labels": {},
+   "range": [
+    "https://w3id.org/ontoforge/automaint#MileageReading"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#hasRepairOrder",
+   "labels": {
+    "en": "has repair order",
+    "fr": "a pour ordre de réparation"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#includesOperation",
+   "labels": {
+    "en": "includes operation",
+    "fr": "comprend l'opération"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Part"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Part"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#installedIn",
+   "labels": {
+    "en": "installed in",
+    "fr": "installée dans"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Part"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Part"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#instanceOf",
+   "labels": {
+    "en": "instance of",
+    "fr": "est une instance de"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Brand"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+   "labels": {
+    "en": "made by",
+    "fr": "fabriqué par"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Brand"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#ofModel",
+   "labels": {
+    "en": "has model",
+    "fr": "a pour modèle"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Customer"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#ownedBy",
+   "labels": {
+    "en": "owned by",
+    "fr": "appartient à"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Customer"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Part"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Part"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Part"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#partOf",
+   "labels": {
+    "en": "part of",
+    "fr": "composant de"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Part"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#RepairOrder"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#RepairOrder"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Garage"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#performedAt",
+   "labels": {
+    "en": "performed at",
+    "fr": "réalisé dans"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Garage"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#VehicleModel"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#plannedFor",
+   "labels": {
+    "en": "planned for",
+    "fr": "prévu pour"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#VehicleModel"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MaintenancePlan"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#prescribes",
+   "labels": {
+    "en": "prescribes",
+    "fr": "prescrit"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#MileageReading"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#MileageReading"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Vehicle"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": "https://w3id.org/ontoforge/automaint#hasMileageReading",
+   "iri": "https://w3id.org/ontoforge/automaint#readingOf",
+   "labels": {
+    "en": "reading of",
+    "fr": "relevé de"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Vehicle"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Engine"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Engine"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#FuelType"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#usesFuel",
+   "labels": {
+    "en": "uses fuel",
+    "fr": "utilise le carburant"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#FuelType"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#ServiceOperation"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#ServiceOperation"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#PartReference"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#usesPart",
+   "labels": {
+    "en": "uses part reference",
+    "fr": "utilise la référence"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#PartReference"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "domain": [
+    "https://w3id.org/ontoforge/automaint#Technician"
+   ],
+   "effective_domain": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Technician"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "effective_range": {
+    "all_of": [
+     "https://w3id.org/ontoforge/automaint#Garage"
+    ],
+    "any_of": [],
+    "approximate": false,
+    "declared": true
+   },
+   "inverse_of": null,
+   "iri": "https://w3id.org/ontoforge/automaint#worksAt",
+   "labels": {
+    "en": "works at",
+    "fr": "travaille à"
+   },
+   "range": [
+    "https://w3id.org/ontoforge/automaint#Garage"
+   ]
+  }
+ ],
+ "source": {
+  "iri": "https://w3id.org/ontoforge/automaint",
+  "name": "automaint"
+ },
+ "values": [
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Diesel",
+   "kind": "individual",
+   "labels": {
+    "en": "Diesel",
+    "fr": "Diesel"
+   },
+   "types": [
+    "https://w3id.org/ontoforge/automaint#FuelType"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Electric",
+   "kind": "individual",
+   "labels": {
+    "en": "Electricity",
+    "fr": "Électricité"
+   },
+   "types": [
+    "https://w3id.org/ontoforge/automaint#FuelType"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Hydrogen",
+   "kind": "individual",
+   "labels": {
+    "en": "Hydrogen",
+    "fr": "Hydrogène"
+   },
+   "types": [
+    "https://w3id.org/ontoforge/automaint#FuelType"
+   ]
+  },
+  {
+   "alt_labels": {},
+   "iri": "https://w3id.org/ontoforge/automaint#Petrol",
+   "kind": "individual",
+   "labels": {
+    "en": "Petrol",
+    "fr": "Essence"
+   },
+   "types": [
+    "https://w3id.org/ontoforge/automaint#FuelType"
+   ]
+  }
+ ]
+}

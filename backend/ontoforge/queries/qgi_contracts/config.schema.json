@@ -1,0 +1,192 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:config",
+ "title": "QGI component configuration",
+ "description": "Configuration du composant <qgi-view> (attribut config en JSON ou propriété .config) et du cœur. Les valeurs par défaut reprennent celles d'OntoForge (références dans x-qgi-source) ; le test qgi (backend/tests/test_l70_qgi.py) vérifie qu'elles n'ont pas divergé. Aucun secret n'est accepté ici : l'authentification vers un exécuteur est l'affaire de l'hôte (proxy serveur).",
+ "type": "object",
+ "required": ["contract_version"],
+ "properties": {
+  "contract_version": { "type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$" },
+  "modes": {
+   "description": "Modes affichés, dans l'ordre ; le premier est ouvert par défaut.",
+   "type": "array",
+   "items": { "enum": ["search", "guided", "free"] },
+   "minItems": 1,
+   "uniqueItems": true,
+   "default": ["search", "guided", "free"]
+  },
+  "live": {
+   "type": "object",
+   "properties": {
+    "enabled": { "type": "boolean", "default": false, "description": "Résultats en direct pendant la frappe (D-L65-01 : désactivé par défaut)." },
+    "delay_ms": { "type": "integer", "minimum": 100, "maximum": 1500, "multipleOf": 50, "default": 300,
+                  "x-qgi-source": "frontend/src/lib/vocabComplete.ts (DELAY_MIN, DELAY_MAX, DELAY_STEP, DELAY_DEFAULT)" },
+    "user_adjustable": { "type": "boolean", "default": true }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "limits": {
+   "type": "object",
+   "properties": {
+    "rows": { "type": "integer", "minimum": 1, "maximum": 5000, "default": 100,
+              "x-qgi-source": "backend/ontoforge/queries/endpoint.py (HARD_LIMIT) ; RunRequest.limit" },
+    "live_rows": { "type": "integer", "minimum": 1, "maximum": 5000, "default": 200, "x-qgi-source": "backend/ontoforge/queries/search.py (LIVE_LIMIT)" },
+    "timeout_s": { "type": "number", "minimum": 1, "maximum": 300, "default": 30, "x-qgi-source": "settings EndpointConfig.timeout_s" },
+    "live_timeout_s": { "type": "number", "minimum": 0.5, "maximum": 30, "default": 3, "x-qgi-source": "backend/ontoforge/queries/search.py (LIVE_TIMEOUT_S)" },
+    "max_text": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 300, "x-qgi-source": "backend/ontoforge/queries/search.py (MAX_TEXT)" },
+    "max_tokens": { "type": "integer", "minimum": 1, "maximum": 200, "default": 40, "x-qgi-source": "backend/ontoforge/queries/search.py (MAX_TOKENS)" },
+    "max_vocabulary": { "type": "integer", "minimum": 1, "maximum": 50000, "default": 4000, "x-qgi-source": "backend/ontoforge/queries/search.py (MAX_VOCAB)" },
+    "translate_debounce_ms": { "type": "integer", "minimum": 0, "maximum": 5000, "default": 300, "x-qgi-source": "frontend/src/screens/queries/index.tsx (setTimeout 300)" }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "outputs": {
+   "description": "L71 (périmètre décidé par Jerem) : sorties du cœur affichées. Le composant produit seulement l'arbre de requête et le SPARQL ; Cypher, Curiosity ou GraphQL ne sont pas des sorties du composant.",
+   "type": "array",
+   "items": { "enum": ["tree", "sparql"] },
+   "minItems": 1,
+   "uniqueItems": true,
+   "default": ["tree", "sparql"]
+  },
+  "host_outputs": {
+   "description": "L71 : sorties FACULTATIVES fournies par l'hôte via l'adaptateur translate (providers.translator), affichées telles quelles à côté du SPARQL (OntoForge : Cypher Neo4j, pseudo-code Curiosity). Vide = aucune ; ignoré sans adaptateur.",
+   "type": "array",
+   "maxItems": 10,
+   "items": {
+    "type": "object",
+    "required": ["id"],
+    "properties": {
+     "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+     "labels": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 100 } },
+     "syntax": { "enum": ["cypher", "csharp", "graphql", "text"], "default": "text" }
+    },
+    "additionalProperties": false
+   },
+   "default": []
+  },
+  "predefined_queries": {
+   "description": "L71 : requêtes prédéfinies (predefined-queries.schema.json). Soit un nom de ressource que l'hôte résout (fichier JSON ou YAML livré avec l'application ; jamais une URL saisie par l'utilisateur), soit l'objet lui-même. Validation stricte au chargement : une erreur donne le chemin (et la ligne pour un fichier) et le composant n'affiche aucune requête du fichier fautif.",
+   "anyOf": [
+    { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_./-]{0,199}$", "not": { "pattern": "(^|/)\\.\\.(/|$)" } },
+    { "$ref": "urn:qgi:contracts:predefined-queries" }
+   ]
+  },
+  "endpoints": {
+   "description": "L71 : endpoints nommés. Sécurité : l'URL est fixée par l'hôte dans sa configuration (liste blanche endpoint_policy.allowed_hosts) ; l'utilisateur final ne saisit pas d'URL sauf option d'administration explicite (endpoint_policy.user_urls) ; aucun secret ici (auth_ref = NOM d'un identifiant que le proxy de l'hôte résout côté serveur) ; en-têtes d'authentification refusés ; lecture seule imposée et revalidée côté serveur ; URL internes refusées côté serveur après résolution DNS (SSRF). Voir docs/qgi/ARCHITECTURE.md, section Endpoints.",
+   "type": "array",
+   "maxItems": 20,
+   "items": { "$ref": "#/$defs/endpoint" }
+  },
+  "default_endpoint": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$", "description": "id d'un élément de endpoints (contrôlé au chargement)" },
+  "endpoint_policy": {
+   "type": "object",
+   "description": "L71 : règles fixées par l'hôte, jamais par l'utilisateur final.",
+   "properties": {
+    "allowed_hosts": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^(\\*\\.)?[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$" }, "default": [], "description": "noms d'hôte autorisés (« *.exemple.org » pour les sous-domaines) ; vide = seuls les endpoints de type host" },
+    "user_urls": { "type": "boolean", "default": false, "description": "option d'administration : autoriser la saisie d'une URL (toujours soumise à allowed_hosts et au contrôle SSRF du serveur)" },
+    "deny_private_networks": { "const": true, "default": true, "description": "refus côté serveur de localhost, plages privées et lien-local, adresses de métadonnées cloud (non désactivable en v1)" }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "languages": {
+   "type": "object",
+   "properties": {
+    "ui": { "type": "string", "default": "fr", "description": "Langue de l'interface ; fr et en livrés, autres par catalogue fourni par l'hôte." },
+    "labels": { "type": "string", "default": "fr", "description": "Langue préférée des libellés du vocabulaire." },
+    "available": { "type": "array", "items": { "type": "string" }, "default": ["fr", "en"] }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "read_only": {
+   "const": true,
+   "default": true,
+   "description": "v1 : lecture seule, non désactivable (SELECT et ASK seulement ; refus des mises à jour par l'exécuteur ET par le serveur)."
+  },
+  "theme": {
+   "type": "object",
+   "properties": {
+    "scheme": { "enum": ["light", "dark", "auto"], "default": "auto" },
+    "density": { "enum": ["comfortable", "compact"], "default": "comfortable" },
+    "tokens": {
+     "type": "object",
+     "description": "Surcharge de variables CSS publiques (--qgi-*) ; les autres sont ignorées.",
+     "propertyNames": { "pattern": "^--qgi-[a-z0-9-]{1,40}$" },
+     "additionalProperties": { "type": "string", "maxLength": 200, "pattern": "^[^;{}<>]*$" }
+    }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "library": {
+   "type": "object",
+   "properties": {
+    "enabled": { "type": "boolean", "default": true },
+    "editable": { "type": "boolean", "default": true, "description": "Enregistrer, renommer, supprimer (exige un QueryStore en écriture)." },
+    "competency": { "type": "boolean", "default": false, "description": "Questions de compétence (exige un fournisseur côté hôte)." }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "assistant": {
+   "type": "object",
+   "properties": {
+    "enabled": { "type": "boolean", "default": false, "description": "Bouton « demander à l'assistant » (adaptateur Assistant facultatif)." }
+   },
+   "additionalProperties": false,
+   "default": {}
+  },
+  "providers": {
+   "description": "Noms des adaptateurs enregistrés par l'hôte (registre JavaScript, jamais d'URL avec secret ici). Voir qgi/contracts/adapters.md.",
+   "type": "object",
+   "properties": {
+    "vocabulary": { "type": "string", "default": "default" },
+    "executor": { "type": "string", "default": "default" },
+    "translator": { "type": ["string", "null"], "default": null },
+    "store": { "type": ["string", "null"], "default": null },
+    "assistant": { "type": ["string", "null"], "default": null },
+    "i18n": { "type": ["string", "null"], "default": null }
+   },
+   "additionalProperties": false,
+   "default": {}
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "endpoint": {
+   "type": "object",
+   "required": ["id", "labels", "kind"],
+   "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$" },
+    "labels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 100 } },
+    "kind": { "enum": ["sparql-http", "host"], "description": "sparql-http : SPARQL 1.1 Protocol, appelé par le proxy de l'hôte ; host : adaptateur d'exécution de l'hôte (providers.executor)" },
+    "url": {
+     "type": "string", "maxLength": 2000,
+     "pattern": "^https?://[^\\s/?#@]+(/[^\\s#]*)?$",
+     "not": { "pattern": "^https?://(localhost|127\\.|0\\.|10\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|\\[|metadata\\.google\\.internal)" },
+     "description": "sans identifiant dans l'URL (« @ » refusé) ; les adresses internes littérales sont refusées ici, toutes les autres (noms qui résolvent vers une adresse interne) par le serveur"
+    },
+    "method": { "enum": ["GET", "POST"], "default": "POST" },
+    "headers": {
+     "type": "object", "maxProperties": 10,
+     "propertyNames": { "pattern": "^[A-Za-z0-9-]{1,64}$", "not": { "pattern": "^([Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Pp][Rr][Oo][Xx][Yy]-[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Cc][Oo][Oo][Kk][Ii][Ee]|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]|[Xx]-[Aa][Pp][Ii]-[Kk][Ee][Yy]|[Aa][Pp][Ii]-[Kk][Ee][Yy]|[Xx]-[Aa][Uu][Tt][Hh]-[Tt][Oo][Kk][Ee][Nn])$" } },
+     "additionalProperties": { "type": "string", "maxLength": 200, "pattern": "^[^\\r\\n]*$" },
+     "description": "en-têtes NON secrets (Accept, User-Agent…) ; les en-têtes d'authentification sont refusés : auth_ref"
+    },
+    "timeout_s": { "type": "number", "minimum": 0.5, "maximum": 300, "default": 30 },
+    "max_rows": { "type": "integer", "minimum": 1, "maximum": 5000, "default": 1000 },
+    "read_only": { "const": true, "default": true },
+    "auth_ref": { "type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$", "description": "NOM d'un identifiant connu du proxy de l'hôte (jamais sa valeur)" },
+    "provider": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$", "description": "kind host : nom de l'adaptateur d'exécution enregistré" }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    { "if": { "properties": { "kind": { "const": "sparql-http" } } }, "then": { "required": ["url"] } },
+    { "if": { "properties": { "kind": { "const": "host" } } }, "then": { "not": { "required": ["url"] } } }
+   ]
+  }
+ }
+}

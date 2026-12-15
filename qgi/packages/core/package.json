@@ -1,0 +1,45 @@
+{
+  "name": "@qgi/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cœur sans interface de QGI (TypeScript, ESM) : vocabulaire, analyse de phrase libre, arbre de requête, SPARQL, autocomplétion, requêtes prédéfinies. Nom du paquet À CONFIRMER par Jerem (D-L72-01).",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "build": "node scripts/gen.mjs --check && node scripts/clean.mjs && tsc -p tsconfig.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:test && node --test build-test/*.test.js",
+    "size": "node scripts/size.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "esbuild": "0.21.5",
+    "typescript": "5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

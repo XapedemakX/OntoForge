@@ -1,0 +1,10 @@
+{
+ "contract_version": "0.2.0",
+ "modes": ["search", "guided"],
+ "live": { "enabled": true, "delay_ms": 300 },
+ "outputs": ["tree", "sparql"],
+ "languages": { "ui": "en", "labels": "en" },
+ "read_only": true,
+ "library": { "enabled": true, "editable": true },
+ "providers": { "vocabulary": "static-json", "executor": "oxigraph-wasm", "store": "local-storage" }
+}

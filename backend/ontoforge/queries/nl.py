@@ -19,6 +19,7 @@ from ..core.onto_model import RDFS, OntoModel, local_name
 from ..core.shapes_model import ShapesModel
 from .builder import LANGTAG, OWL2_DATATYPES, GuidedQuery, QFilter, Root, SelectItem, Step, Suggester, VAR_RE
 from ..assistant.untrusted import fence
+from .paths import NAMEISH, _Graph, _name_prop, _shortest, _var_for  # noqa: F401  (L71 : fonctions pures déplacées)
 
 SKOS_ALT = "http://www.w3.org/2004/02/skos/core#altLabel"
 STOP = set("""le la les l un une des du de d et ou a au aux en dans sur par pour avec sans que qui quel quels quelle quelles ont est sont
@@ -34,7 +35,6 @@ FR_EN = {"vehicule": "vehicle", "voiture": "vehicle", "technicien": "technician"
          "garantie": "warranty", "entretien": "maintenance", "carburant": "fuel", "proprietaire": "owner", "atelier": "garage",
          "annee": "year", "prix": "price", "puissance": "power", "nom": "name", "releve": "reading", "personne": "person",
          "organisation": "organization", "duree": "duration", "intervention": "service", "defaut": "trouble"}
-NAMEISH = re.compile(r"(display|name|label|title|designation|nom|libelle)", re.I)
 
 
 def _norm(s: str) -> str:
@@ -161,46 +161,6 @@ def _values(question: str, hits: list[Hit], toks: list[str], date_words: set[str
 
 # ------------------------------------------------------------------------------------- déterministe
 
-class _Graph:
-    def __init__(self, sg: Suggester):
-        self.sg, self._c = sg, {}
-
-    def neighbours(self, c: str) -> list[tuple[str, str, bool]]:
-        if c not in self._c:
-            d = self.sg.for_class(c)
-            out: list[tuple[str, str, bool]] = []
-            for e in (*d["outgoing"], *d["incoming"]):
-                if not e["targets_restricted"]:
-                    continue
-                for t in e["targets"]:
-                    if t["direct"]:
-                        out.append((e["iri"], t["iri"], e["inverse"]))
-            self._c[c] = out
-        return self._c[c]
-
-
-def _var_for(name: str, taken: set[str]) -> str:
-    base = re.sub(r"[^A-Za-z0-9_]", "", local_name(name))[:20] or "x"
-    base = base[0].lower() + base[1:]
-    if not VAR_RE.match(base):
-        base = "x"
-    cand, i = base, 2
-    while cand in taken:
-        cand, i = f"{base}{i}", i + 1
-    taken.add(cand)
-    return cand
-
-
-def _name_prop(sg: Suggester, c: str, prefer: Optional[str] = None) -> Optional[str]:
-    props = [d for d in sg.for_class(c)["data_properties"] if d["value_kind"] == "text"]
-    if prefer and any(d["iri"] == prefer for d in props):
-        return prefer
-    for d in props:
-        if not d.get("synthetic") and NAMEISH.search(local_name(d["iri"])):
-            return d["iri"]
-    return next((d["iri"] for d in props if not d.get("synthetic")), RDFS + "label")
-
-
 MSG = {
     "fr": {"no_class": "Aucune classe de l'ontologie reconnue dans la question ; choisissez la classe de départ à la main.",
            "start": "Classe de départ : « {c} ».", "no_path": "Aucun chemin trouvé vers « {c} » : terme laissé de côté.",
@@ -311,26 +271,6 @@ def deterministic(question: str, onto: OntoModel, shapes: Optional[ShapesModel],
     gq = GuidedQuery(root=root, steps=steps, filters=filters, select=select, label_lang=None)
     return {"guided": gq.model_dump(mode="json"), "explanation": " ".join(why), "confidence": conf,
             "unmatched": unmatched, "mode": "deterministic"}
-
-
-def _shortest(g: _Graph, sg: Suggester, sources: list[str], target: str, max_len: int = 4):
-    """BFS multi-sources : (classe de départ, [(propriété, classe atteinte, inverse)]) ou None."""
-    goal = sg.down(target)
-    frontier = [(s, s, []) for s in sources]
-    seen = set(sources)
-    for _ in range(max_len):
-        nxt = []
-        for start, c, hops in frontier:
-            for prop, to_c, inv in sorted(g.neighbours(c), key=lambda e: (e[2], e[0], e[1])):
-                if to_c in seen:
-                    continue
-                seen.add(to_c)
-                h2 = [*hops, (prop, to_c, inv)]
-                if to_c in goal:
-                    return start, h2
-                nxt.append((start, to_c, h2))
-        frontier = nxt
-    return None
 
 
 # ------------------------------------------------------------------------------------------ LLM

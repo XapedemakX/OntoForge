@@ -40,11 +40,15 @@ _BLOCKED_SUFFIXES = (".localhost", ".internal", ".local", ".localdomain", ".home
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 _NAT64_LOCAL = ipaddress.ip_network("64:ff9b:1::/48")
 _TEREDO = ipaddress.ip_network("2001::/32")
-_EXTRA_BLOCKED = [ipaddress.ip_network(n) for n in ("169.254.0.0/16", "fe80::/10", "fd00:ec2::/32", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15")]
+_EXTRA_BLOCKED = [ipaddress.ip_network(n) for n in ("169.254.0.0/16", "fe80::/10", "fd00:ec2::/32", "100.64.0.0/10", "192.0.0.0/24", "198.18.0.0/15", "fec0::/10")]   # fec0::/10 : site-local obsolète, jugé « global » par Python 3.13 (S-11)
 
 
 class NetGuardError(Exception):
     """Appel sortant refusé (message français, sans secret)."""
+
+
+class NetGuardUnresolved(NetGuardError):
+    """L74 : le nom ne se résout pas (destination injoignable, pas une adresse interdite)."""
 
 
 def _truthy(name: str) -> bool:
@@ -113,8 +117,10 @@ def _host_allowed_by_list(host: str, allow: Iterable[str]) -> bool:
     return False
 
 
-def check_host(host: str) -> None:
-    """Contrôle de forme du nom (avant résolution). Lève NetGuardError."""
+def check_host(host: str, strict: bool = False) -> None:
+    """Contrôle de forme du nom (avant résolution). Lève NetGuardError.
+    `strict` (L74, endpoints nommés du fichier de configuration d'instance) : aucune exemption ONTOFORGE_EGRESS_ALLOW_INTERNAL."""
+    internal_ok = (lambda _h: False) if strict else _internal_ok
     h = (host or "").strip().lower().rstrip(".")
     if not h:
         raise NetGuardError("Adresse refusée : nom d'hôte manquant.")
@@ -125,16 +131,16 @@ def check_host(host: str) -> None:
     if literal is None:
         if re.fullmatch(r"(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*", h):  # 2130706433, 0x7f.1, 0251.0376… : écritures détournées d'une IPv4
             raise NetGuardError("Adresse refusée : écriture numérique non standard d'une adresse IP.")
-        if (h in _BLOCKED_NAMES or h.endswith(_BLOCKED_SUFFIXES) or "." not in h) and not _internal_ok(h):
+        if (h in _BLOCKED_NAMES or h.endswith(_BLOCKED_SUFFIXES) or "." not in h) and not internal_ok(h):
             raise NetGuardError(f"Adresse refusée : « {h} » désigne une machine interne (serveur de métadonnées, boucle locale ou réseau privé).")
-    elif not ip_allowed(literal) and not (_internal_ok(str(literal)) and not _always_refused(literal)):
+    elif not ip_allowed(literal) and not (internal_ok(str(literal)) and not _always_refused(literal)):
         raise NetGuardError(f"Adresse refusée : {literal} est une adresse privée, locale ou réservée.")
     allow = allowlist()
     if allow and not _host_allowed_by_list(h, allow):
         raise NetGuardError(f"Adresse refusée : « {h} » ne figure pas dans la liste blanche des destinations (ONTOFORGE_EGRESS_ALLOW).")
 
 
-def check_url(url: str) -> tuple[str, int]:
+def check_url(url: str, strict: bool = False) -> tuple[str, int]:
     """Valide l'URL (schéma, identifiants, nom d'hôte, liste blanche) ; renvoie (hôte, port). Ne résout rien."""
     try:
         u = urlsplit(url)
@@ -147,27 +153,27 @@ def check_url(url: str) -> tuple[str, int]:
         raise NetGuardError("Adresse refusée : les identifiants dans l'URL ne sont pas acceptés (utilisez les champs d'authentification).")
     if not u.hostname:
         raise NetGuardError("Adresse refusée : nom d'hôte manquant.")
-    check_host(u.hostname)
+    check_host(u.hostname, strict)
     return u.hostname, port or (443 if u.scheme == "https" else 80)
 
 
-def resolve_checked(host: str, port: int) -> list[str]:
+def resolve_checked(host: str, port: int, strict: bool = False) -> list[str]:
     """Résout ``host`` une fois et vérifie TOUTES les adresses obtenues. Renvoie les adresses (chaînes) autorisées."""
     h = host.strip("[]")
     try:
         infos = socket.getaddrinfo(h, port, type=socket.SOCK_STREAM)
     except socket.gaierror:
-        raise NetGuardError(f"Adresse injoignable : le nom « {host} » ne se résout pas.") from None
+        raise NetGuardUnresolved(f"Adresse injoignable : le nom « {host} » ne se résout pas.") from None
     ips: list[str] = []
     for fam, _t, _p, _c, sa in infos:
         raw = sa[0].split("%", 1)[0]
         ip = ipaddress.ip_address(raw)
-        if not ip_allowed(ip) and not (_internal_ok(h) and not _always_refused(ip)):
+        if not ip_allowed(ip) and not (not strict and _internal_ok(h) and not _always_refused(ip)):
             raise NetGuardError(f"Adresse refusée : « {host} » se résout vers une adresse privée, locale ou réservée.")
         if raw not in ips:
             ips.append(raw)
     if not ips:
-        raise NetGuardError(f"Adresse injoignable : le nom « {host} » ne se résout pas.")
+        raise NetGuardUnresolved(f"Adresse injoignable : le nom « {host} » ne se résout pas.")
     return ips
 
 
@@ -176,10 +182,14 @@ def resolve_checked(host: str, port: int) -> list[str]:
 class _GuardedBackend(httpcore.SyncBackend):
     """Connecte sur l'adresse contrôlée. httpcore garde le nom d'origine pour le TLS (SNI + certificat) et l'en-tête Host."""
 
+    def __init__(self, strict: bool = False) -> None:
+        super().__init__()
+        self.strict = strict
+
     def connect_tcp(self, host: str, port: int, timeout: Optional[float] = None, local_address: Optional[str] = None,
                     socket_options: Any = None) -> Any:
         last: Optional[Exception] = None
-        for ip in resolve_checked(host, port):
+        for ip in resolve_checked(host, port, self.strict):
             try:
                 return super().connect_tcp(ip, port, timeout=timeout, local_address=local_address, socket_options=socket_options)
             except httpcore.ConnectError as exc:  # essaie l'adresse suivante
@@ -187,10 +197,10 @@ class _GuardedBackend(httpcore.SyncBackend):
         raise last or httpcore.ConnectError("aucune adresse")
 
 
-def guarded_client(timeout: float) -> httpx.Client:
+def guarded_client(timeout: float, strict: bool = False) -> httpx.Client:
     """Client httpx dont toute connexion passe par le contrôle d'adresse. Pas de proxy d'environnement, pas de redirection auto."""
     transport = httpx.HTTPTransport(trust_env=False)
-    transport._pool._network_backend = _GuardedBackend()  # noqa: SLF001 — httpx n'expose pas le backend réseau
+    transport._pool._network_backend = _GuardedBackend(strict)  # noqa: SLF001 — httpx n'expose pas le backend réseau
     return httpx.Client(transport=transport, timeout=timeout, follow_redirects=False, trust_env=False)
 
 

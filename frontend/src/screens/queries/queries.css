@@ -280,3 +280,19 @@ button.qc:hover, .qc.on { border-color: var(--accent); background: var(--accent-
   .qlg-move { margin-left: 0; }
   .qlg-group, .qlg-rel { padding: 6px; }
 }
+
+/* L74 : requêtes prédéfinies de la configuration d'instance */
+.qpre { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.qpre-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qpre-hd h2 { margin: 0; font-size: var(--fs-md, 1rem); }
+.qpre-ep { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.qpre-pick select, .qpre-f input, .qpre-f select { max-width: 100%; }
+.qpre-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); align-items: start; }
+.qpre-desc, .qpre-run { grid-column: 1 / -1; margin: 0; }
+.qpre-run { display: flex; align-items: center; gap: 8px; }
+.qpre-f { display: flex; flex-direction: column; gap: 4px; }
+.qpre-f.bad input, .qpre-f.bad select { border-color: var(--lost); }
+.qpre-err { color: var(--lost); }
+.qpre-warn { margin: 0; }
+.qpre-warn .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 720px) { .qpre-form { grid-template-columns: 1fr; } .qpre-hd { align-items: stretch; } }

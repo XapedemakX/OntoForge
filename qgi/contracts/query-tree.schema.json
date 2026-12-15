@@ -1,0 +1,189 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:query-tree",
+ "title": "QGI query tree",
+ "description": "Arbre de requête QGI : forme exacte de GuidedQuery (backend/ontoforge/queries/guided.py, réexportée par builder.py depuis L71) plus contract_version. Le document racine porte contract_version ; $defs/guided est la forme nue, telle qu'OntoForge l'enregistre (bibliothèque, annexe .krk). Les bornes non exprimables en JSON Schema (profondeur, nombre de nœuds) sont dans x-qgi-bounds et vérifiées par le validateur de référence (guided.validate_structure).",
+ "x-qgi-bounds": {
+  "max_logic_depth": 3,
+  "max_logic_nodes": 40,
+  "max_path_hops": 3,
+  "max_logic_value_chars": 200,
+  "max_logic_values": 100,
+  "max_limit": 10000,
+  "depth_rule": "groupe racine d'une variable = 1 ; sous-groupe ou where d'une condition liée = +1 ; un critère simple ne compte pas"
+ },
+ "type": "object",
+ "allOf": [{ "$ref": "#/$defs/guided" }],
+ "required": ["contract_version"],
+ "properties": {
+  "contract_version": { "$ref": "#/$defs/contract_version" }
+ },
+ "unevaluatedProperties": false,
+ "$defs": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^0\\.[0-9]+\\.[0-9]+$",
+   "description": "Version semver du contrat (0.x tant que la v1 n'est pas publiée)."
+  },
+  "var": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,30}$",
+   "description": "Nom de variable SPARQL sans « ? » (builder.VAR_RE)."
+  },
+  "iri": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^[^\\u0000-\\u0020<>\"{}|^`\\\\]*$",
+   "description": "IRI absolue (builder.IRIREF)."
+  },
+  "scalar": {
+   "type": ["string", "number", "integer", "boolean", "null"]
+  },
+  "root": {
+   "type": "object",
+   "required": ["var"],
+   "properties": {
+    "var": { "$ref": "#/$defs/var" },
+    "class_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null }
+   },
+   "additionalProperties": false
+  },
+  "step": {
+   "type": "object",
+   "required": ["from_var", "property_iri", "to_var"],
+   "properties": {
+    "from_var": { "$ref": "#/$defs/var" },
+    "property_iri": { "$ref": "#/$defs/iri" },
+    "inverse": { "type": "boolean", "default": false },
+    "to_var": { "$ref": "#/$defs/var" },
+    "to_class_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null },
+    "optional": { "type": "boolean", "default": false },
+    "negated": { "type": "boolean", "default": false, "description": "« n'a pas de … » : FILTER NOT EXISTS" }
+   },
+   "additionalProperties": false
+  },
+  "filter_kind": {
+   "enum": ["text_contains", "equals", "regex", "lang", "number_range", "date_range", "in_values"]
+  },
+  "filter": {
+   "type": "object",
+   "required": ["var", "kind"],
+   "properties": {
+    "var": { "$ref": "#/$defs/var" },
+    "kind": { "$ref": "#/$defs/filter_kind" },
+    "property_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null },
+    "value": { "$ref": "#/$defs/scalar", "default": null },
+    "value2": { "$ref": "#/$defs/scalar", "default": null },
+    "values": { "type": "array", "items": { "$ref": "#/$defs/scalar" }, "default": [] },
+    "lang": { "anyOf": [{ "type": "string", "pattern": "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$" }, { "type": "null" }], "default": null },
+    "datatype": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null },
+    "is_iri": { "type": "boolean", "default": false },
+    "case_insensitive": { "type": "boolean", "default": true },
+    "negate": { "type": "boolean", "default": false },
+    "fold": { "type": "boolean", "default": false, "description": "casse et accents ignorés (même repli que la barre libre)" }
+   },
+   "additionalProperties": false
+  },
+  "logic_filter": {
+   "description": "Critère d'un arbre logique : mêmes champs, bornes L69 ; var est ignorée (remplacée par la variable sujet).",
+   "allOf": [{ "$ref": "#/$defs/filter" }],
+   "properties": {
+    "value": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": ["number", "integer", "boolean", "null"] }] },
+    "value2": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": ["number", "integer", "boolean", "null"] }] },
+    "values": { "type": "array", "maxItems": 100, "items": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": ["number", "integer", "boolean", "null"] }] } }
+   }
+  },
+  "path_hop": {
+   "type": "object",
+   "required": ["property_iri"],
+   "properties": {
+    "property_iri": { "$ref": "#/$defs/iri" },
+    "inverse": { "type": "boolean", "default": false },
+    "to_class_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null }
+   },
+   "additionalProperties": false
+  },
+  "cond": {
+   "description": "Nœud logique : group (items reliés par ops, ET prioritaire sur OU), filter (un critère), related (il existe une entité liée par path qui vérifie where). negate = NON du nœud.",
+   "type": "object",
+   "properties": {
+    "type": { "enum": ["group", "filter", "related"], "default": "group" },
+    "ops": { "type": "array", "items": { "enum": ["and", "or"] }, "default": [] },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/cond" }, "maxItems": 40, "default": [] },
+    "negate": { "type": "boolean", "default": false },
+    "filter": { "anyOf": [{ "$ref": "#/$defs/logic_filter" }, { "type": "null" }], "default": null },
+    "path": { "type": "array", "items": { "$ref": "#/$defs/path_hop" }, "maxItems": 3, "default": [] },
+    "where": { "anyOf": [{ "$ref": "#/$defs/cond" }, { "type": "null" }], "default": null }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": { "properties": { "type": { "const": "filter" } }, "required": ["type"] },
+     "then": { "required": ["filter"], "properties": { "filter": { "$ref": "#/$defs/logic_filter" } } }
+    },
+    {
+     "if": { "properties": { "type": { "const": "related" } }, "required": ["type"] },
+     "then": {
+      "required": ["path"],
+      "properties": {
+       "path": { "minItems": 1 },
+       "where": { "anyOf": [{ "type": "null" }, { "properties": { "type": { "const": "group" } }, "required": ["type"] }] }
+      }
+     }
+    }
+   ]
+  },
+  "root_group": {
+   "description": "Groupe racine des conditions d'une variable (type group obligatoire).",
+   "allOf": [{ "$ref": "#/$defs/cond" }],
+   "properties": { "type": { "const": "group" } }
+  },
+  "select_item": {
+   "type": "object",
+   "required": ["var"],
+   "properties": {
+    "var": { "$ref": "#/$defs/var" },
+    "property_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null },
+    "label": { "type": "boolean", "default": false }
+   },
+   "additionalProperties": false
+  },
+  "order_item": {
+   "type": "object",
+   "required": ["var"],
+   "properties": {
+    "var": { "$ref": "#/$defs/var" },
+    "property_iri": { "anyOf": [{ "$ref": "#/$defs/iri" }, { "type": "null" }], "default": null },
+    "desc": { "type": "boolean", "default": false }
+   },
+   "additionalProperties": false
+  },
+  "guided": {
+   "type": "object",
+   "required": ["root"],
+   "properties": {
+    "root": { "$ref": "#/$defs/root" },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "default": [] },
+    "filters": { "type": "array", "items": { "$ref": "#/$defs/filter" }, "default": [] },
+    "select": { "type": "array", "items": { "$ref": "#/$defs/select_item" }, "default": [] },
+    "order_by": { "type": "array", "items": { "$ref": "#/$defs/order_item" }, "default": [] },
+    "limit": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 10000 }, { "type": "null" }], "default": 100 },
+    "offset": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }], "default": null },
+    "distinct": { "type": "boolean", "default": true },
+    "subclasses": { "type": "boolean", "default": false },
+    "label_lang": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null },
+    "logic": {
+     "type": "object",
+     "propertyNames": { "$ref": "#/$defs/var" },
+     "additionalProperties": { "$ref": "#/$defs/root_group" },
+     "default": {}
+    }
+   }
+  },
+  "guided_closed": {
+   "description": "Forme nue fermée (aucun champ inconnu), pour valider ce que stocke l'hôte.",
+   "$ref": "#/$defs/guided",
+   "unevaluatedProperties": false
+  }
+ }
+}

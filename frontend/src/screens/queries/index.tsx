@@ -14,6 +14,8 @@ import { useVocab } from '../../lib/vocabApi'
 import { sparqlVocab } from '../../lib/sparqlComplete'
 import { TempEndpointForm } from './TempEndpoint'
 import { LocalStorePanel } from './LocalStorePanel'
+import { Predefined } from './Predefined'
+import { useAuth } from '../../auth/AuthGate'
 import { LOCAL, localMode, useLocalMode } from './localStore'
 import { tempStore, useTempEndpoint } from './tempEndpoint'
 import { qapi, type BuildResult, type Endpoint, type Guided, type RootClass, type RunResult, type SavedQuery } from './qapi'
@@ -27,6 +29,7 @@ export function Queries({ p, target }: ScreenProps) {
   const t = useT(); const { lang } = useI18n(); const toast = useToast()
   const mob = useMobile()   // L44 : question en langage naturel, phrase guidée, résultats en cartes ; l'éditeur SPARQL libre reste sur ordinateur
   const savedActive = useActiveEndpoint()
+  const auth = useAuth()
   const { temp, using } = useTempEndpoint()
   const { local } = useLocalMode()
   // L67 : sans endpoint choisi, le triplestore local du projet sert de source par défaut (jamais de silence)
@@ -145,6 +148,7 @@ export function Queries({ p, target }: ScreenProps) {
         items={mob ? [['search', t('q.mode.search')], ['guided', t('q.mode.guided')]] : [['search', t('q.mode.search')], ['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]} /></div>
       <div className="qmain">
         <div className="qleft">
+          <Predefined pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />
           {mode === 'search' && <SearchBar pid={p.id} lang={lang} version={p.updated_at} text={qtext} setText={setQtext} onStore={() => setStoreKey(k => k + 1)}
             source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '', local: useLocal, fallback: fallbackLocal }}
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}

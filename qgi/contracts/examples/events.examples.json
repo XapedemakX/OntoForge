@@ -1,0 +1,11 @@
+[
+ { "contract_version": "0.2.0", "type": "qgi-ready", "detail": { "modes": ["search", "guided", "free"], "version": "0.1.0" } },
+ { "contract_version": "0.2.0", "type": "qgi-mode-change", "detail": { "from": "search", "to": "guided" } },
+ { "contract_version": "0.2.0", "type": "qgi-query-change", "detail": { "mode": "search", "text": "Model made by Renault or Toyota", "tree": { "root": { "var": "vehicleModel", "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel" } }, "sparql": "SELECT ...", "unmatched": [] } },
+ { "contract_version": "0.2.0", "type": "qgi-run-start", "detail": { "run_id": "r1", "live": true } },
+ { "contract_version": "0.2.0", "type": "qgi-results", "detail": { "run_id": "r1", "columns": ["vehicleModel", "brand"], "row_count": 3, "total": 3, "truncated": false, "elapsed_ms": 12 } },
+ { "contract_version": "0.2.0", "type": "qgi-error", "detail": { "run_id": "r2", "code": "timeout", "status": 504, "message": "Délai dépassé." } },
+ { "contract_version": "0.2.0", "type": "qgi-save", "detail": { "name": "Modèles Renault ou Toyota", "tree": { "root": { "var": "m" } }, "sparql": null } },
+ { "contract_version": "0.2.0", "type": "qgi-open-request", "detail": { "what": "demo-data" } },
+ { "contract_version": "0.2.0", "type": "qgi-vocabulary-loaded", "detail": { "source": "automaint", "classes": 24, "relations": 25, "attributes": 25, "values": 4, "truncated": false } }
+]

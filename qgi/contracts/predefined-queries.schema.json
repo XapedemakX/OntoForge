@@ -1,0 +1,408 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:qgi:contracts:predefined-queries",
+ "title": "QGI predefined queries",
+ "description": "Requêtes prédéfinies (L71, exigence de Jerem) : fichier de configuration JSON (YAML accepté par l'hôte, converti en JSON avant validation) référencé par config.schema.json (predefined_queries). Chaque entrée contient un arbre de requête (query-tree) OU du SPARQL libre, et des paramètres typés et nommés. Liaison des paramètres par le cœur, jamais par concaténation de texte : dans un arbre, la valeur typée remplace la valeur désignée par un pointeur JSON (binds) puis le rendu SPARQL l'échappe ; dans du SPARQL libre, le paramètre est la variable ?nom, liée par une clause VALUES insérée en tête du groupe WHERE (une VALUES finale ne lierait pas les variables des FILTER), dont les termes sont sérialisés par le cœur (littéral échappé, nombre, date typée, IRI validée). Lecture seule imposée. Bornes : 200 entrées, 10 paramètres par entrée, 20 000 caractères de SPARQL, 256 Kio par fichier (contrôlé au chargement, hors schéma). Les contrôles que le schéma ne peut pas exprimer (identifiants uniques, variable présente dans le SPARQL, pointeur qui existe dans l'arbre, valeur par défaut conforme, endpoint connu) sont faits au chargement : référence backend/ontoforge/queries/predefined.py::check.",
+ "type": "object",
+ "required": [
+  "contract_version",
+  "queries"
+ ],
+ "properties": {
+  "contract_version": {
+   "type": "string",
+   "pattern": "^0\\.[0-9]+\\.[0-9]+$"
+  },
+  "queries": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "$ref": "#/$defs/query"
+   }
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+  },
+  "lang": {
+   "type": "string",
+   "pattern": "^([A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*)?$"
+  },
+  "labels": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "$ref": "#/$defs/lang"
+   },
+   "additionalProperties": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 200
+   }
+  },
+  "texts": {
+   "type": "object",
+   "propertyNames": {
+    "$ref": "#/$defs/lang"
+   },
+   "additionalProperties": {
+    "type": "string",
+    "maxLength": 2000
+   }
+  },
+  "iri": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000,
+   "pattern": "^[^\\u0000-\\u0020<>\"{}|^`\\\\]*$"
+  },
+  "param_name": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,30}$",
+   "description": "nom = variable SPARQL ?nom (même règle que les variables de l'arbre)"
+  },
+  "pointer": {
+   "type": "string",
+   "pattern": "^(/([^/~]|~[01])*)+$",
+   "maxLength": 200,
+   "description": "pointeur JSON (RFC 6901) vers une valeur de l'arbre"
+  },
+  "scalar": {
+   "type": [
+    "string",
+    "number",
+    "boolean",
+    "null"
+   ]
+  },
+  "choice": {
+   "type": "object",
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "type": [
+      "string",
+      "number"
+     ]
+    },
+    "labels": {
+     "$ref": "#/$defs/labels"
+    }
+   },
+   "additionalProperties": false
+  },
+  "parameter": {
+   "type": "object",
+   "required": [
+    "name",
+    "type",
+    "labels"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/param_name"
+    },
+    "type": {
+     "enum": [
+      "text",
+      "number",
+      "date",
+      "choice",
+      "vocabulary_value"
+     ]
+    },
+    "labels": {
+     "$ref": "#/$defs/labels"
+    },
+    "descriptions": {
+     "$ref": "#/$defs/texts"
+    },
+    "required": {
+     "type": "boolean",
+     "default": true
+    },
+    "default": {
+     "$ref": "#/$defs/scalar"
+    },
+    "datatype": {
+     "enum": [
+      "http://www.w3.org/2001/XMLSchema#date",
+      "http://www.w3.org/2001/XMLSchema#dateTime"
+     ],
+     "description": "type date : littéral produit (xsd:date par défaut)"
+    },
+    "constraints": {
+     "type": "object",
+     "properties": {
+      "min_length": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 200
+      },
+      "max_length": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 200,
+       "default": 200
+      },
+      "min": {
+       "type": [
+        "number",
+        "string"
+       ]
+      },
+      "max": {
+       "type": [
+        "number",
+        "string"
+       ]
+      },
+      "integer": {
+       "type": "boolean",
+       "default": false
+      },
+      "choices": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 100,
+       "items": {
+        "$ref": "#/$defs/choice"
+       }
+      },
+      "vocabulary": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "class",
+          "individual",
+          "literal"
+         ]
+        },
+        "class": {
+         "$ref": "#/$defs/iri"
+        },
+        "property": {
+         "$ref": "#/$defs/iri"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "additionalProperties": false
+    },
+    "binds": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 10,
+     "items": {
+      "$ref": "#/$defs/pointer"
+     },
+     "description": "requête en arbre seulement : valeurs de l'arbre remplacées par la valeur typée"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "choice"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "constraints"
+      ],
+      "properties": {
+       "constraints": {
+        "required": [
+         "choices"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "vocabulary_value"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "constraints"
+      ],
+      "properties": {
+       "constraints": {
+        "required": [
+         "vocabulary"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "text"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "default": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "maxLength": 200
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "number"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "default": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "date"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "default": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2})?$"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "query": {
+   "type": "object",
+   "required": [
+    "id",
+    "labels"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "labels": {
+     "$ref": "#/$defs/labels"
+    },
+    "descriptions": {
+     "$ref": "#/$defs/texts"
+    },
+    "group": {
+     "type": "string",
+     "maxLength": 100
+    },
+    "tags": {
+     "type": "array",
+     "maxItems": 20,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+     }
+    },
+    "order": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000,
+     "default": 0
+    },
+    "tree": {
+     "$ref": "urn:qgi:contracts:query-tree#/$defs/guided_closed",
+     "description": "arbre de requête (sans contract_version)"
+    },
+    "sparql": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20000
+    },
+    "parameters": {
+     "type": "array",
+     "maxItems": 10,
+     "items": {
+      "$ref": "#/$defs/parameter"
+     }
+    },
+    "endpoint": {
+     "$ref": "#/$defs/id",
+     "description": "id d'un endpoint de config.endpoints ; absent = default_endpoint"
+    },
+    "auto_run": {
+     "type": "boolean",
+     "default": false,
+     "description": "exécutée à l'ouverture (jamais si un paramètre obligatoire n'a pas de valeur par défaut)"
+    },
+    "read_only": {
+     "const": true,
+     "default": true
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "tree"
+     ],
+     "not": {
+      "required": [
+       "sparql"
+      ]
+     }
+    },
+    {
+     "required": [
+      "sparql"
+     ],
+     "not": {
+      "required": [
+       "tree"
+      ]
+     }
+    }
+   ],
+   "additionalProperties": false
+  }
+ }
+}

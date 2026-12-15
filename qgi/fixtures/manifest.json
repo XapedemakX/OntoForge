@@ -1,0 +1,21 @@
+{
+ "contract_version": "0.2.0",
+ "files": {
+  "free-sentences.automaint.json": {
+   "cases": 73
+  },
+  "guided-trees.automaint.json": {
+   "cases": 17
+  },
+  "predefined-queries.automaint.json": {
+   "cases": 29
+  },
+  "vocabulary.automaint.json": {
+   "classes": 24
+  }
+ },
+ "generator": "qgi/tools/export_fixtures.py",
+ "host_outputs": "sorties de l'hôte OntoForge (traductions Cypher / Curiosity / GraphQL) : référence de l'adaptateur `translate`, non exigées du cœur QGI",
+ "partial_means": "host_outputs.status : pseudo-code Curiosity (Query API, À VÉRIFIER) partiel ou absent, ou Cypher neo4j absent, pour ce cas",
+ "reference": "backend/ontoforge/queries (OntoForge, Python)"
+}
