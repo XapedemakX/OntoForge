@@ -2,6 +2,26 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L69 : critères combinés dans la phrase guidée (déc. 2026) {#l69-phrase-guidee-logique}
+
+Guide : « Requêtes : requêtage interactif », étape 3.
+
+- **ET / OU à chaque jointure** entre deux critères d'une même classe (bouton bascule, ET par défaut) ; ET prioritaire sur OU, parenthèses explicites dans la phrase lue et dans la requête générée.
+- **Groupes** entre parenthèses, imbriqués jusqu'à 3 niveaux ; ajout, retrait, déplacement et bascule au clavier, annoncés aux lecteurs d'écran.
+- **Condition liée** : « dont le modèle est fabriqué par… », avec un chemin visible et prolongeable (3 relations au plus) et ses propres critères ET / OU.
+- **Pas (NON)** sur un critère, un groupe ou une condition liée : traduction exacte (`NOT EXISTS`, `!( … )`).
+- **Recherche sans casse ni accents** pour les nouveaux critères texte, comme dans la barre de recherche.
+- **Depuis la barre** : « Reprendre en phrase guidée » reconstruit le OU (« made by Renault or Toyota »).
+- **Requêtes enregistrées** : les critères combinés y sont rangés ; les anciennes requêtes se rouvrent à l'identique ; le `.krk` reste valide.
+- Décision D-L69-01 (à confirmer). Contrat : `docs/CONTRACTS.md` §27.
+
+## L68 : « l'une des valeurs » dans la recherche (déc. 2026) {#l68-recherche-ou}
+
+- **Plusieurs valeurs** après une relation ou un attribut texte : « or », « ou », virgule, « / » ; « and » / « et » lus comme « l'une ou l'autre », avec une note. « Model made by Renault or Toyota » renvoie les modèles des deux marques ; Toyota, absente des données de démo, est colorée comme valeur et non plus signalée comme mot non reconnu.
+- **Une seule condition de filtre** : alternance dans une seule expression régulière (sans casse ni accents), ou liste `IN` pour des individus connus.
+- **Contrôle** : un test vérifie que toute phrase des recettes donne un SPARQL accepté par rdflib et par le triplestore local.
+- Décision D-L68-01 (à confirmer). Contrat : `docs/CONTRACTS.md` §26.
+
 ## L67 : correctifs de la recherche directe (déc. 2026) {#l67-recherche-correctifs}
 
 Retour d'essai sur l'exemple automaint. Guide : « Requêtes : requêtage interactif », étape 2.

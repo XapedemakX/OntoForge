@@ -2,6 +2,26 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L69: combined criteria in the guided sentence (Dec. 2026) {#l69-phrase-guidee-logique}
+
+Guide: "Queries: interactive querying", step 3.
+
+- **AND / OR at each join** between two criteria of the same class (toggle button, AND by default); AND binds tighter than OR, with explicit brackets in the readable sentence and in the generated query.
+- **Groups** in brackets, nested up to 3 levels; add, remove, move and toggle from the keyboard, announced to screen readers.
+- **Linked condition**: "whose model is made by…", with a visible path that can be extended (3 relations at most) and its own AND / OR criteria.
+- **Not** on a criterion, a group or a linked condition: exact translation (`NOT EXISTS`, `!( … )`).
+- **Case- and accent-insensitive matching** for new text criteria, as in the search bar.
+- **From the bar**: "Continue as guided sentence" rebuilds the OR ("made by Renault or Toyota").
+- **Saved queries**: combined criteria are stored in them; older queries reopen unchanged; `.krk` files stay valid.
+- Decision D-L69-01 (to be confirmed). Contract: `docs/CONTRACTS.md` §27.
+
+## L68: "either value" in search (Dec. 2026) {#l68-recherche-ou}
+
+- **Several values** after a relation or a text attribute: "or", "ou", comma, "/"; "and" / "et" read as "either one", with a note. "Model made by Renault or Toyota" returns the models of both brands; Toyota, absent from the demo data, is coloured as a value instead of being flagged as unrecognised.
+- **A single filter condition**: alternation within one regular expression (ignoring case and accents), or an `IN` list for known individuals.
+- **Check**: a test ensures every sentence from the acceptance scripts yields SPARQL accepted by rdflib and by the local triplestore.
+- Decision D-L68-01 (to be confirmed). Contract: `docs/CONTRACTS.md` §26.
+
 ## L67: direct search fixes (Dec. 2026) {#l67-recherche-correctifs}
 
 Feedback from a trial on the automaint sample. Guide: "Queries: interactive querying", step 2.

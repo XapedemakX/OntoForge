@@ -18,6 +18,7 @@ import { LOCAL, localMode, useLocalMode } from './localStore'
 import { tempStore, useTempEndpoint } from './tempEndpoint'
 import { qapi, type BuildResult, type Endpoint, type Guided, type RootClass, type RunResult, type SavedQuery } from './qapi'
 import { EMPTY, allNodes, fromGuided, localName, toGuided, type QState } from './model'
+import { logicClasses } from './logic'
 import { useAssistantContext } from '../../lib/assistantContext'
 import { useMobile } from '../../shell/sidePref'
 import './queries.css'
@@ -54,7 +55,7 @@ export function Queries({ p, target }: ScreenProps) {
   useEffect(() => { qapi.endpoints().then(r => setEndpoints(r.endpoints)).catch(() => setEndpoints([])) }, [savedActive?.id, tmpOpen])
   useEffect(() => { setState(EMPTY); setBuild(null); setRes(null); setActiveSaved(null) }, [p.id])
 
-  const classes = useMemo(() => allNodes(state.root).map(n => n.classIri), [state.root])
+  const classes = useMemo(() => [...new Set([...allNodes(state.root).map(n => n.classIri), ...logicClasses(state)])], [state])   // L69 : classes des conditions liées aussi
   const sug = useSuggestions(p.id, lang, classes)
   const guided = useMemo(() => toGuided(state), [state])
   const guidedKey = JSON.stringify(guided)

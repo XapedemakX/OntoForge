@@ -6,7 +6,7 @@ import type { VocabItem } from './vocabComplete'
 
 export interface SearchToken { start: number; end: number; text: string; role: 'class' | 'relation' | 'attribute' | 'value' | 'number' | 'operator' | 'text' | 'stop' | 'unknown'; use: 'root' | 'step' | 'filter' | 'column' | 'unlinked' | null; iri: string | null; label: string | null }
 export interface SearchAnalysis<G = unknown, R = unknown> {
-  tokens: SearchToken[]; guided: G | null; sparql: string | null; unmatched: string[]; notes: string[]
+  tokens: SearchToken[]; guided: G | null; /** L69 : même requête en arbre ET/OU (« l'une des valeurs » -> OU), pour « Reprendre en phrase guidée » */ guided_tree?: G | null; sparql: string | null; unmatched: string[]; notes: string[]; widened?: boolean
   result?: R | null; run_error?: { status: number; message: string } | null
 }
 export interface SearchBody { text: string; lang?: string; endpoint_id?: string; endpoint?: unknown }

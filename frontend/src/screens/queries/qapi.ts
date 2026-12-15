@@ -6,12 +6,17 @@ export type FilterKind = 'text_contains' | 'equals' | 'regex' | 'lang' | 'number
 export type ValueKind = 'text' | 'number' | 'date' | 'boolean' | 'other'
 
 export interface GStep { from_var: string; property_iri: string; inverse: boolean; to_var: string; to_class_iri?: string | null; optional: boolean; negated: boolean }
-export interface GFilter { var: string; kind: FilterKind; property_iri?: string | null; value?: string | null; value2?: string | null; values?: string[]; lang?: string | null; datatype?: string | null; is_iri?: boolean; case_insensitive?: boolean; negate?: boolean }
+export interface GFilter { var: string; kind: FilterKind; property_iri?: string | null; value?: string | null; value2?: string | null; values?: string[]; lang?: string | null; datatype?: string | null; is_iri?: boolean; case_insensitive?: boolean; negate?: boolean; fold?: boolean }
+/** L69 : arbre logique d'une variable (builder.Cond) : groupe ET/OU, critère, condition sur une classe liée. */
+export type LogicOp = 'and' | 'or'
+export interface GHop { property_iri: string; inverse: boolean; to_class_iri?: string | null }
+export interface GCond { type: 'group' | 'filter' | 'related'; ops?: LogicOp[]; items?: GCond[]; negate?: boolean; filter?: GFilter | null; path?: GHop[]; where?: GCond | null }
 export interface GSelect { var: string; property_iri?: string | null; label?: boolean }
 export interface GOrder { var: string; property_iri?: string | null; desc: boolean }
 export interface Guided {
   root: { var: string; class_iri?: string | null }; steps: GStep[]; filters: GFilter[]; select: GSelect[]; order_by: GOrder[]
   limit: number; offset?: number; distinct?: boolean; subclasses?: boolean; label_lang?: string | null
+  logic?: Record<string, GCond>
 }
 
 export interface RootClass { iri: string; label: string; parents: string[]; known?: number }

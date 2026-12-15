@@ -418,7 +418,10 @@ def search_live(pid: str, body: SearchRequest) -> Any:
         return out
     try:
         form = ep_mod.query_form(a.sparql)
-    except ep_mod.EndpointError:
+    except ep_mod.EndpointError as exc:
+        if exc.status != 403:  # L68 (B5) : une erreur de syntaxe n'est pas un refus « lecture seule » ; message explicite, analyse gardée
+            out["run_error"] = {"status": 422, "message": "Requête générée illisible par l'analyseur SPARQL : " + str(exc)[:200]}
+            return out
         form = "UPDATE"
     if form != "SELECT":  # défense en profondeur : le constructeur n'émet que des SELECT
         raise HTTPException(status_code=403, detail="Seules les requêtes de lecture sont exécutées en direct.")

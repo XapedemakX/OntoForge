@@ -98,9 +98,11 @@ def test_made_by_value_questions(client, demo, text, lang):
 
 
 def test_accent_insensitive_value_pattern_is_safe():
-    assert search.accent_regex("Citroën") == "[cç][iîïíì]tr[oôöóòõ][eéèêë][nñ]"
+    pat = search.accent_regex("Citroën")
+    assert pat.startswith("[cç]") and "[nñ]" in pat and "(œ|" in pat        # L68 : marques combinantes et ligature œ tolérées
     pat = search.accent_regex('a.*") }')
-    assert pat == "[aàâäáã]....\\s+." and not set(pat) & set("*()|{}^$?\"")  # aucun métacaractère de l'utilisateur
+    rest = pat.replace(search._COMB, "")
+    assert not set(rest) & set("*()|{}^$?\"\\")                         # aucun métacaractère de l'utilisateur
 
 
 def test_progressive_live_results_narrow_down(client, demo):

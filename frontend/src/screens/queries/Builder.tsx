@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, EmptyState, Icon, IconButton } from '../../kit'
 import { useT } from '../../i18n'
 import { ClassChip } from './ClassChip'
 import { fold, rank } from '../../lib/vocabComplete'
 import { qapi, type InlineOrLocal, type OptionValue, type ClassSuggest, type DataSuggest, type FilterKind, type ObjSuggest, type RootClass, type Target } from './qapi'
 import { allNodes, entityFilter, isEntityFilter, localName, colId, defaultFilter, effectiveCols, isActive, mapNode, uid, varFor, walk, type QFilter, type QNode, type QState } from './model'
+import { MAX_CONDS, MAX_DEPTH, MAX_HOPS, addTo, groupWithNext, isGroup, isRel, mapBox, mapCond, moveAt, newGroup, newRel, opAt, removeAt, stateCount, stateText, toggleOp, ungroupAt, type Box, type QCond, type QGroup, type QLeaf, type QRel, type SentenceWords } from './logic'
+
+/** L69 : annonces lues par les lecteurs d'écran (ajout, retrait, bascule ET / OU, déplacement). */
+const Announce = createContext<(m: string) => void>(() => {})
+/** Classe sujet des critères : celle du nœud, ou la fin du chemin d'une condition liée. */
+type Subj = Pick<QNode, 'classIri' | 'label'>
 
 export type SugMap = Record<string, ClassSuggest | 'loading' | 'error'>
 export interface Ctx {
@@ -36,11 +42,48 @@ const KIND_KEYS: Record<FilterKind, string> = { text_contains: 'q.kind.text_cont
 
 export function Builder({ ctx }: { ctx: Ctx }) {
   const { state } = ctx
+  const t = useT()
+  const [msg, setMsg] = useState('')
+  const announce = useCallback((m: string) => { setMsg(''); window.setTimeout(() => setMsg(m), 30) }, [])
   if (!state.root) return <RootPicker ctx={ctx} />
   return (
-    <div className="qb">
-      <NodeView node={state.root} ctx={ctx} />
-      <ColumnsBar ctx={ctx} />
+    <Announce.Provider value={announce}>
+      <div className="qb">
+        <Sentence state={state} sug={ctx.sug} />
+        <NodeView node={state.root} ctx={ctx} />
+        <ColumnsBar ctx={ctx} />
+        <div className="sr" aria-live="polite" role="status" data-testid="q-live">{msg}</div>
+      </div>
+    </Announce.Provider>
+  )
+}
+
+/* ---------- L69 : phrase lisible (ET prioritaire sur OU, parenthèses explicites) ---------- */
+export function useWords(): SentenceWords {
+  const t = useT()
+  return useMemo(() => ({
+    and: t('q.lg.and').toLowerCase(), or: t('q.lg.or').toLowerCase(), not: t('q.lg.notw'), whose: t('q.f.where'), contains: t('q.lg.contains'), equals: '=', matches: t('q.lg.matches'),
+    lang: t('q.lg.lang'), between: t('q.lg.between'), to: t('q.f.to'), atLeast: '≥', atMost: '≤', oneOf: t('q.lg.oneof'), is: t('q.lg.is'), yes: t('q.f.true'), no: t('q.f.false'),
+    noneOf: t('q.lg.noneof'), then: '→', quote: [t('q.lg.qo'), t('q.lg.qc')] as [string, string], lead: t('q.root.lead'), who: t('q.edge.who'), maybe: t('q.edge.maybe'), without: t('q.edge.not'),
+  }), [t])
+}
+function Sentence({ state, sug }: { state: QState; sug: SugMap }) {
+  const t = useT(); const w0 = useWords()
+  const w = useMemo(() => ({ ...w0, label: (iri: string) => {
+    for (const x of Object.values(sug)) {
+      const r = ready(x); if (!r) continue
+      const hit = [...r.outgoing, ...r.incoming, ...r.data_properties].find(o => o.iri === iri)
+      if (hit) return hit.label
+    }
+    return undefined
+  } }), [w0, sug])
+  const text = stateText(state, w)
+  const [copied, setCopied] = useState(false)
+  if (!text) return null
+  return (
+    <div className="qlg-sentence" data-testid="q-sentence">
+      <Icon name="quote-left" /><span>{text}</span>
+      <IconButton icon={copied ? 'check' : 'copy'} label={t('q.lg.copy')} onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500) }).catch(() => {}) }} />
     </div>
   )
 }
@@ -107,17 +150,13 @@ function NodeView({ node, ctx }: { node: QNode; ctx: Ctx }) {
             <button type="button" className={`qo ${node.edge!.optional ? 'on' : ''}`} aria-pressed={node.edge!.optional} disabled={negated} onClick={() => upd(n => ({ ...n, edge: { ...n.edge!, optional: !n.edge!.optional } }))} title={t('q.opt.optional.tip')}><Icon name="circle-half-stroke" />{t('q.opt.optional')}</button>
             <button type="button" className={`qo ${negated ? 'on neg' : ''}`} aria-pressed={negated} onClick={() => upd(n => ({ ...n, edge: { ...n.edge!, negated: !n.edge!.negated, optional: false } }))} title={t('q.opt.not.tip')}><Icon name="ban" />{t('q.opt.not')}</button>
           </>}
-          {known > 0 && !node.filters.some(isEntityFilter) && <button type="button" className="qo" data-tour="q-oneof" onClick={() => upd(n => ({ ...n, filters: [...n.filters, entityFilter()] }))} title={t('q.f.oneof.tip')}><Icon name="list-check" />{t('q.f.oneof')}</button>}
+          {known > 0 && !node.filters.some(isEntityFilter) && <button type="button" className="qo" data-tour="q-oneof" onClick={() => ctx.set(s => mapBox(s, node.id, b => addTo(b, entityFilter())))} title={t('q.f.oneof.tip')}><Icon name="list-check" />{t('q.f.oneof')}</button>}
           <button type="button" className={`qo add ${adding ? 'on' : ''}`} aria-expanded={adding} onClick={() => ctx.setOpenAdd(adding ? null : node.id)}><Icon name="plus" />{t('q.add')}</button>
           {!isRoot && <IconButton icon="xmark" label={t('q.remove')} onClick={() => upd(() => null)} />}
         </span>
       </div>
       {isRoot && swap && <RootPicker ctx={ctx} onPick={() => setSwap(false)} />}
-      {node.filters.map(f => isEntityFilter(f) ? <EntityFilter key={f.id} f={f} node={node} ctx={ctx}
-        onChange={nf => upd(n => ({ ...n, filters: n.filters.map(x => (x.id === f.id ? nf : x)) }))}
-        onRemove={() => upd(n => ({ ...n, filters: n.filters.filter(x => x.id !== f.id) }))} /> : <FilterRow key={f.id} f={f} node={node} own={own} ctx={ctx}
-        onChange={nf => upd(n => ({ ...n, filters: n.filters.map(x => (x.id === f.id ? nf : x)) }))}
-        onRemove={() => upd(n => ({ ...n, filters: n.filters.filter(x => x.id !== f.id) }))} />)}
+      {(isRoot || node.filters.length > 0) && <CondBox boxId={node.id} box={{ ops: node.ops ?? [], items: node.filters }} subj={node} depth={1} ctx={ctx} top />}
       {adding && <AddPanel node={node} sug={own} ctx={ctx} />}
       {node.children.length > 0 && <div className="qn-kids">{node.children.map(c => <NodeView key={c.id} node={c} ctx={ctx} />)}</div>}
     </div>
@@ -126,7 +165,7 @@ function NodeView({ node, ctx }: { node: QNode; ctx: Ctx }) {
 
 /* ---------- ajouter : relation ou filtre ---------- */
 function AddPanel({ node, sug, ctx }: { node: QNode; sug: ClassSuggest | null; ctx: Ctx }) {
-  const t = useT()
+  const t = useT(); const announce = useContext(Announce)
   const [q, setQ] = useState(ctx.seed); const [pick, setPick] = useState<ObjSuggest | null>(null)
   const needle = q.trim().toLowerCase()
   const match = (s: string) => !needle || s.toLowerCase().includes(needle)
@@ -140,8 +179,8 @@ function AddPanel({ node, sug, ctx }: { node: QNode; sug: ClassSuggest | null; c
     ctx.setOpenAdd(null)
   }
   const addFilter = (d: DataSuggest) => {
-    ctx.set(s => ({ ...s, root: s.root ? mapNode(s.root, node.id, n => ({ ...n, filters: [...n.filters, defaultFilter(d)] })) : s.root }))
-    ctx.setOpenAdd(null)
+    ctx.set(s => mapBox(s, node.id, b => addTo(b, defaultFilter(d))))
+    ctx.setOpenAdd(null); announce(t('q.lg.added', { p: d.label }))
   }
   if (!sug) return <div className="qadd muted">{t('q.loading')}</div>
   const rels = [...sug.outgoing, ...sug.incoming].filter(o => match(o.label) || o.targets.some(x => match(x.label)))
@@ -186,7 +225,7 @@ function AddPanel({ node, sug, ctx }: { node: QNode; sug: ClassSuggest | null; c
 }
 
 /* ---------- filtre ---------- */
-function FilterRow({ f, node, own, ctx, onChange, onRemove }: { f: QFilter; node: QNode; own: ClassSuggest | null; ctx: Ctx; onChange: (f: QFilter) => void; onRemove: () => void }) {
+function FilterRow({ f, node, own, ctx, onChange, onRemove, tools }: { f: QFilter; node: Subj; own: ClassSuggest | null; ctx: Ctx; onChange: (f: QFilter) => void; onRemove: () => void; tools?: React.ReactNode }) {
   const t = useT()
   const datas = own?.data_properties ?? []
   const d = datas.find(x => x.iri === f.prop) ?? null
@@ -249,8 +288,152 @@ function FilterRow({ f, node, own, ctx, onChange, onRemove }: { f: QFilter; node
           {isTextual && <datalist id={id}>{opts.map(o => <option key={o.value} value={o.value} />)}</datalist>}
         </>
       )}
+      {f.fold && f.valueKind === 'text' && (f.kind === 'text_contains' || f.kind === 'equals') && <span className="muted tiny" title={t('q.lg.fold.tip')}>{t('q.lg.fold')}</span>}
+      {tools}
       <button type="button" className={`qo ${f.negate ? 'on neg' : ''}`} aria-pressed={f.negate} onClick={() => change({ negate: !f.negate })} title={t('q.opt.not.tip')}><Icon name="ban" />{t('q.opt.not')}</button>
       <IconButton icon="xmark" label={t('q.remove')} onClick={onRemove} />
+    </div>
+  )
+}
+
+/* ---------- L69 : critères combinés (ET / OU à chaque jointure, groupes, NON, condition sur une classe liée) ---------- */
+function CondBox({ boxId, box, subj, depth, ctx, top }: { boxId: string; box: Box; subj: Subj; depth: number; ctx: Ctx; top?: boolean }) {
+  const t = useT(); const announce = useContext(Announce)
+  const [adding, setAdding] = useState<null | 'leaf' | 'rel'>(null)
+  const own = ready(ctx.sug[subj.classIri])
+  const upd = (f: (b: Box) => Box) => ctx.set(s => mapBox(s, boxId, f))
+  const full = stateCount(ctx.state) >= MAX_CONDS
+  const canNest = depth < MAX_DEPTH
+  const n = box.items.length
+  const opName = (o: 'and' | 'or') => t(o === 'and' ? 'q.lg.and' : 'q.lg.or')
+  return (
+    <div className={`qlg ${top ? 'top' : ''}`} role="group" aria-label={top ? t('q.lg.box', { c: subj.label }) : t('q.lg.inner', { c: subj.label })} data-depth={depth}>
+      {box.items.map((c, i) => (
+        <Fragment key={c.id}>
+          {i > 0 && (() => {
+            const op = opAt(box.ops, i); const next = op === 'and' ? 'or' : 'and'
+            return <button type="button" className={`qop ${op}`} data-testid="q-op" aria-label={t('q.lg.op.aria', { op: opName(op), next: opName(next) })} title={t('q.lg.op.tip')}
+              onClick={() => { upd(b => toggleOp(b, i)); announce(t('q.lg.op.done', { op: opName(next) })) }}>{opName(op)}</button>
+          })()}
+          <CondItem c={c} i={i} n={n} boxId={boxId} subj={subj} own={own} depth={depth} ctx={ctx} />
+        </Fragment>
+      ))}
+      {n === 0 && !top && <span className="muted tiny">{t('q.lg.empty')}</span>}
+      <div className="qlg-tools">
+        {!top && <button type="button" className={`qo add ${adding === 'leaf' ? 'on' : ''}`} aria-expanded={adding === 'leaf'} disabled={full} onClick={() => setAdding(a => (a === 'leaf' ? null : 'leaf'))}><Icon name="plus" />{t('q.lg.addCrit')}</button>}
+        {canNest && <button type="button" className="qo" data-testid="q-add-group" disabled={full} onClick={() => { upd(b => addTo(b, newGroup())); announce(t('q.lg.groupAdded')) }} title={t('q.lg.addGroup.tip')}><Icon name="layer-group" />{t('q.lg.addGroup')}</button>}
+        {canNest && <button type="button" className={`qo ${adding === 'rel' ? 'on' : ''}`} data-testid="q-add-rel" aria-expanded={adding === 'rel'} disabled={full} onClick={() => setAdding(a => (a === 'rel' ? null : 'rel'))} title={t('q.lg.addRel.tip')}><Icon name="link" />{t('q.lg.addRel')}</button>}
+        {full && <span className="muted tiny">{t('q.lg.full', { n: MAX_CONDS })}</span>}
+      </div>
+      {adding && <CondAdd mode={adding} sug={own} subj={subj} onClose={() => setAdding(null)}
+        onLeaf={d => { upd(b => addTo(b, defaultFilter(d))); setAdding(null); announce(t('q.lg.added', { p: d.label })) }}
+        onRel={(o, tg) => {
+          const r = newRel({ prop: o.iri, propLabel: o.label, inverse: o.inverse, classIri: tg.iri, label: tg.label })
+          if (tg.known && tg.known <= AUTO_LIST) r.where = newGroup([entityFilter()])
+          upd(b => addTo(b, r)); setAdding(null); announce(t('q.lg.relAdded', { p: o.label, c: tg.label }))
+        }} />}
+    </div>
+  )
+}
+
+function CondItem({ c, i, n, boxId, subj, own, depth, ctx }: { c: QCond; i: number; n: number; boxId: string; subj: Subj; own: ClassSuggest | null; depth: number; ctx: Ctx }) {
+  const t = useT(); const announce = useContext(Announce)
+  const upd = (f: (b: Box) => Box) => ctx.set(s => mapBox(s, boxId, f))
+  const remove = () => { upd(b => removeAt(b, i)); announce(t('q.lg.removed')) }
+  const tools = (
+    <span className="qlg-move">
+      <IconButton icon="arrow-up" label={t('q.lg.up')} disabled={i === 0} onClick={() => { upd(b => moveAt(b, i, -1)); announce(t('q.lg.moved', { n: i, of: n })) }} />
+      <IconButton icon="arrow-down" label={t('q.lg.down')} disabled={i === n - 1} onClick={() => { upd(b => moveAt(b, i, 1)); announce(t('q.lg.moved', { n: i + 2, of: n })) }} />
+      {depth < MAX_DEPTH && i < n - 1 && <IconButton icon="object-group" label={t('q.lg.groupNext')} onClick={() => { upd(b => groupWithNext(b, i)); announce(t('q.lg.grouped')) }} />}
+    </span>
+  )
+  if (isGroup(c)) return <GroupView g={c} subj={subj} depth={depth} ctx={ctx} tools={tools} onRemove={remove} onUngroup={() => { upd(b => ungroupAt(b, i)); announce(t('q.lg.ungrouped')) }} />
+  if (isRel(c)) return <RelView r={c} depth={depth} ctx={ctx} tools={tools} onRemove={remove} />
+  const leaf = c as QLeaf
+  const onChange = (nf: QFilter) => { if (nf.negate !== leaf.negate) announce(nf.negate ? t('q.lg.negOn') : t('q.lg.negOff')); ctx.set(s => mapCond(s, leaf.id, () => nf)) }
+  return isEntityFilter(leaf) ? <EntityFilter f={leaf} node={subj} ctx={ctx} onChange={onChange} onRemove={remove} tools={tools} />
+    : <FilterRow f={leaf} node={subj} own={own} ctx={ctx} onChange={onChange} onRemove={remove} tools={tools} />
+}
+
+function GroupView({ g, subj, depth, ctx, tools, onRemove, onUngroup }: { g: QGroup; subj: Subj; depth: number; ctx: Ctx; tools: React.ReactNode; onRemove: () => void; onUngroup: () => void }) {
+  const t = useT(); const announce = useContext(Announce)
+  const neg = () => { ctx.set(s => mapCond(s, g.id, c => ({ ...(c as QGroup), negate: !g.negate }))); announce(!g.negate ? t('q.lg.negOn') : t('q.lg.negOff')) }
+  return (
+    <div className={`qlg-group ${g.negate ? 'neg' : ''}`} data-testid="q-group">
+      <div className="qlg-hd">
+        <span className="qw">{g.negate ? t('q.lg.notGroup') : t('q.lg.group')}</span>
+        {tools}
+        <button type="button" className={`qo ${g.negate ? 'on neg' : ''}`} aria-pressed={g.negate} onClick={neg} title={t('q.lg.notGroup.tip')}><Icon name="ban" />{t('q.opt.not')}</button>
+        {!g.negate && <IconButton icon="object-ungroup" label={t('q.lg.ungroup')} onClick={onUngroup} />}
+        <IconButton icon="xmark" label={t('q.lg.removeGroup')} onClick={onRemove} />
+      </div>
+      <CondBox boxId={g.id} box={g} subj={subj} depth={depth + 1} ctx={ctx} />
+    </div>
+  )
+}
+
+function RelView({ r, depth, ctx, tools, onRemove }: { r: QRel; depth: number; ctx: Ctx; tools: React.ReactNode; onRemove: () => void }) {
+  const t = useT(); const announce = useContext(Announce)
+  const [hop, setHop] = useState(false)
+  const end: Subj = { classIri: r.path[r.path.length - 1]?.classIri ?? '', label: r.path[r.path.length - 1]?.label ?? '' }
+  const set = (f: (x: QRel) => QRel) => ctx.set(s => mapCond(s, r.id, c => f(c as QRel)))
+  return (
+    <div className={`qlg-rel ${r.negate ? 'neg' : ''}`} data-testid="q-rel">
+      <div className="qlg-hd">
+        <span className="qw">{r.negate ? t('q.lg.noneof') : t('q.f.where')}</span>
+        <span className="qlg-path" role="group" aria-label={t('q.lg.path')}>
+          {r.path.map((h, k) => (
+            <Fragment key={k}>
+              <span className={`qe ${h.inverse ? 'inv' : ''}`}>{h.inverse && <Icon name="arrow-left-long" />}<span>{h.propLabel}</span>{!h.inverse && <Icon name="arrow-right-long" />}</span>
+              <ClassChip iri={h.classIri} label={h.label} />
+            </Fragment>
+          ))}
+        </span>
+        {r.path.length < MAX_HOPS && <button type="button" className={`qo ${hop ? 'on' : ''}`} aria-expanded={hop} onClick={() => setHop(x => !x)} title={t('q.lg.addHop.tip')}><Icon name="plus" />{t('q.lg.addHop')}</button>}
+        {r.path.length > 1 && <IconButton icon="delete-left" label={t('q.lg.popHop')} onClick={() => { set(x => ({ ...x, path: x.path.slice(0, -1), where: newGroup() })); announce(t('q.lg.hopRemoved')) }} />}
+        {tools}
+        <button type="button" className={`qo ${r.negate ? 'on neg' : ''}`} aria-pressed={r.negate} onClick={() => { set(x => ({ ...x, negate: !x.negate })); announce(!r.negate ? t('q.lg.negOn') : t('q.lg.negOff')) }} title={t('q.lg.notRel.tip')}><Icon name="ban" />{t('q.opt.not')}</button>
+        <IconButton icon="xmark" label={t('q.lg.removeRel')} onClick={onRemove} />
+      </div>
+      {hop && <CondAdd mode="rel" sug={ready(ctx.sug[end.classIri])} subj={end} onClose={() => setHop(false)} onLeaf={() => {}}
+        onRel={(o, tg) => { set(x => ({ ...x, path: [...x.path, { prop: o.iri, propLabel: o.label, inverse: o.inverse, classIri: tg.iri, label: tg.label }], where: newGroup() })); setHop(false); announce(t('q.lg.hopAdded', { p: o.label, c: tg.label })) }} />}
+      {r.where.items.length > 0 && r.path.length > 0 && <span className="muted tiny qlg-on">{t('q.lg.on', { c: end.label })}</span>}
+      <CondBox boxId={r.id} box={r.where} subj={end} depth={depth + 1} ctx={ctx} />
+    </div>
+  )
+}
+
+/** Choix d'un attribut (nouveau critère) ou d'une relation puis de sa classe cible (condition liée, pas de chemin). */
+function CondAdd({ mode, sug, subj, onLeaf, onRel, onClose }: { mode: 'leaf' | 'rel'; sug: ClassSuggest | null; subj: Subj; onLeaf: (d: DataSuggest) => void; onRel: (o: ObjSuggest, tg: Target) => void; onClose: () => void }) {
+  const t = useT()
+  const [q, setQ] = useState(''); const [pick, setPick] = useState<ObjSuggest | null>(null)
+  const n = fold(q.trim())
+  const match = (s: string) => !n || fold(s).includes(n)
+  if (!sug) return <div className="qadd muted">{t('q.loading')}</div>
+  const label = mode === 'leaf' ? t('q.add.search', { c: subj.label }) : t('q.lg.rel.search', { c: subj.label })
+  return (
+    <div className="qadd qlg-add" role="region" aria-label={label} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
+      <div className="qsearch"><Icon name="magnifying-glass" /><input type="text" autoFocus value={q} onChange={e => { setQ(e.target.value); setPick(null) }} placeholder={label} aria-label={label} /></div>
+      {mode === 'leaf' ? (
+        <div>{sug.data_properties.filter(d => match(d.label)).map(d => (
+          <button type="button" key={d.iri} className="qadd-item" onClick={() => onLeaf(d)}>
+            <Icon name={d.value_kind === 'number' ? 'hashtag' : d.value_kind === 'date' ? 'calendar-days' : d.value_kind === 'boolean' ? 'toggle-on' : 'font'} className="dir" />
+            <span className="lab">{d.label}</span><span className="tg">{t('q.vk.' + d.value_kind)}</span>
+          </button>))}</div>
+      ) : pick ? (
+        <div className="qadd-targets">
+          <div className="muted">{t('q.add.target', { p: pick.label })}</div>
+          <div className="qpick-list">{pick.targets.map(tg => <ClassChip key={tg.iri} iri={tg.iri} label={tg.label} meta={tg.known ? t('q.known', { n: tg.known }) : undefined} onClick={() => onRel(pick, tg)} />)}</div>
+          <Button size="sm" variant="ghost" icon="arrow-left" onClick={() => setPick(null)}>{t('q.back')}</Button>
+        </div>
+      ) : (
+        <div>{[...sug.outgoing, ...sug.incoming].filter(o => match(o.label) || o.targets.some(x => match(x.label))).map(o => (
+          <button type="button" key={o.direction + o.iri} className="qadd-item" onClick={() => (o.targets.length === 1 ? onRel(o, o.targets[0]) : setPick(o))}>
+            <Icon name={o.inverse ? 'arrow-left-long' : 'arrow-right-long'} className="dir" /><span className="lab">{o.label}</span>
+            <span className="tg">{o.targets.slice(0, 3).map(x => x.label).join(', ')}{o.targets.length > 3 ? '…' : ''}</span>
+          </button>))}</div>
+      )}
+      <Button size="sm" variant="ghost" icon="xmark" onClick={onClose}>{t('q.lg.close')}</Button>
     </div>
   )
 }
@@ -340,7 +523,7 @@ export function ValueChecklist({ items, value, onChange, extra }: { items: { val
 }
 
 /* ---------- « est l'un de » sur l'entité : individus connus (ontologie) + valeurs de l'endpoint ---------- */
-function EntityFilter({ f, node, ctx, onChange, onRemove }: { f: QFilter; node: QNode; ctx: Ctx; onChange: (f: QFilter) => void; onRemove: () => void }) {
+function EntityFilter({ f, node, ctx, onChange, onRemove, tools }: { f: QFilter; node: Subj; ctx: Ctx; onChange: (f: QFilter) => void; onRemove: () => void; tools?: React.ReactNode }) {
   const t = useT()
   const [items, setItems] = useState<{ value: string; label: string }[]>([])
   const [live, setLive] = useState<'idle' | 'ok' | 'err'>('idle')
@@ -364,6 +547,7 @@ function EntityFilter({ f, node, ctx, onChange, onRemove }: { f: QFilter; node: 
       <span className="qf-lead">{t('q.f.oneof.lead', { c: node.label })}</span>
       <ValueChecklist items={items} value={f.value} onChange={v => onChange({ ...f, value: v })}
         extra={<span className="muted tiny">{t('q.f.oneof.src', { n: items.length })}{live === 'ok' ? ' · ' + t('q.f.oneof.live') : live === 'err' ? ' · ' + t('q.f.oneof.liveErr') : ''}</span>} />
+      {tools}
       <button type="button" className={`qo ${f.negate ? 'on neg' : ''}`} aria-pressed={f.negate} onClick={() => onChange({ ...f, negate: !f.negate })} title={t('q.opt.not.tip')}><Icon name="ban" />{t('q.opt.not')}</button>
       <IconButton icon="xmark" label={t('q.remove')} onClick={onRemove} />
     </div>

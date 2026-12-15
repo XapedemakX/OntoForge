@@ -432,7 +432,8 @@ def test_w3c_equals_langstring_and_dates(onto):
     assert '"2024-03-05T10:00:00"^^xsd:dateTime' in dated("http://www.w3.org/2001/XMLSchema#dateTimeStamp")
     assert '"2024"^^xsd:gYear' in dated("http://www.w3.org/2001/XMLSchema#gYear")
     assert '"2024-12-31"^^xsd:date' in dated("http://www.w3.org/2001/XMLSchema#date")
-    assert '"2024-12-31T23:59:59"^^xsd:dateTime' in dated("http://www.w3.org/2001/XMLSchema#dateTime")
+    sp = dated("http://www.w3.org/2001/XMLSchema#dateTime")   # L68 (R9) : borne haute demi-ouverte, « < lendemain 00:00:00 »
+    assert '< "2025-01-01T00:00:00"^^xsd:dateTime' in sp and "23:59:59" not in sp
 
 
 def test_w3c_domain_on_superproperty_chain():

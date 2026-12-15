@@ -9,8 +9,15 @@ import { Krakie } from '../krakie/Krakie'
 export function Logo({ variant = 'full', className = '' }: { variant?: 'full' | 'mark'; className?: string }) {
   const [hot, setHot] = useState(false)
   const clicks = useRef<number[]>([])
-  // easter egg : 5 clics rapprochés sur le logo
-  const onClick = () => { const n = Date.now(); clicks.current = [...clicks.current.filter(t => n - t < 2500), n]; if (clicks.current.length >= 5) { clicks.current = []; dispatchEvent(new Event('ontoforge:game')) } }
+  // easter eggs : 5 clics rapprochés sur le logo (Shift+5 clics pour le bolide)
+  const onClick = (e: React.MouseEvent) => {
+    const n = Date.now()
+    clicks.current = [...clicks.current.filter(t => n - t < 2500), n]
+    if (clicks.current.length >= 5) {
+      clicks.current = []
+      dispatchEvent(new Event(e.shiftKey ? 'ontoforge:drift' : 'ontoforge:game'))
+    }
+  }
   return (
     <a className={`logo ${variant} ${className}`} href="#/" onClick={onClick} aria-label="OntoForge" onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)} onBlur={() => setHot(false)}>

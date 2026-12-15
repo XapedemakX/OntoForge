@@ -2,7 +2,7 @@
 
 Le paquet `backend/ontoforge/queries/` fait trois choses : traduire une requête SPARQL écrite sur l'ontologie en requête sur le property graph généré (Cypher, Curiosity, GraphQL) ; construire des requêtes guidées façon Sparnatural, y compris depuis une question en langage naturel ; exécuter une requête en lecture seule sur un endpoint SPARQL ou sur le triplestore local (chapitre [10](10-triplestore-local.md)).
 
-Sources lues : `backend/ontoforge/queries/translate.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/nl.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/options.py`, `backend/ontoforge/queries/saved.py`, `backend/ontoforge/queries/competency.py`, `backend/ontoforge/api/queries.py`, `backend/ontoforge/api/analysis.py`, `docs/CONTRACTS.md` §6. Traductions exécutées sur `samples/automaint/automaint.ttl`.
+Sources lues : `backend/ontoforge/queries/translate.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/nl.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/options.py`, `backend/ontoforge/queries/saved.py`, `backend/ontoforge/queries/competency.py`, `backend/ontoforge/queries/search.py` (L69 : `logic_tree`), `frontend/src/screens/queries/logic.ts`, `backend/ontoforge/api/queries.py`, `backend/ontoforge/api/analysis.py`, `docs/CONTRACTS.md` §6. Traductions exécutées sur `samples/automaint/automaint.ttl`.
 
 ## Fichiers {#fichiers}
 
@@ -97,7 +97,39 @@ sequenceDiagram
 
 L67 (D-L67-01) : tolérance (`STOP`, `PARTICIPLES`, `_loose` avec `osa` et `tolerance`, premier nom pris comme classe, homonymes de relation dans `_Tok.alts`, valeur inconnue après une relation en `regex` par `accent_regex`), total par `count_query`, onglet « Recherche » par défaut et triplestore local par défaut côté front, autocomplétion de `CodeEditor` (`completions`, `lib/sparqlComplete.ts`). Les classes CSS des jetons sont préfixées (`qs-r-<rôle>`, `qs-u-<usage>`) : un nom nu comme `step` ou `class` heurtait des styles globaux.
 
+L68 : `_value_groups`, `_group_value`, `any_of`, jetons `sep` ; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` fait passer chaque phrase des recettes par rdflib et Oxigraph : toute nouvelle tournure doit y être ajoutée.
+
 Pièges : les positions `start`/`end` des jetons portent sur le texte analysé, pas sur la saisie courante (le front garde ce texte avec l'analyse) ; le repli « un mot d'un libellé composé » parcourt tout l'index (acceptable jusqu'à quelques milliers de libellés, À CONFIRMER au-delà) ; `nl.FR_EN` n'est pas utilisé ici (lexique propre à l'exemple livré).
+
+### Critères combinés : ET, OU, NON, condition liée (L69) {#logique}
+
+`GuidedQuery.logic` (`backend/ontoforge/queries/builder.py`, classe `Cond`) associe à une variable de la phrase un arbre de critères. Il s'ajoute en ET aux `filters` linéaires, qui restent la forme d'avant L69.
+
+| Nœud `Cond.type` | Champs | Sens | Rendu SPARQL (`_Logic.expr`) |
+|---|---|---|---|
+| `group` | `items`, `ops` (« and » / « or » entre l'élément i et i+1, « and » par défaut), `negate` | combinaison ; ET prioritaire sur OU | chaque suite de « et » entre parenthèses, puis `\|\|` ; NON → `!( … )` |
+| `filter` | `filter` (un `QFilter`, `var` ignoré), `negate` | « a au moins une valeur qui… » | `EXISTS { ?s :p ?x . FILTER(…) }` ; NON → `NOT EXISTS` ; sans propriété (« est l'un de ») : `?s IN (…)` |
+| `related` | `path` (1 à 3 `PathHop` : propriété, sens, classe), `where` (groupe sur la fin du chemin), `negate` | « dont le modèle est fabriqué par… » | `EXISTS { chemin typé . FILTER(where) }` ; NON → `NOT EXISTS` |
+
+```mermaid
+flowchart LR
+  E[Builder.tsx : CondBox, GroupView, RelView] --> L[logic.ts : boxToG]
+  L -->|tout en ET| F[filters linéaires]
+  L -->|sinon| G["logic {var: Cond}"]
+  G --> V[validate_guided : _check_logic, bornes]
+  V --> W[lower_logic : groupe tout ET → filters]
+  W --> S[to_sparql : FILTER parenthésé par variable]
+  S --> T[translate : Cypher WHERE AND/OR/NOT + EXISTS]
+```
+
+- **Exactitude.** Chaque critère est un `EXISTS`, défini même pour une propriété multivaluée ou absente ; la variable sujet est toujours liée. Aucune expression ne lève donc d'erreur SPARQL : la logique reste à deux valeurs et `!(…)` est la négation exacte (vérifié par `tests/test_l69_guided_logic.py`, cas « non A » et « non (A ou B) »). `UNION` n'est jamais nécessaire.
+- **Rétrocompatibilité.** `lower_logic` remet un groupe tout ET de critères simples dans `filters` : le SPARQL est alors identique à celui d'avant L69 (`test_flat_and_tree_lowers_to_linear_filters`). Le front fait de même (`model.ts::toGuided`, `isFlat`) : une requête linéaire enregistrée n'a pas de clé `logic`. `SavedQuery` et l'annexe `queries.json` du `.krk` lisent les deux formes (champ optionnel).
+- **Repli de casse et d'accents.** `QFilter.fold` (nouveau, faux par défaut) : « contient » et « égal à » sur du texte passent par `search.accent_regex` (même motif que la recherche libre L68), `REGEX(STR(?x), "…", "i")`, ancré `^…$` pour « égal à ». Le front pose `fold: true` sur tout nouveau critère texte ; une ancienne requête garde `CONTAINS(LCASE(…))`. Un texte sans rien de cherchable (que des symboles) donne 422 « Rien de cherchable ».
+- **Bornes** (`builder.py`, D-L69-01) : `MAX_LOGIC_DEPTH` = 3 niveaux de groupes (critères d'un nœud = 1, sous-groupe ou condition liée = +1), `MAX_LOGIC_NODES` = 40 nœuds, `MAX_PATH_HOPS` = 3, `MAX_LOGIC_VALUE` = 200 caractères, `MAX_LOGIC_VALUES` = 100 valeurs ; dépassement → `GuidedError` → 422. Les IRI passent par `_Terms.iri` (IRIREF et PN_LOCAL stricts), les textes par `_Terms.string`. Lecture seule et plafond de débit inchangés.
+- **Variables internes** : `_Logic.fresh` (`?brand_1`, `?modelYear_3`…), jamais en collision avec celles de l'utilisateur.
+- **Cibles.** Cypher : `translate` rend les `EXISTS` en `EXISTS { MATCH … WHERE … }` et garde `AND` / `OR` / `NOT` parenthésés ; le test compare le nombre de `||`, de négations et de sous-motifs entre SPARQL et Cypher. Curiosity : un `FILTER` avec `EXISTS` n'est pas traduit en Query API (note `[curiosity]`, sortie partielle, `À VÉRIFIER`) : à filtrer en C# après la traversée. GraphQL : pas de requête (lecture non simple).
+- **Depuis la barre libre** : `search.logic_tree` (route `parse` et `live`, champ `guided_tree`) transforme chaque filtre « l'une des valeurs » (REGEX en alternance, ou `in_values` de plusieurs individus) en groupe OU de critères simples repliés. Même ensemble de lignes (`test_free_sentence_rebuilds_an_or_tree`). La barre garde sa règle « l'une des valeurs » ; « Reprendre en phrase guidée » (`SearchBar.tsx`) prend `guided_tree` s'il existe.
+- **Front** : `frontend/src/screens/queries/logic.ts` (fonctions pures testées par `frontend/tests/l69_guided_logic.test.mjs` : `addTo`, `toggleOp`, `removeAt`, `moveAt`, `groupWithNext`, `ungroupAt`, `mapBox`, `mapCond`, `boxToG`, `condFromG`, `stateText`) ; `Builder.tsx` (`CondBox`, `CondItem`, `GroupView`, `RelView`, `CondAdd`, `Sentence`). Annonces par une région `aria-live` (`data-testid="q-live"`) ; chaque action (bascule, ajout, retrait, déplacement, NON) est un bouton, sans glisser-déposer.
 
 ## Exécution sur un endpoint {#endpoints}
 
@@ -123,11 +155,14 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 | rdflib | 7.1.1 | parseur et algèbre SPARQL 1.1 (`prepareQuery`, `parseQuery`, `parseUpdate`) |
 | httpx | 0.28.1 | client HTTP vers les endpoints (enveloppé par `netguard`) |
 | pydantic | 2.10.3 | `GuidedQuery`, `TranslationResult`, `QueryResult` |
+| pyoxigraph | 0.5.13 | triplestore local ; L69 : contrôle que tout SPARQL combiné se parse et s'exécute (tests) |
 
 ## Décisions {#decisions}
 
 - D-018 : la traduction Curiosity est la deuxième fonction coupée en cas de manque de temps ; elle reste du pseudo-code `À VÉRIFIER`.
 - D-L15-01 : requêtage guidé façon Sparnatural (CONTRACTS §6).
+- D-L69-01 : critères combinés de la phrase guidée (ET par défaut, profondeur 3, NON = « aucune valeur / aucune entité liée ne vérifie », forme de la phrase lisible) (À CONFIRMER).
+- D-L68-01 : « l'une des valeurs » (or/ou/,/« / », and/et lus comme or) (À CONFIRMER).
 - D-L67-01 : recherche tolérante, point d'entrée unique, source locale par défaut, résultats progressifs (À CONFIRMER).
 - D-L65-01 : recherche directe déterministe, résultats en direct désactivés par défaut (À CONFIRMER).
 - D-L41-01 : protection des adresses sortantes dès que l'authentification est active ; messages d'erreur sans détail d'hôte.
@@ -144,6 +179,7 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 - Sur neo4j, une relation vers un sous-type (`?o am:concerns ?v . ?v a am:ElectricVehicle`) donne une fausse note `[perte]` « Relation incompatible » (DF-B16, ouvert) : la résolution des relations ignore les labels portés par les sous-types.
 - L'ordre des colonnes d'un `SELECT *` n'est pas déterministe d'une exécution à l'autre (ordre d'itération d'un ensemble de variables) ; il existait avant L53 et aucun test n'en dépend. À fixer si un client lit les colonnes par position.
 - L'analyseur SPARQL de rdflib (pyparsing) n'est pas réentrant (DF-B17, corrigé en L53) : deux analyses simultanées échouaient au hasard (422 « SPARQL invalide : Param.postParse2() missing… » sur une requête valide). Tout appel à `parseQuery`, `parseUpdate`, `prepareQuery` ou `translateQuery` passe donc par `queries/sparql_lock.py` (verrou réentrant, tenu le temps d'une analyse, jamais pendant l'exécution ni un appel réseau). Un nouvel appel direct au parseur casse `test_b17_no_sparql_parser_call_outside_the_lock`, qui lit tous les fichiers de `backend/ontoforge` (`__init__.py` et `conformance/_owlrl_core.py` compris ; seuls les quatre scripts de processus fils sont exclus, par leur nom) et refuse aussi `prepareUpdate`, `translateUpdate`, les imports renommés, `from rdflib.plugins.sparql` hors des trois fichiers qui n'importent que l'algèbre, et `.query(` / `Graph.update(` hors d'Oxigraph. Hors de la garde : les bibliothèques tierces qui appellent elles-mêmes le parseur. pySHACL tourne dans le serveur pour la méta-validation de `editing/files.py` ; zéro appel au parseur mesuré pour ces entrées (les shapes de l'utilisateur sont des données, la méta-shape n'a pas de contrainte SPARQL, `advanced=False`), vérifié par `test_b17_pyshacl_in_the_server_does_not_reach_the_sparql_parser`, qui compte les analyses aux points d'entrée de la grammaire (`Query.parseString`, `UpdateUnit.parseString`, partagés par toutes les copies de `parseQuery`) et dont le témoin positif `test_b17_counter_sees_graph_query_calls` prouve que le compteur voit un `Graph.query`. Si cela change (mode avancé, contrainte SPARQL dans la méta-shape), entourer l'appel de `sparql_lock.LOCK`. Coût mesuré : 4,8 ms par analyse d'une requête simple (5,2 ms avant, écart sans signification) ; 5 fils simultanés : médiane 24 ms, chacun attend les autres, comme sous le verrou global de l'interpréteur (le temps total pour 500 analyses est le même).
+- L69 : deux critères sur le même attribut dans un groupe tout ET redeviennent des filtres linéaires et partagent la même valeur (forme d'avant L69) ; dès qu'un OU ou un NON entre en jeu, chaque critère est un `EXISTS` indépendant (« une valeur vérifie A et une valeur vérifie B »). Différence visible seulement sur une propriété multivaluée. Les critères d'un nœud optionnel sont rendus dans son `OPTIONAL`, comme les filtres.
 
 ## Comment ajouter… {#comment-ajouter}
 
@@ -152,3 +188,5 @@ Garde-fous de `backend/ontoforge/queries/endpoint.py` :
 **…un genre de filtre guidé.** Étendre `QFilter.kind` dans `builder.py`, le rendre dans `to_sparql`, le valider dans `validate_guided`, et l'accepter dans `nl.sanitize` (`_bad_filter`) si le LLM peut le proposer. Le front a sa propre liste de filtres (chapitre [15](15-front.md)).
 
 **…un genre d'endpoint.** Ajouter un modèle de corps dans `api/queries.py`, une branche dans `_executor` qui renvoie `(id, fonction(sparql, limite) -> QueryResult)`, et garder les mêmes garde-fous (lecture seule, `LIMIT`, délai, `netguard`).
+
+**…un nœud à l'arbre logique (L69).** Étendre `Cond.type` dans `builder.py`, le borner dans `_check_logic`, le rendre dans `_Logic.expr` sans expression qui puisse lever une erreur (sinon `!(…)` n'est plus une négation exacte), l'ajouter à `logic.ts` (`condToG`, `condFromG`, `condText`) et à `Builder.tsx` ; ajouter un cas compté à la main dans `tests/test_l69_guided_logic.py::CASES`.

@@ -2,7 +2,7 @@
 
 The `backend/ontoforge/queries/` package does three things: translate a SPARQL query written against the ontology into a query on the generated property graph (Cypher, Curiosity, GraphQL); build Sparnatural-style guided queries, including from a natural-language question; run a read-only query against a SPARQL endpoint or the local triplestore (chapter [10](10-triplestore-local.en.md)).
 
-Sources read: `backend/ontoforge/queries/translate.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/nl.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/options.py`, `backend/ontoforge/queries/saved.py`, `backend/ontoforge/queries/competency.py`, `backend/ontoforge/api/queries.py`, `backend/ontoforge/api/analysis.py`, `docs/CONTRACTS.md` §6. Translations run on `samples/automaint/automaint.ttl`.
+Sources read: `backend/ontoforge/queries/translate.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/nl.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/options.py`, `backend/ontoforge/queries/saved.py`, `backend/ontoforge/queries/competency.py`, `backend/ontoforge/queries/search.py` (L69: `logic_tree`), `frontend/src/screens/queries/logic.ts`, `backend/ontoforge/api/queries.py`, `backend/ontoforge/api/analysis.py`, `docs/CONTRACTS.md` §6. Translations run on `samples/automaint/automaint.ttl`.
 
 ## Files {#fichiers}
 
@@ -97,7 +97,39 @@ sequenceDiagram
 
 L67 (D-L67-01): tolerance (`STOP`, `PARTICIPLES`, `_loose` with `osa` and `tolerance`, first noun taken as a class, relation homonyms in `_Tok.alts`, unknown value after a relation as a `regex` through `accent_regex`), total through `count_query`, "Search" tab and local triplestore by default on the front, `CodeEditor` completion (`completions`, `lib/sparqlComplete.ts`). Token CSS classes are prefixed (`qs-r-<role>`, `qs-u-<use>`): a bare name such as `step` or `class` clashed with global styles.
 
+L68: `_value_groups`, `_group_value`, `any_of`, `sep` tokens; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` runs every acceptance sentence through rdflib and Oxigraph: add any new phrasing there.
+
 Pitfalls: token `start`/`end` positions refer to the analysed text, not the current input (the front keeps that text with the analysis); the "word of a multi-word label" fallback scans the whole index (fine up to a few thousand labels, À CONFIRMER beyond); `nl.FR_EN` is not used here (lexicon specific to the bundled sample).
+
+### Combined criteria: AND, OR, NOT, linked condition (L69) {#logique}
+
+`GuidedQuery.logic` (`backend/ontoforge/queries/builder.py`, class `Cond`) maps a variable of the sentence to a tree of criteria. It is ANDed with the linear `filters`, which keep their pre-L69 form.
+
+| Node `Cond.type` | Fields | Meaning | SPARQL output (`_Logic.expr`) |
+|---|---|---|---|
+| `group` | `items`, `ops` ("and" / "or" between item i and i+1, "and" by default), `negate` | combination; AND binds tighter than OR | each run of "and" in brackets, then `\|\|`; NOT → `!( … )` |
+| `filter` | `filter` (a `QFilter`, `var` ignored), `negate` | "has at least one value that…" | `EXISTS { ?s :p ?x . FILTER(…) }`; NOT → `NOT EXISTS`; without a property ("is one of"): `?s IN (…)` |
+| `related` | `path` (1 to 3 `PathHop`: property, direction, class), `where` (group on the end of the path), `negate` | "whose model is made by…" | `EXISTS { typed path . FILTER(where) }`; NOT → `NOT EXISTS` |
+
+```mermaid
+flowchart LR
+  E[Builder.tsx: CondBox, GroupView, RelView] --> L[logic.ts: boxToG]
+  L -->|all AND| F[linear filters]
+  L -->|otherwise| G["logic {var: Cond}"]
+  G --> V[validate_guided: _check_logic, bounds]
+  V --> W[lower_logic: all-AND group → filters]
+  W --> S[to_sparql: bracketed FILTER per variable]
+  S --> T[translate: Cypher WHERE AND/OR/NOT + EXISTS]
+```
+
+- **Exactness.** Each criterion is an `EXISTS`, defined even for a multi-valued or missing property; the subject variable is always bound. No expression can raise a SPARQL error, so logic stays two-valued and `!(…)` is the exact negation (checked by `tests/test_l69_guided_logic.py`, cases "not A" and "not (A or B)"). `UNION` is never needed.
+- **Backward compatibility.** `lower_logic` turns an all-AND group of simple criteria back into `filters`: the SPARQL is then identical to the pre-L69 output (`test_flat_and_tree_lowers_to_linear_filters`). The front does the same (`model.ts::toGuided`, `isFlat`): a saved linear query has no `logic` key. `SavedQuery` and the `queries.json` annex of a `.krk` read both forms (optional field).
+- **Case and accent folding.** `QFilter.fold` (new, false by default): "contains" and "equals" on text go through `search.accent_regex` (same pattern as the L68 free search), `REGEX(STR(?x), "…", "i")`, anchored `^…$` for "equals". The front sets `fold: true` on every new text criterion; an old query keeps `CONTAINS(LCASE(…))`. A text with nothing searchable (symbols only) gives 422 "Rien de cherchable".
+- **Bounds** (`builder.py`, D-L69-01): `MAX_LOGIC_DEPTH` = 3 group levels (a node's criteria = 1, sub-group or linked condition = +1), `MAX_LOGIC_NODES` = 40 nodes, `MAX_PATH_HOPS` = 3, `MAX_LOGIC_VALUE` = 200 characters, `MAX_LOGIC_VALUES` = 100 values; beyond → `GuidedError` → 422. IRIs go through `_Terms.iri` (strict IRIREF and PN_LOCAL), texts through `_Terms.string`. Read-only mode and rate limit unchanged.
+- **Internal variables**: `_Logic.fresh` (`?brand_1`, `?modelYear_3`…), never clashing with the user's.
+- **Targets.** Cypher: `translate` renders the `EXISTS` as `EXISTS { MATCH … WHERE … }` and keeps bracketed `AND` / `OR` / `NOT`; the test compares the number of `||`, negations and sub-patterns between SPARQL and Cypher. Curiosity: a `FILTER` with `EXISTS` is not translated into the Query API (`[curiosity]` note, partial output, `À VÉRIFIER`): filter in C# after the traversal. GraphQL: no query (not a simple read).
+- **From the free bar**: `search.logic_tree` (routes `parse` and `live`, field `guided_tree`) turns each "one of the values" filter (alternating REGEX, or `in_values` with several individuals) into an OR group of simple folded criteria. Same set of rows (`test_free_sentence_rebuilds_an_or_tree`). The bar keeps its "one of the values" rule; "Open as guided sentence" (`SearchBar.tsx`) takes `guided_tree` when present.
+- **Front**: `frontend/src/screens/queries/logic.ts` (pure functions tested by `frontend/tests/l69_guided_logic.test.mjs`: `addTo`, `toggleOp`, `removeAt`, `moveAt`, `groupWithNext`, `ungroupAt`, `mapBox`, `mapCond`, `boxToG`, `condFromG`, `stateText`); `Builder.tsx` (`CondBox`, `CondItem`, `GroupView`, `RelView`, `CondAdd`, `Sentence`). Announcements go through an `aria-live` region (`data-testid="q-live"`); every action (toggle, add, remove, move, NOT) is a button, no drag and drop.
 
 ## Running on an endpoint {#endpoints}
 
@@ -123,11 +155,14 @@ Safeguards in `backend/ontoforge/queries/endpoint.py`:
 | rdflib | 7.1.1 | SPARQL 1.1 parser and algebra (`prepareQuery`, `parseQuery`, `parseUpdate`) |
 | httpx | 0.28.1 | HTTP client to endpoints (wrapped by `netguard`) |
 | pydantic | 2.10.3 | `GuidedQuery`, `TranslationResult`, `QueryResult` |
+| pyoxigraph | 0.5.13 | local triplestore; L69: checks that every combined SPARQL parses and runs (tests) |
 
 ## Decisions {#decisions}
 
 - D-018: Curiosity translation is the second feature cut when time runs short; it stays `À VÉRIFIER` pseudo-code.
 - D-L15-01: Sparnatural-style guided querying (CONTRACTS §6).
+- D-L69-01: combined criteria in the guided sentence (AND by default, depth 3, NOT = "no value / no linked entity matches", form of the readable sentence) (À CONFIRMER).
+- D-L68-01: "either value" (or/ou/,/"/", and/et read as or) (À CONFIRMER).
 - D-L67-01: tolerant search, single entry point, local source by default, progressive results (À CONFIRMER).
 - D-L65-01: deterministic direct search, live results off by default (À CONFIRMER).
 - D-L41-01: outgoing address protection as soon as authentication is on; error messages without host details.
@@ -144,6 +179,7 @@ Safeguards in `backend/ontoforge/queries/endpoint.py`:
 - On neo4j, a relationship to a subtype (`?o am:concerns ?v . ?v a am:ElectricVehicle`) gives a false `[perte]` "Relation incompatible" note (DF-B16, open): relationship resolution ignores the labels carried by subtypes.
 - The column order of a `SELECT *` is not deterministic from one run to the next (iteration order of a set of variables); it existed before L53 and no test depends on it. To be fixed if a client reads columns by position.
 - rdflib's SPARQL parser (pyparsing) is not reentrant (DF-B17, fixed in L53): two simultaneous parses failed at random (422 "invalid SPARQL: Param.postParse2() missing…" on a valid query). Every call to `parseQuery`, `parseUpdate`, `prepareQuery` or `translateQuery` therefore goes through `queries/sparql_lock.py` (reentrant lock, held for the duration of one parse, never during execution or a network call). A new direct parser call breaks `test_b17_no_sparql_parser_call_outside_the_lock`, which reads every file of `backend/ontoforge` (`__init__.py` and `conformance/_owlrl_core.py` included; only the four child-process scripts are excluded, by name) and also refuses `prepareUpdate`, `translateUpdate`, renamed imports, `from rdflib.plugins.sparql` outside the three files that import only the algebra, and `.query(` / `Graph.update(` outside Oxigraph. Not covered by the guard: third-party libraries that call the parser themselves. pySHACL runs in the server for the meta-validation in `editing/files.py`; zero parser calls measured for those inputs (user shapes are data, the meta-shape has no SPARQL constraint, `advanced=False`), checked by `test_b17_pyshacl_in_the_server_does_not_reach_the_sparql_parser`, which counts parses at the grammar entry points (`Query.parseString`, `UpdateUnit.parseString`, shared by every copy of `parseQuery`) and whose positive witness `test_b17_counter_sees_graph_query_calls` proves the counter sees a `Graph.query`. If that changes (advanced mode, a SPARQL constraint in the meta-shape), wrap the call in `sparql_lock.LOCK`. Measured cost: 4.8 ms per parse of a simple query (5.2 ms before, a meaningless difference); 5 simultaneous threads: median 24 ms, each waits for the others, as under the interpreter's global lock (the total time for 500 parses is the same).
+- L69: two criteria on the same attribute in an all-AND group become linear filters again and share the same value (pre-L69 form); as soon as an OR or a NOT is involved, each criterion is an independent `EXISTS` ("one value matches A and one value matches B"). The difference only shows on a multi-valued property. Criteria of an optional node are rendered inside its `OPTIONAL`, like filters.
 
 ## How to add… {#comment-ajouter}
 
@@ -152,3 +188,5 @@ Safeguards in `backend/ontoforge/queries/endpoint.py`:
 **…a guided filter kind.** Extend `QFilter.kind` in `builder.py`, render it in `to_sparql`, validate it in `validate_guided`, and accept it in `nl.sanitize` (`_bad_filter`) if the LLM may propose it. The front has its own filter list (chapter [15](15-front.en.md)).
 
 **…an endpoint kind.** Add a body model in `api/queries.py`, a branch in `_executor` returning `(id, function(sparql, limit) -> QueryResult)`, and keep the same safeguards (read-only, `LIMIT`, timeout, `netguard`).
+
+**…a node to the logic tree (L69).** Extend `Cond.type` in `builder.py`, bound it in `_check_logic`, render it in `_Logic.expr` with no expression that can raise an error (otherwise `!(…)` is no longer an exact negation), add it to `logic.ts` (`condToG`, `condFromG`, `condText`) and to `Builder.tsx`; add a hand-counted case to `tests/test_l69_guided_logic.py::CASES`.

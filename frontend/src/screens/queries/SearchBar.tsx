@@ -55,7 +55,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
       setAn({ ...a, text: q })
       if (run) {
         setRan(true); setRes(a.result ?? null); setRunErr(a.run_error ? a.run_error.message : null)
-        if (a.guided && a.result && a.result.rows.length > 0) setGood({ an: { ...a, text: q }, res: a.result })
+        if (a.guided && !a.widened && a.result && a.result.rows.length > 0) setGood({ an: { ...a, text: q }, res: a.result })
       }
     } catch (e) {
       if ((e as Error).name === 'AbortError' || c.signal.aborted) return
@@ -77,7 +77,8 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
     setLoadingDemo(true)
     try { setStore(await qapi.storeLoad(pid, { sample: 'demo' })); onStore?.(); void go(text, true) } catch (e) { setErr((e as Error).message) } finally { setLoadingDemo(false) }
   }
-  const kept = !!good && !!an && an.text !== good.an.text && (!an.guided || (ran && !!res && res.rows.length === 0))
+  // L68 (R6) : une phrase en partie non comprise (`widened`) ne remplace pas des résultats valides : ils restent, avec la note
+  const kept = !!good && !!an && an.text !== good.an.text && (!an.guided || !!an.widened || (ran && !!res && res.rows.length === 0))
   const view = kept ? good!.an : an
   const shownRes = (kept ? good!.res : res) as (RunResult & { total?: number | null }) | null
   const tries = an && (an.unmatched.length > 0 || !an.guided) ? tryInstead(items, an.unmatched) : []
@@ -122,8 +123,9 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
       {tries.length > 0 && <p className="qs-try" data-testid="qs-try"><span className="muted">{t('qs.try')}</span>
         {tries.map(x => <button type="button" key={x.item.kind + x.item.label} className="qo add" title={x.word ? t('qs.try.replace', { w: x.word }) : undefined}
           onClick={() => { setText(x.word ? replaceWord(text, x.word, x.item.label) : `${text.trimEnd()} ${x.item.label}`.trim()); ref.current?.focus() }}>{x.item.label}</button>)}</p>}
-      {an && an.notes.length > 0 && <ul className="qs-notes">{an.notes.map((n, i) => <li key={i} className="muted">{n}</li>)}</ul>}
-      {kept && <p className="qs-kept" role="status" data-testid="qs-kept"><Icon name="clock-rotate-left" /> {an && !an.guided ? t('qs.kept.nomatch') : t('qs.kept.empty')}</p>}
+      {an && an.notes.length > 0 && <ul className={'qs-notes' + (an.widened ? ' warn' : '')} role={an.widened ? 'status' : undefined} data-testid="qs-notes">
+        {an.notes.map((n, i) => <li key={i} className={an.widened ? '' : 'muted'}>{an.widened && i === 0 && <Icon name="triangle-exclamation" />} {n}</li>)}</ul>}
+      {kept && <p className="qs-kept" role="status" data-testid="qs-kept"><Icon name="clock-rotate-left" /> {an && (!an.guided || an.widened) ? t('qs.kept.nomatch') : t('qs.kept.empty')}</p>}
       {view?.sparql && (
         <div className="qs-out">
           <div className="qs-res">
@@ -135,7 +137,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           </div>
           <div className="qs-code">
             <div className="qcode-hd"><b>SPARQL</b><span className="grow" />
-              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => onGuided(view.guided!)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
+              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => onGuided(view.guided_tree ?? view.guided!)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
               <Button size="sm" icon="pen" onClick={() => onSparql(view.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button></div>
             <div className="qs-code-ed" data-testid="qs-sparql"><CodeEditor key={view.sparql.length + view.sparql.slice(-40)} value={view.sparql} readOnly filename="q.sparql" /></div>
           </div>

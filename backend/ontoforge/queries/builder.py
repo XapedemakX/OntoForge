@@ -6,10 +6,13 @@
   valides (domaine / portée, sous-classes, sous-propriétés, unions), propriétés de données filtrables, classes cibles.
 - `build_all` : SPARQL + Cypher / Curiosity / GraphQL en réutilisant `translate.translate` (pas de duplication).
 - `guided_from_sparql` : retrouve une requête guidée depuis un SPARQL simple (questions de compétence).
+- L69 : `Cond` / `GuidedQuery.logic` : critères combinés par ET / OU, groupes imbriqués, NON, condition sur une classe liée
+  (chemin + sous-conditions). Rendu SPARQL : une expression FILTER parenthésée par variable (EXISTS / NOT EXISTS par critère).
 """
 from __future__ import annotations
 
 import math
+import datetime as _dt
 import re
 from typing import Any, Literal, Optional
 
@@ -56,6 +59,37 @@ class QFilter(BaseModel):
     is_iri: bool = False  # les valeurs sont des IRIs
     case_insensitive: bool = True
     negate: bool = False
+    fold: bool = False  # L69 : « contient » / « égal à » sur du texte, casse ET accents ignorés (même repli que la recherche libre L68)
+
+
+LogicOp = Literal["and", "or"]
+MAX_LOGIC_DEPTH = 3      # D-L69-01 (À CONFIRMER) : profondeur d'imbrication (groupe racine = 1, sous-groupe ou classe liée = +1)
+MAX_LOGIC_NODES = 40     # critères + groupes + conditions liées, toutes variables confondues
+MAX_PATH_HOPS = 3        # longueur du chemin d'une condition sur une classe liée
+MAX_LOGIC_VALUE = 200    # caractères par valeur d'un critère combiné
+MAX_LOGIC_VALUES = 100   # valeurs d'une liste « est l'un de » dans un critère combiné
+
+
+class PathHop(BaseModel):
+    """Un pas du chemin d'une condition sur une classe liée : `?from property ?to` (ou l'inverse)."""
+    property_iri: str
+    inverse: bool = False
+    to_class_iri: Optional[str] = None
+
+
+class Cond(BaseModel):
+    """Nœud de l'arbre logique (L69) d'une variable.
+    - `group` : `items` reliés deux à deux par `ops[i]` (« and » par défaut) ; ET prioritaire sur OU (A et B ou C = (A et B) ou C).
+    - `filter` : un critère (`filter`) sur la variable sujet ; `filter.var` est ignoré (remplacé par le sujet).
+    - `related` : il existe, par `path`, une entité liée qui vérifie `where` (groupe sur la fin du chemin ; None = le lien existe).
+    `negate` : NON du nœud (groupe : !(…), critère et classe liée : NOT EXISTS)."""
+    type: Literal["group", "filter", "related"] = "group"
+    ops: list[LogicOp] = Field(default_factory=list)
+    items: list["Cond"] = Field(default_factory=list)
+    negate: bool = False
+    filter: Optional[QFilter] = None
+    path: list[PathHop] = Field(default_factory=list)
+    where: Optional["Cond"] = None
 
 
 class SelectItem(BaseModel):
@@ -81,6 +115,7 @@ class GuidedQuery(BaseModel):
     distinct: bool = True
     subclasses: bool = False  # `a/rdfs:subClassOf*` au lieu de `a` (inférence de sous-classes côté requête)
     label_lang: Optional[str] = None  # langue des libellés demandés (None = toutes)
+    logic: dict[str, Cond] = Field(default_factory=dict)  # L69 : variable -> groupe ET/OU (s'ajoute en ET aux `filters`)
 
     @field_validator("limit")
     @classmethod
@@ -122,6 +157,7 @@ def validate_guided(q: GuidedQuery, onto: Optional[OntoModel] = None) -> list[st
             raise GuidedError(f"Filtre sur une variable inconnue « {f.var} ».")
         if f.var in negated:
             raise GuidedError(f"Filtre sur la variable niée « {f.var} ».")
+    _check_logic(q, known, negated)
     for it in [*q.select, *q.order_by]:
         if it.var not in known:
             raise GuidedError(f"Variable inconnue « {it.var} » dans la sélection ou le tri.")
@@ -153,6 +189,69 @@ def validate_guided(q: GuidedQuery, onto: Optional[OntoModel] = None) -> list[st
     return warns
 
 
+def _check_logic(q: GuidedQuery, known: set[str], negated: set[str]) -> None:
+    """Bornes et structure de l'arbre logique (L69) : profondeur, nombre de nœuds, chemin, longueur des valeurs."""
+    count = 0
+
+    def walk(c: Cond, depth: int) -> None:
+        nonlocal count
+        count += 1
+        if count > MAX_LOGIC_NODES:
+            raise GuidedError(f"Trop de critères combinés (au plus {MAX_LOGIC_NODES}).")
+        if c.type == "group" and depth > MAX_LOGIC_DEPTH:
+            raise GuidedError(f"Imbrication trop profonde (au plus {MAX_LOGIC_DEPTH} niveaux).")
+        if c.type == "group":
+            if len(c.ops) > max(len(c.items) - 1, 0):
+                raise GuidedError("Groupe : plus d'opérateurs que de jointures.")
+            for it in c.items:
+                walk(it, depth + 1 if it.type == "group" else depth)
+        elif c.type == "filter":
+            f = c.filter
+            if f is None:
+                raise GuidedError("Critère vide.")
+            vals = [f.value, f.value2, *f.values]
+            if len(f.values) > MAX_LOGIC_VALUES:
+                raise GuidedError(f"Trop de valeurs dans un critère (au plus {MAX_LOGIC_VALUES}).")
+            if any(isinstance(v, str) and len(v) > MAX_LOGIC_VALUE for v in vals):
+                raise GuidedError(f"Valeur trop longue (au plus {MAX_LOGIC_VALUE} caractères).")
+        else:
+            if not 1 <= len(c.path) <= MAX_PATH_HOPS:
+                raise GuidedError(f"Condition sur une classe liée : chemin de 1 à {MAX_PATH_HOPS} relations.")
+            if c.where is not None:
+                if c.where.type != "group":
+                    raise GuidedError("Condition sur une classe liée : un groupe est attendu.")
+                walk(c.where, depth + 1)
+
+    for var, g in q.logic.items():
+        if var not in known:
+            raise GuidedError(f"Conditions sur une variable inconnue « {var} ».")
+        if var in negated:
+            raise GuidedError(f"Conditions sur la variable niée « {var} ».")
+        if g.type != "group":
+            raise GuidedError("Les conditions d'une variable forment un groupe.")
+        walk(g, 1)
+
+
+def lower_logic(q: GuidedQuery) -> GuidedQuery:
+    """Un groupe purement « ET » de critères non niés en tant que groupe redevient des `filters` linéaires : même SPARQL
+    qu'avant L69 (rétrocompatibilité, meilleures traductions). Les groupes vides disparaissent."""
+    if not q.logic:
+        return q
+    filters = list(q.filters)
+    logic: dict[str, Cond] = {}
+    for var, g in q.logic.items():
+        if not g.items:
+            continue
+        flat = not g.negate and all(o == "and" for o in g.ops) and all(i.type == "filter" and i.filter for i in g.items)
+        if flat:
+            for i in g.items:
+                f = i.filter.model_copy(update={"var": var})  # type: ignore[union-attr]
+                filters.append(f.model_copy(update={"negate": f.negate != i.negate}))
+        else:
+            logic[var] = g
+    return q.model_copy(update={"filters": filters, "logic": logic})
+
+
 # ------------------------------------------------------------------------------------ rendu SPARQL
 
 IRIREF = re.compile(r"^[^\x00-\x20<>\"{}|^`\\]*$")
@@ -182,7 +281,7 @@ class _Terms:
             raise GuidedError(f"IRI invalide ou dangereuse : {str(i)[:60]!r}.")
         best: Optional[tuple[str, str]] = None
         for p, ns in self.prefixes.items():
-            if i.startswith(ns) and re.fullmatch(r"[A-Za-z_][\w\-]*", i[len(ns):] or "") \
+            if i.startswith(ns) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]*", i[len(ns):] or "") \
                     and (best is None or len(ns) > len(self.prefixes[best[0]])):
                 best = (p, i[len(ns):])
         if best is None:
@@ -292,6 +391,7 @@ def to_sparql(q: GuidedQuery, onto: Optional[OntoModel] = None, prefixes: Option
     """SPARQL 1.1 (SELECT) de la requête guidée. Tout ce qui dépend d'une variable optionnelle est émis DANS son OPTIONAL.
     Tous les termes préfixés (rdf, rdfs…) sont déclarés. Lève GuidedError si la structure ou une IRI est invalide."""
     validate_guided(q)
+    q = lower_logic(q)
     t = _Terms(default_prefixes(onto, prefixes))
     names = _Names(all_vars(q))
     negated = {s.to_var for s in q.steps if s.negated}
@@ -336,6 +436,12 @@ def to_sparql(q: GuidedQuery, onto: Optional[OntoModel] = None, prefixes: Option
             g.flt.append(_filter(f, "?" + v, t, onto))
         else:
             g.flt.append(_filter(f, "?" + f.var, t, onto))
+    # L69 : arbre ET / OU / NON d'une variable -> une expression FILTER parenthésée dans le groupe de la variable
+    lg = _Logic(t, names, onto, q.subclasses)
+    for var, cond in q.logic.items():
+        expr = lg.expr(cond, var)
+        if expr is not None:
+            home[var].flt.append(f"FILTER({expr})")
     # sélection
     cols: list[str] = []
     label_var: dict[str, str] = {}
@@ -384,10 +490,101 @@ def to_sparql(q: GuidedQuery, onto: Optional[OntoModel] = None, prefixes: Option
     return t.header() + ("\n" if t.used else "") + "\n".join(lines) + "\n"
 
 
-def _filter(f: QFilter, v: str, t: _Terms, onto: Optional[OntoModel]) -> str:
-    def wrap(expr: str) -> str:
-        return f"FILTER({'!' if f.negate else ''}({expr}))"
+class _Logic:
+    """Rendu SPARQL de l'arbre logique (L69). Chaque critère sur une propriété de données devient `EXISTS { ?s :p ?x FILTER(…) }`
+    (« a au moins une valeur qui… », exact même pour une propriété multivaluée) ; NON = `NOT EXISTS` ; un critère sur l'entité
+    elle-même (« est l'un de ») est une expression directe. Aucune expression ne lève d'erreur (EXISTS est toujours défini, la
+    variable sujet est liée) : la logique reste à deux valeurs et `!(…)` est la négation exacte. ET prioritaire sur OU : chaque
+    suite de « et » est parenthésée, puis les suites sont reliées par `||`."""
 
+    def __init__(self, t: _Terms, names: "_Names", onto: Optional[OntoModel], subclasses: bool):
+        self.t, self.names, self.onto, self.sub = t, names, onto, subclasses
+        self.n = 0
+
+    def fresh(self, base: str) -> str:
+        """Variable interne unique (`?brand_1`, `?brandName_2`…), jamais en collision avec celles de l'utilisateur."""
+        while True:
+            self.n += 1
+            b = _safe(base)[:16]
+            cand = f"{b[:1].lower()}{b[1:]}_{self.n}"
+            if cand not in self.names.taken:
+                self.names.taken.add(cand)
+                return cand
+
+    def typing(self, var: str, cls: Optional[str]) -> str:
+        if not cls:
+            return ""
+        t = self.t
+        return (f" ?{var} {t.iri(RDF_TYPE)}/{t.iri(RDFS + 'subClassOf')}* {t.iri(cls)} ." if self.sub
+                else f" ?{var} a {t.iri(cls)} .")
+
+    def expr(self, c: Cond, subj: str) -> Optional[str]:
+        if c.type == "group":
+            parts = [(self.expr(i, subj), c.ops[k - 1] if 0 < k <= len(c.ops) else "and") for k, i in enumerate(c.items)]
+            runs: list[list[str]] = []
+            for e, op in parts:
+                if e is None:
+                    continue
+                if not runs or op == "or":
+                    runs.append([e])
+                else:
+                    runs[-1].append(e)
+            if not runs:
+                return None
+            ands = [r[0] if len(r) == 1 else "(" + " && ".join(r) + ")" for r in runs]
+            body = ands[0] if len(ands) == 1 else "(" + " || ".join(ands) + ")"
+            if c.negate:
+                return f"!{body}" if body.startswith("(") else f"!({body})"
+            return body
+        if c.type == "filter":
+            f = c.filter
+            assert f is not None
+            neg = f.negate != c.negate
+            f = f.model_copy(update={"var": subj, "negate": False})
+            if f.property_iri:
+                x = self.fresh(local_name(f.property_iri))
+                inner = _filter_expr(f, "?" + x, self.t, self.onto)
+                return (f"{'NOT ' if neg else ''}EXISTS {{ ?{subj} {self.t.iri(f.property_iri)} ?{x} . FILTER({inner}) }}")
+            inner = _filter_expr(f, "?" + subj, self.t, self.onto)
+            return f"!{inner}" if neg else inner
+        # related : chemin puis sous-conditions sur la fin du chemin
+        prev, pat = subj, ""
+        for h in c.path:
+            nxt = self.fresh(local_name(h.to_class_iri or h.property_iri))
+            a, b = (nxt, prev) if h.inverse else (prev, nxt)
+            pat += f" ?{a} {self.t.iri(h.property_iri)} ?{b} ." + self.typing(nxt, h.to_class_iri)
+            prev = nxt
+        sub = self.expr(c.where, prev) if c.where is not None else None
+        flt = f" FILTER({sub})" if sub else ""
+        return f"{'NOT ' if c.negate else ''}EXISTS {{{pat}{flt} }}"
+
+
+def _filter(f: QFilter, v: str, t: _Terms, onto: Optional[OntoModel]) -> str:
+    return f"FILTER({_filter_expr(f, v, t, onto)})"
+
+
+def _folded(f: QFilter, v: str, t: _Terms, onto: Optional[OntoModel]) -> Optional[str]:
+    """L69 : repli de casse et d'accents de la recherche libre (L68, `search.accent_regex`) pour « contient » / « égal à »."""
+    if not f.fold or f.kind not in ("text_contains", "equals") or not isinstance(f.value, str) or not f.value:
+        return None
+    if f.is_iri or f.datatype or f.lang or (onto is not None and not _textish(f, [f.value], onto)):
+        return None
+    from .search import accent_regex  # import tardif : search importe ce module
+    pat = accent_regex(str(f.value))
+    if not pat:
+        raise GuidedError(f"Rien de cherchable dans « {str(f.value)[:30]} ».")
+    if f.kind == "equals":
+        pat = f"^{pat}$"
+    return f"REGEX(STR({v}), {t.string(pat)}, \"i\")"
+
+
+def _filter_expr(f: QFilter, v: str, t: _Terms, onto: Optional[OntoModel]) -> str:
+    def wrap(expr: str) -> str:
+        return f"{'!' if f.negate else ''}({expr})"
+
+    folded = _folded(f, v, t, onto)
+    if folded is not None:
+        return wrap(folded)
     if f.kind == "text_contains":
         if f.value in (None, ""):
             raise GuidedError("Filtre « contient » : valeur manquante.")
@@ -432,8 +629,18 @@ def _filter(f: QFilter, v: str, t: _Terms, onto: Optional[OntoModel]) -> str:
         if dt not in OWL2_DATATYPES and not (onto and dt in onto.datatypes):
             raise GuidedError(f"Datatype inconnu « {dt[:60]} ».")
         for val, op, end in ((f.value, ">=", False), (f.value2, "<=", True)):
-            if val not in (None, ""):
-                parts.append(f"{v} {op} {t.literal(_date_value(str(val), dt, end), datatype=dt)}")
+            if val in (None, ""):
+                continue
+            sval = str(val).strip()
+            if end and dt == XSD + "dateTime" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", sval):
+                # L68 (R9) : jour entier en borne haute -> « < lendemain 00:00:00 » (ne perd pas 23:59:59,5)
+                try:
+                    nxt = (_dt.date.fromisoformat(sval) + _dt.timedelta(days=1)).isoformat()
+                except ValueError:
+                    raise GuidedError(f"Date invalide « {sval[:20]} ».") from None
+                parts.append(f"{v} < {t.literal(nxt + 'T00:00:00', datatype=dt)}")
+                continue
+            parts.append(f"{v} {op} {t.literal(_date_value(sval, dt, end), datatype=dt)}")
         if not parts:
             raise GuidedError("Filtre « intervalle de dates » : borne manquante.")
         return wrap(" && ".join(parts))

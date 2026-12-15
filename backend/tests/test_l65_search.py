@@ -112,7 +112,7 @@ def test_relation_value_and_path_and_unknown_words(client, pid):
     st = js["guided"]["steps"][0]
     assert st["property_iri"] == EX + "hasGenre"
     assert js["guided"]["filters"][0] == {**js["guided"]["filters"][0], "kind": "in_values", "values": [EX + "Novel"], "is_iri": True}
-    js = _parse(client, pid, "livres auteurs zorglub")
+    js = _parse(client, pid, "livres zorglub auteurs")
     assert js["guided"]["steps"][0]["to_class_iri"] == EX + "Author"  # chemin trouvé
     assert js["unmatched"] == ["zorglub"] and _roles(js)["zorglub"] == ("unknown", None)
     js = _parse(client, pid, "rien de connu")
@@ -142,7 +142,7 @@ def test_injection_is_escaped(client, pid, payload):
     q = js["sparql"]
     pq = prepareQuery(q)  # toujours une requête valide…
     assert pq.algebra.name == "SelectQuery"  # … et de lecture
-    filt = [f for f in js["guided"]["filters"] if f["kind"] == "text_contains"]
+    filt = [f for f in js["guided"]["filters"] if f["kind"] in ("text_contains", "regex")]   # L68 : repli commun (regex)
     assert filt
     outside = re.sub(r'"(?:[^"\\]|\\.)*"', '""', q)  # texte hors des littéraux de chaîne
     assert not re.search(r"\b(DROP|INSERT|DELETE|evil)\b", outside, re.I)

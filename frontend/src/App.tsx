@@ -3,6 +3,7 @@ import { ToastHost } from './ui'
 import { I18nProvider } from './i18n'
 import { Shell } from './shell/Shell'
 import { GameLauncher } from './game/Launcher'
+import { DriftLauncher } from './game-drift/Launcher'
 import { AuthGate } from './auth/AuthGate'
 export type { ScreenProps } from './shell/types'
 
@@ -18,6 +19,6 @@ function Root() {
   const [proj, setProj] = useState(projectionRoute)
   useEffect(() => { const f = () => setProj(projectionRoute()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   if (proj) return <Suspense fallback={null}><Projection key={proj.pid + '/' + proj.sid} pid={proj.pid} sid={proj.sid} /></Suspense>
-  return <><Shell /><GameLauncher /></>
+  return <><Shell /><GameLauncher /><DriftLauncher /></>
 }
 export function App() { return <I18nProvider><AuthGate><ToastHost><Root /></ToastHost></AuthGate></I18nProvider> }

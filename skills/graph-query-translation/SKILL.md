@@ -51,3 +51,21 @@ API Curiosity (`Q().StartAt`, `OutMany`, accesseurs `Get*`, `Emit`) : documentat
 - Mapping des constructions : étape niée -> `FILTER NOT EXISTS` (-> `WHERE NOT (a)-[:R]->(b)`), optionnelle -> `OPTIONAL` (-> `OPTIONAL MATCH`), sens inverse -> triplet renversé (flèche inversée), `subclasses` -> `rdf:type/rdfs:subClassOf*` (-> labels multiples ou discriminant).
 - Exécution : lecture seule vérifiée par le parseur (UPDATE refusé avant tout appel réseau), LIMIT forcé à `limit`+1 pour détecter la troncature, valeurs d'autocomplétion = `CONTAINS(LCASE(STR(?v)), q)` sur la propriété ou les libellés (`rdfs:label`, `skos:prefLabel`, propriétés « nom »).
 - Les questions de compétence se convertissent en requêtes guidées quand le motif est un BGP / OPTIONAL / chemin en séquence ; agrégats, chemins `+` / `*`, filtres sont expliqués (`reason`) et restent en SPARQL libre.
+
+## Recherche directe : génération SPARQL normative (L68, revue `journal/L68/revue-sparql.md`)
+- « L'une des valeurs » : individus connus -> `FILTER(?x IN (am:a, am:b))` (ou `VALUES`) ; texte libre -> UN seul `REGEX(STR(?v), "(p1|p2)", "i")`. Jamais `UNION` de blocs ne contenant qu'un `FILTER` : la variable n'y est pas liée, 0 ligne (§18.2.2.7) ; une branche d'UNION doit répéter le motif de base.
+- Un mot, un nombre ou un caractère non compris n'élargit jamais le résultat en silence : note + `widened` côté serveur ; l'écran garde les derniers résultats valides et affiche la note.
+- Le texte utilisateur n'entre que par `_Terms.string` (littéral) ou `accent_regex` (motif) : seuls lettres et chiffres passent, tout le reste devient `.` ; aucun métacaractère de l'utilisateur. Drapeau `i` seul.
+- Repli accents sans normalisation SPARQL : classes `[eéèêë]`, marques combinantes `[̀-ͯ]*` (valeurs stockées en NFD), ligatures `(œ|oe)`, `(æ|ae)`, `(ß|ss)`. `\p{M}` n'est pas portable (refusé par rdflib). Lettres non latines gardées telles quelles.
+- Piège rdflib : `\uXXXX` est relu même échappé (`\\u0041`) : neutraliser l'antislash devant `u`/`U` avant le rendu ; Oxigraph accepte. Une erreur de syntaxe n'est jamais un 403 « lecture seule ».
+- Divergences rdflib / Oxigraph : comparaison de `xsd:dateTime` avec et sans fuseau (Oxigraph plus permissif), `i` sur des lettres Unicode (İ), regex invalide (rdflib lève, Oxigraph vaut faux). Tester toute requête générée dans les deux (test de propriété `tests/test_l68_search_or.py`).
+- Dates : borne haute demi-ouverte (`< lendemain 00:00:00`), pas `23:59:59` ; « after Y » = `>= (Y+1)-01-01`, « before Y » = `< Y-01-01`, « en/in Y » = année.
+- Noms préfixés : PN_LOCAL strict `[A-Za-z_][A-Za-z0-9_\-]*`, sinon `<IRI>` (`am:a²` est refusé par les deux parseurs).
+
+## Critères combinés ET / OU / NON (L69, `builder.Cond`, CONTRACTS §27)
+- Un critère sur un attribut = `EXISTS { ?s :p ?x . FILTER(c(?x)) }` : exact pour une propriété multivaluée ou absente, et jamais d'erreur SPARQL ; avec un sujet toujours lié, la logique reste à deux valeurs et `!( … )` est la négation exacte. NON d'un critère ou d'une condition liée = `NOT EXISTS`.
+- Priorité ET > OU rendue explicite : chaque suite de « et » entre parenthèses, puis `||` ; le groupe entier entre parenthèses. Jamais d'`UNION` pour un OU de conditions sur la même ligne.
+- Condition sur une classe liée = `EXISTS { chemin typé . FILTER(…) }` (pas une étape : pas de colonne, pas de multiplication de lignes).
+- Rétrocompatibilité : un groupe tout ET de critères simples redevient la liste de filtres linéaire (SPARQL identique) ; tester l'égalité texte des deux SPARQL.
+- `translate` rend `EXISTS` en `EXISTS { MATCH … WHERE … }` côté Cypher ; Curiosity ne traduit pas `EXISTS` (note `[curiosity]`). Test d'équivalence structurelle : même nombre de `||`/`OR`, de négations (hors `IS NOT NULL`) et de sous-motifs.
+- Comptes attendus calculés à la main sur automaint (données de démo) dans `tests/test_l69_guided_logic.py::CASES` : y ajouter tout nouveau cas.
