@@ -7,5 +7,7 @@
  { "contract_version": "0.2.0", "type": "qgi-error", "detail": { "run_id": "r2", "code": "timeout", "status": 504, "message": "Délai dépassé." } },
  { "contract_version": "0.2.0", "type": "qgi-save", "detail": { "name": "Modèles Renault ou Toyota", "tree": { "root": { "var": "m" } }, "sparql": null } },
  { "contract_version": "0.2.0", "type": "qgi-open-request", "detail": { "what": "demo-data" } },
- { "contract_version": "0.2.0", "type": "qgi-vocabulary-loaded", "detail": { "source": "automaint", "classes": 24, "relations": 25, "attributes": 25, "values": 4, "truncated": false } }
+ { "contract_version": "0.2.0", "type": "qgi-vocabulary-loaded", "detail": { "source": "automaint", "classes": 24, "relations": 25, "attributes": 25, "values": 4, "truncated": false } },
+ { "contract_version": "0.3.0", "type": "qgi-individuals-loaded", "detail": { "class": "https://w3id.org/ontoforge/automaint#Brand", "count": 14, "total": 14, "complete": true, "cached": false } },
+ { "contract_version": "0.3.0", "type": "qgi-individual-ambiguous", "detail": { "text": "Renault", "class": "https://w3id.org/ontoforge/automaint#Brand", "candidates": 2 } }
 ]

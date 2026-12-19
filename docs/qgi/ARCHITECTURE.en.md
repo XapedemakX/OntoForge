@@ -323,6 +323,47 @@ HTTP contract of the execution proxy (routes, bodies, QGI error codes) for a com
 
 Tests: `backend/tests/test_l74_instance_config.py`, `backend/tests/test_l74_predefined_routes.py`, `backend/tests/test_l74_ssrf.py`; acceptance run: `tools/recette/l74_predefinies.mjs`.
 
+## Individuals loaded on demand (L75) {#individus}
+
+Jerem's decision (16 Dec): replace the value search by regular expression (`REGEX(STR(?brand), "(r[̀-ͯ]*[eé…)", "i")`) with the IRIs of **known** individuals, without loading the whole database. D-L75-01 (TO BE CONFIRMED). The dictionary stays the JSON vocabulary (no SKOS, decided).
+
+Example: "vehicle model made by renault or toyota". The model says `madeBy` has range `Brand`. The server loads the individuals of `Brand` **once** and keeps them for the session; "renault" and "toyota" become `am:brand_renault` and `am:brand_toyota`, and the SPARQL contains `VALUES ?brand { am:brand_renault am:brand_toyota }` instead of the regex.
+
+```mermaid
+sequenceDiagram
+  participant U as Screen
+  participant S as Server (_parse)
+  participant K as Session cache
+  participant E as Source (local triplestore or endpoint)
+  U->>S: sentence + source (+ picks)
+  S->>K: sets already loaded (account, project, source)
+  S->>S: parse(vocabulary + individuals)
+  alt an unknown word follows a relation of range C, C not loaded yet
+    S->>E: COUNT, then pages (≤ threshold) or prefix (> threshold), same checks as /query/run
+    S->>K: keeps the set of C
+    S->>S: parse (one re-run only)
+  end
+  S-->>U: SPARQL (VALUES), recognised words, notes, possible choices
+```
+
+| Point | Rule |
+|---|---|
+| Model | classes, properties and relations: vocabulary loaded at start-up, as before |
+| When to load | an unknown word follows a relation (range = expected class) or a quoted class ("brand Toyota"); otherwise nothing (a lone word: text fallback, unchanged) |
+| What | individuals of the class AND its subclasses; labels: `rdfs:label`, `skos:prefLabel`, `skos:altLabel`, the class's textual "name" attributes |
+| Matching | key = ASCII, lower case, runs of letters and digits ("Mann-Filter" = "mann filter", "Citroen" = "Citroën"); key equality, never closeness |
+| Threshold | class of at most `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` individuals (20,000 by default, bounded 100 to 200,000): full load in pages of 1,000; above: no page, prefix search per typed word (`LIMIT 20`, shortest labels first), words already searched remembered (`looked_up`) |
+| Hybrid | a word with no known individual, or a known / unknown mix: fall back to the current regex, unchanged |
+| Ambiguity | two individuals with the same key in the class: never guessed; note `ambiguous_individual`, `individual_choices` (candidates), text fallback; the screen offers the choice, sent back as `picks` (word key, IRI); a pick outside the candidates settles nothing |
+| SPARQL | `in_values` filter with `as_values`: `VALUES ?var { … }` in the variable's group; in the AND / OR tree the same filter becomes an expression again; IRIs validated by `_Terms.iri` (no label ever enters the SPARQL) |
+| Cache | server memory, bounded (64 sets, 300,000 individuals), key (account, project, source, class), 15 min lifetime (empty set: 30 s), local triplestore signature; destroyed at logout, project deletion, or by "Refresh individuals" (`refresh_individuals`, `refresh`) |
+| Access | `GET`/`POST /query/individuals` and the loading done by the search routes go through `load_shared` (project, reader role), `_executor` (local, saved or temporary endpoint) or `_named_executor` (+ `free_sparql_allowed`, review S-03), read-only re-checked, row and time bounds, strict SSRF, `heavy` rate limit; nothing from another account; no secret in the page; terse log (class, counts, never a label) |
+| Untrusted data | response IRI validated (500 characters, `valid_iri`, no blank node), labels cleaned (controls replaced, 200 characters, 8 per individual), displayed as text |
+
+Contract (0.3.0): `vocabulary.schema.json` (`individuals`), `analysis.schema.json` (`individual_requests`, `individual_choices`, notes `individual_resolved`, `ambiguous_individual`), `query-tree.schema.json` (`as_values`), `events.schema.json` (`qgi-individuals-loaded`, `qgi-individual-ambiguous`), `constants.json` (`individuals`), adapter `VocabularyProvider.individuals` (`qgi/contracts/adapters.md`). TypeScript core: `Vocabulary.withIndividuals`, `parse(…, { picks })`. Fixtures: `qgi/fixtures/individuals.automaint.json` (22 cases: resolution, fallback, ambiguity, threshold, hostile labels and IRIs). Limits: relation range and quoted class only (not the values of a text attribute, nor lone words); a label absent from the triplestore is not resolved; per-instance cache (not shared between Cloud Run instances).
+
+Tests: `backend/tests/test_l75_individuals.py`, `frontend/tests/l75_individuals.test.mjs`, `qgi/packages/core/test/conformance.test.ts` and `property.test.ts`, recipe `tools/recette/l75_individus.mjs`.
+
 ## Libraries {#librairies}
 
 Current versions, taken from `frontend/package.json` and `backend/constraints.txt` (licences: [COUPLAGE.en.md](COUPLAGE.en.md#licences)).
@@ -346,6 +387,7 @@ Current versions, taken from `frontend/package.json` and `backend/constraints.tx
 - D-L71-01 (TO BE CONFIRMED): extended vocabulary (effective domains and ranges, kinds per class), coded notes, UTF-16 positions, contract 0.2.0, predefined queries and endpoints.
 - D-L72-01 (TO BE CONFIRMED): package name `@qgi/core`, screen / server alignment (distance cap 2 or 3, words "mes" / "mon"), what the core keeps, interpreted schema validator rather than ajv.
 - D-L74-01 (TO BE CONFIRMED): instance configuration file, whitelisted named endpoints, strict SSRF, `auth_ref` through environment variables.
+- D-L75-01 (TO BE CONFIRMED): individuals loaded on demand guided by the relation range, 20,000 threshold, hybrid strategy (regex fallback), ambiguities never guessed, contract 0.3.0.
 - D-L65-01, D-L67-01, D-L68-01, D-L69-01: behaviour of the free search and the guided sentence, kept as is.
 - D-018: the Curiosity translation remains pseudo-code `TO BE VERIFIED`.
 - D-L41-01: error messages without host details, outgoing addresses filtered.

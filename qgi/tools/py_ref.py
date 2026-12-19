@@ -5,7 +5,7 @@ comme le font la route /query/search/parse et les tests L71. Une requête JSON p
 ligne en sortie. Utilisé par qgi/tools/compare_ts_py.mjs et par les tests du paquet (qgi/packages/core/test/), qui sautent ces
 comparaisons si Python ou le backend ne sont pas installés.
 
-Requêtes : {"op": "parse", "text", "lang"} | {"op": "sparql", "tree"} | {"op": "bind", "entry", "values"} |
+Requêtes : {"op": "parse", "text", "lang", "individuals"?, "picks"?} | {"op": "sparql", "tree"} | {"op": "bind", "entry", "values"} |
 {"op": "check", "doc", "endpoints"} | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"}.
 """
 from __future__ import annotations
@@ -27,10 +27,11 @@ VOCAB = Vocabulary(json.loads((ROOT / "qgi" / "fixtures" / "vocabulary.automaint
 _VALIDATORS: dict[str, Any] = {}
 
 
-def _parse(text: str, lang: str) -> dict[str, Any]:
+def _parse(text: str, lang: str, individuals: dict[str, Any] | None = None, picks: dict[str, str] | None = None) -> dict[str, Any]:
     """Comme la route /query/search/parse (api/queries.py::_parse) : GuidedError -> analyse sans requête, note analysis_error."""
+    voc = VOCAB.with_individuals(individuals) if individuals else VOCAB   # L75 : individus chargés à la demande
     try:
-        a = search.parse(text, VOCAB, lang, "fr")
+        a = search.parse(text, voc, lang, "fr", picks=picks or None)
     except GuidedError as exc:
         a = search.Analysis()
         a.msg_lang = "fr"
@@ -39,7 +40,8 @@ def _parse(text: str, lang: str) -> dict[str, Any]:
         a.note("analysis_error", message=str(exc))
     js = a.to_json()
     return {"tokens": js["tokens"], "unmatched": js["unmatched"], "notes": js["notes_detail"], "widened": js["widened"],
-            "tree": js["guided"], "tree_logic": js["guided_tree"], "sparql": js["sparql"]}
+            "tree": js["guided"], "tree_logic": js["guided_tree"], "sparql": js["sparql"],
+            "individual_requests": js["individual_requests"], "individual_choices": js["individual_choices"]}
 
 
 def _validator(kind: str) -> Any:
@@ -83,7 +85,7 @@ def handle(req: dict[str, Any]) -> Any:
     if op == "ping":
         return {"ok": True}
     if op == "parse":
-        return _parse(req["text"], req.get("lang", "fr"))
+        return _parse(req["text"], req.get("lang", "fr"), req.get("individuals"), req.get("picks"))
     if op == "sparql":
         try:
             q = GuidedQuery.model_validate(req["tree"])

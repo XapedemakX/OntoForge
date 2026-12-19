@@ -2,6 +2,20 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L76: queries and menu comfort (Dec. 2026)  {#l76-ux-requetes-menu}
+
+- **Guided sentence**: under the criteria of a block, "AND" and "OR" buttons appear on hover over the block and on keyboard focus (always visible on touch and small screens); they add an independent criterion joined by AND or OR. Same tree, same limits (3 levels, 40 criteria, 3 relations): only the access is more direct, the existing AND / OR join can still be switched.
+- **Columns, sorting and limit**: 4 px separator in Krakie's colour, collapsible area (only the title, column count and indicator are shown when collapsed). The state is remembered in the browser; expanded as long as no column is chosen.
+- **Left menu**: category title in the teal of the word "Forge" in the logo; step bubbles 1 to 4 larger (22 px), light violet with a bold dark digit.
+- Decision D-L76-01 (to be confirmed by Jerem).
+
+## L75: individuals loaded on demand (Dec. 2026) {#l75-individus}
+
+- **Free search**: in "models made by renault or toyota", brands are recognised as known individuals (loaded once for the class the relation expects, kept for the session); the displayed SPARQL uses `VALUES` instead of a regular expression. Unknown word: the text search remains the fallback.
+- **Queries screen**: words recognised as individuals are marked, individuals of the expected class are suggested after "made by", a "Refresh individuals" button reloads from the source, and two individuals with the same label give a choice to make (never a guess).
+- **Security**: loading goes through the same checks as query execution (project, role, named endpoint, read-only, bounds, rate limit); labels and IRIs coming from the source are treated as untrusted; beyond 20,000 individuals per class, prefix search on demand.
+- QGI contract 0.3.0 (vocabulary, analysis, tree, events). Decision D-L75-01 (to be confirmed).
+
 ## L72: TypeScript core of the QGI component (Dec. 2026) {#l72-qgi-coeur-ts}
 
 No visible change in OntoForge: the screens do not use the new package yet.

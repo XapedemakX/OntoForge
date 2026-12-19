@@ -19,6 +19,14 @@ test(`phrases perturbées : TS = Python (${N} phrases, graine 72)`, async (t) =>
   assert.deepEqual(diffs.slice(0, 3), [])
 })
 
+test(`phrases avec individus chargés, choix et seuils : TS = Python (${Math.ceil(N / 2)} phrases)`, async (t) => {
+  const py = await python()
+  if (!py) return t.skip('référence Python indisponible')
+  const tool = await compareTool()
+  const diffs = (await tool.compareSentences(py, tool.individualSentences(Math.ceil(N / 2), 75), vocab)).filter((d: any) => !d.expected)
+  assert.deepEqual(diffs.slice(0, 3), [])
+})
+
 test('arbres modifiés : même SPARQL ou erreur des deux côtés', async (t) => {
   const py = await python()
   if (!py) return t.skip('référence Python indisponible')

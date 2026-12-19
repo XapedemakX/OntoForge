@@ -94,9 +94,9 @@ test('barre de recherche : case et curseur dans la page, curseur grisé hors dir
   assert.match(s, /aria-valuetext=/)
   assert.match(s, /window\.setTimeout\([^]*prefs\.delay\)/)
   assert.match(s, /ctl\.current\?\.abort\(\)/)
-  // l'assistant n'est appelé que par son bouton
-  assert.equal((s.match(/qapi\.nl\(/g) ?? []).length, 1)
-  assert.match(s, /const askAssistant = async/)
+  // le bouton « Aller à la recherche guidée » reprend la phrase analysée, sans appel à l'assistant
+  assert.equal((s.match(/qapi\.nl\(/g) ?? []).length, 0)
+  assert.match(s, /t\('qs\.goGuided'\)/)
 })
 
 test('saisie de l\'assistant : vocabulaire avec glossaire, aucun appel avant l\'envoi, pas de questions types ajoutées', () => {

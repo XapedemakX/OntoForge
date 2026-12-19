@@ -111,6 +111,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -261,6 +262,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -435,6 +437,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -483,6 +486,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -505,6 +509,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -704,6 +709,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -752,6 +758,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -774,6 +781,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -973,6 +981,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -1021,6 +1030,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1043,6 +1053,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1248,6 +1259,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -1296,6 +1308,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1318,6 +1331,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1517,6 +1531,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -1565,6 +1580,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1587,6 +1603,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1786,6 +1803,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -1834,6 +1852,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -1856,6 +1875,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2055,6 +2075,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -2103,6 +2124,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2125,6 +2147,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2370,6 +2393,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -2418,6 +2442,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2440,6 +2465,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2462,6 +2488,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2484,6 +2511,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -2663,6 +2691,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -2813,6 +2842,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -2937,6 +2967,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -3074,6 +3105,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -3112,6 +3144,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3134,6 +3167,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3333,6 +3367,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -3390,6 +3425,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3412,6 +3448,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3645,6 +3682,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -3702,6 +3740,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3724,6 +3763,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -3972,6 +4012,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -4253,6 +4294,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -4319,6 +4361,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -4341,6 +4384,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -4613,6 +4657,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -4931,6 +4976,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -4969,6 +5015,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -4991,6 +5038,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -5140,6 +5188,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -5254,6 +5303,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -5448,6 +5498,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -5658,6 +5709,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -5834,6 +5886,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6005,6 +6058,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6170,6 +6224,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6299,6 +6354,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6429,6 +6485,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6599,6 +6656,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -6647,6 +6705,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -6669,6 +6728,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -6819,6 +6879,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -7022,6 +7083,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -7181,6 +7243,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -7340,6 +7403,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -7621,6 +7685,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -8250,6 +8315,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -8423,6 +8489,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -8846,6 +8913,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -9033,6 +9101,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -9084,6 +9153,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": false,
@@ -9108,6 +9178,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": false,
@@ -9367,6 +9438,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -9427,6 +9499,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": false,
@@ -9451,6 +9524,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": false,
@@ -10263,6 +10337,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -10478,6 +10553,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -10526,6 +10602,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -10548,6 +10625,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -10570,6 +10648,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -10960,6 +11039,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -11273,6 +11353,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -11321,6 +11402,7 @@
       "items": [
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -11343,6 +11425,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -11365,6 +11448,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -11387,6 +11471,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -11409,6 +11494,7 @@
        },
        {
         "filter": {
+         "as_values": false,
          "case_insensitive": true,
          "datatype": null,
          "fold": true,
@@ -11575,6 +11661,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -11716,6 +11803,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -11978,6 +12066,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -12119,6 +12208,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -12282,6 +12372,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -12455,6 +12546,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -12628,6 +12720,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -12801,6 +12894,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -13356,6 +13450,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -13529,6 +13624,7 @@
     "distinct": true,
     "filters": [
      {
+      "as_values": false,
       "case_insensitive": true,
       "datatype": null,
       "fold": false,
@@ -13993,7 +14089,7 @@
    "tree_logic_counts": null
   }
  ],
- "contract_version": "0.2.0",
+ "contract_version": "0.3.0",
  "dataset": "automaint + automaint-demo-data",
  "default_free_query": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT ?s ?p ?o WHERE {\n  ?s a am:Brand .\n  ?s ?p ?o .\n} LIMIT 10\n",
  "kind": "free-sentences",

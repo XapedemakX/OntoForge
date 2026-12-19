@@ -31,7 +31,7 @@ CONTRACTS = QGI / "contracts"
 FIXTURES = QGI / "fixtures"
 DOCS = ROOT / "docs" / "qgi"
 SCHEMAS = ["query-tree", "vocabulary", "config", "events", "analysis", "predefined-queries"]
-VERSION = "0.2.0"   # L71
+VERSION = "0.3.0"   # L71, L75 (individus chargés à la demande)
 AM = "https://w3id.org/ontoforge/automaint#"
 
 sys.path.insert(0, str(QGI / "tools"))

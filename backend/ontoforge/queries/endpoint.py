@@ -182,14 +182,32 @@ def run_select(ep: EndpointConfig, sparql: str, limit: int = 100) -> QueryResult
         raise EndpointError(f"L'endpoint a répondu HTTP {r.status_code}{detail}", 502)
     try:
         js = r.json()
-    except ValueError:
+    except (ValueError, RecursionError):
         raise EndpointError("Réponse de l'endpoint illisible (JSON SPARQL attendu).", 502) from None
-    if "boolean" in js:
-        return QueryResult(boolean=bool(js["boolean"]), elapsed_ms=ms, sparql=q)
-    cols = list(js.get("head", {}).get("vars", []))
-    rows = [{c: (b.get(c) if c in b else None) for c in cols} for b in js.get("results", {}).get("bindings", [])]
+    try:   # revue L75 (S-L75-06) : toute forme inattendue (liste, types faux) est un 502 propre, jamais une exception non rattrapée
+        if not isinstance(js, dict):
+            raise TypeError
+        if "boolean" in js:
+            return QueryResult(boolean=bool(js["boolean"]), elapsed_ms=ms, sparql=q)
+        cols = [str(c) for c in js.get("head", {}).get("vars", [])]
+        rows = [{c: (b.get(c) if c in b else None) for c in cols} for b in js.get("results", {}).get("bindings", [])]
+    except (TypeError, AttributeError, ValueError):
+        raise EndpointError("Réponse de l'endpoint illisible (JSON SPARQL attendu).", 502) from None
     truncated = len(rows) > limit or (user_limit is not None and user_limit > limit and len(rows) >= limit)
-    return QueryResult(columns=cols, rows=rows[:limit], truncated=truncated, elapsed_ms=ms, sparql=q)
+    return QueryResult(columns=cols, rows=[_clean_row(x) for x in rows[:limit]], truncated=truncated, elapsed_ms=ms, sparql=q)
+
+
+_SURROGATES = re.compile("[\ud800-\udfff]")
+
+
+def _clean_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Demi-substituts isolés d'une valeur distante (JSON « \\ud800 » valide) : remplacés, sinon la réponse JSON de la route échoue (500)."""
+    out: dict[str, Any] = {}
+    for k, cell in row.items():
+        if isinstance(cell, dict):
+            cell = {a: (_SURROGATES.sub("\ufffd", b) if isinstance(b, str) else b) for a, b in cell.items()}
+        out[k] = cell
+    return out
 
 
 def graph_preview(res: QueryResult, edges_spec: list[tuple[str, str, str]] | None = None, max_nodes: int = 300) -> dict[str, Any]:

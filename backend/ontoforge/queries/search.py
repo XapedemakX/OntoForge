@@ -26,7 +26,7 @@ from ..core.names import to_ascii
 from . import paths as nl   # L71 : _Graph, _shortest, _var_for, _name_prop (purs) ; plus d'import de l'assistant
 from .constants import CONSTANTS, words
 from .guided import Cond, GuidedQuery, QFilter, Root, SelectItem, Step, to_sparql
-from .vocabulary import Vocabulary
+from .vocabulary import Vocabulary, individual_key
 
 _A = CONSTANTS["analysis"]
 MAX_TEXT = _A["max_text"]          # caractères acceptés par la route
@@ -353,6 +353,7 @@ NOTE_CODES = {
     "number_without_attribute": {"number": "string"}, "and_read_as_or": {}, "backslash_u_replaced": {},
     "ignored_characters": {"characters": "string"}, "result_widened": {"terms": "string[]"},
     "value_not_searchable": {"value": "string"}, "analysis_error": {"message": "string"},
+    "individual_resolved": {"text": "string", "label": "string"}, "ambiguous_individual": {"text": "string", "count": "integer"},
 }
 MSG = {
     "fr": {"no_class": "Pas encore de classe reconnue : tapez un nom de classe (ex. « livres »).",
@@ -366,7 +367,9 @@ MSG = {
            "ignored_characters": "Caractères non pris en compte : {characters}",
            "result_widened": "Non pris en compte : {terms}. Le résultat peut être plus large que la question.",
            "value_not_searchable": "Valeur « {value} » sans lettre ni chiffre cherchable : non prise en compte.",
-           "analysis_error": "{message}"},
+           "analysis_error": "{message}",
+           "individual_resolved": "« {text} » reconnu comme individu : {label}.",
+           "ambiguous_individual": "« {text} » désigne {count} individus de la classe : choisissez-en un (repli sur la recherche par texte)."},
     "en": {"no_class": "No class recognised yet: type a class name (e.g. “books”).",
            "class_unlinked": "No path found to “{label}”: term ignored.",
            "strict_bound_inclusive": "“{label}”: strict bound treated as inclusive (≥ or ≤).",
@@ -378,7 +381,9 @@ MSG = {
            "ignored_characters": "Characters not taken into account: {characters}",
            "result_widened": "Not taken into account: {terms}. The result may be wider than the question.",
            "value_not_searchable": "Value “{value}” has no searchable letter or digit: not taken into account.",
-           "analysis_error": "{message}"},
+           "analysis_error": "{message}",
+           "individual_resolved": "“{text}” recognised as an individual: {label}.",
+           "ambiguous_individual": "“{text}” matches {count} individuals of the class: pick one (falling back to text search)."},
 }
 
 
@@ -410,6 +415,8 @@ class Analysis:
         self.widened = False   # R6 : une partie de la phrase n'est pas prise en compte : le résultat peut être plus large
         self.alts: list[tuple[QFilter, list[str], bool]] = []   # L69 : filtre « l'une des valeurs » -> (valeurs tapées, exact)
         self.msg_lang = "fr"
+        self.wanted: list[dict[str, Any]] = []     # L75 : {class, terms} dont des individus chargés lèveraient un repli REGEX
+        self.choices: list[dict[str, Any]] = []    # L75 : ambiguïtés {text, key, class, candidates[{iri, label}]} (jamais devinées)
         self.notes_detail: list[dict[str, Any]] = []   # L71 : {code, params, text} ; `notes` garde les textes (écrans actuels)
 
     def note(self, code: str, **params: Any) -> None:
@@ -426,13 +433,16 @@ class Analysis:
             "sparql": self.sparql, "unmatched": self.unmatched, "notes": self.notes, "notes_detail": self.notes_detail,
             "widened": self.widened or bool(self.unmatched),
             "guided_tree": (lambda g: g.model_dump(mode="json") if g else None)(logic_tree(self.guided, self.alts)),
+            "individual_requests": self.wanted, "individual_choices": self.choices,
         }
 
 
-def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", limit: int = LIVE_LIMIT) -> Analysis:
+def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", limit: int = LIVE_LIMIT,
+          picks: Optional[dict[str, str]] = None) -> Analysis:
     """Analyse déterministe de `text` sur le seul vocabulaire `vocab` (L71). `lang` : langue des libellés ; `msg_lang` : langue
     des textes de notes. Positions des jetons : points de code (`start`, `end`) et unités UTF-16 (`start_utf16`, `end_utf16`) du
-    texte normalisé NFC et tronqué à MAX_TEXT."""
+    texte normalisé NFC et tronqué à MAX_TEXT. L75 : `picks` (clé de repli du mot -> IRI) tranche une ambiguïté d'individus ; les
+    individus chargés à la demande sont ceux de `vocab.loaded` (voir ``individuals``)."""
     M = MSG["en" if msg_lang == "en" else "fr"]
     a = Analysis()
     a.msg_lang = "en" if msg_lang == "en" else "fr"
@@ -571,7 +581,9 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                 if groups and not (last_used + 1 >= len(toks) or toks[last_used + 1].kind == "sep"):
                     groups = []   # « customers owning … », « véhicules mis en … » : un verbe, pas une valeur
                 if groups:
-                    _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), [_group_value(toks, gr)[1] for gr in groups])  # type: ignore[arg-type]
+                    texts = [_group_value(toks, gr)[1] for gr in groups]
+                    if not _individual_filter(a, sg, filters, toks, groups, last_used, v, e.iri, texts, picks):  # type: ignore[arg-type]
+                        _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), texts)  # type: ignore[arg-type]
                     if conn_and and len(groups) > 1:
                         a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
@@ -652,6 +664,8 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     if all(iri for iri, _ in vals):
                         filters.append(QFilter(var=nv, kind="in_values", values=[iri for iri, _ in vals], is_iri=True))
                         _mark_values(toks, groups, last_used)
+                    elif _individual_filter(a, sg, filters, toks, groups, last_used, nv, target_c, [txt for _, txt in vals], picks):
+                        pass   # L75 : valeurs reconnues comme individus de la portée (VALUES), plus d'expression régulière
                     else:
                         prop = nl._name_prop(sg, target_c) if target_c else RDFS + "label"
                         _text_filter(a, M, filters, toks, groups, last_used, nv, prop, [txt for _, txt in vals])
@@ -942,6 +956,58 @@ def _text_filter(a: "Analysis", M: dict, filters: list, toks: list[_Tok], groups
     filters.append(f)
     a.alts.append((f, [tx for _, tx in keep], exact))
     _mark_values(toks, [gr for gr, _ in keep], last)
+
+
+def _individual_filter(a: "Analysis", v: Vocabulary, filters: list, toks: list[_Tok], groups: list[list[int]], last: int, var: str,
+                       cls: Optional[str], texts: list[str], picks: Optional[dict[str, str]]) -> bool:
+    """L75 : rapproche chaque valeur tapée des individus CHARGÉS de la classe attendue (`cls`, portée de la relation ou classe citée).
+    Tout reconnu sans ambiguïté : un filtre « l'une des valeurs » sur des IRI rendu par VALUES (vrai). Sinon (classe sans individus
+    chargés, mot inconnu, ambiguïté, valeur mixte) : faux et le repli REGEX habituel s'applique ; `a.wanted` dit quoi charger,
+    `a.choices` quelles ambiguïtés proposer. Jamais de devinette : deux individus de même libellé = choix, pas de repli sur le premier."""
+    if not cls or not texts:
+        return False
+    keys = [individual_key(tx) for tx in texts]
+    entry = v.loaded.get(cls)
+    if entry is None:
+        terms = [tx for tx, k in zip(texts, keys) if k][: CONSTANTS["individuals"]["max_terms_per_class"]]
+        if terms:
+            _want(a, cls, terms)
+        return False
+    picked: list[Optional[dict[str, str]]] = []
+    for tx, k in zip(texts, keys):
+        cands = v.individual_candidates(cls, tx) if k else []
+        pk = (picks or {}).get(k)
+        if len(cands) > 1 and pk is not None:
+            chosen = [c for c in cands if c["iri"] == pk]
+            cands = chosen or cands   # un choix qui n'est pas parmi les candidats ne tranche rien : l'ambiguïté reste posée
+        if len(cands) == 1:
+            picked.append(cands[0])
+        else:
+            picked.append(None)
+            if len(cands) > 1:
+                a.choices.append({"text": tx[:300], "key": k, "class": cls, "candidates": cands[:20]})
+                a.note("ambiguous_individual", text=tx[:300], count=len(cands))
+            elif k and not entry.get("complete") and k not in entry.get("looked_up", []):
+                _want(a, cls, [tx])   # classe trop grande : ce mot n'a pas encore été cherché par préfixe
+    if not all(picked):
+        return False
+    iris = list(dict.fromkeys(c["iri"] for c in picked if c))[: CONSTANTS["individuals"]["max_resolved_values"]]
+    filters.append(QFilter(var=var, kind="in_values", values=iris, is_iri=True, as_values=True))
+    _mark_values(toks, groups, last)
+    for gr, c, tx in zip(groups, picked, texts):
+        for x in gr:
+            toks[x].role, toks[x].iri, toks[x].label = "value", c["iri"], c["label"]   # type: ignore[index]
+        a.note("individual_resolved", text=tx[:300], label=c["label"][:300])   # type: ignore[index]
+    return True
+
+
+def _want(a: "Analysis", cls: str, terms: list[str]) -> None:
+    for w in a.wanted:
+        if w["class"] == cls:
+            w["terms"] = list(dict.fromkeys([*w["terms"], *terms]))[: CONSTANTS["individuals"]["max_terms_per_class"]]
+            return
+    if len(a.wanted) < CONSTANTS["individuals"]["max_classes_per_analysis"]:
+        a.wanted.append({"class": cls, "terms": list(dict.fromkeys(terms))[: CONSTANTS["individuals"]["max_terms_per_class"]]})
 
 
 def _group_value(toks: list[_Tok], gr: list[int]) -> tuple[Optional[str], str]:

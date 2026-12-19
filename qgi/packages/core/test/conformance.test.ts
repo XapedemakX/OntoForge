@@ -13,12 +13,14 @@ import { canon, readJson, vocab } from './helpers.js'
 const free = readJson('fixtures/free-sentences.automaint.json')
 const guided = readJson('fixtures/guided-trees.automaint.json')
 const predefined = readJson('fixtures/predefined-queries.automaint.json')
+const individuals = readJson('fixtures/individuals.automaint.json')
 const manifest = readJson('fixtures/manifest.json')
 
 test('le manifeste annonce les fichiers rejoués ici', () => {
   assert.equal(manifest.files['free-sentences.automaint.json'].cases, free.cases.length)
   assert.equal(manifest.files['guided-trees.automaint.json'].cases, guided.cases.length)
   assert.equal(manifest.files['predefined-queries.automaint.json'].cases, predefined.cases.length)
+  assert.equal(manifest.files['individuals.automaint.json'].cases, individuals.cases.length)
   assert.equal(free.cases.length, 73)
   assert.equal(guided.cases.length, 17)
 })
@@ -43,6 +45,32 @@ describe('phrases libres (73)', () => {
   test('requête SPARQL libre par défaut', () => {
     assert.equal(defaultFreeSparql(vocab), free.default_free_query)
     assert.equal(defaultFreeSparql(null), 'SELECT ?s ?p ?o WHERE {\n  ?s ?p ?o .\n} LIMIT 10\n')
+  })
+})
+
+describe('individus chargés à la demande (L75)', () => {
+  for (const c of individuals.cases) {
+    test(`${c.id} ${JSON.stringify(c.text)}`, () => {
+      const v = Object.keys(c.individuals).length ? vocab.withIndividuals(c.individuals) : vocab
+      const a = parse(c.text, v, { lang: c.lang, picks: c.picks ?? undefined })
+      assert.equal(canon(a.tokens), canon(c.analysis.tokens), 'jetons')
+      assert.equal(canon(a.notes.map((n) => [n.code, n.params])), canon(c.analysis.notes.map((n: any) => [n.code, n.params])), 'notes')
+      assert.deepEqual(a.notes.map((n) => n.text), c.analysis.notes.map((n: any) => n.text))
+      assert.deepEqual(a.unmatched, c.analysis.unmatched)
+      assert.equal(a.widened, c.analysis.widened)
+      assert.equal(canon(a.tree), canon(c.tree), 'arbre')
+      assert.equal(canon(a.tree_logic), canon(c.tree_logic), 'arbre ET / OU')
+      assert.equal(a.sparql, c.sparql, 'SPARQL au caractère près')
+      assert.equal(canon(a.individual_requests), canon(c.individual_requests), 'individus à charger')
+      assert.equal(canon(a.individual_choices), canon(c.individual_choices), 'ambiguïtés')
+      if (!a.notes.some((n) => n.code === 'analysis_error')) assert.deepEqual(validateAnalysis(a), [], 'analyse conforme à analysis.schema.json')
+    })
+  }
+  test('le vocabulaire de départ n’est pas modifié par withIndividuals', () => {
+    const before = JSON.stringify(vocab.doc)
+    vocab.withIndividuals({ x: { items: [], total: 0, complete: true } })
+    assert.equal(JSON.stringify(vocab.doc), before)
+    assert.deepEqual(vocab.loaded, {})
   })
 })
 

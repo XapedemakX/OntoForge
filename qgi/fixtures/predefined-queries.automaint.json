@@ -1188,7 +1188,7 @@
    "id": "check-bad"
   }
  ],
- "contract_version": "0.2.0",
+ "contract_version": "0.3.0",
  "dataset": "automaint + automaint-demo-data",
  "extra_entries": {
   "number_param": {

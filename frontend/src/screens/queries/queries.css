@@ -69,8 +69,16 @@ button.qc:hover, .qc.on { border-color: var(--accent); background: var(--accent-
 .qadd-targets { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
 
 /* colonnes */
-.qcols { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s3); }
-.qcols-hd { display: flex; align-items: center; gap: 8px; }
+.qcols { margin-top: var(--s5); padding-top: var(--s2); border-top: 4px solid var(--krakie); display: flex; flex-direction: column; gap: var(--s3); }   /* L76 : séparateur de la couleur de Krakie, 4 px */
+.qcols-hd { display: flex; align-items: center; gap: 8px; margin: 0; font-size: inherit; }
+.qcols-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; min-height: 36px; padding: 4px 6px; border-radius: var(--r-sm); cursor: pointer; color: var(--ink); }
+.qcols-toggle:hover { background: var(--accent-soft); }
+.qcols-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qcols-chev { width: 14px; color: var(--krakie); }
+.qcols-count { font: 500 var(--fs-xs) var(--mono); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--krakie); background: var(--panel); color: var(--ink); white-space: nowrap; }
+.qcols-hint { font-size: var(--fs-sm); }
+.qcols-bd { display: flex; flex-direction: column; gap: var(--s3); }
+.qcols-bd[hidden] { display: none; }
 .qcols-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
 .qcol-group { display: flex; flex-direction: column; gap: 6px; }
 .qcol-toggles { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -226,6 +234,9 @@ button.qc:hover, .qc.on { border-color: var(--accent); background: var(--accent-
 .qs-tok.qs-r-relation { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .qs-tok.qs-r-value, .qs-tok.qs-r-text { background: var(--review-soft); color: var(--review); font-weight: 600; }
 .qs-tok.qs-u-filter { box-shadow: inset 0 -2px 0 currentColor; }
+.qs-tok.qs-ind { background: var(--auto-soft); color: var(--auto); box-shadow: inset 0 -2px 0 currentColor; }   /* L75 : mot reconnu comme individu de la classe attendue */
+.qs-choices p { margin: 0 0 var(--s-1); }
+.qs-choices .qo[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .qs-tok.qs-r-number.qs-u-filter, .qs-tok.qs-r-operator.qs-u-filter { background: var(--info-soft); color: var(--info); }
 .qs-tok.qs-r-stop.qs-u-filter { color: var(--info); box-shadow: none; }
 .qs-tok.qs-r-unknown, .qs-tok.qs-u-unlinked { text-decoration: underline wavy var(--lost); text-underline-offset: 3px; color: var(--lost); background: var(--lost-soft); }
@@ -270,6 +281,16 @@ button.qc:hover, .qc.on { border-color: var(--accent); background: var(--accent-
 .qf .qlg-move { margin-left: 0; }
 .qlg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 10px; }
 .qlg-on { margin: 4px 0 0 4px; }
+/* L76 : « ET » / « OU » du plus haut niveau, discrets : visibles au survol du bloc, au focus clavier, ou en permanence sur tactile et petit écran */
+.qand { display: flex; gap: 6px; margin-left: 18px; min-height: 28px; opacity: 0; transition: opacity .12s ease; }
+.qlg.top:hover > .qand, .qlg.top:focus-within > .qand, .qand.open, .qand:focus-within { opacity: 1; }
+.qand-b { display: inline-flex; align-items: center; gap: 5px; min-width: 52px; min-height: 26px; padding: 1px 10px; border-radius: 999px; border: 1px dashed var(--accent); background: var(--panel); color: var(--accent); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .04em; cursor: pointer; }
+.qand-b.or { border-color: var(--review-edge); color: var(--review); background: var(--review-soft); }
+.qand-b:hover, .qand-b.on { border-style: solid; background: var(--accent-soft); }
+.qand-b.or:hover, .qand-b.or.on { background: var(--review-soft); filter: brightness(.96); }
+.qand-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: none), (max-width: 900px) { .qand { opacity: 1; } .qand-b { min-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .qand { transition: none; } }
 .qlg-add { margin-left: 10px; }
 .qlg-add > div:not(.qsearch) { max-height: 240px; overflow: auto; }
 

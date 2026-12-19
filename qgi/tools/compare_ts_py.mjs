@@ -104,15 +104,29 @@ export function sentences(n, seed) {
   return out
 }
 
+/** L75 : phrases perturbées des cas d'individus, avec leurs ensembles chargés et leurs choix (l'ensemble `Brand` réel compris). */
+export function individualSentences(n, seed) {
+  const r = rng(seed)
+  const base = read('fixtures/individuals.automaint.json').cases
+  const out = []
+  for (let k = 0; k < n; k++) {
+    const c = base[Math.floor(r() * base.length)]
+    out.push([r() < 0.4 ? c.text : perturb(r, c.text), c.lang, c.individuals, c.picks])
+  }
+  return out
+}
+
 // ------------------------------------------------------------------------------------------ comparaisons
 
 const canon = (x) => JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? Number(v)
   : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v))
 
-function tsParse(vocab, text, lang) {
+function tsParse(vocab, text, lang, individuals, picks) {
   try {
-    const a = core.parse(text, vocab, { lang })
-    return { tokens: a.tokens, unmatched: a.unmatched, notes: a.notes, widened: a.widened, tree: a.tree, tree_logic: a.tree_logic, sparql: a.sparql }
+    const v = individuals && Object.keys(individuals).length ? vocab.withIndividuals(individuals) : vocab
+    const a = core.parse(text, v, { lang, picks: picks || undefined })
+    return { tokens: a.tokens, unmatched: a.unmatched, notes: a.notes, widened: a.widened, tree: a.tree, tree_logic: a.tree_logic, sparql: a.sparql,
+      individual_requests: a.individual_requests, individual_choices: a.individual_choices }
   } catch (e) {
     return { throw: e.code || e.name }
   }
@@ -132,9 +146,9 @@ function firstDiff(a, b) {
 /** Compare l'analyse de `items` ([texte, langue]) ; renvoie la liste des écarts. */
 export async function compareSentences(py, items, vocab) {
   const diffs = []
-  for (const [text, lang] of items) {
-    const p = await py.call({ op: 'parse', text, lang })
-    const t = tsParse(vocab, text, lang)
+  for (const [text, lang, individuals, picks] of items) {
+    const p = await py.call({ op: 'parse', text, lang, individuals, picks })
+    const t = tsParse(vocab, text, lang, individuals, picks)
     if (p && p.fatal) {
       if (!t.throw) diffs.push({ kind: 'parse', text, lang, field: 'python-crash', py: p.fatal })
       continue
@@ -297,13 +311,14 @@ async function main() {
   const t0 = Date.now()
   const report = {
     sentences: await compareSentences(py, sentences(n, seed), vocab),
+    individuals: await compareSentences(py, individualSentences(Math.ceil(n / 2), seed + 3), vocab),
     trees: await compareTrees(py, Math.ceil(n / 3), seed + 1, vocab),
     bind: await compareBind(py, vocab),
     check: await compareCheck(py, Math.ceil(n / 3), seed + 2, vocab),
   }
   if (process.argv.includes('--unicode')) report.unicode = await compareUnicode(py)
   py.stop()
-  const all = [...report.sentences, ...report.trees, ...report.bind, ...report.check]
+  const all = [...report.sentences, ...report.individuals, ...report.trees, ...report.bind, ...report.check]
   const total = all.filter((d) => !d.expected).length
   const known = all.length - total
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 1))

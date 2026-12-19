@@ -28,10 +28,37 @@
    "type": "object",
    "description": "Clé = IRI de classe.",
    "additionalProperties": { "$ref": "#/$defs/navigation" }
+  },
+  "individuals": {
+   "type": "object",
+   "description": "L75 (0.3.0) : individus chargés à la demande par classe, facultatif (clé = IRI de la classe, en pratique la portée d'une relation). Chaque ensemble couvre la classe ET ses sous-classes. `complete` vrai : tous les individus de la classe sont là ; faux : classe au-delà du seuil (constants.json, individuals.max_complete_*) ou page tronquée : seuls les individus trouvés par recherche de préfixe sont présents et `looked_up` liste les termes déjà cherchés. Les individus déclarés par l'ontologie restent dans `values` ; ceux-ci viennent du triplestore interrogé. Les libellés sont des données non fiables : jamais interprétés, jamais concaténés dans du SPARQL (seule l'IRI l'est, après validation).",
+   "maxProperties": 4000,
+   "additionalProperties": { "$ref": "#/$defs/individual_set" }
   }
  },
  "additionalProperties": false,
  "$defs": {
+  "individual_set": {
+   "type": "object",
+   "required": ["items", "total", "complete"],
+   "properties": {
+    "items": { "type": "array", "maxItems": 200000, "items": { "$ref": "#/$defs/individual_item" } },
+    "total": { "type": "integer", "minimum": 0, "description": "nombre d'individus de la classe dans la source, si connu (comptage) ; sinon le nombre d'items" },
+    "complete": { "type": "boolean" },
+    "looked_up": { "type": "array", "maxItems": 200, "items": { "type": "string", "maxLength": 200 }, "description": "termes (repliés : ASCII minuscule, mots séparés par une espace) déjà cherchés par préfixe quand complete est faux" }
+   },
+   "additionalProperties": false
+  },
+  "individual_item": {
+   "type": "object",
+   "required": ["iri", "labels"],
+   "properties": {
+    "iri": { "$ref": "#/$defs/iri" },
+    "labels": { "$ref": "#/$defs/labels" },
+    "alt_labels": { "$ref": "#/$defs/alt_labels" }
+   },
+   "additionalProperties": false
+  },
   "lang": { "type": "string", "pattern": "^([A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*)?$", "description": "Étiquette BCP 47 ; chaîne vide = sans langue." },
   "iri": { "type": "string", "minLength": 1 },
   "labels": {

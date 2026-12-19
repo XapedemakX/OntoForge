@@ -33,7 +33,7 @@ from typing import Any, Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "qgi" / "fixtures"
-CONTRACT_VERSION = "0.2.0"   # L71 : notes à codes, positions UTF-16, vocabulaire étendu, traductions -> host_outputs
+CONTRACT_VERSION = "0.3.0"   # L71 : notes à codes, positions UTF-16, vocabulaire étendu, traductions -> host_outputs ; L75 : individus chargés à la demande
 AM = "https://w3id.org/ontoforge/automaint#"
 
 for p in (ROOT / "backend", ROOT / "backend" / "tests"):
@@ -229,6 +229,96 @@ def predefined_queries(ref: _Ref, voc_doc: dict[str, Any]) -> dict[str, Any]:
             "row_semantics": "voir free-sentences", "checks": checks, "cases": cases}
 
 
+def _ind(iri: str, label: str, alt: list[str] | None = None, lang: str = "en") -> dict[str, Any]:
+    it: dict[str, Any] = {"iri": iri, "labels": {lang: label}}
+    if alt:
+        it["alt_labels"] = {lang: alt}
+    return it
+
+
+def individuals_cases(ref: _Ref, voc_doc: dict[str, Any]) -> dict[str, Any]:
+    """L75 : phrases avec individus chargés à la demande (D-L75-01). L'ensemble `Brand` réel vient du triplestore local par la route
+    ``/query/individuals`` (même chemin que l'écran) ; les autres ensembles sont synthétiques (ambiguïté, seuil dépassé, libellés
+    hostiles, IRI hostile). Le cœur TypeScript rejoue chaque cas avec `withIndividuals` et `picks` et doit redonner le même résultat."""
+    from ontoforge.queries import individuals_load as il, search
+    from ontoforge.queries.guided import GuidedError
+    from ontoforge.queries.vocabulary import Vocabulary
+    BR = AM + "Brand"
+    r = ref.c.post(f"/api/projects/{ref.pid}/query/individuals", json={"class": BR, "endpoint": {"kind": "local"}, "refresh": True})
+    assert r.status_code == 200 and r.json()["complete"], r.text
+    real = next(e["set"] for k, e in il.CACHE._d.items() if k[1] == ref.pid and k[3] == BR)
+    items = real["items"]
+    renault = AM + "brand_renault"
+    dup = {"items": [*items, _ind(AM + "brand_renault_2", "Renault")], "total": len(items) + 1, "complete": True}
+    sets: dict[str, dict[str, Any]] = {
+        "real": real,
+        "ambiguous": dup,
+        "empty": {"items": [], "total": 0, "complete": True},
+        "over_threshold": {"items": [], "total": 25000, "complete": False},
+        "prefix_found": {"items": [i for i in items if i["iri"] in (renault, AM + "brand_toyota")], "total": 25000, "complete": False,
+                         "looked_up": ["renault", "toyota"]},
+        "prefix_none": {"items": [], "total": 25000, "complete": False, "looked_up": ["zorglub"]},
+        "hostile_labels": {"items": [_ind(AM + "brand_toyota", 'Toyota"} ; DROP ALL #'), _ind(AM + "brand_renault", "R.nault .* \\u0041\n"),
+                                     _ind(AM + "brand_dacia", "Mann-Filter", ["MANN Filter", "Œuvre"]), _ind(AM + "brand_x", "日本")],
+                           "total": 4, "complete": True},
+        "hostile_iri": {"items": [_ind("http://x/a> } DROP ALL #", "Renault")], "total": 1, "complete": True},
+    }
+    plan: list[tuple[str, str, str, str | None, dict[str, str] | None]] = [
+        ("resolved-two", "vehicle model made by renault or toyota", "en", "real", None),
+        ("resolved-one-fr", "quels modèles sont fabriqués par renault", "fr", "real", None),
+        ("resolved-accent", "models made by Citroen", "en", "real", None),
+        ("resolved-class-adjacent", "brand Toyota", "en", "real", None),
+        ("resolved-and-read-as-or", "vehicle model made by renault and toyota", "en", "real", None),
+        ("not-loaded", "vehicle model made by renault or toyota", "en", None, None),
+        ("unknown-word-complete-set", "vehicle model made by zorglub", "en", "real", None),
+        ("mixed-known-unknown", "vehicle model made by renault or zorglub", "en", "real", None),
+        ("empty-class", "vehicle model made by renault", "en", "empty", None),
+        ("ambiguous", "vehicle model made by renault", "en", "ambiguous", None),
+        ("ambiguous-picked", "vehicle model made by renault", "en", "ambiguous", {"renault": AM + "brand_renault_2"}),
+        ("ambiguous-bad-pick", "vehicle model made by renault", "en", "ambiguous", {"renault": "http://x/y"}),
+        ("over-threshold-asks-prefix", "vehicle model made by renault or toyota", "en", "over_threshold", None),
+        ("over-threshold-found", "vehicle model made by renault or toyota", "en", "prefix_found", None),
+        ("over-threshold-none", "vehicle model made by zorglub", "en", "prefix_none", None),
+        ("over-threshold-partial", "vehicle model made by renault or zorglub", "en", "prefix_found", None),
+        ("hostile-label-quote", 'vehicle model made by Toyota"} ; DROP ALL #', "en", "hostile_labels", None),
+        ("hostile-label-regex-chars", "vehicle model made by r.nault", "en", "hostile_labels", None),
+        ("separators-in-label", "vehicle model made by mann filter", "en", "hostile_labels", None),
+        ("ligature-alt-label", "vehicle model made by oeuvre", "en", "hostile_labels", None),
+        ("non-latin", "vehicle model made by 日本", "en", "hostile_labels", None),
+        ("hostile-iri", "vehicle model made by renault", "en", "hostile_iri", None),
+    ]
+    cases = []
+    for cid, text, lang, key, picks in plan:
+        voc = Vocabulary(voc_doc)
+        if key is not None:
+            voc = voc.with_individuals({BR: sets[key]})
+        try:
+            a = search.parse(text, voc, lang, "fr", picks=picks)
+        except GuidedError as exc:
+            a = search.Analysis()
+            a.msg_lang = "fr"
+            a.text = text
+            a.tokens = search.tokenize(text)
+            a.note("analysis_error", message=str(exc))
+        js = a.to_json()
+        case: dict[str, Any] = {
+            "id": f"l75-{cid}", "text": text, "lang": lang, "set": key, "individuals": {BR: sets[key]} if key else {}, "picks": picks,
+            "analysis": {"tokens": js["tokens"], "unmatched": js["unmatched"], "notes": js["notes_detail"], "widened": js["widened"]},
+            "tree": js["guided"], "tree_logic": js["guided_tree"], "sparql": js["sparql"],
+            "individual_requests": js["individual_requests"], "individual_choices": js["individual_choices"], "counts": None}
+        if js["sparql"]:
+            case["counts"] = ref.rows({"sparql": js["sparql"]})
+        cases.append(case)
+    expect = {"l75-resolved-two": 3, "l75-resolved-one-fr": 2, "l75-resolved-accent": 1, "l75-resolved-class-adjacent": 1}
+    for c in cases:
+        if c["id"] in expect and c["counts"]["distinct_first_column"] != expect[c["id"]]:
+            raise AssertionError(f"{c['id']} : {c['counts']['distinct_first_column']} lignes, attendu {expect[c['id']]}")
+        if c["id"] in expect and "REGEX" in (c["sparql"] or "") or (c["id"] in expect and "VALUES" not in c["sparql"]):
+            raise AssertionError(f"{c['id']} : VALUES attendu, REGEX interdit")
+    return {"contract_version": CONTRACT_VERSION, "kind": "individuals", "dataset": "automaint + automaint-demo-data",
+            "row_semantics": "voir free-sentences", "cases": cases}
+
+
 def vocabulary(ref: _Ref) -> dict[str, Any]:
     """Vocabulaire automaint au format qgi/contracts/vocabulary.schema.json, calculé par l'adaptateur d'OntoForge
     (`backend/ontoforge/queries/vocabulary_export.py::vocabulary_from_project`, forme canonique triée) : le cœur n'a pas à
@@ -245,7 +335,8 @@ def build_all() -> dict[str, Any]:
         ref = _Ref()
         voc = vocabulary(ref)
         files = {"vocabulary.automaint.json": voc, "free-sentences.automaint.json": free_sentences(ref),
-                 "guided-trees.automaint.json": guided_trees(ref), "predefined-queries.automaint.json": predefined_queries(ref, voc)}
+                 "guided-trees.automaint.json": guided_trees(ref), "predefined-queries.automaint.json": predefined_queries(ref, voc),
+                 "individuals.automaint.json": individuals_cases(ref, voc)}
     files["manifest.json"] = {
         "contract_version": CONTRACT_VERSION, "generator": "qgi/tools/export_fixtures.py",
         "reference": "backend/ontoforge/queries (OntoForge, Python)",

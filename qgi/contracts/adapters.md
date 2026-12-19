@@ -10,7 +10,7 @@ Règles communes :
 - Lecture seule : un `Executor` refuse toute mise à jour SPARQL (`read-only`) avant tout appel réseau, comme `backend/ontoforge/queries/endpoint.py::query_form`.
 
 ```ts
-export const CONTRACT_VERSION = '0.2.0'
+export const CONTRACT_VERSION = '0.3.0'
 
 export type Lang = string                       // BCP 47 : 'fr', 'en'
 export type Iri = string
@@ -52,8 +52,16 @@ export interface VocabularyProvider {
     Promise<{ values: { value: string; label: string; is_iri: boolean; lang?: string }[]; truncated: boolean }>
   /** Change quand le schéma change (clé de cache) ; facultatif. */
   version?(): string
+  /** L75 (0.3.0), facultatif : individus d'une classe (sous-classes comprises) chargés à la demande, guidés par la portée d'une relation.
+   *  `q` : début de libellé (autocomplétion) ; `refresh` : jeter ce que l'hôte garde pour la session et recharger. Au-delà du seuil de
+   *  `constants.json` (`individuals.max_complete_*`), `complete` est faux et seule la recherche par préfixe répond. L'hôte applique les
+   *  mêmes droits que pour `Executor.run` : jamais d'individu qu'un lecteur ne peut pas lire. */
+  individuals?(opts: { classIri: Iri; q?: string; limit?: number; refresh?: boolean; signal?: AbortSignal }):
+    Promise<{ items: { iri: Iri; label: string }[]; total: number; complete: boolean; truncated: boolean }>
 }
 ```
+
+Usage avec le cœur (L75) : `parse(texte, vocab)` renvoie `individual_requests` (classes et mots dont des individus lèveraient un repli sur une expression régulière) ; l'hôte charge, construit `vocab.withIndividuals({ [classe]: ensemble })` (forme `individuals` de `vocabulary.schema.json`) et relance `parse` une fois. `individual_choices` liste les mots ambigus : l'interface propose le choix et relance avec `picks` (clé du mot -> IRI). Référence : `backend/ontoforge/api/queries.py::_parse`.
 
 ## Executor {#executor}
 

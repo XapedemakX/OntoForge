@@ -14,6 +14,9 @@
   --bg: #f2f4f7; --panel: #ffffff; --panel2: #eaeef3; --line: #d5dce5; --line-strong: #b9c4d1;
   --ink: #14213d; --muted: #57657a;
   --side-bg: #14213d; --side-ink: #dbe3f0; --side-muted: #8fa0ba; --side-line: #26365a; --side-active: #0f4f55;
+  /* L76 : titre de catégorie du menu = couleur du mot « Forge » du logo (--pieuvre), pastille d'étape ambre (--lanterne), choix de Jerem le 19/12 ;
+     --krakie : turquoise de la mascotte (corps #1FA39E) pour les séparateurs ; teinte plus foncée en clair pour garder 3:1 sur le fond */
+  --side-title: var(--pieuvre); --num-bg: #f2a900; --num-ink: #14213d; --krakie: #188f8a;
   /* action */
   --accent: #0b6e6e; --accent-ink: #ffffff; --accent-soft: #d6ecea; --accent-hover: #085757;
   /* sévérités : auto = lagon, review = ambre, lost = alerte, info = bleu encre */
@@ -48,6 +51,7 @@
   --lost: #ff7b6e; --lost-soft: #43201f;
   --info: #8fb3f0; --info-soft: #1a2c4d; --ok: #3cc4bb;
   --code-bg: #0c1627; --shadow: none; --shadow-pop: 0 8px 28px rgba(0, 0, 0, .5);
+  --krakie: #1fa39e;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -61,6 +65,7 @@
     --lost: #ff7b6e; --lost-soft: #43201f;
     --info: #8fb3f0; --info-soft: #1a2c4d; --ok: #3cc4bb;
     --code-bg: #0c1627; --shadow: none; --shadow-pop: 0 8px 28px rgba(0, 0, 0, .5);
+    --krakie: #1fa39e;
     color-scheme: dark;
   }
 }

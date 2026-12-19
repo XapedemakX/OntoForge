@@ -323,6 +323,47 @@ Contrat HTTP du proxy d'exécution (routes, corps, codes d'erreur QGI) pour un c
 
 Tests : `backend/tests/test_l74_instance_config.py`, `backend/tests/test_l74_predefined_routes.py`, `backend/tests/test_l74_ssrf.py` ; recette : `tools/recette/l74_predefinies.mjs`.
 
+## Individus chargés à la demande (L75) {#individus}
+
+Décision de Jerem (16/12) : remplacer la recherche d'une valeur par expression régulière (`REGEX(STR(?marque), "(r[̀-ͯ]*[eé…)", "i")`) par les IRI d'individus **connus**, sans charger toute la base. D-L75-01 (À CONFIRMER). Le dictionnaire reste le vocabulaire JSON (pas de SKOS, décidé).
+
+Exemple : « vehicle model made by renault or toyota ». Le modèle dit que `madeBy` a pour portée `Brand`. Le serveur charge **une fois** les individus de `Brand`, les garde pour la session ; « renault » et « toyota » deviennent `am:brand_renault` et `am:brand_toyota`, et le SPARQL contient `VALUES ?brand { am:brand_renault am:brand_toyota }` au lieu de la regex.
+
+```mermaid
+sequenceDiagram
+  participant U as Écran
+  participant S as Serveur (_parse)
+  participant K as Cache de session
+  participant E as Source (triplestore local ou endpoint)
+  U->>S: phrase + source (+ choix)
+  S->>K: ensembles déjà chargés (compte, projet, source)
+  S->>S: parse(vocabulaire + individus)
+  alt un mot inconnu suit une relation de portée C, C pas encore chargée
+    S->>E: COUNT, puis pages (≤ seuil) ou préfixe (> seuil), mêmes contrôles que /query/run
+    S->>K: garde l'ensemble de C
+    S->>S: parse (une seule relance)
+  end
+  S-->>U: SPARQL (VALUES), mots reconnus, notes, choix éventuels
+```
+
+| Point | Règle |
+|---|---|
+| Modèle | classes, propriétés et relations : vocabulaire chargé à l'initialisation, comme avant |
+| Quand charger | un mot inconnu suit une relation (portée = classe attendue) ou une classe citée (« brand Toyota ») ; sinon rien (mot seul : repli par texte, inchangé) |
+| Quoi | individus de la classe ET de ses sous-classes ; libellés : `rdfs:label`, `skos:prefLabel`, `skos:altLabel`, attributs textuels « nom » de la classe |
+| Rapprochement | clé = ASCII, minuscules, suites de lettres et chiffres (« Mann-Filter » = « mann filter », « Citroen » = « Citroën ») ; égalité de clé, jamais de proximité |
+| Seuil | classe au plus `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` individus (20 000 par défaut, borné de 100 à 200 000) : chargement complet par pages de 1 000 ; au-delà : aucune page, recherche par préfixe par mot tapé (`LIMIT 20`, libellés les plus courts d'abord), mots déjà cherchés mémorisés (`looked_up`) |
+| Hybride | mot sans individu connu, ou mélange connu / inconnu : repli sur la regex actuelle, inchangé |
+| Ambiguïté | deux individus de même clé dans la classe : jamais devinée ; note `ambiguous_individual`, `individual_choices` (candidats), repli par texte ; l'écran propose le choix, renvoyé en `picks` (clé du mot, IRI) ; un choix hors candidats ne tranche rien |
+| SPARQL | filtre `in_values` avec `as_values` : `VALUES ?var { … }` dans le groupe de la variable ; dans l'arbre ET / OU, le même filtre redevient une expression ; IRI validées par `_Terms.iri` (aucun libellé n'entre dans le SPARQL) |
+| Cache | mémoire du serveur, borné (64 ensembles, 300 000 individus), clé (compte, projet, source, classe), durée de vie 15 min (ensemble vide : 30 s), signature du triplestore local ; détruit à la déconnexion, à la suppression du projet, ou par « Rafraîchir individus » (`refresh_individuals`, `refresh`) |
+| Droits | `GET`/`POST /query/individuals` et le chargement des routes de recherche passent par `load_shared` (projet, rôle lecteur), `_executor` (local, endpoint enregistré ou temporaire) ou `_named_executor` (+ `free_sparql_allowed`, revue S-03), lecture seule revalidée, bornes de lignes et de délai, SSRF strict, débit `heavy` ; aucune donnée d'un autre compte ; aucun secret côté page ; journal sobre (classe, comptes, jamais de libellé) |
+| Données non fiables | IRI de la réponse validée (500 caractères, `valid_iri`, pas de nœud anonyme), libellés nettoyés (contrôles remplacés, 200 caractères, 8 par individu), affichés comme texte |
+
+Contrat (0.3.0) : `vocabulary.schema.json` (`individuals`), `analysis.schema.json` (`individual_requests`, `individual_choices`, notes `individual_resolved`, `ambiguous_individual`), `query-tree.schema.json` (`as_values`), `events.schema.json` (`qgi-individuals-loaded`, `qgi-individual-ambiguous`), `constants.json` (`individuals`), adaptateur `VocabularyProvider.individuals` (`qgi/contracts/adapters.md`). Cœur TypeScript : `Vocabulary.withIndividuals`, `parse(…, { picks })`. Fixtures : `qgi/fixtures/individuals.automaint.json` (22 cas : résolution, repli, ambiguïté, seuil, libellés et IRI hostiles). Limites : portée d'une relation et classe citée seulement (pas les valeurs d'un attribut texte, ni les mots seuls) ; un libellé absent du triplestore n'est pas résolu ; cache par instance (pas partagé entre instances Cloud Run).
+
+Tests : `backend/tests/test_l75_individuals.py`, `frontend/tests/l75_individuals.test.mjs`, `qgi/packages/core/test/conformance.test.ts` et `property.test.ts`, recette `tools/recette/l75_individus.mjs`.
+
 ## Librairies {#librairies}
 
 Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.txt` (licences : [COUPLAGE.md](COUPLAGE.md#licences)).
@@ -346,6 +387,7 @@ Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.
 - D-L71-01 (À CONFIRMER) : vocabulaire étendu (domaines et portées effectifs, types par classe), notes à codes, positions UTF-16, contrat 0.2.0, requêtes prédéfinies et endpoints.
 - D-L72-01 (À CONFIRMER) : nom du paquet `@qgi/core`, alignement écran / serveur (plafond de distance 2 ou 3, mots « mes » / « mon »), ce que le cœur retient, validateur de schémas interprété plutôt qu'ajv.
 - D-L74-01 (À CONFIRMER) : fichier de configuration d'instance, endpoints nommés en liste blanche, SSRF strict, `auth_ref` par variable d'environnement.
+- D-L75-01 (À CONFIRMER) : individus chargés à la demande guidés par la portée de la relation, seuil de 20 000, stratégie hybride (repli sur la regex), ambiguïtés non devinées, contrat 0.3.0.
 - D-L65-01, D-L67-01, D-L68-01, D-L69-01 : comportement de la recherche libre et de la phrase guidée, repris tel quel.
 - D-018 : la traduction Curiosity reste du pseudo-code `À VÉRIFIER`.
 - D-L41-01 : messages d'erreur sans détail d'hôte, adresses sortantes filtrées.

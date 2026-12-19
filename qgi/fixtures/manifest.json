@@ -1,11 +1,14 @@
 {
- "contract_version": "0.2.0",
+ "contract_version": "0.3.0",
  "files": {
   "free-sentences.automaint.json": {
    "cases": 73
   },
   "guided-trees.automaint.json": {
    "cases": 17
+  },
+  "individuals.automaint.json": {
+   "cases": 22
   },
   "predefined-queries.automaint.json": {
    "cases": 29

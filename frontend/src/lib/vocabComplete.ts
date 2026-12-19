@@ -1,7 +1,9 @@
 // L65 : autocomplétion de vocabulaire (barre de recherche des requêtes, saisie de l'assistant). Logique pure, testée par node --test.
 
 export type VocabKind = 'class' | 'relation' | 'attribute' | 'value' | 'term'
-export interface VocabItem { kind: VocabKind; iri?: string | null; value?: string; label: string; terms: string[]; property?: string; of?: string[] }
+export interface VocabItem { kind: VocabKind; iri?: string | null; value?: string; label: string; terms: string[]; property?: string; of?: string[]
+  /** L75 : rang forcé (plus petit = plus haut) à score égal : les individus de la classe attendue passent avant les classes et les attributs */
+  pri?: number }
 export interface Suggestion { item: VocabItem; match: string; score: number }
 
 const SPECIAL: Record<string, string> = { 'œ': 'oe', 'Œ': 'OE', 'æ': 'ae', 'Æ': 'AE', 'ß': 'ss', 'ø': 'o', 'Ø': 'O', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ð': 'd', 'Ð': 'D', 'þ': 'th', 'Þ': 'TH', '’': "'" }
@@ -78,7 +80,7 @@ export function rank(items: VocabItem[], word: string, max = 8, minLen = 1): Sug
     }
     if (best) out.push(best)
   }
-  out.sort((a, b) => a.score - b.score || PRIO[a.item.kind] - PRIO[b.item.kind] || a.item.label.length - b.item.label.length || a.item.label.localeCompare(b.item.label))
+  out.sort((a, b) => a.score - b.score || (a.item.pri ?? PRIO[a.item.kind]) - (b.item.pri ?? PRIO[b.item.kind]) || a.item.label.length - b.item.label.length || a.item.label.localeCompare(b.item.label))
   const seen = new Set<string>(); const res: Suggestion[] = []
   for (const s of out) { const k = s.item.kind + '|' + fold(s.item.label); if (seen.has(k)) continue; seen.add(k); res.push(s); if (res.length >= max) break }
   return res
@@ -160,4 +162,47 @@ export function loadAssistVocab(s?: Store | null): boolean {
 }
 export function saveAssistVocab(on: boolean, s?: Store | null): void {
   try { safeStore(s)?.setItem(ASSIST_KEY, on ? '1' : '0') } catch { /* stockage indisponible */ }
+}
+
+// ---- L75 : individus de la classe attendue, chargés à la demande ---------------------------------------------------------------
+
+export interface IndividualToken { start: number; end: number; role: string; use: string | null; iri: string | null }
+export interface IndividualStep { property_iri: string; to_class_iri?: string | null; inverse?: boolean }
+
+/**
+ * Classe dont un individu est attendu au mot qui commence en `wordStart` : la classe de la dernière étape (portée de la relation tapée
+ * juste avant, mots outils sautés) ou la classe citée juste avant (« brand Toyota »). Null sans contexte : pas de chargement.
+ * Pur : lit seulement les jetons et l'arbre de la dernière analyse.
+ */
+export function expectedIndividualClass(tokens: IndividualToken[], steps: IndividualStep[] | undefined, wordStart: number): string | null {
+  let prev: IndividualToken | null = null
+  for (const t of tokens) {
+    if (t.end > wordStart) break
+    if (t.role === 'stop' || t.role === 'operator') continue
+    prev = t
+  }
+  if (!prev || !prev.iri) return null
+  if (prev.role === 'class') return prev.iri
+  if (prev.role === 'relation') {
+    const s = (steps ?? []).find(x => x.property_iri === prev!.iri)
+    return s?.to_class_iri ?? null
+  }
+  return null
+}
+
+export interface IndividualChoice { text: string; key: string; class: string; candidates: { iri: string; label: string }[] }
+
+/** Suggestions de la classe attendue : kind « value », rang forcé, `of` = la classe ; libellés non fiables (affichés comme texte). */
+export function individualItems(list: { iri: string; label: string }[], cls: string): VocabItem[] {
+  return list.filter(x => typeof x.iri === 'string' && typeof x.label === 'string' && x.label.trim())
+    .map(x => ({ kind: 'value' as const, iri: x.iri, label: x.label, terms: [x.label], of: [cls], pri: -1 }))
+}
+
+/** Clé de cache de session des listes d'individus : projet, source, classe, début de mot (repli accents et casse). */
+export const individualCacheKey = (pid: string, source: string, cls: string, q: string) => [pid, source, cls, fold(q.trim())].join('\u0001')
+
+/** Dernier mot de `iri` pour distinguer deux individus de même libellé dans le choix d'ambiguïté (affiché, jamais interprété). */
+export function iriTail(iri: string): string {
+  const m = /[^/#:]+$/.exec(iri)
+  return (m ? m[0] : iri).slice(0, 60)
 }

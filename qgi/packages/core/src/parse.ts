@@ -9,20 +9,21 @@
  * automate écrit à la main (aucune expression régulière construite, aucun retour arrière) : temps linéaire.
  */
 import { GuidedError, QgiError } from './errors.js'
+import { CONSTANTS } from './generated/constants.js'
 import { cmpTuple, cpLen, cpSlice, cps, isDecimal, isSpace, isWordLetter, pyFloat, pyInt, pyStrip, sortedBy, sortedStr } from './py.js'
 import {
   AND_AS_OR, ANALYSIS, NEG, RDFS, STOP, TYPO, XSD, accentRegex, anyOf, asciiWords, fold, localName, osa, splitCamel, stem,
   termKey, tolerance,
 } from './text.js'
 import { type Cond, type Filter, type QueryTree, type SelectItem, type Step, toSparql } from './tree.js'
-import { Vocabulary } from './vocabulary.js'
+import { Vocabulary, individualKey } from './vocabulary.js'
 
 export const MAX_TEXT = ANALYSIS.max_text
 export const MAX_TOKENS = ANALYSIS.max_tokens
 export const MAX_NGRAM = ANALYSIS.max_ngram
 export const MAX_VOCAB = ANALYSIS.max_vocabulary
 export const LIVE_LIMIT = 200
-export const CONTRACT_VERSION = '0.2.0'
+export const CONTRACT_VERSION = '0.3.0'
 
 // --------------------------------------------------------------------------------------------- types publics
 
@@ -34,12 +35,16 @@ export interface Token {
 }
 export type NoteCode = 'no_class' | 'class_unlinked' | 'strict_bound_inclusive' | 'sentence_truncated' | 'property_unattached'
   | 'number_without_attribute' | 'and_read_as_or' | 'backslash_u_replaced' | 'ignored_characters' | 'result_widened'
-  | 'value_not_searchable' | 'analysis_error'
+  | 'value_not_searchable' | 'analysis_error' | 'individual_resolved' | 'ambiguous_individual'
 export interface Note { code: NoteCode; params: Record<string, string | number | string[]>; text: string }
 /** Résultat de l'analyse (forme de qgi/contracts/analysis.schema.json). */
 export interface Analysis {
   contract_version: string; tokens: Token[]; unmatched: string[]; notes: Note[]; widened: boolean
   tree: QueryTree | null; tree_logic: QueryTree | null; sparql: string | null
+  /** L75 : individus à charger pour lever un repli sur une expression régulière (classe attendue, mots tapés) */
+  individual_requests: { class: string; terms: string[] }[]
+  /** L75 : mots qui désignent plusieurs individus de la classe (jamais devinés) */
+  individual_choices: { text: string; key: string; class: string; candidates: { iri: string; label: string }[] }[]
 }
 export interface ParseOptions {
   /** langue des libellés (défaut : celle du vocabulaire) */
@@ -48,6 +53,8 @@ export interface ParseOptions {
   msgLang?: string
   /** LIMIT de la requête produite (défaut 200, comme les résultats en direct) */
   limit?: number
+  /** L75 : choix de l'utilisateur pour un mot ambigu (clé de repli du mot -> IRI de l'individu) */
+  picks?: Record<string, string>
 }
 
 export const NOTE_CODES: Record<NoteCode, Record<string, string>> = {
@@ -56,6 +63,7 @@ export const NOTE_CODES: Record<NoteCode, Record<string, string>> = {
   number_without_attribute: { number: 'string' }, and_read_as_or: {}, backslash_u_replaced: {},
   ignored_characters: { characters: 'string' }, result_widened: { terms: 'string[]' },
   value_not_searchable: { value: 'string' }, analysis_error: { message: 'string' },
+  individual_resolved: { text: 'string', label: 'string' }, ambiguous_individual: { text: 'string', count: 'integer' },
 }
 
 const MSG: Record<'fr' | 'en', Record<NoteCode, string>> = {
@@ -72,6 +80,8 @@ const MSG: Record<'fr' | 'en', Record<NoteCode, string>> = {
     result_widened: 'Non pris en compte : {terms}. Le résultat peut être plus large que la question.',
     value_not_searchable: 'Valeur « {value} » sans lettre ni chiffre cherchable : non prise en compte.',
     analysis_error: '{message}',
+    individual_resolved: '« {text} » reconnu comme individu : {label}.',
+    ambiguous_individual: '« {text} » désigne {count} individus de la classe : choisissez-en un (repli sur la recherche par texte).',
   },
   en: {
     no_class: 'No class recognised yet: type a class name (e.g. “books”).',
@@ -86,6 +96,8 @@ const MSG: Record<'fr' | 'en', Record<NoteCode, string>> = {
     result_widened: 'Not taken into account: {terms}. The result may be wider than the question.',
     value_not_searchable: 'Value “{value}” has no searchable letter or digit: not taken into account.',
     analysis_error: '{message}',
+    individual_resolved: '“{text}” recognised as an individual: {label}.',
+    ambiguous_individual: '“{text}” matches {count} individuals of the class: pick one (falling back to text search).',
   },
 }
 
@@ -398,7 +410,7 @@ function numOp(toks: Tok[], k: number): [string | null, number] {
 
 function filt(v: string, kind: Filter['kind'], extra: Partial<Filter> = {}): Filter {
   return { var: v, kind, property_iri: null, value: null, value2: null, values: [], lang: null, datatype: null, is_iri: false,
-    case_insensitive: true, negate: false, fold: false, ...extra }
+    case_insensitive: true, negate: false, as_values: false, fold: false, ...extra }
 }
 
 class State {
@@ -410,6 +422,8 @@ class State {
   text: string[] = []
   widened = false
   alts: [Filter, string[], boolean][] = []
+  wanted: { class: string; terms: string[] }[] = []
+  choices: Analysis['individual_choices'] = []
   constructor(readonly msgLang: 'fr' | 'en') {}
   note(code: NoteCode, params: Record<string, string | number | string[]> = {}): void {
     this.notes.push({ code, params, text: noteText(code, params, this.msgLang) })
@@ -431,6 +445,7 @@ function toAnalysis(a: State): Analysis {
       role: t.role, use: t.use, iri: t.iri, label: t.label })),
     unmatched: a.unmatched, notes: a.notes, widened: a.widened || a.unmatched.length > 0,
     tree: a.guided, tree_logic: logicTree(a.guided, a.alts), sparql: a.sparql,
+    individual_requests: a.wanted, individual_choices: a.choices,
   }
 }
 
@@ -441,7 +456,7 @@ function toAnalysis(a: State): Analysis {
 export function parse(text: string, vocab: Vocabulary, opts: ParseOptions = {}): Analysis {
   const msgLang = opts.msgLang === 'en' ? 'en' : 'fr'
   try {
-    return toAnalysis(run(text, vocab, opts.lang ?? vocab.lang, msgLang, opts.limit ?? LIVE_LIMIT))
+    return toAnalysis(run(text, vocab, opts.lang ?? vocab.lang, msgLang, opts.limit ?? LIVE_LIMIT, opts.picks))
   } catch (exc) {
     if (!(exc instanceof GuidedError)) throw exc
     const a = new State(msgLang)
@@ -452,7 +467,7 @@ export function parse(text: string, vocab: Vocabulary, opts: ParseOptions = {}):
   }
 }
 
-function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en', limit: number): State {
+function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en', limit: number, picks?: Record<string, string>): State {
   const a = new State(msgLang)
   const sg = vocab.withLang(lang)
   const onto = sg
@@ -624,7 +639,10 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         let [groups, connAnd, lastUsed] = valueGroups(toks, g, null, false)
         if (groups.length && !(lastUsed + 1 >= toks.length || toks[lastUsed + 1].kind === 'sep')) groups = []
         if (groups.length) {
-          textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), groups.map((gr) => groupValue(toks, gr)[1]))
+          const texts = groups.map((gr) => groupValue(toks, gr)[1])
+          if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks)) {
+            textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), texts)
+          }
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
         }
@@ -722,6 +740,8 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           if (vals.every(([iri]) => iri)) {
             filters.push(filt(nv, 'in_values', { values: vals.map(([iri]) => iri as string), is_iri: true }))
             markValues(toks, groups, lastUsed)
+          } else if (individualFilter(a, sg, filters, toks, groups, lastUsed, nv, targetC, vals.map(([, txt]) => txt), picks)) {
+            // L75 : valeurs reconnues comme individus de la portée (VALUES), plus d'expression régulière
           } else {
             const prop = targetC ? nameProp(sg, targetC) : RDFS + 'label'
             textFilter(a, filters, toks, groups, lastUsed, nv, prop, vals.map(([, txt]) => txt))
@@ -1007,6 +1027,62 @@ function textFilter(a: State, filters: Filter[], toks: Tok[], groups: number[][]
   filters.push(f)
   a.alts.push([f, keep.map(([, tx]) => tx), exact])
   markValues(toks, keep.map(([gr]) => gr), last)
+}
+
+/** L75 : rapproche chaque valeur tapée des individus CHARGÉS de la classe attendue ; voir `search._individual_filter` (référence). */
+function individualFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[], groups: number[][], last: number, varName: string,
+  cls: string | null, texts: string[], picks?: Record<string, string>): boolean {
+  if (!cls || !texts.length) return false
+  const keys = texts.map((tx) => individualKey(tx))
+  const entry = v.loadedSet(cls)
+  const maxTerms = CONSTANTS.individuals.max_terms_per_class
+  if (entry === undefined) {
+    const terms = texts.filter((_, i) => keys[i]).slice(0, maxTerms)
+    if (terms.length) want(a, cls, terms)
+    return false
+  }
+  const picked: ({ iri: string; label: string } | null)[] = []
+  texts.forEach((tx, i) => {
+    const k = keys[i]
+    let cands = k ? v.individualCandidates(cls, tx) : []
+    const pk = picks !== undefined && Object.prototype.hasOwnProperty.call(picks, k) ? picks[k] : undefined
+    if (cands.length > 1 && pk !== undefined) {
+      const chosen = cands.filter((c) => c.iri === pk)
+      if (chosen.length) cands = chosen
+    }
+    if (cands.length === 1) picked.push(cands[0])
+    else {
+      picked.push(null)
+      if (cands.length > 1) {
+        a.choices.push({ text: cpSlice(tx, 0, 300), key: k, class: cls, candidates: cands.slice(0, 20) })
+        a.note('ambiguous_individual', { text: cpSlice(tx, 0, 300), count: cands.length })
+      } else if (k && !entry.complete && !(entry.looked_up ?? []).includes(k)) want(a, cls, [tx])
+    }
+  })
+  if (!picked.every((c) => c !== null)) return false
+  const iris = Array.from(new Set(picked.map((c) => (c as { iri: string }).iri))).slice(0, CONSTANTS.individuals.max_resolved_values)
+  filters.push(filt(varName, 'in_values', { values: iris, is_iri: true, as_values: true }))
+  markValues(toks, groups, last)
+  groups.forEach((gr, i) => {
+    const c = picked[i] as { iri: string; label: string }
+    for (const x of gr) {
+      toks[x].role = 'value'
+      toks[x].iri = c.iri
+      toks[x].label = c.label
+    }
+    a.note('individual_resolved', { text: cpSlice(texts[i], 0, 300), label: cpSlice(c.label, 0, 300) })
+  })
+  return true
+}
+
+function want(a: State, cls: string, terms: string[]): void {
+  const max = CONSTANTS.individuals.max_terms_per_class
+  const w = a.wanted.find((x) => x.class === cls)
+  if (w) {
+    w.terms = Array.from(new Set([...w.terms, ...terms])).slice(0, max)
+    return
+  }
+  if (a.wanted.length < CONSTANTS.individuals.max_classes_per_analysis) a.wanted.push({ class: cls, terms: Array.from(new Set(terms)).slice(0, max) })
 }
 
 function groupValue(toks: Tok[], gr: number[]): [string | null, string] {

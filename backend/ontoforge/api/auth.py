@@ -116,6 +116,8 @@ def logout(request: Request) -> JSONResponse:
         if not origin_ok(request.scope) or not sess.csrf_ok(s, request.headers.get("x-csrf-token")):
             return JSONResponse({"detail": "Jeton CSRF absent ou invalide.", "code": "csrf"}, status_code=403, headers=NOSTORE)
         sess.revoke(s)
+        from ..queries import individuals_load
+        individuals_load.CACHE.drop_user(s.user)   # L75 : individus gardés pour la session, détruits à la déconnexion
     resp = JSONResponse({"ok": True}, headers=NOSTORE)
     resp.delete_cookie(cfg.cookie_name, path="/", secure=cfg.cookie_secure, httponly=True, samesite="lax")
     return resp

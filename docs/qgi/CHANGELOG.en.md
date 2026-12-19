@@ -2,6 +2,12 @@
 
 Versions of the `@qgi/core` package (name TO BE CONFIRMED, D-L72-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## Contracts 0.3.0 and @qgi/core (L75, Dec. 2026) {#core-l75}
+
+- Vocabulary: `individuals` (individuals of a class loaded on demand: `items`, `total`, `complete`, `looked_up`); analysis: `individual_requests`, `individual_choices`, notes `individual_resolved` and `ambiguous_individual`; tree: `as_values` (`VALUES` rendering); events `qgi-individuals-loaded` and `qgi-individual-ambiguous`; constants `individuals` (20,000 threshold, prefix `LIMIT` 20); adapter `VocabularyProvider.individuals`.
+- Core: `Vocabulary.withIndividuals`, `individualKey`, `parse(…, { picks })`; fixtures `individuals.automaint.json` (22 cases) replayed character for character, TS / Python property test extended.
+- Compatible change (optional fields, minor): a 0.2.0 document is still accepted.
+
 ## @qgi/core 0.1.0 (L72, Dec. 2026) {#core-0-1-0}
 
 First version of the TypeScript core, not published (private package in `qgi/packages/core`).

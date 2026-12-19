@@ -13,7 +13,7 @@ after(stopPython)
 const V = '0.2.0'
 
 describe('exemples et fixtures conformes', () => {
-  for (const f of readdirSync(join(QGI, 'contracts', 'examples'))) {
+  for (const f of readdirSync(join(QGI, 'contracts', 'examples')).filter((x) => !x.endsWith('.yaml'))) {   // L75 : le YAML d'instance (L74) est lu par l'hôte, pas un document de contrat
     test(f, () => {
       const doc = readJson(`contracts/examples/${f}`)
       if (f.startsWith('config.')) assert.deepEqual(validateConfig(doc), [])

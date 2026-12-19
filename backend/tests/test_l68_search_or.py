@@ -110,10 +110,10 @@ def test_or_between_values_is_one_condition(env, text, lang):
     js = _live(env, text, lang)
     assert js["unmatched"] == [] and not js["widened"]
     r = _roles(js)
-    assert r["Renault"] == ("text", "filter") and r["Toyota"] == ("text", "filter")   # Toyota absente des données : valeur quand même
+    assert r["Renault"] == ("value", "filter") and r["Toyota"] == ("value", "filter")   # L75 : individus connus de la classe Brand
     flt = js["guided"]["filters"]
-    assert len(flt) == 1 and flt[0]["kind"] == "regex" and flt[0]["value"].startswith("(")
-    assert js["sparql"].count("REGEX(") == 1 and "UNION" not in js["sparql"]          # R1 : une seule condition, jamais UNION
+    assert len(flt) == 1 and flt[0]["kind"] == "in_values" and flt[0]["as_values"] and len(flt[0]["values"]) == 2
+    assert js["sparql"].count("VALUES ?") == 1 and "REGEX(" not in js["sparql"] and "UNION" not in js["sparql"]   # R1 : une seule condition, jamais UNION
 
 
 def test_progressive_or_never_fewer_rows(env):

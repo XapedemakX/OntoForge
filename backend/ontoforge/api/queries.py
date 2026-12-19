@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import re
 from typing import Any, Callable, Literal, Optional, Union
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .. import localize
 from ..core.onto_model import RDFS, local_name
-from ..queries import builder, endpoint as ep_mod, instance_config, named_endpoints, options as opt_mod, predefined as predef, saved, search as search_mod
+from ..queries import builder, endpoint as ep_mod, individuals as ind_mod, individuals_load as ind_load, instance_config, named_endpoints, options as opt_mod, predefined as predef, saved, search as search_mod
 from ..localstore import runner as local_runner, store as local_store
 from ..queries.builder import GuidedError, GuidedQuery
 from ..settings import store as settings_store
@@ -391,6 +392,17 @@ class SearchRequest(BaseModel):
     lang: Optional[str] = None
     endpoint_id: Optional[str] = Field(None, max_length=200)
     endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
+    # L75 : choix de l'utilisateur pour un mot ambigu (clé de repli du mot -> IRI de l'individu) ; 10 au plus
+    picks: dict[str, str] = Field(default_factory=dict)
+    # L75 : jeter les individus gardés pour cette source et les recharger (bouton « Rafraîchir »)
+    refresh_individuals: bool = False
+
+    @field_validator("picks")
+    @classmethod
+    def _picks(cls, v: dict) -> dict:
+        if len(v) > ind_mod.CFG["max_picks"] or any(len(k) > 300 or len(x) > ind_mod.MAX_IRI for k, x in v.items()):
+            raise ValueError("choix d'individus trop nombreux ou trop longs")
+        return v
 
 
 def _vocabulary(pid: str, lang: Optional[str]) -> Any:
@@ -399,10 +411,74 @@ def _vocabulary(pid: str, lang: Optional[str]) -> Any:
     return project_vocabulary(load_shared(pid), _lang(lang))
 
 
-def _parse(pid: str, body: SearchRequest) -> search_mod.Analysis:
-    v = _vocabulary(pid, body.lang)
+def _user() -> str:
+    from ..collab import access
+    c = access.current()
+    return c.identity.user if c is not None else access.LOCAL_USER
+
+
+def _local_stamp(pid: str) -> int:
+    """Signature du triplestore local (fichier de métadonnées réécrit à chaque chargement de données) : un ensemble d'individus gardé
+    avant un chargement n'est plus servi après."""
     try:
-        return search_mod.parse(body.text, v, _lang(body.lang), localize.ui_lang())
+        return (local_store.root(pid) / "meta.json").stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def _individual_source(p: Any, pid: str, endpoint_id: Optional[str], endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]]
+                       ) -> Optional[tuple[str, Any, Callable[[str, int], ep_mod.QueryResult]]]:
+    """(clé de source, signature, exécuteur) pour charger des individus avec les contrôles de ``/query/run`` ; None si aucune source
+    n'est désignée ou utilisable (la phrase garde alors son repli par texte). La clé ne contient jamais de secret."""
+    if endpoint is None and endpoint_id is None:
+        return None
+    try:
+        ep_id, execute = _executor(p, endpoint_id, endpoint, IND_TIMEOUT_S)
+    except HTTPException:
+        return None
+    if isinstance(endpoint, LocalEndpoint):
+        return "local", _local_stamp(pid), execute
+    if isinstance(endpoint, InlineEndpoint):
+        h = hashlib.sha256(f"{endpoint.url}|{endpoint.auth}|{endpoint.username or ''}|{endpoint.default_graph or ''}".encode()).hexdigest()[:16]
+        return f"inline:{h}", None, execute
+    # S-L75-07 : un endpoint enregistré dont l'URL, l'authentification ou le secret changent ne doit pas servir l'ensemble lu avec l'ancien
+    # réglage : l'empreinte (jamais le secret) est la signature de l'ensemble gardé.
+    ep = _endpoint(endpoint_id, None)
+    fp = hashlib.sha256(f"{ep.url}|{ep.auth}|{ep.username or ''}|{ep.default_graph or ''}|{ep.secret or ''}".encode()).hexdigest()[:16]
+    return f"ep:{ep_id}", fp, execute
+
+
+IND_TIMEOUT_S = 10.0
+
+
+def _parse(pid: str, body: SearchRequest, p: Any = None) -> search_mod.Analysis:
+    v = _vocabulary(pid, body.lang)
+    src = _individual_source(p, pid, body.endpoint_id, body.endpoint) if p is not None else None
+    user = _user()
+    if src is not None:
+        if body.refresh_individuals:
+            ind_load.CACHE.drop(lambda k: k[:3] == (user, pid, src[0]))
+        sets, ix = ind_load.cached_sets(user, pid, src[0], src[1])
+        if sets:
+            v = v.with_individuals(sets, ix)
+
+    def run(vv: Any) -> search_mod.Analysis:
+        return search_mod.parse(body.text, vv, _lang(body.lang), localize.ui_lang(), picks=body.picks or None)
+    try:
+        a = run(v)
+        if a.wanted and src is not None:
+            new: dict[str, Any] = {}
+            for w in a.wanted:
+                try:
+                    new[w["class"]] = ind_load.ensure(v, w["class"], w["terms"], src[2], user, pid, src[0], src[1])[0]
+                except (ep_mod.EndpointError, HTTPException):
+                    continue   # source illisible : le repli par texte s'applique, l'analyse reste rendue
+            if new:
+                v = v.with_individuals(new)
+                a = run(v)
+        if src is not None:
+            ind_load.remember_index(user, pid, src[0], v)
+        return a
     except GuidedError as exc:  # IRI invalide dans l'ontologie elle-même : analyse rendue sans requête
         a = search_mod.Analysis()
         a.msg_lang = "en" if localize.ui_lang() == "en" else "fr"
@@ -428,8 +504,8 @@ def search_vocab(pid: str, lang: Optional[str] = None, glossary: bool = False) -
 @router.post("/query/search/parse")
 def search_parse(pid: str, body: SearchRequest) -> Any:
     """Analyse déterministe : jetons annotés, requête guidée, SPARQL. N'exécute rien."""
-    load_project(pid)
-    return _parse(pid, body).to_json()
+    p = load_project(pid)
+    return _parse(pid, body, p).to_json()
 
 
 @router.post("/query/search/live")
@@ -437,7 +513,7 @@ def search_live(pid: str, body: SearchRequest) -> Any:
     """Analyse puis exécution en lecture seule (SELECT généré par le serveur seulement, jamais le texte de l'utilisateur).
     Erreur d'exécution rendue dans `run_error` (l'analyse reste affichée)."""
     p = load_project(pid)
-    a = _parse(pid, body)
+    a = _parse(pid, body, p)
     out = a.to_json()
     out["result"] = out["run_error"] = None
     if not a.sparql:
@@ -475,6 +551,65 @@ def search_live(pid: str, body: SearchRequest) -> Any:
     r["endpoint_id"] = ep_id
     out["result"] = r
     return out
+
+
+# ---- individus d'une classe, à la demande (L75) ----------------------------------------------------------------------------
+
+class IndividualsRequest(BaseModel):
+    """Individus de la classe `class` (portée d'une relation) : liste pour l'autocomplétion, chargement gardé pour la session, rafraîchissement."""
+    class_: str = Field(..., alias="class", max_length=ind_mod.MAX_IRI)
+    q: str = Field("", max_length=200)
+    limit: int = Field(20, ge=1, le=50)
+    lang: Optional[str] = Field(None, max_length=10)
+    refresh: bool = False
+    endpoint_id: Optional[str] = Field(None, max_length=200)
+    endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
+    config_endpoint: Optional[str] = Field(None, max_length=64)   # endpoint nommé de la configuration d'instance (L74)
+    model_config = {"populate_by_name": True}
+
+
+def _individuals(pid: str, body: IndividualsRequest) -> Any:
+    """Mêmes contrôles que ``/query/run`` : projet lisible (``load_shared``), classe connue du vocabulaire, endpoint choisi dans la liste
+    blanche ou local ou temporaire, requêtes libres refusées sur un endpoint à identifiant serveur (S-03), lecture seule revalidée par
+    l'exécuteur, bornes de lignes et de délai, SSRF strict, débit (famille ``heavy``). Rien n'est renvoyé que le compte ne pourrait lire."""
+    p = load_shared(pid)
+    v = _vocabulary(pid, body.lang)
+    if body.class_ not in v.classes:
+        raise HTTPException(status_code=404, detail="Classe inconnue de l'ontologie.")
+    if body.config_endpoint is not None:
+        if body.endpoint is not None or body.endpoint_id is not None:
+            raise HTTPException(status_code=422, detail="« config_endpoint » exclut « endpoint » et « endpoint_id ».")
+        ep_id, execute = _named_executor(p, body.config_endpoint)
+        if not instance_config.free_sparql_allowed(instance_config.current(), ep_id, pid, _role(pid)):
+            raise HTTPException(status_code=403, detail=f"Individus non chargés : requêtes libres non autorisées sur l'endpoint « {ep_id} ».")
+        src: Optional[tuple[str, Any, Any]] = (f"cfg:{ep_id}", (instance_config.current().loaded_at, id(instance_config.current())), execute)   # rechargement de la configuration : ensemble jeté
+    else:
+        src = _individual_source(p, pid, body.endpoint_id, body.endpoint)
+    if src is None:
+        raise HTTPException(status_code=409, detail="Aucune source de données choisie : individus non chargés.")
+    user = _user()
+    try:
+        s, cached = ind_load.ensure(v, body.class_, [body.q] if body.q.strip() else [], src[2], user, pid, src[0], src[1], body.refresh)
+    except ep_mod.EndpointError as exc:
+        raise _ep_error(exc) from None
+    items = ind_load.suggest(v, s, body.q, body.limit)
+    return {"class": body.class_, "items": items, "total": s["total"], "loaded": len(s["items"]), "complete": s["complete"],
+            "truncated": len(items) >= body.limit, "cached": cached, "threshold": ind_mod.max_complete()}
+
+
+@router.post("/query/individuals")
+def individuals_post(pid: str, body: IndividualsRequest) -> Any:
+    return _individuals(pid, body)
+
+
+@router.get("/query/individuals")
+def individuals_get(pid: str, class_: str = Query(..., alias="class", max_length=ind_mod.MAX_IRI), q: str = Query("", max_length=200),
+                    limit: int = Query(20, ge=1, le=50), lang: Optional[str] = Query(None, max_length=10), refresh: bool = False,
+                    endpoint_id: Optional[str] = Query(None, max_length=200), config_endpoint: Optional[str] = Query(None, max_length=64),
+                    local: bool = False) -> Any:
+    """Variante sans corps (aucun secret dans l'URL) : triplestore local (`local=true`), endpoint enregistré ou endpoint nommé."""
+    return _individuals(pid, IndividualsRequest(**{"class": class_}, q=q, limit=limit, lang=lang, refresh=refresh, endpoint_id=endpoint_id,
+                                                  config_endpoint=config_endpoint, endpoint=LocalEndpoint(kind="local") if local else None))
 
 
 # ---- configuration d'instance : endpoints nommés et requêtes prédéfinies (L74) -----------------------------------------------

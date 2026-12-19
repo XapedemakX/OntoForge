@@ -166,6 +166,8 @@ def delete_project(pid: str) -> Project:
     from ..workshop import tips as workshop_tips
     workshop_tips.forget(pid)   # L58 : rythme des astuces de l'animateur (mémoire)
     from ..localstore import store as local_store
+    from ..queries import individuals_load
+    individuals_load.CACHE.drop_project(pid)   # L75 : individus gardés pour ce projet
     local_store.drop(pid)  # verrou d'écriture du triplestore local : attend les requêtes en cours, évite le rmtree sous leurs pieds
     return store.delete(pid)
 

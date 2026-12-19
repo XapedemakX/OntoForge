@@ -1,5 +1,5 @@
 {
- "contract_version": "0.2.0",
+ "contract_version": "0.3.0",
  "description": "Constantes partagées par la référence Python (backend/ontoforge/queries) et le futur cœur TypeScript de QGI. Copie servie par le paquet Python : backend/ontoforge/queries/qgi_constants.json (identique octet pour octet, vérifié par backend/tests/test_l71_vocabulary_reference.py). Écarts connus avec l'écran actuel d'OntoForge : journal/L71/ecarts-ui-serveur.md.",
  "typo": {
   "max_typos_by_length": [
@@ -244,5 +244,20 @@
   "max_tokens": 40,
   "max_ngram": 5,
   "max_vocabulary": 4000
+ },
+ "individuals": {
+  "description": "L75 : individus chargés à la demande, guidés par la portée de la relation (D-L75-01, À CONFIRMER). max_complete_* : taille de classe au-delà de laquelle on ne charge plus la classe entière (recherche par préfixe à la demande) ; réglable côté hôte (OntoForge : ONTOFORGE_INDIVIDUALS_MAX_COMPLETE) entre min et ceiling.",
+  "max_complete_default": 20000,
+  "max_complete_min": 100,
+  "max_complete_ceiling": 200000,
+  "prefix_limit": 20,
+  "page_individuals": 1000,
+  "max_labels_per_individual": 8,
+  "max_label_chars": 200,
+  "max_classes_per_analysis": 3,
+  "max_terms_per_class": 10,
+  "max_picks": 10,
+  "max_scope_classes": 50,
+  "max_resolved_values": 100
  }
 }

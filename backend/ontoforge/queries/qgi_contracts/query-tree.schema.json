@@ -80,7 +80,8 @@
     "is_iri": { "type": "boolean", "default": false },
     "case_insensitive": { "type": "boolean", "default": true },
     "negate": { "type": "boolean", "default": false },
-    "fold": { "type": "boolean", "default": false, "description": "casse et accents ignorés (même repli que la barre libre)" }
+    "fold": { "type": "boolean", "default": false, "description": "casse et accents ignorés (même repli que la barre libre)" },
+    "as_values": { "type": "boolean", "default": false, "description": "L75 : pour `in_values` sur des IRI sans propriété (individus résolus par la phrase libre) : rendu par une clause `VALUES ?var { … }` dans le groupe de la variable au lieu de `FILTER(?var IN (…))`. Même ensemble de lignes ; ignoré ailleurs (dans un arbre ET / OU le critère reste une expression)." }
    },
    "additionalProperties": false
   },

@@ -93,7 +93,8 @@ def test_made_by_value_questions(client, demo, text, lang):
     assert g["root"]["class_iri"] == AM + "VehicleModel"
     assert g["steps"][0]["property_iri"] == AM + "madeBy" and g["steps"][0]["to_class_iri"] == AM + "Brand"
     f = g["filters"][0]
-    assert f["kind"] == "regex" and f["property_iri"] in (AM + "brandName", AM + "displayName")
+    assert f["kind"] == "in_values" and f["as_values"] and f["values"] == [AM + "brand_renault"]   # L75 : individu connu, plus de regex
+    assert "REGEX(" not in js["sparql"] and "VALUES ?" in js["sparql"]
     assert 0 < len(js["result"]["rows"]) < 8
 
 

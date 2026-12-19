@@ -52,6 +52,7 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^/api/import/schema/preview$"), "heavy"),
     (re.compile(_P + r"/generate/[^/]+(/zip)?$"), "heavy"),
     (re.compile(_P + r"/(query/run|queries/translate|query/predefined/[^/]+/run)$"), "heavy"),   # L74 : requêtes prédéfinies
+    (re.compile(_P + r"/query/individuals$"), "heavy"),   # L75 : chargement d'individus (comptage, pages, préfixe) : comme /query/run
     (re.compile(_P + r"/query/search/(vocab|parse|live)$"), "search"),   # L65 : recherche directe (frappe avec anti-rebond)
     # L41 (L39-04) : lectures et écritures coûteuses qui n'étaient limitées que par le plafond global
     (re.compile(_P + r"/(conformance|graph|ops|ops/(undo|redo|history)|export/[^/]+|files|files/.+|query/(values|options))$"), "heavy"),

@@ -2,6 +2,12 @@
 
 Versions du paquet `@qgi/core` (nom À CONFIRMER, D-L72-01) et des contrats (`contract_version`). Règle de version : [ARCHITECTURE.md](ARCHITECTURE.md#versions). Journal d'OntoForge : `docs/guide/CHANGELOG.md`.
 
+## Contrats 0.3.0 et @qgi/core (L75, déc. 2026) {#core-l75}
+
+- Vocabulaire : `individuals` (individus d'une classe chargés à la demande : `items`, `total`, `complete`, `looked_up`) ; analyse : `individual_requests`, `individual_choices`, notes `individual_resolved` et `ambiguous_individual` ; arbre : `as_values` (rendu `VALUES`) ; événements `qgi-individuals-loaded` et `qgi-individual-ambiguous` ; constantes `individuals` (seuil 20 000, `LIMIT` de préfixe 20) ; adaptateur `VocabularyProvider.individuals`.
+- Cœur : `Vocabulary.withIndividuals`, `individualKey`, `parse(…, { picks })` ; fixtures `individuals.automaint.json` (22 cas) rejouées au caractère près, propriété TS / Python étendue.
+- Changement compatible (champs facultatifs, mineure) : un document 0.2.0 reste accepté.
+
 ## @qgi/core 0.1.0 (L72, déc. 2026) {#core-0-1-0}
 
 Première version du cœur TypeScript, non publiée (paquet privé dans `qgi/packages/core`).

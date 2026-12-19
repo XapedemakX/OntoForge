@@ -88,7 +88,7 @@ try {
   ok('rien de reconnu : message et propositions « Essayez : »', (await page.locator('[data-testid=qs-nomatch]').count()) === 1 && (await page.locator('[data-testid=qs-try] button').count()) > 0)
   await page.screenshot({ path: `${SHOTS}/04-essayez.png` })
   // 8. phrase tapée dans la phrase guidée : renvoi vers la recherche
-  await page.click('.qmode button:has-text("Phrase guidée")')
+  await page.click('.qmode button:has-text("Recherche guidée")')
   await page.fill('input[placeholder="Chercher une classe"]', 'vehicules with fuel engine')
   await page.click('[data-testid=q-root-tosearch]')
   ok('phrase guidée : une phrase part dans la recherche libre', (await page.inputValue(inp)) === 'vehicules with fuel engine')

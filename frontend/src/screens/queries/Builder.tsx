@@ -1,10 +1,11 @@
-import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button, EmptyState, Icon, IconButton } from '../../kit'
 import { useT } from '../../i18n'
 import { ClassChip } from './ClassChip'
 import { fold, rank } from '../../lib/vocabComplete'
 import { qapi, type InlineOrLocal, type OptionValue, type ClassSuggest, type DataSuggest, type FilterKind, type ObjSuggest, type RootClass, type Target } from './qapi'
 import { allNodes, entityFilter, isEntityFilter, localName, colId, defaultFilter, effectiveCols, isActive, mapNode, uid, varFor, walk, type QFilter, type QNode, type QState } from './model'
+import { colsDefaultOpen, readColsPref, writeColsPref } from './colsPref'
 import { MAX_CONDS, MAX_DEPTH, MAX_HOPS, addTo, groupWithNext, isGroup, isRel, mapBox, mapCond, moveAt, newGroup, newRel, opAt, removeAt, stateCount, stateText, toggleOp, ungroupAt, type Box, type QCond, type QGroup, type QLeaf, type QRel, type SentenceWords } from './logic'
 
 /** L69 : annonces lues par les lecteurs d'écran (ajout, retrait, bascule ET / OU, déplacement). */
@@ -300,6 +301,7 @@ function FilterRow({ f, node, own, ctx, onChange, onRemove, tools }: { f: QFilte
 function CondBox({ boxId, box, subj, depth, ctx, top }: { boxId: string; box: Box; subj: Subj; depth: number; ctx: Ctx; top?: boolean }) {
   const t = useT(); const announce = useContext(Announce)
   const [adding, setAdding] = useState<null | 'leaf' | 'rel'>(null)
+  const [joinOp, setJoinOp] = useState<'and' | 'or'>('and')   // L76 : connecteur du critère ajouté par les boutons « ET » / « OU » du plus haut niveau
   const own = ready(ctx.sug[subj.classIri])
   const upd = (f: (b: Box) => Box) => ctx.set(s => mapBox(s, boxId, f))
   const full = stateCount(ctx.state) >= MAX_CONDS
@@ -319,6 +321,15 @@ function CondBox({ boxId, box, subj, depth, ctx, top }: { boxId: string; box: Bo
         </Fragment>
       ))}
       {n === 0 && !top && <span className="muted tiny">{t('q.lg.empty')}</span>}
+      {top && n > 0 && !full && (
+        <div className={`qand ${adding === 'leaf' ? 'open' : ''}`} role="group" aria-label={t('q.and.group')} data-testid="q-and">
+          {(['and', 'or'] as const).map(o => (
+            <button key={o} type="button" className={`qand-b ${o} ${adding === 'leaf' && joinOp === o ? 'on' : ''}`} data-testid={`q-and-${o}`} aria-expanded={adding === 'leaf' && joinOp === o}
+              aria-label={t(o === 'and' ? 'q.and.add.and' : 'q.and.add.or')} title={t(o === 'and' ? 'q.and.add.and' : 'q.and.add.or')}
+              onClick={() => { if (adding === 'leaf' && joinOp === o) setAdding(null); else { setJoinOp(o); setAdding('leaf') } }}><Icon name="plus" />{opName(o)}</button>
+          ))}
+        </div>
+      )}
       <div className="qlg-tools">
         {!top && <button type="button" className={`qo add ${adding === 'leaf' ? 'on' : ''}`} aria-expanded={adding === 'leaf'} disabled={full} onClick={() => setAdding(a => (a === 'leaf' ? null : 'leaf'))}><Icon name="plus" />{t('q.lg.addCrit')}</button>}
         {canNest && <button type="button" className="qo" data-testid="q-add-group" disabled={full} onClick={() => { upd(b => addTo(b, newGroup())); announce(t('q.lg.groupAdded')) }} title={t('q.lg.addGroup.tip')}><Icon name="layer-group" />{t('q.lg.addGroup')}</button>}
@@ -326,7 +337,11 @@ function CondBox({ boxId, box, subj, depth, ctx, top }: { boxId: string; box: Bo
         {full && <span className="muted tiny">{t('q.lg.full', { n: MAX_CONDS })}</span>}
       </div>
       {adding && <CondAdd mode={adding} sug={own} subj={subj} onClose={() => setAdding(null)}
-        onLeaf={d => { upd(b => addTo(b, defaultFilter(d))); setAdding(null); announce(t('q.lg.added', { p: d.label })) }}
+        onLeaf={d => {
+          const via = top && adding === 'leaf' ? joinOp : 'and'
+          upd(b => { const nb = addTo(b, defaultFilter(d)); return via === 'or' ? toggleOp(nb, nb.items.length - 1) : nb })
+          setAdding(null); setJoinOp('and'); announce(t('q.lg.added', { p: d.label }) + (via === 'or' ? ' ' + t('q.and.joined', { op: opName('or') }) : ''))
+        }}
         onRel={(o, tg) => {
           const r = newRel({ prop: o.iri, propLabel: o.label, inverse: o.inverse, classIri: tg.iri, label: tg.label })
           if (tg.known && tg.known <= AUTO_LIST) r.where = newGroup([entityFilter()])
@@ -443,6 +458,10 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
   const t = useT()
   const { state, set } = ctx
   const cols = effectiveCols(state)
+  const bodyId = useId()
+  const [pref, setPref] = useState<boolean | null>(() => readColsPref())   // L76 : replié / déplié mémorisé (localStorage), sinon déplié tant qu'aucune colonne n'est choisie
+  const open = colsDefaultOpen(state.cols?.length ?? 0, pref)
+  const toggleOpen = () => { const next = !open; setPref(next); writeColsPref(next) }
   const has = (id: string) => cols.some(c => c.id === id)
   const nodes: QNode[] = []; if (state.root) walk(state.root, (n, _p, h) => { if (!h) nodes.push(n) })
   const propTitle = (c: { varName: string; prop: string | null }) => ready(ctx.sug[nodes.find(n => n.varName === c.varName)?.classIri ?? ''])?.data_properties.find(d => d.iri === c.prop)?.label ?? localName(c.prop ?? '')
@@ -456,8 +475,15 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
     })
   }
   return (
-    <div className="qcols">
-      <div className="qcols-hd"><Icon name="table-columns" /><b>{t('q.cols')}</b><span className="muted">{t('q.cols.hint')}</span></div>
+    <section className={`qcols ${open ? 'open' : 'shut'}`} data-testid="q-cols" aria-label={t('q.cols')}>
+      <h3 className="qcols-hd">
+        <button type="button" className="qcols-toggle" data-testid="q-cols-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggleOpen} title={t(open ? 'q.cols.collapse' : 'q.cols.expand')}>
+          <Icon name={open ? 'chevron-down' : 'chevron-right'} className="qcols-chev" /><Icon name="table-columns" /><b>{t('q.cols')}</b>
+          <span className="qcols-count" data-testid="q-cols-count">{t('q.cols.count', { n: cols.length })}</span>
+          {open && <span className="muted qcols-hint">{t('q.cols.hint')}</span>}
+        </button>
+      </h3>
+      <div id={bodyId} className="qcols-bd" hidden={!open} data-testid="q-cols-body">
       <ol className="qshown" aria-label={t('q.cols.shown')}>
         {cols.map((c, i) => (
           <li key={c.id}>
@@ -497,7 +523,8 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
           <select value={state.limit} onChange={e => set(s => ({ ...s, limit: Number(e.target.value) }))}>{[10, 50, 100, 500, 1000, 5000].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
         <label className="qt sub" title={t('q.sub.tip')}><input type="checkbox" checked={state.subclasses} onChange={e => set(s => ({ ...s, subclasses: e.target.checked }))} />{t('q.sub')}</label>
       </div>
-    </div>
+      </div>
+    </section>
   )
 }
 

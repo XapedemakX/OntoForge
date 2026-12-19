@@ -21,7 +21,7 @@ from .builder import KINDS, Suggester
 from .vocabulary import Vocabulary
 from .nl import SKOS_ALT
 
-CONTRACT_VERSION = "0.2.0"
+CONTRACT_VERSION = "0.3.0"
 LITERALS_PER_ATTRIBUTE = 50   # comme search.vocab avant L71 (data_values()[:50])
 
 

@@ -1,11 +1,11 @@
 // L65 (L67 : point d'entrée unique, source locale par défaut, tolérance, « essayez : ») : barre de recherche en langage naturel (déterministe) : autocomplétion, mots reconnus surlignés, résultats en direct en option.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Icon, Krakie } from '../../kit'
 import { useT } from '../../i18n'
 import { CodeEditor } from '../../ui'
-import { useVocab, searchApi, type SearchAnalysis, type SearchToken } from '../../lib/vocabApi'
+import { useVocab, searchApi, type SearchAnalysis, type SearchToken, type IndividualChoice } from '../../lib/vocabApi'
 import { useVocabCombo, VocabList } from '../../lib/VocabCombo'
-import { clampDelay, DELAY_MAX, DELAY_MIN, DELAY_STEP, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead } from '../../lib/vocabComplete'
+import { clampDelay, currentWord, DELAY_MAX, DELAY_MIN, DELAY_STEP, expectedIndividualClass, individualCacheKey, individualItems, iriTail, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead, type VocabItem } from '../../lib/vocabComplete'
 import { Results } from './Results'
 import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult, type StoreStats } from './qapi'
 import { ApiError } from '../../api'
@@ -33,14 +33,22 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   const [res, setRes] = useState<RunResult | null>(null)
   const [runErr, setRunErr] = useState<string | null>(null)
   const [ran, setRan] = useState(false)
-  const [ai, setAi] = useState<'idle' | 'busy' | 'down'>('idle')
   const ref = useRef<HTMLInputElement>(null)
   const ctl = useRef<AbortController | null>(null)
-  const items = useVocab(pid, lang, version)
+  const baseItems = useVocab(pid, lang, version)
+  // L75 : individus de la classe attendue (portée de la relation tapée), chargés à la demande par le serveur et gardés pour la session
+  const [indItems, setIndItems] = useState<VocabItem[]>([])
+  const indCache = useRef(new Map<string, VocabItem[]>())
+  const [picks, setPicks] = useState<Record<string, string>>({})
+  const refreshNext = useRef(false)
+  const items = useMemo(() => (indItems.length ? [...indItems, ...baseItems] : baseItems), [indItems, baseItems])
   const combo = useVocabCombo({ items, value: text, setValue: setText, ref })
   useEffect(() => saveLivePrefs(prefs), [prefs])
   const ep = source.endpoint ? { endpoint: source.endpoint } : source.endpoint_id ? { endpoint_id: source.endpoint_id } : {}
   const epKey = JSON.stringify(ep)
+  const picksKey = JSON.stringify(picks)
+  // changement de projet ou de source : ce qui a été gardé côté page est jeté (le serveur garde par compte, projet et source)
+  useEffect(() => { indCache.current.clear(); setIndItems([]); setPicks({}) }, [pid, epKey])
 
   /** Analyse (et exécution si `run`) ; la requête précédente est annulée. */
   const go = useCallback(async (q: string, run: boolean) => {
@@ -49,7 +57,10 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
     const c = new AbortController(); ctl.current = c
     setBusy(true); setErr(null)
     try {
-      const body = { text: q.slice(0, MAX), lang, ...(run ? ep : {}) }
+      // L75 : la source est envoyée aussi sans exécution, pour que le serveur charge les individus de la portée (mêmes contrôles que /query/run)
+      const refresh = refreshNext.current
+      refreshNext.current = false
+      const body = { text: q.slice(0, MAX), lang, ...ep, ...(Object.keys(picks).length ? { picks } : {}), ...(refresh ? { refresh_individuals: true } : {}) }
       const a = run ? await searchApi.live<Guided, RunResult>(pid, body, c.signal) : await searchApi.parse<Guided, RunResult>(pid, body, c.signal)
       if (c.signal.aborted) return
       setAn({ ...a, text: q })
@@ -61,7 +72,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
       if ((e as Error).name === 'AbortError' || c.signal.aborted) return
       setErr((e as ApiError).message)
     } finally { if (!c.signal.aborted) setBusy(false) }
-  }, [pid, lang, epKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pid, lang, epKey, picksKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // anti-rebond : analyse à chaque pause de frappe ; exécution seulement si « Résultats en direct » est coché
   useEffect(() => {
@@ -69,6 +80,25 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
     return () => window.clearTimeout(h)
   }, [text, prefs.live, prefs.delay, go])
   useEffect(() => () => ctl.current?.abort(), [])
+  // autocomplétion des individus : après une relation (« made by ») ou une classe, les individus de la classe attendue commençant par le mot en cours
+  useEffect(() => {
+    const el = ref.current
+    const w = currentWord(text, el?.selectionStart ?? text.length)
+    const steps = (an?.guided as { steps?: { property_iri: string; to_class_iri?: string | null }[] } | null | undefined)?.steps
+    const cls = an && w.word ? expectedIndividualClass(an.tokens, steps, w.start) : null
+    if (!cls) { setIndItems([]); return }
+    const key = individualCacheKey(pid, epKey, cls, w.word)
+    const hit = indCache.current.get(key)
+    if (hit) { setIndItems(hit); return }
+    const c = new AbortController()
+    const h = window.setTimeout(() => {
+      searchApi.individuals(pid, { class: cls, q: w.word, limit: 8, lang, ...ep }, c.signal)
+        .then(r => { const it = individualItems(r.items, cls); if (indCache.current.size > 200) indCache.current.clear(); indCache.current.set(key, it); setIndItems(it) })
+        .catch(() => { if (!c.signal.aborted) setIndItems([]) })
+    }, 200)
+    return () => { window.clearTimeout(h); c.abort() }
+  }, [text, an]) // eslint-disable-line react-hooks/exhaustive-deps
+  const refreshIndividuals = () => { indCache.current.clear(); setIndItems([]); refreshNext.current = true; void go(text, prefs.live) }
   // triplestore local sans données : le dire (et proposer la démo) plutôt qu'un tableau vide muet
   const emptyLocal = source.local && !!res && res.rows.length === 0
   useEffect(() => { if (emptyLocal) qapi.storeStats(pid).then(setStore).catch(() => setStore(null)) }, [emptyLocal, pid, version])
@@ -83,13 +113,6 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   const shownRes = (kept ? good!.res : res) as (RunResult & { total?: number | null }) | null
   const tries = an && (an.unmatched.length > 0 || !an.guided) ? tryInstead(items, an.unmatched) : []
 
-  const askAssistant = async () => {
-    if (!text.trim()) return
-    setAi('busy')
-    try { const r = await qapi.nl(pid, text.trim()); onAssistant(r); setAi('idle') }
-    catch (e) { const a = e as ApiError; setAi(a.status === 404 || a.status === 501 || a.status === 0 ? 'down' : 'idle'); if (a.status !== 404 && a.status !== 501) setErr(a.message) }
-  }
-
   return (
     <section className="qfind" aria-label={t('qs.title')} data-tour="q-nl" data-testid="qsearch">
       <form className="qs-form" onSubmit={e => { e.preventDefault(); void go(text, true) }}>
@@ -102,7 +125,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           <VocabList combo={combo} />
         </div>
         <Button variant="primary" icon="play" type="submit" disabled={!text.trim()}>{t('q.run')}</Button>
-        <Button icon="wand-magic-sparkles" disabled={!text.trim() || ai === 'busy'} onClick={() => void askAssistant()} data-testid="qs-ai">{ai === 'busy' ? t('q.nl.busy') : t('qs.ai')}</Button>
+        <Button icon="diagram-project" disabled={!text.trim() || !an?.guided} onClick={() => { const g = an?.guided_tree ?? an?.guided; if (g) onGuided(g) }} data-testid="qs-ai">{t('qs.goGuided')}</Button>
       </form>
       <div className="qs-opts">
         <label className="qt"><input type="checkbox" checked={prefs.live} onChange={e => setPrefs(p => ({ ...p, live: e.target.checked }))} data-testid="qs-live" />{t('qs.live')}</label>
@@ -112,12 +135,13 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
             aria-valuetext={t('qs.delay.ms', { n: prefs.delay })} onChange={e => setPrefs(p => ({ ...p, delay: clampDelay(e.target.value) }))} />
           <output aria-hidden="true">{t('qs.delay.ms', { n: prefs.delay })}</output>
         </label>
+        <button type="button" className="qo add" onClick={refreshIndividuals} disabled={!text.trim()} title={t('qs.ind.refresh.tip')} data-testid="qs-ind-refresh"><Icon name="rotate" /> {t('qs.ind.refresh')}</button>
         <span className="qs-src" data-testid="qs-source"><Icon name={source.local ? 'database' : 'plug'} /> {t('qs.source', { s: source.label })}{source.fallback && <span className="muted"> {t('qs.source.default')}</span>}</span>
         <span id="qs-help" className="muted tiny">{t('qs.help')}</span>
       </div>
-      {ai === 'down' && <div className="notice soon"><Icon name="hourglass-half" /><div>{t('qs.ai.down')}</div></div>}
       {err && <div className="notice error" role="alert">{err}</div>}
       {an && <Reading tokens={an.tokens} text={an.text} />}
+      {an && (an.individual_choices?.length ?? 0) > 0 && <Choices choices={an.individual_choices!} picks={picks} onPick={(k, iri) => setPicks(p => ({ ...p, [k]: iri }))} />}
       {an && an.unmatched.length > 0 && <p className="qs-un" data-testid="qs-unmatched"><Icon name="circle-question" /> {t('qs.unmatched')} {an.unmatched.map(u => <mark key={u} className="qs-tok qs-r-unknown">{u}</mark>)}</p>}
       {an && !an.guided && <p className="qs-none" role="status" data-testid="qs-nomatch"><Icon name="circle-info" /> {t('qs.nomatch')}</p>}
       {tries.length > 0 && <p className="qs-try" data-testid="qs-try"><span className="muted">{t('qs.try')}</span>
@@ -154,10 +178,30 @@ function Reading({ tokens, text }: { tokens: SearchToken[]; text: string }) {
   let pos = 0
   tokens.forEach((k, i) => {
     if (k.start > pos) out.push(<span key={'g' + i}>{text.slice(pos, k.start)}</span>)
-    const tip = k.role === 'unknown' ? t('qs.role.unknown') : k.label ? `${t('qs.role.' + k.role)} : ${k.label}${k.use ? ' · ' + t('qs.use.' + k.use) : ''}` : t('qs.role.' + k.role)
-    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}`} title={tip} aria-label={`${k.text} (${tip})`}>{k.text}</mark>)
+    const ind = k.role === 'value' && !!k.iri && !!k.label && k.use === 'filter'
+    const tip = ind ? `${t('qs.role.individual')} : ${k.label}` : k.role === 'unknown' ? t('qs.role.unknown') : k.label ? `${t('qs.role.' + k.role)} : ${k.label}${k.use ? ' · ' + t('qs.use.' + k.use) : ''}` : t('qs.role.' + k.role)
+    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}${ind ? ' qs-ind' : ''}`} title={tip} aria-label={`${k.text} (${tip})`}>{k.text}</mark>)
     pos = k.end
   })
   if (pos < text.length) out.push(<span key="end">{text.slice(pos)}</span>)
   return <p className="qs-reading" data-testid="qs-reading" aria-label={t('qs.reading')}>{out}</p>
+}
+
+/** L75 : un mot qui désigne plusieurs individus de la classe attendue n'est jamais deviné : l'utilisateur choisit (libellés et IRI affichés comme texte). */
+function Choices({ choices, picks, onPick }: { choices: IndividualChoice[]; picks: Record<string, string>; onPick: (key: string, iri: string) => void }) {
+  const t = useT()
+  return (
+    <div className="qs-choices notice soon" role="group" aria-label={t('qs.ind.choose.title')} data-testid="qs-choices">
+      <Icon name="circle-question" />
+      <div>
+        {choices.map(c => (
+          <p key={c.key + c.class}>
+            <b>{t('qs.ind.choose', { w: c.text, n: c.candidates.length })}</b>{' '}
+            {c.candidates.map(x => (
+              <button type="button" key={x.iri} className="qo add" aria-pressed={picks[c.key] === x.iri} title={x.iri} data-testid="qs-choice"
+                onClick={() => onPick(c.key, x.iri)}>{x.label} <span className="muted tiny">{iriTail(x.iri)}</span></button>))}
+          </p>))}
+      </div>
+    </div>
+  )
 }

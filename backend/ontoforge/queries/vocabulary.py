@@ -14,20 +14,33 @@ Module pur : ni pydantic, ni rdflib, ni modèle de projet.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any, Optional
 
 from ..core.iris import OWL, RDF, RDFS, local_name
+from ..core.names import to_ascii
 
 SKOS = "http://www.w3.org/2004/02/skos/core#"
 _UNDECLARED: dict[str, Any] = {"declared": False, "approximate": False, "all_of": [], "any_of": []}
 
 
+def individual_key(text: str) -> str:
+    """L75 : clé de rapprochement d'un mot tapé et du libellé d'un individu : NFC, ASCII (ligatures et accents repliés), minuscules,
+    suites de lettres et de chiffres séparées par une espace (« Mann-Filter », « mann filter » et « MANN  FILTER » ont la même clé).
+    Vide si rien de latin ni de chiffre : un tel mot n'est jamais rapproché d'un individu (repli sur l'expression régulière)."""
+    return " ".join(re.findall(r"[a-z0-9]+", to_ascii(unicodedata.normalize("NFC", text)).lower()))
+
+
 class Vocabulary:
     """Vue indexée d'un document de vocabulaire, pour une langue de libellés (`lang`)."""
 
-    def __init__(self, doc: dict[str, Any], lang: str = "fr", _shared: Optional[dict[str, Any]] = None) -> None:
+    def __init__(self, doc: dict[str, Any], lang: str = "fr", _shared: Optional[dict[str, Any]] = None,
+                 _ikeys: Optional[dict[str, dict[str, Any]]] = None) -> None:
         self.doc = doc
         self.lang = lang
+        self.loaded: dict[str, dict[str, Any]] = doc.get("individuals") or {}   # L75 : individus chargés à la demande, par classe
+        self._ikeys: dict[str, dict[str, Any]] = _ikeys if _ikeys is not None else {}
         s = _shared if _shared is not None else self._build(doc)
         self._s = s
         self.prefixes: dict[str, str] = s["prefixes"]
@@ -65,7 +78,45 @@ class Vocabulary:
 
     def with_lang(self, lang: str) -> "Vocabulary":
         """Même vocabulaire (index partagés), autre langue de libellés."""
-        return self if lang == self.lang else Vocabulary(self.doc, lang, self._s)
+        return self if lang == self.lang else Vocabulary(self.doc, lang, self._s, self._ikeys)
+
+    # ------------------------------------------------------------------ individus chargés à la demande (L75)
+
+    def with_individuals(self, loaded: dict[str, dict[str, Any]], ikeys: Optional[dict[str, dict[str, Any]]] = None) -> "Vocabulary":
+        """Même vocabulaire (index partagés) enrichi des individus `loaded` (clé = IRI de classe, forme `individual_set` du contrat).
+        Ne modifie pas le vocabulaire reçu (il peut être partagé entre requêtes) ; `ikeys` : index déjà construits (cache serveur)."""
+        merged = {**(self.doc.get("individuals") or {}), **loaded}
+        return Vocabulary({**self.doc, "individuals": merged}, self.lang, self._s, {**self._ikeys, **(ikeys or {})})
+
+    def individual_index(self, cls: str) -> dict[str, Any]:
+        """{`keys`: clé de libellé -> IRI (ordre d'apparition, sans doublon), `items`: IRI -> item} de l'ensemble chargé pour `cls`."""
+        hit = self._ikeys.get(cls)
+        entry = self.loaded.get(cls)
+        if entry is None:
+            return {"keys": {}, "items": {}}
+        if hit is not None and hit["src"] is entry:
+            return hit
+        keys: dict[str, list[str]] = {}
+        items: dict[str, dict[str, Any]] = {}
+        for it in entry.get("items", []):
+            items[it["iri"]] = it
+            for t in self.terms(it, with_local=False):
+                k = individual_key(t)
+                if k and it["iri"] not in keys.setdefault(k, []):
+                    keys[k].append(it["iri"])
+        out = {"src": entry, "keys": keys, "items": items}
+        self._ikeys[cls] = out
+        return out
+
+    def individual_candidates(self, cls: str, text: str) -> list[dict[str, str]]:
+        """Individus chargés de `cls` dont un libellé (toutes langues, altLabel compris) a la même clé que `text` : [{iri, label}]."""
+        k = individual_key(text)
+        ix = self.individual_index(cls)
+        return [{"iri": i, "label": self.item_label(ix["items"][i])} for i in ix["keys"].get(k, [])] if k else []
+
+    def item_label(self, e: dict[str, Any]) -> str:
+        labels = e.get("labels") or {}
+        return (labels.get(self.lang) or labels.get("en") or labels.get("") or next(iter(labels.values()), "")) or local_name(e["iri"])
 
     @classmethod
     def prefixes_only(cls, prefixes: dict[str, str]) -> "Vocabulary":
@@ -94,9 +145,9 @@ class Vocabulary:
         return local_name(iri)
 
     @staticmethod
-    def terms(e: dict[str, Any]) -> list[str]:
+    def terms(e: dict[str, Any], with_local: bool = True) -> list[str]:
         """Termes de recherche d'une entité : libellés (toutes langues), nom local, libellés alternatifs ; sans doublon ni vide."""
-        ts = [*e.get("labels", {}).values(), local_name(e["iri"])]
+        ts = [*e.get("labels", {}).values(), *([local_name(e["iri"])] if with_local else [])]
         ts += [x for xs in e.get("alt_labels", {}).values() for x in xs]
         return list(dict.fromkeys(t for t in ts if t and t.strip()))
 

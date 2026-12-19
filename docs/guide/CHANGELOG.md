@@ -2,6 +2,20 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L76 : confort des requêtes et du menu (déc. 2026) {#l76-ux-requetes-menu}
+
+- **Phrase guidée** : sous les critères d'un bloc, des boutons « ET » et « OU » apparaissent au survol du bloc et au focus clavier (toujours visibles sur tactile et petit écran) ; ils ajoutent un critère indépendant relié par ET ou par OU. Même arbre, mêmes bornes (3 niveaux, 40 critères, 3 relations) : seul l'accès est plus direct, la jointure ET / OU existante reste modifiable.
+- **Colonnes, tri et limite** : séparateur de 4 px à la couleur de Krakie, zone repliable (titre, nombre de colonnes et indicateur seuls quand elle est repliée). L'état est mémorisé dans le navigateur ; déplié tant qu'aucune colonne n'est choisie.
+- **Menu de gauche** : titre de catégorie dans le turquoise du mot « Forge » du logo ; pastilles 1 à 4 plus grandes (22 px) en violet clair, chiffre gras sombre.
+- Décision D-L76-01 (à confirmer par Jerem).
+
+## L75 : individus chargés à la demande (déc. 2026) {#l75-individus}
+
+- **Recherche libre** : dans « modèles fabriqués par renault ou toyota », les marques sont reconnues comme des individus connus (chargés une fois pour la classe attendue par la relation, gardés pour la session) ; le SPARQL affiché utilise `VALUES` au lieu d'une expression régulière. Mot inconnu : la recherche par texte reste le repli.
+- **Écran Requêtes** : les mots reconnus comme individus sont marqués, les individus de la classe attendue sont proposés après « fabriqué par », un bouton « Rafraîchir les individus » recharge depuis la source, et deux individus de même libellé donnent un choix à faire (jamais une devinette).
+- **Sécurité** : le chargement passe par les mêmes contrôles que l'exécution des requêtes (projet, rôle, endpoint nommé, lecture seule, bornes, débit) ; libellés et IRI venant de la source traités comme non fiables ; au-delà de 20 000 individus par classe, recherche par préfixe à la demande.
+- Contrat QGI 0.3.0 (vocabulaire, analyse, arbre, événements). Décision D-L75-01 (à confirmer).
+
 ## L72 : cœur TypeScript du composant QGI (déc. 2026) {#l72-qgi-coeur-ts}
 
 Aucun changement visible dans OntoForge : les écrans n'utilisent pas encore le nouveau paquet.

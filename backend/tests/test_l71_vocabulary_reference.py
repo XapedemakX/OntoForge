@@ -38,7 +38,7 @@ def vocab() -> Vocabulary:
 
 # ---- 1. dépendances : le module d'analyse ne voit ni rdflib ni le modèle de projet ------------------------------------------
 
-PURE = ["ontoforge.queries.search", "ontoforge.queries.guided", "ontoforge.queries.vocabulary", "ontoforge.queries.paths",
+PURE = ["ontoforge.queries.search", "ontoforge.queries.guided", "ontoforge.queries.vocabulary", "ontoforge.queries.paths", "ontoforge.queries.individuals",
         "ontoforge.queries.predefined"]
 FORBIDDEN = ["rdflib", "pyoxigraph", "pyshacl", "owlrl", "fastapi", "ontoforge.core.onto_model", "ontoforge.core.shapes_model",
              "ontoforge.core.pg_model", "ontoforge.queries.builder", "ontoforge.queries.nl", "ontoforge.queries.options",

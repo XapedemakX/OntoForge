@@ -6,6 +6,7 @@
 import { ANALYSIS, OWL, RDFS, localName } from './text.js'
 import { QgiError } from './errors.js'
 import { pyStrip, sortedBy, sortedStr } from './py.js'
+import { toAscii } from './text.js'
 
 export type Iri = string
 export type ValueKind = 'text' | 'number' | 'date' | 'boolean' | 'other'
@@ -26,6 +27,17 @@ export interface Edge { property: Iri; inverse: boolean; targets: Iri[]; targets
 export interface Navigation {
   outgoing: Edge[]; incoming: Edge[]; attributes: Iri[]; subclasses?: Iri[]; attribute_kinds?: Record<Iri, ValueKind>
 }
+/** L75 : individus d'une classe chargés à la demande (forme `individual_set` du contrat). */
+export interface IndividualItem { iri: Iri; labels: Record<string, string>; alt_labels?: Record<string, string[]> }
+export interface IndividualSet { items: IndividualItem[]; total: number; complete: boolean; looked_up?: string[] }
+interface IndividualIndex { src: IndividualSet; keys: Map<string, Iri[]>; items: Map<Iri, IndividualItem> }
+
+/** Clé de rapprochement d'un mot tapé et d'un libellé d'individu (référence : `vocabulary.individual_key`) : NFC, ASCII, minuscules,
+ *  suites de lettres et de chiffres séparées par une espace. Vide : jamais rapproché d'un individu. */
+export function individualKey(text: string): string {
+  return (toAscii(text.normalize('NFC')).toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ')
+}
+
 export interface VocabularyDocument {
   contract_version: string
   source: { name: string; iri?: string | null; version?: string | null }
@@ -37,6 +49,7 @@ export interface VocabularyDocument {
   values: (IndividualValue | LiteralValue)[]
   datatypes?: Iri[]
   navigation: Record<Iri, Navigation>
+  individuals?: Record<Iri, IndividualSet>
 }
 
 export interface TargetClasses {
@@ -90,16 +103,22 @@ export class Vocabulary {
   readonly doc: VocabularyDocument
   readonly lang: string
   private readonly s: Shared
+  /** L75 : individus chargés par classe et leurs index (partagés entre langues d'une même vue) */
+  readonly loaded: Record<Iri, IndividualSet>
+  private readonly ikeys: Map<Iri, IndividualIndex>
 
   /**
    * Charge un document de vocabulaire. Contrôles légers de forme et de taille (le schéma complet est vérifié par
    * `validateVocabulary` de `@qgi/core/schema`, facultatif) ; aucun champ n'est réordonné.
    */
-  constructor(doc: VocabularyDocument | Record<string, unknown>, lang = 'fr', limits: Partial<VocabularyLimits> = {}, shared?: Shared) {
+  constructor(doc: VocabularyDocument | Record<string, unknown>, lang = 'fr', limits: Partial<VocabularyLimits> = {}, shared?: Shared, ikeys?: Map<Iri, IndividualIndex>) {
     if (!isObj(doc)) throw new QgiError('invalid-vocabulary', 'document de vocabulaire : objet attendu')
     this.doc = doc as unknown as VocabularyDocument
     this.lang = lang
     this.s = shared ?? Vocabulary.build(doc, { ...DEFAULT_VOCABULARY_LIMITS, ...limits })
+    const ind = (doc as Record<string, unknown>).individuals
+    this.loaded = isObj(ind) ? (ind as Record<Iri, IndividualSet>) : {}
+    this.ikeys = ikeys ?? new Map()
   }
 
   /** Lit un vocabulaire depuis un texte JSON, taille bornée (`maxBytes`, 8 Mio par défaut). */
@@ -165,7 +184,54 @@ export class Vocabulary {
 
   /** Même vocabulaire (index partagés), autre langue de libellés. */
   withLang(lang: string): Vocabulary {
-    return lang === this.lang ? this : new Vocabulary(this.doc, lang, {}, this.s)
+    return lang === this.lang ? this : new Vocabulary(this.doc, lang, {}, this.s, this.ikeys)
+  }
+
+  // ---------------------------------------------------------------------------------------------- individus chargés (L75)
+
+  /** Même vocabulaire (index partagés) enrichi des individus `loaded` (clé = IRI de classe). Ne modifie pas ce vocabulaire. */
+  withIndividuals(loaded: Record<Iri, IndividualSet>): Vocabulary {
+    const merged = { ...(this.doc.individuals ?? {}), ...loaded }
+    return new Vocabulary({ ...this.doc, individuals: merged }, this.lang, {}, this.s, new Map(this.ikeys))
+  }
+
+  loadedSet(cls: Iri): IndividualSet | undefined {
+    return Object.prototype.hasOwnProperty.call(this.loaded, cls) ? this.loaded[cls] : undefined
+  }
+
+  individualIndex(cls: Iri): IndividualIndex {
+    const entry = Object.prototype.hasOwnProperty.call(this.loaded, cls) ? this.loaded[cls] : undefined
+    if (entry === undefined) return { src: { items: [], total: 0, complete: false }, keys: new Map(), items: new Map() }
+    const hit = this.ikeys.get(cls)
+    if (hit && hit.src === entry) return hit
+    const keys = new Map<string, Iri[]>()
+    const items = new Map<Iri, IndividualItem>()
+    for (const it of entry.items) {
+      items.set(it.iri, it)
+      for (const t of Vocabulary.terms(it, false)) {
+        const k = individualKey(t)
+        if (!k) continue
+        const l = keys.get(k)
+        if (!l) keys.set(k, [it.iri])
+        else if (!l.includes(it.iri)) l.push(it.iri)
+      }
+    }
+    const out = { src: entry, keys, items }
+    this.ikeys.set(cls, out)
+    return out
+  }
+
+  /** Individus chargés de `cls` dont un libellé a la même clé que `text` : [{iri, label}]. */
+  individualCandidates(cls: Iri, text: string): { iri: Iri; label: string }[] {
+    const k = individualKey(text)
+    if (!k) return []
+    const ix = this.individualIndex(cls)
+    return (ix.keys.get(k) ?? []).map((i) => ({ iri: i, label: this.itemLabel(ix.items.get(i) as IndividualItem) }))
+  }
+
+  itemLabel(e: IndividualItem): string {
+    const labels = e.labels ?? {}
+    return labels[this.lang] || labels.en || labels[''] || Object.values(labels)[0] || localName(e.iri)
   }
 
   get prefixes(): Map<string, string> { return this.s.prefixes }
@@ -203,8 +269,8 @@ export class Vocabulary {
   }
 
   /** Termes de recherche d'une entité : libellés (toutes langues), nom local, libellés alternatifs ; sans doublon ni vide. */
-  static terms(e: Entity): string[] {
-    const ts = [...Object.values(e.labels ?? {}), localName(e.iri)]
+  static terms(e: Entity, withLocal = true): string[] {
+    const ts = [...Object.values(e.labels ?? {}), ...(withLocal ? [localName(e.iri)] : [])]
     for (const xs of Object.values(e.alt_labels ?? {})) ts.push(...xs)
     return Array.from(new Set(ts.filter((t) => t && pyStrip(t) !== '')))
   }

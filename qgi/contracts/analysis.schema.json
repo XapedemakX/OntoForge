@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "urn:qgi:contracts:analysis",
  "title": "QGI free-sentence analysis",
- "description": "Résultat de l'analyse d'une phrase libre par le cœur (référence : backend/ontoforge/queries/search.py::parse, Analysis.to_json ; L71). Positions des jetons dans le texte normalisé NFC et tronqué à max_text : start / end en points de code (Python, compatibilité des écrans actuels d'OntoForge) et start_utf16 / end_utf16 en unités de code UTF-16 (JavaScript : à utiliser par le cœur TypeScript). Notes : code stable snake_case, paramètres typés, texte localisé dérivé du code (comparer les codes, jamais les textes). L'API HTTP d'OntoForge rend en plus notes en texte seul (écrans actuels) et place les objets dans notes_detail.",
+ "description": "Résultat de l'analyse d'une phrase libre par le cœur (référence : backend/ontoforge/queries/search.py::parse, Analysis.to_json ; L71). Positions des jetons dans le texte normalisé NFC et tronqué à max_text : start / end en points de code (Python, compatibilité des écrans actuels d'OntoForge) et start_utf16 / end_utf16 en unités de code UTF-16 (JavaScript : à utiliser par le cœur TypeScript). Notes : code stable snake_case, paramètres typés, texte localisé dérivé du code (comparer les codes, jamais les textes). L'API HTTP d'OntoForge rend en plus notes en texte seul (écrans actuels) et place les objets dans notes_detail. L75 (0.3.0) : `individual_requests` (classes dont des individus aideraient : l'hôte les charge puis relance l'analyse avec le vocabulaire enrichi, voir vocabulary.schema.json « individuals ») et `individual_choices` (mots qui désignent plusieurs individus de la classe : l'analyse ne devine pas, l'hôte propose le choix et relance avec `picks`).",
  "type": "object",
  "required": [
   "contract_version",
@@ -58,6 +58,85 @@
     "string",
     "null"
    ]
+  },
+  "individual_requests": {
+   "type": "array",
+   "maxItems": 20,
+   "description": "L75 : individus à charger pour lever un repli sur une expression régulière. Vide ou absent : rien à charger.",
+   "items": {
+    "type": "object",
+    "required": [
+     "class",
+     "terms"
+    ],
+    "properties": {
+     "class": {
+      "type": "string",
+      "description": "IRI de la classe attendue à cette position (portée de la relation ou classe citée)"
+     },
+     "terms": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "description": "mots tapés à rapprocher (recherche par préfixe si la classe dépasse le seuil)"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "individual_choices": {
+   "type": "array",
+   "maxItems": 20,
+   "description": "L75 : ambiguïtés non résolues (au moins deux individus de même libellé dans la classe).",
+   "items": {
+    "type": "object",
+    "required": [
+     "text",
+     "key",
+     "class",
+     "candidates"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "key": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "clé de repli du mot (ASCII minuscule, mots séparés par une espace) : celle de `picks`"
+     },
+     "class": {
+      "type": "string"
+     },
+     "candidates": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 20,
+      "items": {
+       "type": "object",
+       "required": [
+        "iri",
+        "label"
+       ],
+       "properties": {
+        "iri": {
+         "type": "string"
+        },
+        "label": {
+         "type": "string",
+         "maxLength": 300
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false
+   }
   }
  },
  "additionalProperties": false,
@@ -154,7 +233,9 @@
       "ignored_characters",
       "result_widened",
       "value_not_searchable",
-      "analysis_error"
+      "analysis_error",
+      "individual_resolved",
+      "ambiguous_individual"
      ]
     },
     "params": {
@@ -454,6 +535,68 @@
          "message": {
           "type": "string",
           "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "individual_resolved"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "text",
+         "label"
+        ],
+        "properties": {
+         "text": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "label": {
+          "type": "string",
+          "maxLength": 300
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "code": {
+        "const": "ambiguous_individual"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "type": "object",
+        "required": [
+         "text",
+         "count"
+        ],
+        "properties": {
+         "text": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "count": {
+          "type": "integer",
+          "minimum": 2
          }
         },
         "additionalProperties": false

@@ -25,7 +25,7 @@ export interface Step {
 }
 export interface Filter {
   var: string; kind: FilterKind; property_iri: string | null; value: Json; value2: Json; values: Json[]; lang: string | null
-  datatype: string | null; is_iri: boolean; case_insensitive: boolean; negate: boolean; fold: boolean
+  datatype: string | null; is_iri: boolean; case_insensitive: boolean; negate: boolean; as_values: boolean; fold: boolean
 }
 export interface PathHop { property_iri: string; inverse: boolean; to_class_iri: string | null }
 export interface Cond {
@@ -154,7 +154,7 @@ export function readFilter(v: unknown, path: string): Filter {
     var: reqStr(o, 'var', path), kind: kind as FilterKind, property_iri: optStr(o, 'property_iri', path),
     value: json(o.value), value2: json(o.value2), values: arr(o, 'values', path).map(json), lang: optStr(o, 'lang', path),
     datatype: optStr(o, 'datatype', path), is_iri: bool(o, 'is_iri', false, path),
-    case_insensitive: bool(o, 'case_insensitive', true, path), negate: bool(o, 'negate', false, path), fold: bool(o, 'fold', false, path),
+    case_insensitive: bool(o, 'case_insensitive', true, path), negate: bool(o, 'negate', false, path), as_values: bool(o, 'as_values', false, path), fold: bool(o, 'fold', false, path),
   }
 }
 
@@ -502,6 +502,8 @@ export function toSparql(input: QueryTree | unknown, vocab: Vocabulary | null = 
       const line = `?${f.var} ${t.iri(f.property_iri)} ?${v} .`
       if (!g.req.includes(line)) g.req.push(line)
       g.flt.push(filterLine(f, '?' + v, t, onto))
+    } else if (f.kind === 'in_values' && f.as_values && f.is_iri && !f.negate && f.values.length) {
+      g.req.push(`VALUES ?${f.var} { ${f.values.map((x) => t.iri(String(x))).join(' ')} }`)   // L75 : IRI validées par `Terms.iri`
     } else g.flt.push(filterLine(f, '?' + f.var, t, onto))
   })
   const lg = new Logic(t, names, onto, q.subclasses)

@@ -60,6 +60,7 @@ class QFilter(BaseModel):
     is_iri: bool = False  # les valeurs sont des IRIs
     case_insensitive: bool = True
     negate: bool = False
+    as_values: bool = False  # L75 : in_values sur des IRI sans propriété (individus résolus) rendu par `VALUES ?var { … }` au lieu de FILTER … IN
     fold: bool = False  # L69 : « contient » / « égal à » sur du texte, casse ET accents ignorés (même repli que la recherche libre L68)
 
 
@@ -421,6 +422,8 @@ def to_sparql(q: GuidedQuery, vocab: "Optional[Vocabulary]" = None, prefixes: Op
             if line not in g.req:
                 g.req.append(line)
             g.flt.append(_filter(f, "?" + v, t, onto))
+        elif f.kind == "in_values" and f.as_values and f.is_iri and not f.negate and f.values:
+            g.req.append(f"VALUES ?{f.var} {{ {' '.join(t.iri(str(x)) for x in f.values)} }}")   # L75 : IRI validées par `_Terms.iri`
         else:
             g.flt.append(_filter(f, "?" + f.var, t, onto))
     # L69 : arbre ET / OU / NON d'une variable -> une expression FILTER parenthésée dans le groupe de la variable

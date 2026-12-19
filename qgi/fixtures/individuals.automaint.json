@@ -1,0 +1,5188 @@
+{
+ "cases": [
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Renault",
+       "text": "renault"
+      },
+      "text": "« renault » reconnu comme individu : Renault."
+     },
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Toyota",
+       "text": "toyota"
+      },
+      "text": "« toyota » reconnu comme individu : Toyota."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+      "label": "Renault",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 39,
+      "end_utf16": 39,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+      "label": "Toyota",
+      "role": "value",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "id": "l75-resolved-two",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_renault am:brand_toyota }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_renault",
+       "https://w3id.org/ontoforge/automaint#brand_toyota"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_renault"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_toyota"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Renault",
+       "text": "renault"
+      },
+      "text": "« renault » reconnu comme individu : Renault."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "quels",
+      "use": null
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Modèle de véhicule",
+      "role": "class",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "modèles",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "sont",
+      "use": null
+     },
+     {
+      "end": 28,
+      "end_utf16": 28,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "fabriqués",
+      "use": "step"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 29,
+      "start_utf16": 29,
+      "text": "par",
+      "use": null
+     },
+     {
+      "end": 40,
+      "end_utf16": 40,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+      "label": "Renault",
+      "role": "value",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "renault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-resolved-one-fr",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "fr",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_renault }\n}\nLIMIT 200\n",
+   "text": "quels modèles sont fabriqués par renault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_renault"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Citroën",
+       "text": "Citroen"
+      },
+      "text": "« Citroen » reconnu comme individu : Citroën."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 6,
+      "end_utf16": 6,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "models",
+      "use": "root"
+     },
+     {
+      "end": 11,
+      "end_utf16": 11,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 7,
+      "start_utf16": 7,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 14,
+      "end_utf16": 14,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 12,
+      "start_utf16": 12,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 22,
+      "end_utf16": 22,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+      "label": "Citroën",
+      "role": "value",
+      "start": 15,
+      "start_utf16": 15,
+      "text": "Citroen",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_c3"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "id": "l75-resolved-accent",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_citroen }\n}\nLIMIT 200\n",
+   "text": "models made by Citroen",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_citroen"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Toyota",
+       "text": "Toyota"
+      },
+      "text": "« Toyota » reconnu comme individu : Toyota."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "label": "Brand",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "brand",
+      "use": "root"
+     },
+     {
+      "end": 12,
+      "end_utf16": 12,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+      "label": "Toyota",
+      "role": "value",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "Toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#brand_toyota"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "id": "l75-resolved-class-adjacent",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand\nWHERE {\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_toyota }\n}\nLIMIT 200\n",
+   "text": "brand Toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_toyota"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+     "var": "brand"
+    },
+    "select": [],
+    "steps": [],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Renault",
+       "text": "renault"
+      },
+      "text": "« renault » reconnu comme individu : Renault."
+     },
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Toyota",
+       "text": "toyota"
+      },
+      "text": "« toyota » reconnu comme individu : Toyota."
+     },
+     {
+      "code": "and_read_as_or",
+      "params": {},
+      "text": "« et » entre deux valeurs compris comme « l'une ou l'autre »."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+      "label": "Renault",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 33,
+      "end_utf16": 33,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "and",
+      "use": "filter"
+     },
+     {
+      "end": 40,
+      "end_utf16": 40,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+      "label": "Toyota",
+      "role": "value",
+      "start": 34,
+      "start_utf16": 34,
+      "text": "toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "id": "l75-resolved-and-read-as-or",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_renault am:brand_toyota }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault and toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_renault",
+       "https://w3id.org/ontoforge/automaint#brand_toyota"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_renault"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_toyota"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 39,
+      "end_utf16": 39,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "id": "l75-not-loaded",
+   "individual_choices": [],
+   "individual_requests": [
+    {
+     "class": "https://w3id.org/ontoforge/automaint#Brand",
+     "terms": [
+      "renault",
+      "toyota"
+     ]
+    }
+   ],
+   "individuals": {},
+   "lang": "en",
+   "picks": null,
+   "set": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "renault",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "toyota",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "zorglub",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "id": "l75-unknown-word-complete-set",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by zorglub",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 40,
+      "end_utf16": 40,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "zorglub",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-mixed-known-unknown",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      }
+     ],
+     "total": 14
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "real",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or zorglub",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "renault",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "zorglub",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-empty-class",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [],
+     "total": 0
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "empty",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "ambiguous_individual",
+      "params": {
+       "count": 2,
+       "text": "renault"
+      },
+      "text": "« renault » désigne 2 individus de la classe : choisissez-en un (repli sur la recherche par texte)."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-ambiguous",
+   "individual_choices": [
+    {
+     "candidates": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "label": "Renault"
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+       "label": "Renault"
+      }
+     ],
+     "class": "https://w3id.org/ontoforge/automaint#Brand",
+     "key": "renault",
+     "text": "renault"
+    }
+   ],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+       "labels": {
+        "en": "Renault"
+       }
+      }
+     ],
+     "total": 15
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "ambiguous",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Renault",
+       "text": "renault"
+      },
+      "text": "« renault » reconnu comme individu : Renault."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+      "label": "Renault",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "id": "l75-ambiguous-picked",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+       "labels": {
+        "en": "Renault"
+       }
+      }
+     ],
+     "total": 15
+    }
+   },
+   "lang": "en",
+   "picks": {
+    "renault": "https://w3id.org/ontoforge/automaint#brand_renault_2"
+   },
+   "set": "ambiguous",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_renault_2 }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_renault_2"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "ambiguous_individual",
+      "params": {
+       "count": 2,
+       "text": "renault"
+      },
+      "text": "« renault » désigne 2 individus de la classe : choisissez-en un (repli sur la recherche par texte)."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-ambiguous-bad-pick",
+   "individual_choices": [
+    {
+     "candidates": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "label": "Renault"
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+       "label": "Renault"
+      }
+     ],
+     "class": "https://w3id.org/ontoforge/automaint#Brand",
+     "key": "renault",
+     "text": "renault"
+    }
+   ],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_bosch",
+       "labels": {
+        "": "Bosch",
+        "fr": "Bosch"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_brembo",
+       "labels": {
+        "": "Brembo",
+        "fr": "Brembo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_citroen",
+       "labels": {
+        "": "Citroën",
+        "fr": "Citroën"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "": "Dacia",
+        "fr": "Dacia"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_denso",
+       "labels": {
+        "": "Denso",
+        "fr": "Denso"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_hyundai",
+       "labels": {
+        "": "Hyundai",
+        "fr": "Hyundai"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+       "labels": {
+        "": "Mann-Filter",
+        "fr": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_michelin",
+       "labels": {
+        "": "Michelin",
+        "fr": "Michelin"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_ngk",
+       "labels": {
+        "": "NGK",
+        "fr": "NGK"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_peugeot",
+       "labels": {
+        "": "Peugeot",
+        "fr": "Peugeot"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_valeo",
+       "labels": {
+        "": "Valeo",
+        "fr": "Valeo"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_varta",
+       "labels": {
+        "": "Varta",
+        "fr": "Varta"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault_2",
+       "labels": {
+        "en": "Renault"
+       }
+      }
+     ],
+     "total": 15
+    }
+   },
+   "lang": "en",
+   "picks": {
+    "renault": "http://x/y"
+   },
+   "set": "ambiguous",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 39,
+      "end_utf16": 39,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "id": "l75-over-threshold-asks-prefix",
+   "individual_choices": [],
+   "individual_requests": [
+    {
+     "class": "https://w3id.org/ontoforge/automaint#Brand",
+     "terms": [
+      "renault",
+      "toyota"
+     ]
+    }
+   ],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": false,
+     "items": [],
+     "total": 25000
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "over_threshold",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "renault",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "toyota",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Renault",
+       "text": "renault"
+      },
+      "text": "« renault » reconnu comme individu : Renault."
+     },
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Toyota",
+       "text": "toyota"
+      },
+      "text": "« toyota » reconnu comme individu : Toyota."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+      "label": "Renault",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 39,
+      "end_utf16": 39,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+      "label": "Toyota",
+      "role": "value",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 3,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 3,
+    "truncated": false
+   },
+   "id": "l75-over-threshold-found",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": false,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      }
+     ],
+     "looked_up": [
+      "renault",
+      "toyota"
+     ],
+     "total": 25000
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "prefix_found",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_renault am:brand_toyota }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_renault",
+       "https://w3id.org/ontoforge/automaint#brand_toyota"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_renault"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": true,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": false,
+         "is_iri": true,
+         "kind": "in_values",
+         "lang": null,
+         "negate": false,
+         "property_iri": null,
+         "value": null,
+         "value2": null,
+         "values": [
+          "https://w3id.org/ontoforge/automaint#brand_toyota"
+         ],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "zorglub",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "id": "l75-over-threshold-none",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": false,
+     "items": [],
+     "looked_up": [
+      "zorglub"
+     ],
+     "total": 25000
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "prefix_none",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by zorglub",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 40,
+      "end_utf16": 40,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "zorglub",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 2,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_megane_e"
+    ],
+    "rows": 2,
+    "truncated": false
+   },
+   "id": "l75-over-threshold-partial",
+   "individual_choices": [],
+   "individual_requests": [
+    {
+     "class": "https://w3id.org/ontoforge/automaint#Brand",
+     "terms": [
+      "zorglub"
+     ]
+    }
+   ],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": false,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "": "Renault",
+        "fr": "Renault"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "": "Toyota",
+        "fr": "Toyota"
+       }
+      }
+     ],
+     "looked_up": [
+      "renault",
+      "toyota"
+     ],
+     "total": 25000
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "prefix_found",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by renault or zorglub",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "renault",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "zorglub",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "ignored_characters",
+      "params": {
+       "characters": "}#"
+      },
+      "text": "Caractères non pris en compte : }#"
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 28,
+      "end_utf16": 28,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "Toyota",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 31,
+      "start_utf16": 31,
+      "text": ";",
+      "use": "filter"
+     },
+     {
+      "end": 37,
+      "end_utf16": 37,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "DROP",
+      "use": "filter"
+     },
+     {
+      "end": 41,
+      "end_utf16": 41,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 38,
+      "start_utf16": 38,
+      "text": "ALL",
+      "use": null
+     }
+    ],
+    "unmatched": [],
+    "widened": true
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "id": "l75-hostile-label-quote",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "en": "Toyota\"} ; DROP ALL #"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "en": "R.nault .* \\u0041\n"
+       }
+      },
+      {
+       "alt_labels": {
+        "en": [
+         "MANN Filter",
+         "Œuvre"
+        ]
+       },
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "en": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_x",
+       "labels": {
+        "en": "日本"
+       }
+      }
+     ],
+     "total": 4
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_labels",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*|d[̀-ͯ]*r[̀-ͯ]*[oôöóòõ][̀-ͯ]*p[̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by Toyota\"} ; DROP ALL #",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*|d[̀-ͯ]*r[̀-ͯ]*[oôöóòõ][̀-ͯ]*p[̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "Toyota",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "DROP",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 23,
+      "end_utf16": 23,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "r",
+      "use": "filter"
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 24,
+      "start_utf16": 24,
+      "text": "nault",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "id": "l75-hostile-label-regex-chars",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "en": "Toyota\"} ; DROP ALL #"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "en": "R.nault .* \\u0041\n"
+       }
+      },
+      {
+       "alt_labels": {
+        "en": [
+         "MANN Filter",
+         "Œuvre"
+        ]
+       },
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "en": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_x",
+       "labels": {
+        "en": "日本"
+       }
+      }
+     ],
+     "total": 4
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_labels",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*\\\\s+[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by r.nault",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "r[̀-ͯ]*\\s+[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Mann-Filter",
+       "text": "mann filter"
+      },
+      "text": "« mann filter » reconnu comme individu : Mann-Filter."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 26,
+      "end_utf16": 26,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+      "label": "Mann-Filter",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "mann",
+      "use": "filter"
+     },
+     {
+      "end": 33,
+      "end_utf16": 33,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+      "label": "Mann-Filter",
+      "role": "value",
+      "start": 27,
+      "start_utf16": 27,
+      "text": "filter",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_duster"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "id": "l75-separators-in-label",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "en": "Toyota\"} ; DROP ALL #"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "en": "R.nault .* \\u0041\n"
+       }
+      },
+      {
+       "alt_labels": {
+        "en": [
+         "MANN Filter",
+         "Œuvre"
+        ]
+       },
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "en": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_x",
+       "labels": {
+        "en": "日本"
+       }
+      }
+     ],
+     "total": 4
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_labels",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_dacia }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by mann filter",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_dacia"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "individual_resolved",
+      "params": {
+       "label": "Mann-Filter",
+       "text": "oeuvre"
+      },
+      "text": "« oeuvre » reconnu comme individu : Mann-Filter."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 28,
+      "end_utf16": 28,
+      "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+      "label": "Mann-Filter",
+      "role": "value",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "oeuvre",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_duster"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "id": "l75-ligature-alt-label",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "en": "Toyota\"} ; DROP ALL #"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "en": "R.nault .* \\u0041\n"
+       }
+      },
+      {
+       "alt_labels": {
+        "en": [
+         "MANN Filter",
+         "Œuvre"
+        ]
+       },
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "en": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_x",
+       "labels": {
+        "en": "日本"
+       }
+      }
+     ],
+     "total": 4
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_labels",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  VALUES ?brand { am:brand_dacia }\n}\nLIMIT 200\n",
+   "text": "vehicle model made by oeuvre",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": true,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": true,
+      "kind": "in_values",
+      "lang": null,
+      "negate": false,
+      "property_iri": null,
+      "value": null,
+      "value2": null,
+      "values": [
+       "https://w3id.org/ontoforge/automaint#brand_dacia"
+      ],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": "root"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 24,
+      "end_utf16": 24,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "日本",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "id": "l75-non-latin",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_toyota",
+       "labels": {
+        "en": "Toyota\"} ; DROP ALL #"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_renault",
+       "labels": {
+        "en": "R.nault .* \\u0041\n"
+       }
+      },
+      {
+       "alt_labels": {
+        "en": [
+         "MANN Filter",
+         "Œuvre"
+        ]
+       },
+       "iri": "https://w3id.org/ontoforge/automaint#brand_dacia",
+       "labels": {
+        "en": "Mann-Filter"
+       }
+      },
+      {
+       "iri": "https://w3id.org/ontoforge/automaint#brand_x",
+       "labels": {
+        "en": "日本"
+       }
+      }
+     ],
+     "total": 4
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_labels",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"日本\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "vehicle model made by 日本",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "日本",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "analysis_error",
+      "params": {
+       "message": "IRI invalide ou dangereuse : 'http://x/a> } DROP ALL #'."
+      },
+      "text": "IRI invalide ou dangereuse : 'http://x/a> } DROP ALL #'."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": null,
+      "label": null,
+      "role": "",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "vehicle",
+      "use": null
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": null,
+      "label": null,
+      "role": "",
+      "start": 8,
+      "start_utf16": 8,
+      "text": "model",
+      "use": null
+     },
+     {
+      "end": 18,
+      "end_utf16": 18,
+      "iri": null,
+      "label": null,
+      "role": "",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "made",
+      "use": null
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "",
+      "start": 19,
+      "start_utf16": 19,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "",
+      "start": 22,
+      "start_utf16": 22,
+      "text": "renault",
+      "use": null
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": null,
+   "id": "l75-hostile-iri",
+   "individual_choices": [],
+   "individual_requests": [],
+   "individuals": {
+    "https://w3id.org/ontoforge/automaint#Brand": {
+     "complete": true,
+     "items": [
+      {
+       "iri": "http://x/a> } DROP ALL #",
+       "labels": {
+        "en": "Renault"
+       }
+      }
+     ],
+     "total": 1
+    }
+   },
+   "lang": "en",
+   "picks": null,
+   "set": "hostile_iri",
+   "sparql": null,
+   "text": "vehicle model made by renault",
+   "tree": null,
+   "tree_logic": null
+  }
+ ],
+ "contract_version": "0.3.0",
+ "dataset": "automaint + automaint-demo-data",
+ "kind": "individuals",
+ "row_semantics": "voir free-sentences"
+}
