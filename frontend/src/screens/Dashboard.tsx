@@ -92,7 +92,7 @@ export function Dashboard({ p, setP, target }: ScreenProps) {
       <div className="page-head"><div><h1>{t('dash.title')}</h1><div className="sub">{t('dash.subtitle', { name: p.name })}</div></div></div>
 
       <section className={`next ${next.pose}`} aria-label={t('dash.next')} data-tour="dash-next">
-        <Krakie pose={genBusy ? 'forge' : trophy ? 'trophee' : next.pose} size={96} title="Krakie" />
+        <Krakie pose={genBusy ? 'forge' : trophy ? 'trophee' : next.pose} size={96} title="Krakie" presence="guide" />
         <div className="bubble">
           <h2>{next.title}</h2>
           <p>{next.text}</p>

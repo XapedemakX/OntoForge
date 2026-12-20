@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'export OGS : ce que c'est et ce qu'il laisse de côté | OntoForge</title>
+<meta name="description" content="Pour une cible Neo4j, OntoForge génère un DDL Cypher et peut maintenant exporter aussi le même schéma dans la Neo4j Ontology Graph Specification, OGS.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="L'export OGS : ce que c'est et ce qu'il laisse de côté | OntoForge">
+<meta property="og:description" content="Pour une cible Neo4j, OntoForge génère un DDL Cypher et peut maintenant exporter aussi le même schéma dans la Neo4j Ontology Graph Specification, OGS.">
+<meta property="og:image" content="../../assets/og-fr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge : capture de l'éditeur et Krakie, la mascotte.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="../../fr/blog/export-ogs-neo4j.html">
+<link rel="alternate" hreflang="en" href="../../blog/ogs-export-neo4j.html">
+<link rel="alternate" hreflang="x-default" href="../../blog/ogs-export-neo4j.html">
+<link rel="icon" href="../../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../fr/index.html" aria-label="OntoForge, accueil">
+      <img src="../../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html" aria-current="page">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../../blog/ogs-export-neo4j.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Basculer le thème clair ou sombre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <article class="post">
+    <div class="wrap narrow">
+      <p class="post-meta"><span class="badge">Brouillon, non publié</span> Pilier P4 · Curiosity et Neo4j</p>
+      <h1>L'export OGS&nbsp;: ce que c'est, ce qu'OntoForge en fait, ce qu'il laisse de côté</h1>
+      <p class="post-meta">Équipe OntoForge · 6 min de lecture</p>
+      <div class="prose">
+        <p>Pour une cible Neo4j, OntoForge génère un DDL Cypher et peut maintenant exporter aussi le même schéma dans la Neo4j Ontology Graph Specification, OGS. Le DDL, c'est <code>schema.cypher</code>, plus des requêtes d'ingestion et de validation. Cet article dit ce qu'est ce format, ce que l'export contient, ce qu'il perd d'OWL et de SHACL, et pourquoi il se place à côté du DDL sans le remplacer.</p>
+        <p>Deux limites d'abord. L'export va dans un seul sens&nbsp;: OntoForge n'a pas d'import OGS. Et OntoForge n'est affilié en rien à Neo4j. Les règles citées (<code>C07</code>, <code>O06</code>) viennent du catalogue de transposition, dans <code>docs/guide/regles.md</code>.</p>
+        <h2>Ce qu'est l'OGS</h2>
+        <p>L'OGS est un document YAML ou JSON qui décrit le schéma d'un property graph&nbsp;: nœuds, relations, propriétés typées, contraintes et index. Neo4j le publie comme une spécification. OntoForge vise la version 3.0.0, que le dépôt de la spécification distribue sous licence Apache 2.0 (nous avons lu son fichier <code>LICENSE</code> le 19 décembre 2026).</p>
+        <p>C'est un schéma de property graph, ni RDF ni OWL&nbsp;: aucun champ pour une classe équivalente ou une propriété transitive. Il est aussi strict&nbsp;: la documentation dit qu'un champ qu'il ne définit pas est «&nbsp;not allowed&nbsp;». Le format bouge vite. L'annonce du 5 novembre citait les versions 1.0.0 et 1.1.0, la version courante est la 3.0.0. Dans notre code, le numéro de version est une constante unique.</p>
+        <h2>Ce qu'OntoForge exporte</h2>
+        <p>Avec la cible Neo4j, un panneau apparaît sous le dossier de justification. Vous choisissez YAML ou JSON, générez un aperçu, lisez les avertissements, puis copiez ou téléchargez <code>&lt;nom&gt;.ogs.yaml</code>. L'export est en lecture seule&nbsp;: il n'écrit rien dans le projet ni dans son historique.</p>
+        <p>La correspondance est courte&nbsp;:</p>
+        <ul><li>une classe devient un nœud, et les labels de ses ancêtres vont dans <code>implied</code>&nbsp;;</li><li>une propriété objet devient une relation avec un <code>from</code> et un <code>to</code>&nbsp;;</li><li>une propriété de données devient une propriété typée&nbsp;;</li><li>clé, unicité, existence et type deviennent des contraintes, et les index deviennent des index.</li></ul>
+        <p>Les noms sont ceux de <code>schema.cypher</code>&nbsp;: les deux fichiers décrivent un même modèle. Une exception&nbsp;: un index plein texte sur plusieurs labels est scindé par label, parce que le format l'exige. Un avertissement le dit.</p>
+        <p>Voici un extrait de l'exemple automaint, dans <code>docs/exemples/ogs/automaint.ogs.yaml</code>&nbsp;:</p>
+        <pre><code>applies-to-model:
+  type: APPLIES_TO_MODEL
+  from:
+    node: recall
+    min_count: 1
+  to:
+    node: vehicle-model</code></pre>
+        <p>Dans l'ontologie source, un rappel concerne au moins un modèle de véhicule (<code>Recall ⊑ appliesToModel min 1</code>). L'export l'écrit comme une borne basse de 1 du côté <code>recall</code>.</p>
+        <h2>Ce qu'on perd d'OWL et de SHACL</h2>
+        <p>L'export porte un bloc d'avertissements, dans l'interface et dans le document (<code>extensions.custom.ontoforge.warnings</code>). Chaque point y est classé&nbsp;: perdu, approximé ou à savoir. La page Interoperability de la spécification liste ce que le format ne porte pas.</p>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Dans votre ontologie</th><th scope="col">Dans l'OGS</th><th scope="col">Ce que fait OntoForge</th></tr></thead><tbody><tr><td>Disjonction de classes (<code>C07</code>)</td><td>aucun champ</td><td>avertissement «&nbsp;perdu&nbsp;»&nbsp;; le constat reste dans le rapport de transposition</td></tr><tr><td>Propriété transitive (<code>O06</code>)</td><td>aucun champ</td><td>idem</td></tr><tr><td>Équivalence, union, restrictions, individus, inférence</td><td>non couverts&nbsp;: OWL est hors périmètre</td><td>listés dans les avertissements&nbsp;; le rapport garde le détail</td></tr><tr><td><code>sh:not</code>, <code>sh:and</code>, <code>sh:or</code>, cardinalité qualifiée, SHACL-SPARQL, sévérité</td><td>aucun champ</td><td>listés dans les avertissements</td></tr><tr><td>Relation symétrique ou non orientée</td><td>aucune&nbsp;: une relation a toujours un sens</td><td>reste dans le rapport</td></tr><tr><td>Cardinalité <code>0..1</code>, <code>1</code>, <code>0..<em></code>, <code>1..</em></code></td><td><code>count</code>, <code>min_count</code>, <code>max_count</code>, descriptifs seulement</td><td>écrite, avec un avertissement&nbsp;: rien ne l'impose</td></tr><tr><td>Borne exacte de 2 ou plus</td><td><code>max_count</code> pourrait la porter</td><td>pas écrite à cet endroit&nbsp;: elle reste en données personnalisées et dans <code>validation.cypher</code></td></tr><tr><td>Énumération, motif</td><td><code>one_of</code> (chaînes seulement), <code>pattern</code>, descriptifs seulement</td><td>écrits, avec le même avertissement</td></tr><tr><td>Énumération et motif ensemble (<code>sh:in</code> et <code>sh:pattern</code>)</td><td>les deux s'excluent</td><td><code>one_of</code> est gardé, le motif passe en données personnalisées</td></tr><tr><td>Nombres décimaux</td><td>pas de type décimal</td><td>FLOAT, avec un avertissement de perte</td></tr></tbody></table></div>
+        <p>Une précision sur les cardinalités. La documentation décrit les décomptes comme «&nbsp;per node at this end&nbsp;». Ni Neo4j ni le format ne les vérifient sur vos données. Ce que la base impose vient des contraintes&nbsp;: clé, unicité, existence, type. Les requêtes de <code>validation.cypher</code> restent le seul contrôle d'une cardinalité.</p>
+        <p>L'héritage est aussi approximé. Les labels des ancêtres sont écrits dans <code>implied</code>, mais les propriétés héritées ne sont pas recopiées sur le sous-type. La documentation ne dit pas si les outils appliquent <code>implied</code>.</p>
+        <p>Dernier point, repris de notre premier article&nbsp;: une contrainte <code>KEY</code> ou <code>EXISTS</code> est plus stricte que l'axiome OWL dont elle vient, et l'export le dit.</p>
+        <h2>Ce que nous n'avons pas vérifié</h2>
+        <p>Trois points restent ouverts. Chacun est marqué <code>À&nbsp;VÉRIFIER</code> dans l'export ou dans <code>docs/guide/limites.md</code>.</p>
+        <ul><li>Le schéma JSON officiel n'a pas été utilisé. Nous n'avons pas pu en récupérer le texte, et nous ne l'avons pas reconstitué de mémoire. Nos exemples sont contrôlés par un schéma que nous avons écrit d'après la documentation. Il est plus strict que l'officiel sur certains points et ne le remplace pas. Avant tout usage public, validez un export avec un validateur officiel.</li><li>Le sens de <code>from</code> et <code>to</code> est déduit. La documentation ne l'explique pas. Nous l'avons lu dans un exemple, «&nbsp;every movie has at least one actor&nbsp;»&nbsp;: le décompte se voit depuis chaque nœud situé à cette extrémité. Si Neo4j le lit à l'inverse, nos décomptes sont échangés. Chaque export porte un avertissement à ce sujet, <code>OGS-CARDINALITY</code>.</li><li>Les éditions. <code>KEY</code>, <code>EXISTS</code> et <code>PROPERTY_TYPE</code> sont des contraintes Enterprise sur Neo4j 5. Le format ne dit rien des éditions&nbsp;: un outil Community peut échouer à les créer. Le DDL les range dans une section à part, commentée. L'export OGS les écrit toutes, et l'avertissement <code>OGS-ENTERPRISE</code> le signale.</li></ul>
+        <p>Deux faits de plus. Le dépôt ne garde la trace d'aucun essai d'un export OntoForge avec un outil Neo4j. Et le Cypher généré n'a pas été exécuté sur une base réelle.</p>
+        <h2>Pourquoi le garder à côté du DDL</h2>
+        <p>Le DDL Cypher reste la sortie principale. C'est lui que vous exécutez. Il vient avec les requêtes d'ingestion et de validation, que l'OGS ne peut pas contenir.</p>
+        <p>Nous gardons l'export OGS pour quatre raisons&nbsp;:</p>
+        <ul><li>il décrit le schéma dans un format publié et versionné, que d'autres outils peuvent lire&nbsp;;</li><li>il reprend les noms du DDL&nbsp;: vous pouvez comparer les deux fichiers&nbsp;;</li><li>il liste ce qu'il perd dans le fichier même, donc quiconque lit le document sait que la perte existe&nbsp;;</li><li>il coûte peu&nbsp;: il ne modifie rien dans le projet.</li></ul>
+        <p>Nous ne promettons pas qu'un outil Neo4j acceptera le fichier. Le format décrit là où une base imposerait, et il peut encore changer.</p>
+        <h2>Essayer</h2>
+        <p>Choisissez la cible Neo4j, ouvrez le panneau sous le dossier de justification et générez l'aperçu. Les exemples générés sont dans <code>docs/exemples/ogs/</code>. Le guide décrit le panneau dans sa section «&nbsp;Export OGS&nbsp;».</p>
+      </div>
+      <aside class="post-foot">
+        <h2 class="h3">Pour aller plus loin</h2>
+        <p><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#export-ogs-neo4j-ontology-graph-specification-export-ogs" rel="noopener noreferrer">Export OGS dans le guide</a></p>
+        <p><a href="../../fr/blog/index.html">← Tous les articles</a></p>
+      </aside>
+    </div>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge · sans traceur ni cookie.</p>
+    <nav aria-label="Pied de page">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+      <a href="../../fr/limits.html">Limites connues</a>
+      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Code source consultable sur GitHub</a>
+      <a href="../../blog/ogs-export-neo4j.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Guide utilisateur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md"},{"q":"Puis-je y modéliser une ontologie&nbsp;?","a":"Oui. Dessinez-la, ou importez du RDF, du SQL, du CSV ou du JSON Schema, puis vérifiez la conformité et les formes SHACL.","label":"L'éditeur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#5-ontologie--léditeur-graphique-ontologie-l-editeur-graphique"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une disjonction de classes, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une validation, une requête ou une matérialisation.","label":"Les 66 règles","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md"},{"q":"Comment l'essayer&nbsp;?","a":"Lancez «&nbsp;docker compose up --build&nbsp;», puis ouvrez http://localhost:8088. L'interface n'écoute que sur votre machine.","label":"Essayer en local","href":"https://github.com/XapedemakX/ontoforge#démarrer-docker"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md"}],"img":"../../assets/krakie/"}</script>
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/krakie.js" defer></script>
+</body>
+</html>

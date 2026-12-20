@@ -37,7 +37,7 @@ export function ChangePassword({ user, onDone, onLogout }: { user: string; onDon
   return (
     <div className="auth-page">
       <main className="auth-card" data-testid="change-password">
-        <div className={'auth-krakie ' + (ok ? 'happy' : err ? 'wrong' : 'idle')}><Krakie pose={ok ? 'contente' : err ? 'inquiete' : 'accueil'} size={104} title="Krakie" float={false} /></div>
+        <div className={'auth-krakie ' + (ok ? 'happy' : err ? 'wrong' : 'idle')}><Krakie pose={ok ? 'contente' : err ? 'inquiete' : 'accueil'} size={104} title="Krakie" float={false} presence="modal" /></div>
         <h1 className="auth-word" style={{ fontSize: 22 }}>{t('auth.pw.title')}</h1>
         <p className="auth-sub">{t('auth.pw.sub', { user })}</p>
         <form onSubmit={submit} noValidate>

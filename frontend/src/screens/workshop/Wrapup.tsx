@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Project } from '../../api'
 import { useI18n } from '../../i18n'
-import { Icon } from '../../kit'
+import { Icon, Krakie } from '../../kit'
 import { Cov, Prio, StatusChip } from './common'
 import { ExportBar } from './ExportBar'
 import { statusCounts } from './logic'
@@ -56,7 +56,7 @@ export function Wrapup({ pid, p, view, session }: { pid: string; p: Project; vie
           </section>
         </div>
         <div className="ws-hand">
-          <img src="/krakie/trophee.svg" alt="" width={40} height={40} style={{ imageRendering: 'pixelated' }} />
+          <Krakie pose="trophee" size={40} float={false} animated={false} presence="status" />
           <div className="grow"><b>{t('ws.w.forArchitect')}</b><p>{t('ws.w.forArchitectD', { n: promoted.length, o: open.length })}</p></div>
           <button className="btn" type="button" onClick={() => go('versions')}><Icon name="tags" />{t('ws.w.saveVersion')}</button>
           <button className="btn" type="button" onClick={() => go('conformite')}>{t('ws.w.openConformance')} <Icon name="arrow-right" /></button>

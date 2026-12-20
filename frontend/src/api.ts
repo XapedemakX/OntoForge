@@ -279,6 +279,8 @@ export const api = {
   justification: (id: string, t: Target, format: 'html' | 'md') => req<string>('GET', p(id) + `/justification/${t}?format=${format}`, undefined, undefined, true),
   acceptRecommended: (id: string, t: Target, includeLost = false) => req<PGModel>('POST', p(id) + `/decisions/${t}/accept-recommended${includeLost ? '?include_lost=true' : ''}`),
   generate: (id: string, t: Target) => req<GenerateResult>('GET', p(id) + `/generate/${t}`),
+  /** L78 : export Neo4j Ontology Graph Specification (lecture seule : ni projet ni historique de génération). */
+  ogs: (id: string, format: 'yaml' | 'json') => req<import('./screens/exports/ogs').OgsResult>('GET', p(id) + `/generate/neo4j/ogs?format=${format}`),
   generations: (id: string) => req<GenerationRecord[]>('GET', p(id) + '/generations'),
   /** L42 : générer est une écriture (historique) : le zip se télécharge par fetch, qui porte le jeton CSRF et la version ; plus de lien direct. */
   zip: async (id: string, t: Target): Promise<Blob> => {

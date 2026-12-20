@@ -107,6 +107,10 @@ No provider SDK: the APIs are called directly over HTTP JSON.
 - D-L38-01: Krakie on the Settings screen.
 - L39-secu (SEC-17): imported content fenced as untrusted data.
 
+## Single Krakie presence (L81 prototype) {#krakie-unique}
+
+Behind `ONTOFORGE_KRAKIE_UNIQUE=1` (off by default; `GET /api/features/krakie-unique`, project-less route in `backend/ontoforge/api/system.py`). Pure rule in `frontend/src/krakie/presenceRule.ts` (`ROLE_RANK` ranks, `pickWinner`, `createPresenceStore` store); React context in `frontend/src/krakie/Presence.tsx` (`KrakiePresenceProvider` under the authentication gate, `useKrakiePresence(role, active)`). Each `<Krakie>` carries a `presence` role (`modal`, `dialog`, `status`, `guide`, `empty`, `launcher`, `decor`, and the exempt `note`: `EXEMPT_ROLES`, never counted nor replaced); when refused it renders `KrakieOff` (same box, plain icon). The access button's aquarium claims the `launcher` presence through the hook. The decision is made before the first paint (`useLayoutEffect` + `useSyncExternalStore`); at equal rank, the oldest keeps its place. To add a Krakie: always go through `<Krakie presence=…>`, never a hard-coded `/krakie/…` image (test `frontend/tests/l81_krakie_unique.test.mjs`). Exception (Jerem's choice, 20/12): the workshop `Avatar` (`screens/workshop/common.tsx`) defaults to `note` (sticky notes, remarks, comments, disagreements) and is `decor` in participant lists (`presence="decor"`, robot fallback); the sticky note signature (`Board.tsx`) is `note`. The logo (`shell/Logo.tsx`) uses no exempt role: with the flag on (`useKrakieUniqueEnabled()`) it does not render Krakie (class `no-krakie`; `full` = word mark with a zero-width `logo-strut` that keeps the baseline; `mark` = `logo-mono` "OF" monogram in the `logo-mark` box). The tour receives the flag (`buildSteps(t, krakieUnique)`) and uses `tour.s.fab.t.unique` as the last step title. Recette: `tools/recette/l81_krakie_unique.mjs`.
+
 ## Pitfalls and limits {#pieges}
 
 - No streaming: `complete` waits for the full answer (120 s timeout by default).

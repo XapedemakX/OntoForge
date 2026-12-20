@@ -2,6 +2,26 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L81: one Krakie at a time, prototype (Dec 2026) {#l81-krakie-unique}
+
+- **Single Krakie** (experimental, off by default, enabled with `ONTOFORGE_KRAKIE_UNIQUE=1`): Krakie shows up in a single place on screen at a time, by priority (tour and games, conversation, status, suggestion, empty state, access button, illustrations).
+- **Jerem's choices (20/12)**: Krakie stays on workshop sticky notes and messages (exception, not counted); the logo no longer shows Krakie (word mark, "OF" monogram when collapsed, same place); the last tour step is titled "Krakie waits for you here".
+- The other places keep their text, buttons and space, with a plain icon of the same meaning; the access button becomes a round button (same action, same label, 56 px). No layout shift, reduced motion honoured, no extra screen reader announcement.
+- Flag off: behaviour unchanged. Decision D-L81-01, confirmed by Jerem on 20/12 (the tour title is an assumption).
+
+## L77: Guess it, prototype (Dec 2026) {#l77-devinette}
+
+- **"Guess it" tab** (experimental, absent by default, enabled with `ONTOFORGE_AKINATOR=1`): think of an item of a class without naming it; the tool asks yes / no / I don't know questions and narrows the candidates after each answer. Questions are picked by information gain, with no language model.
+- **Krakie** is your counterpart: large in the middle, she asks the question in a speech bubble and changes pose with the state (welcome, thinking, magnifier, trophy, worried); short, warm fr / en texts.
+- Back, editable answer list, candidate count, equivalent SPARQL, continue in guided search when the answers can be expressed there.
+- **Security**: same checks as running a query (project, role, source, read-only, bounds, rate limit); answers compared in Python, never copied into SPARQL; table kept 5 minutes per account. No change to the other tabs or to the QGI contract.
+- Decision D-L77-01 (to be confirmed by Jerem).
+## L78: Neo4j Ontology Graph Specification export (Dec. 2026)  {#l78-export-ogs}
+
+- **OGS export** (highlighted in the README, guide, glossary and architecture): complementary output of the Neo4j target (YAML or JSON, specification 3.0.0), with the DDL's names, a warnings block (losses and approximations) and non-native information as custom data. "OGS export" panel on the Exports screen, read-only route `GET /generate/neo4j/ogs`. Existing outputs are unchanged.
+- **Consistency review**: `journal/L78/coherence-ogs.md` compares Neo4j's RDFS / SHACL table with our catalogue (proposals only, no rule changed).
+- Limits: official JSON Schema not vendored (validation with our own schema), OGS import out of scope. Decision D-L78-01 (to be confirmed by Jerem).
+
 ## L76: queries and menu comfort (Dec. 2026)  {#l76-ux-requetes-menu}
 
 - **Guided sentence**: under the criteria of a block, "AND" and "OR" buttons appear on hover over the block and on keyboard focus (always visible on touch and small screens); they add an independent criterion joined by AND or OR. Same tree, same limits (3 levels, 40 criteria, 3 relations): only the access is more direct, the existing AND / OR join can still be switched.

@@ -21,7 +21,7 @@ export const content = {
       how: { title: 'How it works: OWL ontology to property graph | OntoForge', desc: 'Draw or import an OWL ontology, review what the 66 transposition rules found, then decide and generate the code for Curiosity or Neo4j.' },
       docs: { title: 'Docs: user guide, transposition rules, limits | OntoForge', desc: 'The OntoForge guide ships with the code, in English and French: user guide, 66 transposition rules, known limits, glossary, architecture and API.' },
       about: { title: 'About: ontology design for graph databases | OntoForge', desc: 'OntoForge helps you design an ontology and turn it into a model a graph database can hold. The decision stays human and is kept in writing.' },
-      blog: { title: 'Blog: ontologies, SHACL and property graphs | OntoForge', desc: 'In-depth articles on OWL ontologies, SHACL and property graphs: what is lost between the two and how to arbitrate it. Drafts, not published yet.' },
+      blog: { title: 'Blog: ontologies, SHACL and property graphs | OntoForge', desc: 'In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost and how to arbitrate it. Drafts, not published yet.' },
       limits: { title: 'Known limits: what is not verified yet | OntoForge', desc: 'What OntoForge has not verified yet: the generated C# is not compiled and the Cypher has not been run on a real database. Read the full list.' },
     },
     home: {
@@ -54,10 +54,15 @@ export const content = {
         ['Check', 'OWL 2 profiles, best practices, optional HermiT reasoner, SHACL shapes.'],
         ['Version', 'Records, deprecation, version numbers, target versions, justification file.'],
         ['Transpose', '66 rules, three levels, one human decision per loss.'],
-        ['Generate', 'C# for Curiosity, Cypher for Neo4j, GraphQL schema, transposition report.'],
-        ['Query', 'Guided or natural-language questions on a SPARQL endpoint or the local test triplestore.'],
+        ['Generate', 'C# for Curiosity, Cypher for Neo4j, OGS export for Neo4j, GraphQL schema, transposition report.'],
+        ['Query', 'Search in plain words, guided search, or free SPARQL, on an endpoint or the local test triplestore. Predefined queries, and real values read from the graph.'],
         ['Krakie', 'An assistant that proposes changes as cards. Nothing applies without your click.'],
         ['Share', 'Accounts, reader and editor roles, French and English, light and dark.'],
+      ],
+      // L79: one capture each for the Query and Generate groups, under the grid (caption, capture, alternative text)
+      groupShots: [
+        ['Query: guided search', 'requete', 'Query screen in guided search mode, on the AutoMaint sample and the local test triplestore: the sentence "Vehicle model made by Brand, where Brand is one of brand_renault" built from a typed question, the columns to show for each row, and the query code in SPARQL with Cypher, Curiosity and GraphQL tabs and the points to check (computer); the guided sentence (phone).'],
+        ['Generate: OGS export', 'ogs', 'Exports screen with Neo4j as the target: the OGS export panel in YAML, with the node, relationship and constraint counts, the warnings grouped as lost, approximated and good to know, and the start of the YAML file to copy or download (computer); the YAML preview (phone).'],
       ],
       more: ['Read the docs', doc('en', 'utilisateur')],
       workshop: { title: 'Data Therapy', text: 'A guided session for a business analyst and experts: glossary, questions, votes, a projected view. Nothing enters the model before you click Promote.', note: 'Report export (Word, PDF, Google Docs) is not available yet.',
@@ -84,11 +89,11 @@ export const content = {
     },
     limits: {
       title: 'Known limits',
-      items: ['The generated C# has not been compiled and the Cypher has not been run on a real database.', 'Uncertain calls are marked <code>À&nbsp;VÉRIFIER</code> ("to verify").'],
+      items: ['The generated C# has not been compiled and the Cypher has not been run on a real database.', 'The OGS export (Neo4j Ontology Graph Specification) has not yet been validated against the official 3.0.0 schema. It is an export only: there is no OGS import.', 'Uncertain calls are marked <code>À&nbsp;VÉRIFIER</code> ("to verify").'],
       link: ['All known limits', doc('en', 'limites')],
     },
     blog: {
-      title: 'Blog', intro: 'Nothing is published yet. The article below is a draft used as the template.',
+      title: 'Blog', intro: 'Nothing is published yet. The articles below are drafts.',
       draft: 'Draft, not published', by: 'OntoForge team', read: 'min read', pillar: 'Pillar', back: 'All articles', further: 'Further reading', docLink: ['Transposition rules', doc('en', 'regles')], inFrench: '(in French)',
     },
     krakie: {
@@ -119,7 +124,7 @@ export const content = {
       how: { title: 'Comment ça marche : de l\'ontologie OWL au graphe | OntoForge', desc: 'Dessinez ou importez une ontologie OWL, relisez ce que les 66 règles de transposition ont trouvé, puis décidez et générez le code pour Curiosity ou Neo4j.' },
       docs: { title: 'Documentation : guide, règles, limites | OntoForge', desc: 'Le guide d\'OntoForge est livré avec le code, en français et en anglais : guide utilisateur, 66 règles de transposition, limites, glossaire, architecture, API.' },
       about: { title: 'À propos : des ontologies aux bases graphe | OntoForge', desc: 'OntoForge aide à concevoir une ontologie et à en faire un modèle qu\'une base graphe peut accueillir. La décision reste humaine et se garde par écrit.' },
-      blog: { title: 'Blog : ontologies, SHACL et property graphs | OntoForge', desc: 'Articles de fond sur les ontologies OWL, SHACL et les property graphs : ce qui se perd entre les deux et comment l\'arbitrer. Brouillons, non publiés.' },
+      blog: { title: 'Blog : ontologies, SHACL et property graphs | OntoForge', desc: 'Articles de fond sur les ontologies OWL, SHACL, les property graphs et l\'export OGS de Neo4j : ce qui se perd et comment l\'arbitrer. Brouillons, non publiés.' },
       limits: { title: 'Limites connues : ce qui n\'est pas vérifié | OntoForge', desc: 'Ce qu\'OntoForge n\'a pas encore vérifié : le C# généré n\'est pas compilé et le Cypher n\'a pas été exécuté sur une base réelle. Voir la liste complète.' },
     },
     home: {
@@ -152,10 +157,14 @@ export const content = {
         ['Vérifier', 'Profils OWL 2, bonnes pratiques, raisonneur HermiT en option, formes SHACL.'],
         ['Versionner', 'Fiches, dépréciation, numéros de version, versions cibles, dossier de justification.'],
         ['Transposer', '66 règles, trois niveaux, une décision humaine par perte.'],
-        ['Générer', 'C# pour Curiosity, Cypher pour Neo4j, schéma GraphQL, rapport de transposition.'],
-        ['Interroger', 'Questions guidées ou en langage naturel, sur un endpoint SPARQL ou le triplestore local de test.'],
+        ['Générer', 'C# pour Curiosity, Cypher pour Neo4j, export OGS pour Neo4j, schéma GraphQL, rapport de transposition.'],
+        ['Interroger', 'Recherche en mots simples, recherche guidée ou SPARQL libre, sur un endpoint ou le triplestore local de test. Requêtes prédéfinies, et valeurs réelles lues dans le graphe.'],
         ['Krakie', 'Un assistant qui propose des modifications en cartes. Rien ne s\'applique sans votre clic.'],
         ['Partager', 'Comptes, rôles lecteur et éditeur, français et anglais, thème clair et sombre.'],
+      ],
+      groupShots: [
+        ['Interroger : recherche guidée', 'requete', 'Écran Requêtes en recherche guidée, sur l\'exemple AutoMaint et le triplestore local de test : la phrase « Modèle de véhicule fabriqué par Marque, dont Marque est l\'un de brand_renault » construite depuis une question tapée, les colonnes affichées pour chaque ligne, et le code de la requête en SPARQL avec les onglets Cypher, Curiosity et GraphQL et les points à vérifier (ordinateur) ; la phrase guidée (téléphone).'],
+        ['Générer : export OGS', 'ogs', 'Écran Exports avec Neo4j comme cible : le panneau d\'export OGS en YAML, avec le nombre de nœuds, de relations et de contraintes, les avertissements classés en perdu, approximé et à savoir, et le début du fichier YAML à copier ou télécharger (ordinateur) ; l\'aperçu YAML (téléphone).'],
       ],
       more: ['Lire la doc', doc('fr', 'utilisateur')],
       workshop: { title: 'Data Therapy', text: 'Une séance guidée pour un business analyst et des experts : glossaire, questions, votes, vue projetée. Rien n\'entre dans le modèle avant votre clic sur Promouvoir.', note: 'L\'export du compte rendu (Word, PDF, Google Docs) n\'est pas encore disponible.',
@@ -182,11 +191,11 @@ export const content = {
     },
     limits: {
       title: 'Limites connues',
-      items: ['Le C# généré n\'a pas été compilé et le Cypher n\'a pas été exécuté sur une base réelle.', 'Les appels incertains sont marqués <code>À&nbsp;VÉRIFIER</code>.'],
+      items: ['Le C# généré n\'a pas été compilé et le Cypher n\'a pas été exécuté sur une base réelle.', 'L\'export OGS (Neo4j Ontology Graph Specification) n\'est pas encore validé contre le schéma officiel 3.0.0. C\'est un export seul : il n\'y a pas d\'import OGS.', 'Les appels incertains sont marqués <code>À&nbsp;VÉRIFIER</code>.'],
       link: ['Toutes les limites', doc('fr', 'limites')],
     },
     blog: {
-      title: 'Blog', intro: 'Rien n\'est encore publié. L\'article ci-dessous est un brouillon qui sert de gabarit.',
+      title: 'Blog', intro: 'Rien n\'est encore publié. Les articles ci-dessous sont des brouillons.',
       draft: 'Brouillon, non publié', by: 'Équipe OntoForge', read: 'min de lecture', pillar: 'Pilier', back: 'Tous les articles', further: 'Pour aller plus loin', docLink: ['Les règles de transposition', doc('fr', 'regles')],
     },
     krakie: {
@@ -206,4 +215,8 @@ export const content = {
 export const articles = [
   { slug: 'what-you-lose-owl-to-property-graph', lang: 'en', pair: 'ce-quon-perd-owl-property-graph', title: 'What you lose from OWL to a property graph | OntoForge', pillar: 'P3 · Transpose and arbitrate', source: 'articles/01-what-you-lose-owl-to-property-graph.en.md' },
   { slug: 'ce-quon-perd-owl-property-graph', lang: 'fr', pair: 'what-you-lose-owl-to-property-graph', title: 'Ce qu\'on perd entre OWL et property graph | OntoForge', pillar: 'P3 · Transposer et arbitrer', source: 'articles/01-ce-quon-perd-owl-property-graph.md' },
+  { slug: 'ogs-export-neo4j', lang: 'en', pair: 'export-ogs-neo4j', title: 'The OGS export: what it is and what it leaves out | OntoForge', pillar: 'P4 · Curiosity and Neo4j', source: 'articles/02-ogs-export-neo4j.en.md',
+    docLink: ['OGS export in the guide', doc('en', 'utilisateur', ghSlug('OGS export (Neo4j Ontology Graph Specification) {#export-ogs}'))] },
+  { slug: 'export-ogs-neo4j', lang: 'fr', pair: 'ogs-export-neo4j', title: 'L\'export OGS : ce que c\'est et ce qu\'il laisse de côté | OntoForge', pillar: 'P4 · Curiosity et Neo4j', source: 'articles/02-export-ogs-neo4j.md',
+    docLink: ['Export OGS dans le guide', doc('fr', 'utilisateur', ghSlug('Export OGS (Neo4j Ontology Graph Specification) {#export-ogs}'))] },
 ]

@@ -1,7 +1,7 @@
 // Petits composants partagés des écrans d'atelier. Tout texte saisi passe par React (texte échappé) : jamais de HTML injecté.
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useT } from '../../i18n'
-import { Icon } from '../../kit'
+import { Icon, Krakie } from '../../kit'
 import { authorName, elapsedRatio, fmtClock, isKrakie, remainingNow, type AuthorLike, type Level, type PromoKind, type TermStatus, type TimerView } from './logic'
 import { useNow, type LiveMode } from './live'
 import { WorkshopError } from './wapi'
@@ -69,17 +69,19 @@ export const initial = (s: string) => (s.trim()[0] ?? '?').toUpperCase()
 
 /** Avatar d'un auteur ou d'un participant : initiale pour un humain, Krakie pour la collègue virtuelle (D-L57-02). */
 export { authorName, isKrakie }
-export function Avatar({ who, size = 22 }: { who: AuthorLike; size?: number }) {
+/** L81 : `presence` « note » (défaut) = post-it et messages, Krakie toujours affichée et non comptée ; « decor » = listes de
+ *  participants, soumises à la règle « une seule Krakie » (repli robot). */
+export function Avatar({ who, size = 22, presence = 'note' }: { who: AuthorLike; size?: number; presence?: 'note' | 'decor' }) {
   const t = useT()
   const label = isKrakie(who) ? t('ws.krakie') : (who.first_name || who.name || who.author || '?')
-  if (isKrakie(who)) return <img className="ws-av krakie" src="/krakie/accueil.svg" alt="" width={size} height={size} title={t('ws.krakie') + ' · ' + t('ws.krakieRole')} />
+  if (isKrakie(who)) return <Krakie pose="accueil" size={size} float={false} animated={false} presence={presence} offIcon={presence === 'decor' ? 'robot' : undefined} className="ws-av krakie" hint={t('ws.krakie') + ' · ' + t('ws.krakieRole')} />
   return <span className="ws-av" aria-hidden="true" style={{ width: size, height: size }} title={label}>{initial(label)}</span>
 }
 /** Liste des participants d'une séance (humains et, à partir de L58, Krakie). */
 export function ParticipantsStrip({ people }: { people: AuthorLike[] }) {
   const t = useT()
   if (!people.length) return null
-  return <span className="ws-people" aria-label={t('ws.nParticipants', { n: people.length })}>{people.slice(0, 8).map((p, i) => <Avatar key={i} who={p} size={22} />)}{people.length > 8 && <span className="ws-count">+{people.length - 8}</span>}</span>
+  return <span className="ws-people" aria-label={t('ws.nParticipants', { n: people.length })}>{people.slice(0, 8).map((p, i) => <Avatar key={i} who={p} size={22} presence="decor" />)}{people.length > 8 && <span className="ws-count">+{people.length - 8}</span>}</span>
 }
 
 /** Premier chargement en cours ou en échec : message, prochain essai, bouton « Réessayer » (revue devfront it1). */

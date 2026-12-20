@@ -761,6 +761,10 @@ Pour Neo4j : `README-neo4j.md`, `ingest.cypher`, `model.mmd`, `schema.cypher`, `
 
 Les mêmes fichiers en archive (même paramètre `?lang=fr|en`). Comme `generate/{target}`, c'est une écriture (L42) : propriétaire et éditeur seulement, jeton CSRF, `If-Match` sur un projet partagé ; un lecteur reçoit 403 `read_only`. En-têtes réels : `content-type: application/zip`, `content-disposition: attachment; filename="<pid>-neo4j.zip"`.
 
+### `GET /api/projects/{pid}/generate/neo4j/ogs` {#get-api-projects-pid-generate-target-ogs}
+
+Export [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ontology-graph-spec/) 3.0.0 (Apache 2.0, consultée le 19/12/2026 ; export seulement) (cible `neo4j` seulement, 422 sinon). Paramètres : `format=yaml|json` (défaut `yaml`, 422 sinon), `perimeter`, `lang=fr|en` (langue des avertissements), `model_version` (champ `version` du document, 64 caractères au plus, défaut `1`). Réponse : `{format, filename, spec_version, content, warnings: [{code, kind: loss|approx|info, subject?, message, findings?}], stats: {nodes, relationships, constraints, indexes, bytes}}`. **Lecture seule** (accessible au lecteur) : ni projet ni historique de génération écrits ; `generate/{target}` et `generate/{target}/zip` ne changent pas. 413 au-delà de 16 Mio. Sortie déterministe (aucune date) ; sérialisation par `yaml.safe_dump` ou `json.dumps`, jamais par concaténation.
+
 ## Requêtes {#requetes}
 
 

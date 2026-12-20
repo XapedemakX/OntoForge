@@ -30,7 +30,7 @@ export function ErrorView({ error, what }: { error: unknown; what?: string }) {
   return <div className="notice error" role="alert"><div><b>{what ? t('ui.fail.what', { what }) : t('ui.fail')}</b><div>{e.message ?? String(error)}</div></div></div>
 }
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="empty empty-state"><Krakie pose="accueil" size={64} /><b>{title}</b>{children}</div>
+  return <div className="empty empty-state"><Krakie pose="accueil" size={64} presence="empty" /><b>{title}</b>{children}</div>
 }
 export const Spin = () => { const t = useT(); return <div className="muted" style={{ padding: 12 }}>{t('common.loading')}</div> }
 
@@ -45,7 +45,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
     setItems(x => [...x, { id, m, pose: o?.pose }])
     setTimeout(() => setItems(x => x.filter(i => i.id !== id)), o?.ms ?? (o?.pose ? 2600 : 3500))
   }, [])
-  return <ToastCtx.Provider value={push}>{children}<div className="toasts" role="status">{items.map(i => <div key={i.id} className={i.pose ? 'toast with-krakie' : 'toast'}>{i.pose && <Krakie pose={i.pose} size={40} float={false} />}<span>{i.m}</span></div>)}</div></ToastCtx.Provider>
+  return <ToastCtx.Provider value={push}>{children}<div className="toasts" role="status">{items.map(i => <div key={i.id} className={i.pose ? 'toast with-krakie' : 'toast'}>{i.pose && <Krakie pose={i.pose} size={40} float={false} presence="decor" />}<span>{i.m}</span></div>)}</div></ToastCtx.Provider>
 }
 
 // ---------- petits composants ----------

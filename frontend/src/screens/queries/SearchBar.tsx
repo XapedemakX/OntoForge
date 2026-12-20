@@ -116,7 +116,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   return (
     <section className="qfind" aria-label={t('qs.title')} data-tour="q-nl" data-testid="qsearch">
       <form className="qs-form" onSubmit={e => { e.preventDefault(); void go(text, true) }}>
-        <span className="qnl-k" aria-hidden="true"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={32} float={false} /></span>
+        <span className="qnl-k" aria-hidden="true"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={32} float={false} presence="decor" /></span>
         <div className="vc-wrap qs-input">
           <input ref={ref} type="search" value={text} maxLength={MAX} placeholder={t('qs.ph')} aria-label={t('qs.title')} aria-describedby="qs-help"
             data-testid="qs-input" autoComplete="off" spellCheck={false} {...combo.inputProps}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { localName, type Project, type Target } from '../api'
 import { BottomSheet, Button, Icon, IconButton, Krakie, Select } from '../kit'
 import { useMobile } from '../shell/sidePref'
+import { useKrakiePresence } from '../krakie/Presence'
 import type { Pose } from '../krakie/Krakie'
 import { useI18n } from '../i18n'
 import { getAssistantContext, onAssistantContext, onAssistantOpen, type AssistantContext, type OpenAssistantOptions } from '../lib/assistantContext'
@@ -48,6 +49,8 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
   const cursor = useRef<{ x: number; y: number } | null>(null)
   const aq = useAquariumSize()
   const mobile = useMobile()   // L44 : bouton fixe de 56 px et feuille plein écran (pas d'aquarium)
+  // L81 : l'aquarium est une présence de Krakie (bouton d'accès) ; refusée, un bouton rond sobre le remplace (même action, même libellé)
+  const fabKrakie = useKrakiePresence('launcher', !ui.open && !mobile)
   useAquariumFloor(screen)
   useMobileLift(mobile, screen)
 
@@ -126,7 +129,7 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
   const logEl = (
   <div className="ag-log" role="log" aria-live="polite">
     {msgs.length === 0 && (
-      <div className="ag-hello"><Krakie pose="accueil" size={72} /><b>{t(p ? 'ag.hello' : 'ag.hello.settings')}</b><p className="muted">{t(p ? 'ag.hello.d' : 'ag.hello.settings.d')}</p></div>
+      <div className="ag-hello"><Krakie pose="accueil" size={72} presence="decor" /><b>{t(p ? 'ag.hello' : 'ag.hello.settings')}</b><p className="muted">{t(p ? 'ag.hello.d' : 'ag.hello.settings.d')}</p></div>
     )}
     {msgs.map(m => (
       <div key={m.id} className={'ag-msg ' + m.role + (m.error ? ' err' : '')}>
@@ -178,11 +181,18 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
     <>
       {!ui.open && mobile && (
         <button className={'ag-fab mob' + (busy ? ' busy' : '')} data-tour="krakie-fab" data-testid="krakie-fab" onClick={() => open()} aria-label={t('ag.open.label')}>
-          <Krakie pose={pose} size={44} float={false} />
+          <Krakie pose={pose} size={44} float={false} presence="launcher" offIcon="comments" />
           {pendingActions > 0 && <b className="ag-badge">{pendingActions}</b>}
         </button>
       )}
-      {!ui.open && !mobile && (
+      {!ui.open && !mobile && !fabKrakie && (
+        <button className={'ag-fab off' + (busy ? ' busy' : '')} data-tour="krakie-fab" data-testid="krakie-fab-off" data-krakie="off" data-presence="launcher"
+          onClick={() => open()} aria-label={t('ag.open.label')} title={t('ag.open.title')}>
+          <Icon name={busy ? 'hourglass-half' : 'comments'} />
+          {pendingActions > 0 && <b className="ag-badge">{pendingActions}</b>}
+        </button>
+      )}
+      {!ui.open && !mobile && fabKrakie && (
         <button className={'ag-fab' + (busy ? ' busy' : '')} data-tour="krakie-fab" onClick={() => open()} aria-label={t('ag.open.label')} title={t('ag.open.title')}
           onPointerEnter={() => setHover(true)} onPointerLeave={() => { setHover(false); cursor.current = null }}
           onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); cursor.current = { x: (e.clientX - r.left) / aq.scale, y: (e.clientY - r.top) / aq.scale } }}>
@@ -192,7 +202,7 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
       )}
       {ui.open && mobile && (
         <BottomSheet open onClose={() => setUi({ open: false })} title={t('ag.title')} initial="full" snaps={['full']} className="ag-sheet" testid="krakie-sheet"
-          heading={<span className="ag-mh"><Krakie pose={pose} size={32} float={busy} /><span><b>{t('ag.title')}</b><small className="muted">{busy ? t('asst.thinking') : t(p ? 'ag.sub' : 'ag.sub.settings')}</small></span></span>}
+          heading={<span className="ag-mh"><Krakie pose={pose} size={32} float={busy} presence="dialog" /><span><b>{t('ag.title')}</b><small className="muted">{busy ? t('asst.thinking') : t(p ? 'ag.sub' : 'ag.sub.settings')}</small></span></span>}
           footer={composeEl}>
           {ctxEl}
           {msgs.length > 0 && <div className="ag-mact"><button type="button" className="btn sm ghost" onClick={() => setMsgs(cid, [])}><Icon name="eraser" />{t('asst.clear')}</button></div>}
@@ -204,7 +214,7 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
           <div className="ag-handle" role="separator" aria-orientation="vertical" aria-label={t('ag.resize')} tabIndex={0}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onKeyDown={onHandleKey} />
           <header className="ag-head">
-            <Krakie pose={pose} size={40} float={busy} />
+            <Krakie pose={pose} size={40} float={busy} presence="dialog" />
             <div className="ag-ttl"><b>{t('ag.title')}</b><span className="muted">{busy ? t('asst.thinking') : t(p ? 'ag.sub' : 'ag.sub.settings')}</span></div>
             <span className="grow" />
             {providers.length > 0 && <Select aria-label={t('asst.provider')} value={ui.provider} onChange={e => setUi({ provider: e.target.value })}

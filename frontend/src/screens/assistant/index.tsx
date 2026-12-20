@@ -155,7 +155,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
 
       <section className={'as-chat' + (tab === 'chat' ? '' : ' hide-m')} aria-label={t('asst.title')}>
         <header className="as-head">
-          <Krakie pose={pose} size={48} float={busy} />
+          <Krakie pose={pose} size={48} float={busy} presence="dialog" />
           <div className="as-title"><h1>{t('asst.title')}</h1><span className="muted">{busy ? t('asst.thinking') : t('asst.sub', { name: p.name })}</span></div>
           <span className="grow" />
           {providers.length > 0 && <label className="as-prov"><span className="muted">{t('asst.provider')}</span>
@@ -169,7 +169,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
         <div className="as-log" role="log" aria-live="polite">
           {msgs.length === 0 && (
             <div className="as-hello">
-              <Krakie pose="accueil" size={96} />
+              <Krakie pose="accueil" size={96} presence="decor" />
               <h2>{t('asst.hello')}</h2>
               <p className="muted">{t('asst.hello.d')}</p>
               <div className="as-starts">
@@ -179,7 +179,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
           )}
           {msgs.map(m => (
             <div key={m.id} id={'msg-' + m.id} className={'as-msg ' + m.role + (m.error ? ' err' : '')}>
-              {m.role === 'assistant' && <Krakie pose={m.error ? 'inquiete' : m.count ? 'contente' : 'accueil'} size={32} float={false} />}
+              {m.role === 'assistant' && <Krakie pose={m.error ? 'inquiete' : m.count ? 'contente' : 'accueil'} size={32} float={false} presence="decor" />}
               <div className="as-bubble">
                 {m.files?.map(f => <span key={f} className="as-chip file"><Icon name="paperclip" />{f}</span>)}
                 <p>{m.content}</p>
@@ -190,7 +190,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
               </div>
             </div>
           ))}
-          {busy && <div className="as-msg assistant"><Krakie pose={forging ? 'forge' : 'reflechit'} size={32} float={false} /><div className="as-bubble as-dots" aria-label={t('asst.thinking')}><i /><i /><i /></div></div>}
+          {busy && <div className="as-msg assistant"><Krakie pose={forging ? 'forge' : 'reflechit'} size={32} float={false} presence="decor" /><div className="as-bubble as-dots" aria-label={t('asst.thinking')}><i /><i /><i /></div></div>}
           <div ref={endRef} />
         </div>
 
@@ -229,7 +229,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
           {mine && <span className="muted">{t('asst.prop.count', { n: pending })}</span>}
         </header>
         {!mine && !shapes && (
-          <div className="as-empty"><Krakie pose="lit" size={80} /><b>{t('asst.prop.empty')}</b><p className="muted">{t('asst.prop.empty.d')}</p></div>
+          <div className="as-empty"><Krakie pose="lit" size={80} presence="empty" /><b>{t('asst.prop.empty')}</b><p className="muted">{t('asst.prop.empty.d')}</p></div>
         )}
         {mine && (
           <div className="as-pbody">
@@ -242,7 +242,7 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
               </>}
             {mine.error && <div className="as-note warn" role="alert"><Icon name="triangle-exclamation" /><span>{mine.error}</span></div>}
             {pending === 0 ? (
-              <div className="as-done"><Krakie pose="contente" size={64} /><b>{t('asst.done', { a: mine.accepted, r: mine.rejected })}</b>
+              <div className="as-done"><Krakie pose="contente" size={64} presence="status" /><b>{t('asst.done', { a: mine.accepted, r: mine.rejected })}</b>
                 <div className="as-row"><Button variant="primary" icon="diagram-project" onClick={toEditor}>{t('asst.toEditor')}</Button><Button variant="ghost" onClick={clear}>{t('asst.close')}</Button></div></div>
             ) : (<>
               <ProposalCards mine={mine} prefixes={pf} picked={picked} onEditor={toEditor} />

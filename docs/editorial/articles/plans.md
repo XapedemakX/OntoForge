@@ -44,3 +44,8 @@ Plan :
 6. SHACL : le bon outil pour contraindre des données, avec ses propres limites (la génération de shapes ne reproduit pas tout à l'identique : voir `limites.md`).
 7. Résumé en trois lignes à garder sous les yeux.
 Points à vérifier avant rédaction : relire les sections « Constats sans choix à faire » et « Les shapes générées équivalent-elles à l'ontologie ? ».
+
+## Article OGS (L80, rédigé)
+Sources : `02-ogs-export-neo4j.en.md` (anglais), `02-export-ogs-neo4j.md` (français). Pilier P4. Lecteur : une personne qui cible Neo4j et se demande à quoi sert le fichier OGS à côté du DDL.
+Plan : ce qu'est l'OGS (version 3.0.0, Apache 2.0) ; ce qu'OntoForge exporte, avec un extrait réel ; ce qu'on perd d'OWL et de SHACL (tableau) ; ce qui n'est pas vérifié (schéma officiel, sens de `from` / `to`, éditions) ; pourquoi l'export reste complémentaire du DDL.
+Ce brouillon passe avant le plan « Curiosity ou Neo4j » ci-dessus, qui reste à rédiger.

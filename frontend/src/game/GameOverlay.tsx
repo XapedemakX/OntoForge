@@ -133,7 +133,7 @@ export default function GameOverlay({ onClose }: { onClose: () => void }) {
     <div className="game" role="dialog" aria-modal="true" aria-label={t('game.dialog')} ref={dialogRef} tabIndex={-1}
       data-phase={phase} data-score={hud.score} data-lives={hud.lives} data-level={hud.level} data-triples={hud.triples}>
       <header className="g-bar">
-        <h2 className="g-title"><Krakie pose="accueil" size={28} float={false} animated={false} /> <span>{t('game.title')}</span></h2>
+        <h2 className="g-title"><Krakie pose="accueil" size={28} float={false} animated={false} presence="decor" /> <span>{t('game.title')}</span></h2>
         <span className="g-grow" />
         <button type="button" className="g-btn" onClick={togglePause} disabled={phase !== 'playing' && phase !== 'paused'} aria-label={phase === 'paused' ? t('game.resume') : t('game.pause')} title={t('game.pause') + ' (P)'}><Icon name={phase === 'paused' ? 'play' : 'pause'} /></button>
         <button type="button" className="g-btn" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? t('game.sound.off') : t('game.sound.on')} title={(sound ? t('game.sound.off') : t('game.sound.on')) + ' (M)'}><Icon name={sound ? 'volume-high' : 'volume-xmark'} /></button>
@@ -145,7 +145,7 @@ export default function GameOverlay({ onClose }: { onClose: () => void }) {
           onPointerUp={() => engine.current?.setPointer(null)} onPointerCancel={() => engine.current?.setPointer(null)} />
         {phase === 'ready' && (
           <div className="g-card">
-            <Krakie pose="graphe" size={72} float={false} />
+            <Krakie pose="graphe" size={72} float={false} presence="modal" />
             <h3>{t('game.title')}</h3>
             <p>{t('game.intro')}</p>
             <ul className="g-legend">
@@ -161,7 +161,7 @@ export default function GameOverlay({ onClose }: { onClose: () => void }) {
             <button type="button" className="g-btn" onClick={onClose}>{t('game.close')}</button></div>)}
         {phase === 'over' && end && (
           <div className="g-card">
-            <Krakie pose={pose} size={88} float={false} />
+            <Krakie pose={pose} size={88} float={false} presence="modal" />
             <h3>{t('game.over')}</h3>
             <p className="g-score">{t('game.result', { score: end.score, triples: end.triples, level: end.level })}</p>
             <p className="g-best">{end.record ? <b>{t('game.newbest')}</b> : null} {t('game.best', { best: end.best })}</p>

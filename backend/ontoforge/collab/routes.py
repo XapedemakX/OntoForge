@@ -25,6 +25,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("POST", P + "/analyze"): (R, ""), ("PUT", P + "/decisions/{target}"): (W, "decisions"),
     ("POST", P + "/decisions/{target}/accept-recommended"): (W, "decisions"),
     ("POST", P + "/decisions/{target}/branch"): (W, "decisions"),   # L47 : arbitrage par racine de hiérarchie
+    ("GET", P + "/generate/{target}/ogs"): (R, ""),   # L78 : export OGS (lecture seule, ni projet ni historique : ouvert au lecteur)
     ("GET", P + "/justification/{target}"): (R, ""),   # L47 : dossier de justification (lecture seule, ouvert au lecteur)
     # L42 (D-L42-01) : générer écrit l'historique (generations.json) : éditeur et propriétaire seulement ; le lecteur consulte l'historique
     ("GET", P + "/generate/{target}"): (W, "generate"), ("GET", P + "/generations"): (R, ""), ("GET", P + "/generate/{target}/zip"): (W, "generate"),
@@ -47,6 +48,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P + "/query/predefined"): (R, ""), ("POST", P + "/query/predefined/{qid}/run"): (R, ""), ("GET", P + "/query/endpoints"): (R, ""),
     ("GET", P + "/query/qgi-config"): (R, ""),
     ("GET", P + "/query/individuals"): (R, ""), ("POST", P + "/query/individuals"): (R, ""),   # L75 : lecture seule, même niveau que /query/run
+    ("POST", P + "/query/akinator/step"): (R, ""),   # L77 : prototype Devinette, lecture seule, même niveau que /query/run
     ("GET", P + "/queries/saved"): (R, ""), ("POST", P + "/queries/saved"): (W, "queries"),
     ("GET", P + "/queries/saved/{qid}"): (R, ""), ("PUT", P + "/queries/saved/{qid}"): (W, "queries"),
     ("DELETE", P + "/queries/saved/{qid}"): (W, "queries"), ("GET", P + "/queries/competency/guided"): (R, ""),
@@ -130,7 +132,7 @@ BODY_PROJECT_ROUTES: dict[tuple[str, str], str] = {
 
 # Routes sans projet : ouvertes à tout compte connecté (les réglages, eux, sont réservés aux administrateurs en écriture).
 NO_PROJECT: set[tuple[str, str]] = {
-    ("GET", "/api/health"), ("GET", "/api/samples"), ("GET", "/api/standards"), ("GET", "/api/icons"),
+    ("GET", "/api/health"), ("GET", "/api/features/akinator"), ("GET", "/api/features/krakie-unique"), ("GET", "/api/samples"), ("GET", "/api/standards"), ("GET", "/api/icons"),
     ("GET", "/api/auth/session"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/password"), ("PUT", "/api/auth/preferences"),   # L42 : le garde d'authentification les laisse passer, ils contrôlent la session eux-mêmes
     ("GET", "/api/projects"), ("POST", "/api/projects"),

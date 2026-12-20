@@ -2,6 +2,8 @@
 
 OntoForge permet de concevoir une ontologie OWL 2 / SHACL, de vérifier sa conformité W3C, puis de la transposer en modèle property graph prêt à l'emploi pour Curiosity (cible prioritaire) ou Neo4j. Ce qui passe tout seul est transposé automatiquement. Ce qui se perd ou risque de se perdre est mis en avant, recommandé, puis arbitré par vous.
 
+**Format ouvert Neo4j : export OGS.** Pour la cible Neo4j, OntoForge exporte aussi le schéma au format [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ontology-graph-spec/) 3.0.0 (YAML ou JSON, licence Apache 2.0, consultée le 19/12/2026) : voir [Export OGS](#export-ogs). Export seulement, aucune affiliation à Neo4j.
+
 L'interface suit le parcours Concevoir → Vérifier → Transposer → Générer. Elle comporte un tableau de bord par projet, un éditeur graphique et une vue liste, un éditeur de fichiers, la conformité OWL avec le raisonneur HermiT, un assistant plein écran capable d'amorcer une ontologie depuis un document, un requêtage guidé, un écran Paramètres et un écran Versions des normes et des cibles. La documentation est intégrée en français et en anglais, avec un bouton « ? » par écran et une visite guidée. Votre guide est Krakie, une petite pieuvre en pixel art.
 
 > Les captures de ce guide sont générées par `tools/docs/captures.mjs` sur l'exemple AutoMaint (assistant `mock`, thème clair, 1440×900) ; une seule commande les régénère (voir `contribuer.md`). Cliquez sur une image dans l'application pour l'agrandir. Les chiffres affichés (constats, types de nœuds) évoluent avec le moteur ; le texte fait foi.
@@ -622,7 +624,7 @@ Liste des fichiers générés à gauche, contenu à droite (Copier, Télécharge
 | Cible | Fichiers |
 |---|---|
 | **Curiosity** | `Schema.cs` (types `[Node]`/`[Key]`/`[Property]`), `Edges.cs` (paires d'arêtes aller/retour), `RegisterSchema.cs`, `Connector.cs` (ingestion idempotente), `README-curiosity.md` |
-| **Neo4j** | `schema.cypher` (contraintes et index), `ingest.cypher` (`MERGE`), `validation.cypher` (requêtes de détection), `model.mmd` (diagramme Mermaid), `README-neo4j.md` |
+| **Neo4j** | `schema.cypher` (contraintes et index), `ingest.cypher` (`MERGE`), `validation.cypher` (requêtes de détection), `model.mmd` (diagramme Mermaid), `README-neo4j.md` ; en plus, l'[export OGS](#export-ogs) (`<nom>.ogs.yaml` ou `.json`) |
 | **Les deux** | `schema.graphql`, `README-graphql.md`, **`rapport-transposition.md`** |
 
 ![Écran Exports pour Neo4j : contraintes et index dans schema.cypher](img/fr/exports-neo4j.png "Les exports Neo4j : `schema.cypher`.")
@@ -632,6 +634,35 @@ Liste des fichiers générés à gauche, contenu à droite (Copier, Télécharge
 - Le **C# Curiosity n'a pas été compilé** (pas de SDK .NET dans l'environnement de construction) : les appels marqués `À VÉRIFIER` sont à confirmer sur votre version de `Curiosity.Library`.
 - Le **Cypher n'a pas été exécuté** sur une base réelle. Les contraintes Enterprise-only (`NODE KEY`, `IS NOT NULL`, types de propriété) sont séparées et commentées ; en Community, l'unicité (`IS UNIQUE`) est proposée.
 - Le rapport de transposition liste, par constat, ce qui a été perdu, pourquoi, et la compensation retenue (validation applicative, requête, matérialisation).
+
+### Export OGS (Neo4j Ontology Graph Specification) {#export-ogs}
+
+Avec la cible Neo4j, un panneau « Export Neo4j Ontology Graph Specification (OGS) » apparaît sous le dossier de justification. Il produit, en complément du DDL Cypher, le schéma du graphe dans le format ouvert de Neo4j (version 3.0.0 de la spécification) : nœuds et labels (les labels des ancêtres en `implied`), relations avec cardinalités, propriétés typées, contraintes (clé, unicité, existence, type) et index, avec **les mêmes noms que `schema.cypher`**.
+
+1. Choisir YAML (par défaut) ou JSON, puis « Générer l'aperçu OGS ».
+2. Lire les **avertissements** : « Perdu » (sans champ dans le format : sous-propriétés, disjonctions, transitivité…), « Approximé » (cardinalités descriptives, héritage sans copie des propriétés, plein texte scindé par label) et « À savoir ». Les constats concernés restent dans le rapport de transposition ; le même bloc est écrit dans le document (`extensions.custom.ontoforge.warnings`).
+3. Copier ou télécharger le document (`<nom>.ogs.yaml` ou `.ogs.json`).
+
+Ce que le format ne porte pas (OWL, SHACL avancé, relations symétriques) est décrit en données personnalisées ou laissé au rapport. L'export est en lecture seule : il n'écrit ni le projet ni l'historique des générations, un lecteur peut l'utiliser. Des exemples générés sont dans `docs/exemples/ogs/`. Le schéma JSON officiel n'est pas inclus : le document est validé par un schéma écrit par OntoForge, à confirmer avec un validateur officiel (À VÉRIFIER).
+
+Court exemple (extrait) :
+
+```yaml
+schema: https://neo4j.com/docs/ontology-graph-spec/3.0.0/schema.json
+id: auto-maint
+nodes:
+  brand:
+    labels: {identifier: Brand, implied: [Organization, Party]}
+    constraints:
+      brand-key: {type: KEY, properties: [brandName], name: brand_node_key}
+relationships:
+  claim-garage:
+    type: CLAIM_GARAGE
+    from: {node: warranty-claim, min_count: 0, max_count: 1}
+    to: {node: garage}
+```
+
+Spécification : [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ontology-graph-spec/), version 3.0.0, licence Apache 2.0 (fichier `LICENSE` du dépôt de la spécification), consultée le 19/12/2026. OntoForge n'est pas affilié à Neo4j. Import OGS : non disponible.
 
 ## 12. Requêtes : requêtage interactif {#requetes-requetage-interactif}
 
@@ -683,6 +714,20 @@ Quand l'administrateur de l'instance a fourni un fichier de configuration (L74),
 4. Source : quand la configuration propose plusieurs endpoints nommés, un sélecteur « Source » permet d'en choisir un par son nom (jamais d'adresse affichée). Une requête liée à sa source verrouille le sélecteur.
 
 Les valeurs saisies ne sont jamais recopiées telles quelles dans la requête : le serveur les vérifie et les insère comme des valeurs typées. Une requête dont les classes n'existent pas dans le projet n'est pas proposée. Chaque exécution apparaît dans l'activité du projet (« a exécuté une requête prédéfinie »).
+
+### Devinette (prototype) {#requetes-devinette}
+
+Fonction expérimentale (L77), absente tant que l'administrateur n'a pas défini `ONTOFORGE_AKINATOR=1` sur le serveur. Quand elle est active, un onglet « Devinette » s'ajoute à côté de « Recherche », « Recherche guidée » et « SPARQL libre ».
+
+Krakie, la mascotte, est l'interlocutrice : grande au centre de l'écran, elle pose chaque question dans une bulle (la bulle est le texte, annoncée par les lecteurs d'écran) et change de pose : accueil, réflexion pendant le calcul, loupe quand une question attend, trophée quand elle a trouvé, inquiète quand rien ne correspond. Sans animation si le système demande de réduire les mouvements.
+
+1. Choisir la classe de l'élément auquel on pense (par exemple « Modèle de véhicule »), puis « Commencer ». La source est celle de l'écran (triplestore local par défaut ; les données de démo se chargent depuis le panneau du triplestore).
+2. Répondre « Oui », « Non » ou « Je ne sais pas » (touches O, N et ?). Le serveur choisit chaque question pour départager le mieux les candidats restants : sous-classe, valeur d'une relation (« Est-il fabriqué par « Renault » ? »), seuil sur un nombre ou une date, valeur d'un attribut, présence d'une valeur. « Je ne sais pas » écarte la question sans filtrer.
+3. Le décompte « N candidats restants sur T » suit chaque réponse. « Retour » annule la dernière réponse ; le fil des réponses permet de changer n'importe laquelle.
+4. À trois candidats ou moins, ils s'affichent avec leurs propriétés. Si plus aucune question ne départage, ou si plus aucun candidat ne reste (une réponse était peut-être fausse), l'écran le dit et propose de revenir avant la réponse en cause.
+5. « Voir le SPARQL équivalent » affiche la requête des réponses données ; « Voir / reprendre en recherche guidée » ouvre la phrase guidée avec les critères accumulés (les réponses « a-t-il une valeur » ou « n'est pas de ce sous-type » ne s'y expriment pas et sont signalées).
+
+Limites : classe de 5 000 individus au plus ; une valeur manquante compte comme « non » ; les libellés de relation se lisent mieux quand ils sont des participes (« fabriqué par »). Aucun modèle de langage : le calcul est déterministe.
 
 ## 13. Assistant plein écran {#assistant-plein-ecran}
 
@@ -739,6 +784,17 @@ Krakie est présente sur tous les écrans du projet (L16), en plus de l'écran p
   - « aide », « doc », « comment ça marche ici » : carte Aide qui ouvre la section du guide de l'écran courant (voir Documentation intégrée et aide).
   Toute autre phrase retombe sur l'ancien chat (proposition automobile du mock).
 - Avec un fournisseur réel, le modèle propose des actions (opérations, proposition, shapes, requête guidée, navigation) validées de la même manière. Ce chemin n'a pas été éprouvé sur un vrai modèle (voir `limites.md`).
+
+### Une seule Krakie à la fois (prototype) {#krakie-unique}
+
+Fonction expérimentale (L81), absente tant que l'administrateur n'a pas défini `ONTOFORGE_KRAKIE_UNIQUE=1` sur le serveur. Quand elle est active, Krakie n'apparaît qu'à un seul endroit de l'écran à la fois, pour qu'on sache toujours où regarder :
+
+- Ordre de priorité : la visite guidée et les jeux, puis le dialogue avec Krakie (panneau de l'assistant, écran Assistant, Devinette, panneau de l'atelier), puis un retour d'état (« Krakie forge… », trophée), puis l'invitation du tableau de bord, puis un état vide, puis le bouton d'accès en bas à droite, enfin les petites illustrations (barre de recherche, messages de l'écran Assistant, notifications, liste « Dans la salle » de l'atelier).
+- Les autres endroits gardent leur texte, leurs boutons et leur place : l'image de Krakie y est remplacée par une icône sobre de même sens (loupe, marteau, trophée…). Le bouton d'accès devient un bouton rond avec une bulle de conversation ; il ouvre toujours l'assistant (Ctrl+K aussi).
+- Quand la présence qui avait la priorité disparaît (fin de la visite, panneau fermé), Krakie revient à l'endroit précédent, sans que la page bouge.
+- **Exception, les post-it et messages de l'atelier** : Krakie y reste affichée (signature d'un post-it, auteur d'une remarque « Krakie, ton avis ? », d'un commentaire ou d'un désaccord repéré). Ces petites images ne comptent pas : elles disent qui a écrit, elles ne réclament pas l'attention.
+- **Logo** : le logo n'affiche plus Krakie. Dans la barre latérale il reste le mot-symbole « OntoForge » ; menu replié et en-tête de tablette, la tête de Krakie laisse la place au monogramme « OF », à la même place et à la même taille. Drapeau éteint, le logo ne change pas.
+- À l'étape de la visite qui présente le bouton de Krakie, c'est le bouton qui porte Krakie et la bulle montre une flèche ; son titre devient « Krakie t'attend ici » (au lieu de « Krakie est partout »).
 
 ## 14. Paramètres {#parametres}
 

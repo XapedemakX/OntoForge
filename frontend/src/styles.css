@@ -183,3 +183,9 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 .kstatus.done { border-color: var(--ok, #1fa39e); }
 .toast.with-krakie { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; }
 .toast.with-krakie img { flex: none; }
+
+/* L81 (prototype « Krakie unique ») : repli sobre d'une Krakie refusée par la règle de présence. Même boîte que l'image : aucun saut. */
+.krakie-off { display: inline-grid; place-items: center; flex: none; vertical-align: middle; color: var(--muted, #6b7280); opacity: .7; animation: krakie-off-in .18s ease-out; }
+.krakie-off > i { font-size: var(--kofs, 18px); line-height: 1; }
+@keyframes krakie-off-in { from { opacity: 0 } to { opacity: .7 } }
+@media (prefers-reduced-motion: reduce) { .krakie-off { animation: none; } }

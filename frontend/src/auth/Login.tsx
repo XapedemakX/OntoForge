@@ -49,7 +49,7 @@ export function Login({ onSuccess, hours }: { onSuccess: (s: SessionInfo) => voi
       </div>
       <main className="auth-card" data-testid="login">
         <div className={'auth-krakie ' + mood} data-mood={mood}>
-          <Krakie pose={POSE[mood]} size={112} title={t('auth.krakie.' + mood)} float={false} />
+          <Krakie pose={POSE[mood]} size={112} title={t('auth.krakie.' + mood)} float={false} presence="modal" />
         </div>
         <h1 className="auth-word"><span className="o">Onto</span><span className="f">Forge</span></h1>
         <p className="auth-sub">{t('auth.subtitle')}</p>

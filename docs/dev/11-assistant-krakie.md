@@ -107,6 +107,10 @@ Aucun SDK de fournisseur : les API sont appelées en HTTP JSON direct.
 - D-L38-01 : Krakie sur l'écran Paramètres.
 - L39-secu (SEC-17) : contenus importés encadrés comme données non fiables.
 
+## Présence unique de Krakie (prototype L81) {#krakie-unique}
+
+Derrière `ONTOFORGE_KRAKIE_UNIQUE=1` (éteint par défaut ; `GET /api/features/krakie-unique`, route sans projet dans `backend/ontoforge/api/system.py`). Règle pure dans `frontend/src/krakie/presenceRule.ts` (rangs `ROLE_RANK`, `pickWinner`, magasin `createPresenceStore`) ; contexte React dans `frontend/src/krakie/Presence.tsx` (`KrakiePresenceProvider` sous la porte d'authentification, `useKrakiePresence(role, active)`). Chaque `<Krakie>` porte un rôle `presence` (`modal`, `dialog`, `status`, `guide`, `empty`, `launcher`, `decor`, et `note` exempté : `EXEMPT_ROLES`, jamais compté ni replié) ; refusée, elle rend `KrakieOff` (même boîte, icône sobre). L'aquarium du bouton d'accès réclame la présence `launcher` par le crochet. Décision prise avant la première peinture (`useLayoutEffect` + `useSyncExternalStore`) ; à rang égal, la plus ancienne garde sa place. Ajouter une Krakie : toujours passer par `<Krakie presence=…>`, jamais une image `/krakie/…` en dur (test `frontend/tests/l81_krakie_unique.test.mjs`). Exception (choix de Jerem, 20/12) : `Avatar` de l'atelier (`screens/workshop/common.tsx`) vaut `note` par défaut (post-it, remarques, commentaires, désaccords) et `decor` dans les listes de participants (`presence="decor"`, repli robot) ; la signature des post-it (`Board.tsx`) est `note`. Le logo (`shell/Logo.tsx`) n'utilise pas de rôle exempté : drapeau allumé (`useKrakieUniqueEnabled()`), il ne rend pas Krakie (classe `no-krakie` ; `full` = mot-symbole avec un étai `logo-strut` de largeur nulle qui garde la ligne de base ; `mark` = monogramme `logo-mono` « OF » dans la boîte `logo-mark`). La visite reçoit le drapeau (`buildSteps(t, krakieUnique)`) et prend `tour.s.fab.t.unique` comme titre de la dernière étape. Recette : `tools/recette/l81_krakie_unique.mjs`.
+
 ## Pièges et limites {#pieges}
 
 - Pas de flux continu : `complete` attend la réponse entière (délai 120 s par défaut).

@@ -164,6 +164,10 @@ Fichier de configuration d'instance lu par `backend/ontoforge/queries/instance_c
 
 La recherche libre remplace la regex de valeur par les IRI d'individus connus (`VALUES ?var { … }`) quand la relation fixe la classe attendue (« modèle fabriqué par renault ou toyota » : `madeBy` a pour portée `Brand`). Code : `queries/individuals.py` (pur : requêtes de comptage, de pages et de préfixe, nettoyage des libellés, `IndividualCache`), `queries/individuals_load.py` (chargement par l'exécuteur de l'appelant, cache de session), `queries/vocabulary.py` (`with_individuals`, `individual_key`), `queries/search.py` (`_individual_filter`). Route `GET|POST /query/individuals`, paramètres `picks` et `refresh_individuals` des routes de recherche. Seuil `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` (20 000) ; au-delà, recherche par préfixe. Mot sans individu : regex d'avant. Même libellé deux fois : jamais de choix automatique (`ambiguous_individual`). Détail : `docs/qgi/ARCHITECTURE.md`, section « Individus chargés à la demande ».
 
+### Devinette, prototype (L77) {#devinette}
+
+Onglet expérimental derrière `ONTOFORGE_AKINATOR=1` (éteint par défaut ; `GET /api/features/akinator`). Code : `queries/akinator.py` (pur : table candidats × attributs, masques de bits par question, choix par entropie binaire, `to_guided`), `queries/akinator_load.py` (extraction SPARQL bornée par pages, `TableCache` par compte, projet, source, classe et langue : 8 tables, 5 min), `api/akinator.py` (route `POST /query/akinator/step`, mêmes contrôles que `/query/individuals`, famille de débit `heavy`), `frontend/src/screens/queries/akinator/`. Bornes : 5 000 candidats, 60 réponses, 12 attributs, 8 relations, 200 000 lignes, 25 s. Les valeurs des réponses ne sont jamais interpolées : comparées en Python ; le SPARQL équivalent est rendu par `builder.to_sparql`. Fiche : `lots/L77.md`.
+
 ## Librairies {#librairies}
 
 | Librairie | Version | Pourquoi |

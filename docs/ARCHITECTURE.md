@@ -53,7 +53,11 @@ Sortie : liste de constats (`Finding`), chacun avec :
 ### 2.4 Générer
 - Neo4j : DDL Cypher (contraintes d'unicité / de clé / d'existence / de type, index), templates d'ingestion `MERGE`, schéma JSON, diagramme.
 - Curiosity : classes C# `[Node]` / `[Key]` / `[Property]`, classe `Edges` (paires aller/retour), code d'enregistrement du schéma, squelette de connecteur.
+- Neo4j, format ouvert : **export OGS** (Neo4j Ontology Graph Specification 3.0.0, YAML ou JSON), voir §2.5.
 - Rapport de transposition (Markdown) : ce qui a été perdu, pourquoi, et la compensation retenue (validation applicative, requête, matérialisation).
+
+### 2.5 Sortie complémentaire : Neo4j Ontology Graph Specification (L78)
+Pour la cible Neo4j, `targets/ogs.py` produit en plus du DDL un document OGS 3.0.0 (YAML ou JSON) : labels (ancêtres en `implied`), relations avec cardinalités, propriétés typées, contraintes (`KEY`, `UNIQUE`, `EXISTS`, `PROPERTY_TYPE`) et index sous les mêmes noms que `schema.cypher`, restrictions non natives et constats en données personnalisées (`extensions.custom.ontoforge`), bloc d'avertissements des pertes. Route `GET /generate/neo4j/ogs` (lecture seule). Format de sortie, pas une cible : il ne remplace ni le DDL ni l'ingestion. Détail : `journal/L78/spec-ogs.md`, `journal/L78/coherence-ogs.md`.
 
 ## 3. Contrats de données
 

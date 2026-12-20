@@ -45,6 +45,7 @@ Vocabulary of OntoForge, of the OWL/SHACL world and of the property graph world.
 |---|---|
 | **Property graph (LPG)** | Graph of directed nodes and relationships that carry properties. The schema is an ingestion contract (closed world). |
 | **Curiosity** | Knowledge graph platform (primary target). Schema as C# classes with `[Node]`, `[Key]`, `[Property]`, edges as **forward/backward pairs**, a single type per node. |
+| **OGS (Neo4j Ontology Graph Specification)** | Neo4j's open YAML / JSON format describing a graph's nodes, relationships, properties, constraints and indexes (version 3.0.0, Apache 2.0 licence). OntoForge **exports** it for the Neo4j target; no import. See [OGS export](utilisateur.en.md#export-ogs). |
 | **Neo4j** | Graph database (secondary target). Multiple labels, relationship properties, Cypher constraints. |
 | **Node type** | `NodeType` of the `PGModel`: name, labels, key, properties. |
 | **Edge type / relationship** | `EdgeType`: `from`, `to`, `reverse`, cardinality. No properties in Curiosity. |

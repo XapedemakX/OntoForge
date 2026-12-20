@@ -123,3 +123,13 @@ Règle pratique : n10s pour charger vite des données RDF telles quelles ; OntoF
 - `MERGE` sur plusieurs propriétés dont une `null` échoue : valider la clé avant chargement.
 - Les durées XSD (`xsd:duration`) et ISO 8601 de Cypher diffèrent pour les mois/années : À VÉRIFIER sur les données réelles.
 - Un index TEXT n'accélère pas `=~` arbitraire ; FULLTEXT s'interroge par `db.index.fulltext.queryNodes`, pas par `WHERE`.
+
+## 8. Export Neo4j Ontology Graph Specification (OGS, L78)
+Format de sortie complémentaire (pas une cible) : `backend/ontoforge/targets/ogs.py`, route `GET /generate/neo4j/ogs`, lecture seule. Spec lue dans `journal/L78/spec-ogs.md` (version visée 3.0.0, Apache 2.0, schéma JSON officiel non vendorisé).
+- Document YAML / JSON : `schema`, `version`, `id` obligatoires ; `nodes` (`labels.identifier` + `implied`), `relationships` (`type`, `from`, `to`, décomptes par nœud à l'extrémité), propriétés typées (`STRING`, `INTEGER`, `FLOAT`, `ZONED DATETIME`, `LIST<…>`…), contraintes `EXISTS` / `UNIQUE` / `KEY` / `PROPERTY_TYPE`, index sous `extensions.indexes`, données libres sous `extensions.custom.<outil>` (jamais `null`).
+- Appliqué par la base : labels, `must_exist`, `unique`, `key`, types ; **descriptif** : cardinalités, `one_of`, `pattern`. Aucun champ pour OWL, `subPropertyOf`, `sh:not/and/or/xone`, SPARQL, relations symétriques, sévérité.
+- Règles de la page Rules (`validate_rules`) : propriétés d'un index ou d'une contrainte = propriétés du porteur (d'où le plein texte scindé par label), `pattern` et `one_of` exclusifs, longueurs (description 1 024, nom d'index 800), `count` exclusif de `min_count` / `max_count`.
+- Mêmes noms que `schema.cypher` : réutiliser `_Names` dans le même ordre d'allocation ; test `test_names_match_ddl`.
+- Sûreté : jamais de concaténation (`yaml.safe_dump`, `json.dumps`), chaînes assainies (`_s`), tailles bornées (`LIMITS`).
+- À VÉRIFIER : sémantique exacte des extrémités `from` / `to`, `extensions` d'une propriété, comportement des outils sur `implied`, version majeure suivante. Comparaison avec nos règles : `journal/L78/coherence-ogs.md`.
+

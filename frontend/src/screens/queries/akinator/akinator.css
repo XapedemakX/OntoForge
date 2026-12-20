@@ -1,0 +1,55 @@
+/* L77 : prototype « Devinette ». Pas d'animation lourde ; grands boutons (tactile) ; prefers-reduced-motion respecté. */
+.ak { display: flex; flex-direction: column; gap: var(--s3); max-width: 760px; }
+.ak:focus { outline: none; }
+.ak-stage { display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; }
+.ak-krakie { display: flex; justify-content: center; min-height: 96px; }
+.ak-bubble { position: relative; width: 100%; max-width: 640px; background: var(--panel); color: var(--ink); border: 2px solid var(--krakie); border-radius: 18px; padding: var(--s3) var(--s4); box-shadow: 0 1px 0 var(--line); }
+.ak-bubble::before { content: ""; position: absolute; top: -11px; left: 50%; width: 18px; height: 18px; margin-left: -9px; background: var(--panel); border-left: 2px solid var(--krakie); border-top: 2px solid var(--krakie); transform: rotate(45deg); }
+.ak-bubble .ak-q { margin: 0; }
+.ak-sub { margin: var(--s2) 0 0; font-size: 0.9rem; }
+.ak-start { display: flex; flex-direction: column; gap: var(--s3); align-items: center; }
+.ak-start select { min-height: 44px; min-width: min(100%, 320px); }
+.ak-big { min-height: 48px; padding-inline: 24px; font-size: 1rem; }
+.ak-count { min-height: 1.5em; text-align: center; }
+.ak-nav { justify-content: center; }
+.ak-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--krakie); border-radius: var(--r-sm); padding: var(--s3) var(--s4); }
+.ak-card:empty { display: none; }
+.ak-q { font-size: 1.2rem; line-height: 1.4; margin: 0 0 var(--s3); overflow-wrap: anywhere; }
+.ak-q .muted { font-size: 0.8rem; }
+.ak-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.ak-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 12px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--ink); background: var(--panel2); border: 2px solid var(--line-strong); border-radius: var(--r-sm); }
+.ak-btn:hover:not(:disabled) { border-color: var(--krakie); }
+.ak-btn:focus-visible { outline: 3px solid var(--krakie); outline-offset: 2px; }
+.ak-btn:disabled { opacity: 0.6; cursor: wait; }
+.ak-btn.yes { border-color: var(--krakie); }
+.ak-btn kbd { font-size: 0.7rem; opacity: 0.7; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; }
+.ak-nav { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ak-err { padding: var(--s2) var(--s3); border-left: 3px solid var(--review); background: var(--review-soft); color: var(--ink); border-radius: var(--r-sm); }
+.ak-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.ak-cand { padding: var(--s2) var(--s3); background: var(--panel2); border-radius: var(--r-sm); }
+.ak-cand dl { margin: 6px 0 0; display: grid; gap: 2px; }
+.ak-cand dl > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ak-cand dt { font-weight: 600; } .ak-cand dt::after { content: " :"; }
+.ak-cand dd { margin: 0; overflow-wrap: anywhere; }
+.ak-thread summary, .ak-sparql summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.ak-thread ol { margin: var(--s2) 0 0; padding-left: 1.4em; display: grid; gap: var(--s2); }
+.ak-thread li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s2); align-items: center; }
+.ak-thread li.conflict .ak-tq { color: var(--alerte, #b42318); font-weight: 600; }
+.ak-tq { overflow-wrap: anywhere; }
+.ak-tr { font-size: 0.8rem; grid-column: 1; }
+.ak-chg { grid-row: 1 / span 2; grid-column: 2; display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; }
+.ak-chg button { min-height: 36px; padding: 0 10px; font: inherit; font-size: 0.85rem; background: transparent; color: var(--ink); border: 0; border-right: 1px solid var(--line); cursor: pointer; }
+.ak-chg button:last-child { border-right: 0; }
+.ak-chg button[aria-pressed="true"] { background: var(--krakie); color: #fff; font-weight: 700; }
+.ak-chg button:focus-visible { outline: 3px solid var(--krakie); outline-offset: -3px; }
+.ak-sparql pre { overflow: auto; max-height: 260px; padding: var(--s2); background: var(--panel2); border-radius: var(--r-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .ak-bubble { padding: var(--s2) var(--s3); } .ak-q { font-size: 1.1rem; }
+  .ak-btns { grid-template-columns: 1fr; }
+  .ak-btn { min-height: 60px; font-size: 1.05rem; } .ak-btn kbd { display: none; }
+  .ak-thread li { grid-template-columns: 1fr; } .ak-chg { grid-row: auto; grid-column: 1; justify-self: start; }
+}
+@media (hover: none) { .ak-btn kbd { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .ak-btn { transition: border-color 0.12s; } }
+@media (prefers-reduced-motion: reduce) { .ak-btn { transition: none; } }

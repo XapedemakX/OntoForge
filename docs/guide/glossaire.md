@@ -45,6 +45,7 @@ Vocabulaire d'OntoForge, du monde OWL/SHACL et du monde property graph. Les réf
 |---|---|
 | **Property graph (LPG)** | Graphe de nœuds et de relations orientées, portant des propriétés ; schéma = contrat d'ingestion (monde clos). |
 | **Curiosity** | Plateforme de graphe de connaissances (cible prioritaire). Schéma en classes C# `[Node]`, `[Key]`, `[Property]`, arêtes en **paires aller/retour**, un seul type par nœud. |
+| **OGS (Neo4j Ontology Graph Specification)** | Format ouvert YAML / JSON de Neo4j décrivant nœuds, relations, propriétés, contraintes et index d'un graphe (version 3.0.0, licence Apache 2.0). OntoForge l'**exporte** pour la cible Neo4j ; pas d'import. Voir [Export OGS](utilisateur.md#export-ogs). |
 | **Neo4j** | Base de graphe (cible secondaire). Multi-labels, propriétés de relation, contraintes Cypher. |
 | **Type de nœud** | `NodeType` du `PGModel` : nom, labels, clé, propriétés. |
 | **Type d'arête / relation** | `EdgeType` : `from`, `to`, `reverse`, cardinalité. En Curiosity, sans propriétés. |

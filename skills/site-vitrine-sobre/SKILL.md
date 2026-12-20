@@ -18,7 +18,8 @@ Présenter un outil en quelques pages statiques, sans framework, hébergeable n'
 - `site/_src/config.mjs` : l'adresse du dépôt et des guides, **un seul endroit** à changer quand le dépôt déménage.
 - `site/_src/content.mjs` : tous les textes fr et en, mêmes clés (parité garantie par construction), repris de `docs/editorial/textes-site(.en).md`.
 - `site/_src/build.mjs` : gabarit commun, pages fr à la racine et en dans `en/`, article de blog depuis un Markdown d'edito (titres, listes, tableaux, blocs de code). Les HTML générés sont commités : `site/` s'ouvre sans build ni serveur.
-- `site/_src/images.py` : captures brutes de l'appli → WebP (`assets/img/app/<langue>/<clair|sombre>/`).
+- `site/_src/images.py` : captures brutes de l'appli → WebP (`assets/img/app/<langue>/<clair|sombre>/`). `RAW_DIR` choisit le dossier brut (L79 : `journal/L79/site/app-raw`, écran Requêtes et panneau OGS) ; un nom absent de `USED` est ignoré.
+- Fonctionnalités : `features.groupShots` ([légende, capture, alt]) ajoute sous la grille une paire de captures avec `figcaption` (L79 : Interroger, Générer). Pour capturer un écran défilant de l'appli, faire défiler son conteneur, jamais le document (sinon le bandeau latéral se décale et laisse une bande vide).
 - Données de la mascotte dans un `<script type="application/json">` de la page ; `krakie.js` ne contient aucun texte.
 
 ## Positionnement (leçon d'it1)

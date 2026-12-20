@@ -212,7 +212,7 @@ export default function DriftOverlay({ onClose }: { onClose: () => void }) {
     >
       <header className="gd-bar">
         <h2 className="gd-title">
-          <Krakie pose="bolide" size={28} float={false} animated={false} />
+          <Krakie pose="bolide" size={28} float={false} animated={false} presence="decor" />
           <span>{t('drift.title')}</span>
         </h2>
         <span className={`gd-pill ${pillCls}`}>{pillText}</span>
@@ -254,7 +254,7 @@ export default function DriftOverlay({ onClose }: { onClose: () => void }) {
 
         {phase === 'ready' && (
           <div className="gd-card">
-            <Krakie pose="bolide" size={76} float={false} />
+            <Krakie pose="bolide" size={76} float={false} presence="modal" />
             <h3>{t('drift.title')}</h3>
             <p>{t('drift.intro')}</p>
             <ul className="gd-legend">
@@ -281,7 +281,7 @@ export default function DriftOverlay({ onClose }: { onClose: () => void }) {
 
         {phase === 'over' && end && (
           <div className="gd-card">
-            <Krakie pose={pose} size={88} float={false} />
+            <Krakie pose={pose} size={88} float={false} presence="modal" />
             <h3>{t('drift.over')}</h3>
             <p className="gd-score">
               {t('drift.result', { score: end.score, meters: end.meters, nodes: end.nodes, links: end.links, level: end.level })}

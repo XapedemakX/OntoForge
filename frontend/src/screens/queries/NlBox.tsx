@@ -24,7 +24,7 @@ export function NlBox({ pid, onResult, onTerm }: { pid: string; onResult: (r: Nl
   return (
     <section className="qnl" aria-label={t('q.nl')} data-tour="q-nl">
       <form className="qnl-form" onSubmit={e => { e.preventDefault(); void go() }}>
-        <span className="qnl-k"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={36} float={busy} /></span>
+        <span className="qnl-k"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={36} float={busy} presence="decor" /></span>
         <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder={t('q.nl.ph')} aria-label={t('q.nl')} />
         <Button variant="primary" icon="wand-magic-sparkles" type="submit" disabled={busy || !q.trim()}>{busy ? t('q.nl.busy') : t('q.nl.go')}</Button>
       </form>

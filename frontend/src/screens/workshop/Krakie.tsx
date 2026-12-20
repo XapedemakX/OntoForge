@@ -3,7 +3,7 @@
 // (animateur en option, IA du projet). Il propose, le BA décide : rien de lui n'entre au mur ou au glossaire sans un clic.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
-import { Icon } from '../../kit'
+import { Icon, Krakie } from '../../kit'
 import { Avatar, useDialog } from './common'
 import { wapi, type AiResponse, type AiRole, type KrakieFinding, type KrakieSettings, type KrakieVolume, type Note, type Session, type Tip, type WorkshopView } from './wapi'
 import type { Act } from './Board'
@@ -39,7 +39,7 @@ export function TipBanner({ pid, session, scribe }: { pid: string; session: Sess
   const dismiss = async () => { setTip(null); try { await wapi.dismissTip(pid, session.id, tip.id) } catch { /* déjà écartée */ } }
   return (
     <section className="kk-tip" role="status" aria-live="polite" aria-labelledby="kk-tip-h" data-testid="kk-tip" data-tip={tip.id}>
-      <img src="/krakie/reflechit.svg" alt="" />
+      <Krakie pose="reflechit" size={36} float={false} animated={false} presence="guide" />
       <div className="grow">
         <div className="hd"><b id="kk-tip-h">{t('kk.tipH')}</b><span className="kb calc"><Icon name="calculator" />{t('kk.noAi')}</span><span className="ttl">{tip.title}</span></div>
         <p className="ask">{tip.ask}</p>
@@ -92,7 +92,7 @@ export function Room({ session, notes }: { session: Session; notes: Note[] }) {
       <div className="hd"><h2 id="kk-room-h">{t('kk.room')}</h2><span className="ws-count">{session.participants.length} + 1</span><span className="grow" /><span className="muted" style={{ fontSize: 12 }}>{t('kk.roomSub')}</span></div>
       <ul className="kk-people">
         {session.participants.map(p => <li key={p.id}><Avatar who={p} /><span className="nm"><b>{p.first_name}</b> <small>{p.role}</small></span><span className="pc">{t('kk.nNotes', { n: count(p.first_name) })}</span></li>)}
-        <li className="kkrow" data-testid="kk-row"><Avatar who={{ kind: 'krakie' }} /><span className="nm"><b>{t('ws.krakie')}</b> <small>{t('ws.krakieRole')}</small></span>
+        <li className="kkrow" data-testid="kk-row"><Avatar who={{ kind: 'krakie' }} presence="decor" /><span className="nm"><b>{t('ws.krakie')}</b> <small>{t('ws.krakieRole')}</small></span>
           <span className="vol-tag">{t('kk.vol.' + k.volume)}</span><span className="pc">{kk ? t('kk.nNotes', { n: kk }) : t('kk.noVote')}</span></li>
       </ul>
       {session.participants.length > 6 && <div className="notice warn kk-crowd" role="status"><Icon name="users" />{t('kk.crowd', { n: session.participants.length })}</div>}
@@ -121,7 +121,7 @@ export function KrakiePanel({ pid, view, session, scribe, act }: { pid: string; 
   return (
     <>
       <section className="card kk-panel" aria-labelledby="kk-h" data-testid="kk-panel">
-        <div className="kk-top"><img src="/krakie/reflechit.svg" alt="" /><h2 id="kk-h">{t('ws.krakie')}</h2><small className="muted">{t('ws.krakieRole')}</small><span className="grow" />
+        <div className="kk-top"><Krakie pose="reflechit" size={30} float={false} animated={false} presence="dialog" /><h2 id="kk-h">{t('ws.krakie')}</h2><small className="muted">{t('ws.krakieRole')}</small><span className="grow" />
           <button type="button" className="btn sm ghost" onClick={() => setOpen(true)} data-testid="kk-settings"><Icon name="gear" />{t('kk.settings')}</button></div>
         <div className="kk-ctl">
           <div className="kk-seg" role="radiogroup" aria-label={t('kk.volume')}>
@@ -170,7 +170,7 @@ function KrakieDrawer({ pid, view, session, scribe, act, close }: { pid: string;
     <>
       <div className="kk-backdrop" onClick={close} />
       <div className="kk-drawer" role="dialog" aria-modal="true" aria-labelledby="kk-d-h" ref={ref} data-testid="kk-drawer">
-        <div className="dh"><img src="/krakie/accueil.svg" alt="" /><div className="grow"><h2 id="kk-d-h">{t('kk.drawerTitle')}</h2><small className="muted">{t('kk.drawerSub')}</small></div>
+        <div className="dh"><Krakie pose="accueil" size={36} float={false} animated={false} presence="modal" /><div className="grow"><h2 id="kk-d-h">{t('kk.drawerTitle')}</h2><small className="muted">{t('kk.drawerSub')}</small></div>
           <button type="button" className="btn ghost iconly" aria-label={t('common.close')} onClick={close}><Icon name="xmark" /></button></div>
         <div className="db">
           <div>
@@ -214,7 +214,7 @@ export function KrakieStage({ bubbles }: { bubbles: { id: number; text: string }
   if (!bubbles.length) return null
   return (
     <div className="kk-stage" aria-live="polite" data-testid="kk-stage">
-      <div className="kkav"><img src="/krakie/accueil.svg" alt="" /><span>{t('ws.krakie')}</span></div>
+      <div className="kkav"><Krakie pose="accueil" size={54} float={false} animated={false} presence="guide" /><span>{t('ws.krakie')}</span></div>
       <div className="bubbles">{bubbles.map((b, i) => <div key={b.id} className={'bubble' + (i < bubbles.length - 1 ? ' old' : ' in')}><small><Icon name="calculator" />{t('kk.noAi')}</small>{b.text}</div>)}</div>
     </div>
   )
@@ -231,7 +231,7 @@ export function KrakieMate({ session, bubbles, ai }: { session: Session; bubbles
   return (
     <section className={'kk-mate st-' + st} aria-labelledby="kk-mate-h" data-testid="kk-mate" data-state={st}>
       <div className="kk-mate-row">
-        <img src="/krakie/accueil.svg" alt="" width={28} height={28} />
+        <Krakie pose="accueil" size={28} float={false} animated={false} presence="guide" />
         <div className="grow">
           <b id="kk-mate-h">{t('kk.mate.title')}</b>
           <small className="muted">{t('kk.mate.desc.' + st)}</small>

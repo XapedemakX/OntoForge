@@ -93,7 +93,7 @@ export function Overlay() {
         role="dialog" aria-modal="true" aria-label={t('tour.dialog')} aria-labelledby="tour-title" aria-describedby="tour-body" tabIndex={-1} data-tour-bubble>
         {demo ? (
           <div className="tour-in">
-            <Krakie pose="accueil" size={mobile ? 44 : 60} />
+            <Krakie pose="accueil" size={mobile ? 44 : 60} presence="modal" />
             <div className="tour-txt">
               <h2 id="tour-title">{t('tour.demo.t')}</h2>
               <p id="tour-body">{t('tour.demo.d')}</p>
@@ -106,7 +106,8 @@ export function Overlay() {
           </div>
         ) : step && (
           <div className="tour-in">
-            <Krakie pose={st.status === 'loading' ? 'reflechit' : step.pose ?? 'accueil'} size={mobile ? 44 : 60} />
+            {/* L81 : à l'étape qui montre le bouton de Krakie, la bulle lui cède la place (Krakie est « là-bas », pas en double) */}
+            <Krakie pose={st.status === 'loading' ? 'reflechit' : step.pose ?? 'accueil'} size={mobile ? 44 : 60} presence={step.target?.includes('krakie-fab') ? 'decor' : 'modal'} offIcon="arrow-right" />
             <div className="tour-txt">
               <div className="tour-meta"><span className="tour-count">{t('tour.step', { n: st.index + 1, total: st.steps.length })}</span>
                 <span className="tour-dots" aria-hidden="true">{st.steps.map((s, i) => <i key={s.id} className={i === st.index ? 'on' : i < st.index ? 'done' : ''} />)}</span>

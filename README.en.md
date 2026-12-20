@@ -4,6 +4,10 @@
 
 OntoForge lets you design an OWL 2 / SHACL ontology, check its W3C conformance, then map it to a ready-to-use property graph model for Curiosity (the priority target) or Neo4j. What maps cleanly is converted automatically. What is lost, or at risk of being lost, is flagged with a recommendation per target, and you decide.
 
+## OGS format (Neo4j)
+
+For the Neo4j target, OntoForge can **export** the schema in the open [Neo4j Ontology Graph Specification (OGS)](https://neo4j.com/docs/ontology-graph-spec/) format, version 3.0.0, Apache 2.0 licence, specification consulted on 19 December 2026. Export only (no import), alongside the Cypher DDL; losses are listed in the document. OntoForge is not affiliated with Neo4j. Guide: `docs/guide/utilisateur.en.md` (section "OGS export").
+
 ## Getting started (Docker)
 
 ```bash
@@ -21,7 +25,7 @@ Accounts and sharing (optional): by default the instance is single-user, with no
 2. Ontology (graphical editor): double-click the background to create a class, drag a node's handle for a subclass or a property, Ctrl+Z, Quick input at the bottom. Create a perimeter from a few classes. Open Krakie (floating button or Ctrl+K): it knows the screen and the selection. Try "add the class Tyre under Part with a pressure property in bar", read the card, Apply then Undo. Also try the List view (class sheet, inline property creation).
 3. Conformance (OWL 2 DL / EL / QL / RL profiles, best practices), then SHACL (Shapes screen: editable grid, generation preview). Validate `samples/automaint/automaint-data.ttl`: 4 violations expected.
 4. Analysis & decisions: choose Curiosity or Neo4j, browse the *auto / to review / lost* findings, "Accept all recommendations" then refine. Target model: the property graph diagram.
-5. Exports: `Schema.cs`, `Edges.cs`, `RegisterSchema.cs`, `Connector.cs` (Curiosity) or `schema.cypher`, `ingest.cypher`, `validation.cypher` (Neo4j), `schema.graphql`, transposition report, zip.
+5. Exports: `Schema.cs`, `Edges.cs`, `RegisterSchema.cs`, `Connector.cs` (Curiosity) or `schema.cypher`, `ingest.cypher`, `validation.cypher` (Neo4j), **OGS export** (Neo4j, YAML or JSON), `schema.graphql`, transposition report, zip.
 6. Settings, Endpoints: declare a SPARQL endpoint containing `samples/automaint/automaint-demo-data.ttl` (40 vehicles, 120 repair orders) and activate it. You can also test a temporary endpoint in Queries without saving it. Add an LLM provider (key encrypted on the server).
 7. Queries: type "vehicles repaired by Camille". The tool proposes an editable guided sentence (check boxes for the fuels Diesel, Petrol, Hydrogen, Electric, without an endpoint). Run it (table or graph), compare the SPARQL / Cypher / Curiosity versions side by side, then save.
 8. Assistant (full screen): drop a CSV, get a draft, accept item by item, then View in the editor. From the dashboard, asking Krakie "find the vehicles ..." opens the guided query in Queries.

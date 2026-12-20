@@ -5,6 +5,7 @@ import { api } from '../api'
 import type { ScreenProps } from '../shell/types'
 import { CodeEditor, Empty, ErrorView, copy, download, useLoad, useToast } from '../ui'
 import { useT } from '../i18n'
+import { OgsPanel } from './exports/OgsPanel'
 import { KrakieStatus, useResultFlash } from '../krakie/Krakie'
 
 export function Exports({ p, target }: ScreenProps) {
@@ -42,6 +43,7 @@ export function Exports({ p, target }: ScreenProps) {
           <button className="btn" data-testid="just-md" onClick={() => void getJust('md')}>{t('ex.just.md')}</button></div>
         <ErrorView error={jerr} what={t('ex.just.what')} />
       </section>
+      {target === 'neo4j' && <OgsPanel pid={p.id} />}
       <KrakieStatus busy={loading} done={done} label={t('krakie.forge.exports')} doneLabel={t('krakie.done.exports')} />
       <ErrorView error={error?.code === 'read_only' ? null : error} what={t('ex.what')} />
       {data?.missing && data.missing.length > 0 && <div className="notice soon">{t('ex.missing', { list: data.missing.join(', ') })}</div>}

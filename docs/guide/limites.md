@@ -21,6 +21,9 @@ Pour Neo4j, il repose sur les directives de la Neo4j GraphQL Library (`@relation
 **Et les requêtes Curiosity produites par le traducteur ?**
 Du pseudo-C# de la Query API (`StartAt`, `Where`, accesseurs `n.UID`…), entièrement marqué `À VÉRIFIER`, sans vérification en environnement réel (`journal/L4/rapport-requetes.md`).
 
+**Le document OGS exporté est-il valide pour Neo4j ?**
+Non vérifié contre le schéma officiel : son texte n'a pas pu être récupéré, le document est validé par un schéma écrit par OntoForge d'après la documentation (version 3.0.0 de la spécification). Les cardinalités de relation et `one_of` sont descriptives (ni Neo4j ni le format ne les imposent). Sémantique exacte des extrémités `from` / `to` et comportement des outils Neo4j sur `implied` : À VÉRIFIER (`journal/L78/defauts.md`).
+
 ## Transposition {#transposition}
 
 **Pourquoi tant de constats « à arbitrer » ?**

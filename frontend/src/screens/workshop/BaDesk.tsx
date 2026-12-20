@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { api, labelOf, type Project } from '../../api'
 import { useI18n } from '../../i18n'
-import { Icon, useToast } from '../../kit'
+import { Icon, Krakie, useToast } from '../../kit'
 import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip, useAsk } from './common'
 import { bindId, isTmp } from './boardWrites'
 import { glossaryHints, levelCounts, PROMO_KINDS, REACTIONS, statusCounts, type PromoKind, type TermStatus } from './logic'
@@ -460,12 +460,12 @@ function KrakieHints({ pid, scribe, act, setSelected, terms }: Props & { terms: 
   // rien à signaler : une ligne seulement, le panneau ne prend pas la place de la file (revue scout it2)
   if (!hints.length) return (
     <section className="card ws-kk quiet" aria-labelledby="ws-k-h" data-testid="ws-krakie">
-      <div className="hd"><img src="/krakie/reflechit.svg" alt="" /><h2 id="ws-k-h">Krakie</h2><span className="muted" style={{ fontSize: 12 }}>{t('ws.kk.quiet')}</span></div>
+      <div className="hd"><Krakie pose="reflechit" size={26} float={false} animated={false} presence="guide" /><h2 id="ws-k-h">Krakie</h2><span className="muted" style={{ fontSize: 12 }}>{t('ws.kk.quiet')}</span></div>
     </section>
   )
   return (
     <section className="card ws-kk" aria-labelledby="ws-k-h" data-testid="ws-krakie">
-      <div className="hd"><img src="/krakie/reflechit.svg" alt="" /><h2 id="ws-k-h">Krakie</h2><span className="ws-proposed">{t('ws.proposes')}</span></div>
+      <div className="hd"><Krakie pose="reflechit" size={26} float={false} animated={false} presence="guide" /><h2 id="ws-k-h">Krakie</h2><span className="ws-proposed">{t('ws.proposes')}</span></div>
       <ul className="ws-sugg" aria-live="polite">
         {hints.map((h, i) => (
           <li key={i}>

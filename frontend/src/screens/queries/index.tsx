@@ -15,6 +15,8 @@ import { sparqlVocab } from '../../lib/sparqlComplete'
 import { TempEndpointForm } from './TempEndpoint'
 import { LocalStorePanel } from './LocalStorePanel'
 import { Predefined } from './Predefined'
+import { Akinator } from './akinator/Akinator'   // L77 : prototype, derrière le drapeau serveur ONTOFORGE_AKINATOR
+import { useAkinatorEnabled } from './akinator/api'
 import { useAuth } from '../../auth/AuthGate'
 import { LOCAL, localMode, useLocalMode } from './localStore'
 import { tempStore, useTempEndpoint } from './tempEndpoint'
@@ -41,7 +43,10 @@ export function Queries({ p, target }: ScreenProps) {
   const [tmpOpen, setTmpOpen] = useState(false)
   useEffect(() => { if (using) localMode.set(false) }, [using])  // un endpoint temporaire choisi remplace le triplestore local
   // L67 : un seul point d'entrée évident, la recherche libre ; phrase guidée et SPARQL libre restent des modes à part
-  const [mode, setMode] = useState<'search' | 'guided' | 'free'>('search')
+  const [mode, setModeState] = useState<'search' | 'guided' | 'free'>('search')
+  const akOn = useAkinatorEnabled()
+  const [akTab, setAkTab] = useState(false)   // L77 : onglet prototype, à part des trois modes (toute bascule de mode le quitte)
+  const setMode = useCallback((m: 'search' | 'guided' | 'free') => { setAkTab(false); setModeState(m) }, [])
   const [qtext, setQtext] = useState('')
   const [storeKey, setStoreKey] = useState(0)   // le panneau du triplestore se relit après un chargement depuis la barre
   const [state, setState] = useState<QState>(EMPTY)
@@ -144,8 +149,8 @@ export function Queries({ p, target }: ScreenProps) {
       </div>
       {useLocal && <LocalStorePanel key={storeKey} pid={p.id} version={p.updated_at} />}
       {tmpOpen && <TempEndpointForm pid={p.id} initial={temp} onClose={() => setTmpOpen(false)} onSaved={id => void savedAsActive(id)} />}
-      <div className="qmode"><Segmented label={t('q.mode')} value={mode} onChange={setMode}
-        items={mob ? [['search', t('q.mode.search')], ['guided', t('q.mode.guided')]] : [['search', t('q.mode.search')], ['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]} /></div>
+      <div className="qmode"><Segmented label={t('q.mode')} value={akTab && akOn ? 'akinator' : mode} onChange={(v: 'search' | 'guided' | 'free' | 'akinator') => (v === 'akinator' ? (setModeState('guided'), setAkTab(true)) : setMode(v))}
+        items={[...(mob ? [['search', t('q.mode.search')], ['guided', t('q.mode.guided')]] : [['search', t('q.mode.search')], ['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]), ...(akOn ? [['akinator', t('q.mode.akinator')]] : [])] as ['search' | 'guided' | 'free' | 'akinator', string][]} /></div>
       <div className="qmain">
         <div className="qleft">
           <Predefined pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />
@@ -154,7 +159,10 @@ export function Queries({ p, target }: ScreenProps) {
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
             onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
             onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} />}
-          {mode !== 'search' && <>
+          {akTab && akOn && <Akinator pid={p.id} lang={lang} version={p.updated_at} roots={roots}
+            source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '' }}
+            onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }} />}
+          {mode !== 'search' && !(akTab && akOn) && <>
           {mob && mode === 'free' && <pre className="q-ro mono" aria-label={t('q.mode.free')}>{free}</pre>}
           <div className={'qbuilder' + (mob ? (mode === 'free' ? ' mob-off' : '') : ' desk')} data-tour="q-builder">
             {mode === 'guided' ? <Builder ctx={ctx} /> : <FreeSparql pid={p.id} target={target} sparql={free} setSparql={setFree} onRun={() => void exec({ sparql: free })} busy={busy} completions={sparqlCompletions} />}
@@ -169,7 +177,7 @@ export function Queries({ p, target }: ScreenProps) {
           </>}
         </div>
         <aside className="qright">
-          {mode === 'guided' && <div className="desk"><CodePanel build={build} error={buildErr} building={building} /></div>}
+          {mode === 'guided' && !(akTab && akOn) && <div className="desk"><CodePanel build={build} error={buildErr} building={building} /></div>}
           <Fold screen="requetes" id="saved" bare title={t('q.lib.saved')} desc={t('fold.requetes.saved')}>
             <Library pid={p.id} lang={lang} target={target} reloadKey={libKey} activeId={activeSaved} canSave={mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()}
             onSave={save} onOpen={q => load(q, false)} onRun={q => load(q, true)} onFree={s => { setMode('free'); setFree(s) }} />

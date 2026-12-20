@@ -117,6 +117,8 @@ def logout(request: Request) -> JSONResponse:
             return JSONResponse({"detail": "Jeton CSRF absent ou invalide.", "code": "csrf"}, status_code=403, headers=NOSTORE)
         sess.revoke(s)
         from ..queries import individuals_load
+        from ..queries import akinator_load
+        akinator_load.CACHE.drop_user(s.user)   # L77
         individuals_load.CACHE.drop_user(s.user)   # L75 : individus gardés pour la session, détruits à la déconnexion
     resp = JSONResponse({"ok": True}, headers=NOSTORE)
     resp.delete_cookie(cfg.cookie_name, path="/", secure=cfg.cookie_secure, httponly=True, samesite="lax")

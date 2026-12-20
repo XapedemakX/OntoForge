@@ -44,7 +44,7 @@ export function VersionsNudge({ p, setP, screen }: { p: Project; setP: (p: Proje
   }
   return (
     <div className="ver-nudge" role="status" aria-live="polite" data-testid="ver-nudge">
-      <Krakie pose="inquiete" size={36} float={false} />
+      <Krakie pose="inquiete" size={36} float={false} presence="status" />
       <div>
         <p>{gaps[0]?.message}{gaps.length > 1 ? ' ' + t('ver.nudge.more', { n: gaps.length - 1 }) : ''}</p>
         <div className="acts">

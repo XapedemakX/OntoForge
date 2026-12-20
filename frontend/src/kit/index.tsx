@@ -102,7 +102,7 @@ export function Toolbar({ children, end }: { children: ReactNode; end?: ReactNod
 export function EmptyState({ title, children, pose = 'accueil', action }: { title: string; children?: ReactNode; pose?: Pose; action?: ReactNode }) {
   return (
     <div className="empty empty-state">
-      <Krakie pose={pose} size={72} />
+      <Krakie pose={pose} size={72} presence="empty" />
       <b>{title}</b>
       {children && <p>{children}</p>}
       {action && <div className="row">{action}</div>}

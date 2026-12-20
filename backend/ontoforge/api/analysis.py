@@ -325,6 +325,30 @@ def generate(pid: str, target: str, perimeter: Optional[str] = Query(None),
     return {"files": files, "missing": missing}
 
 
+@router.get("/generate/{target}/ogs")
+def generate_ogs(pid: str, target: str, format: str = Query("yaml", description="yaml (défaut) ou json"), perimeter: Optional[str] = Query(None),
+                 lang: Optional[str] = Query(None, description="Langue des avertissements : fr ou en (défaut : langue de l'interface)"),
+                 model_version: str = Query("1", max_length=64, description="Version du document (champ `version` d'OGS, libre)")) -> dict:
+    """L78 : export Neo4j Ontology Graph Specification (sortie complémentaire du DDL, cible neo4j seulement).
+    Lecture seule : n'écrit ni projet ni historique de génération ; accessible au lecteur."""
+    from ..targets import ogs
+    check_target(target)
+    if target != "neo4j":
+        raise HTTPException(status_code=422, detail="L'export OGS ne concerne que la cible neo4j")
+    if format not in ("yaml", "json"):
+        raise HTTPException(status_code=422, detail="Format inconnu : attendu yaml ou json")
+    gl = _gen_lang(lang)
+    p = load_project(pid)
+    pg = run_analysis(p, target, perimeter)
+    if gl == "en":
+        localize.localize_pg_for_export(pg, "en")
+    try:
+        with ascii_names(p.mapping_options.ascii_names):
+            return ogs.export(pg, format, gl, model_version)
+    except ogs.OgsTooLarge:
+        raise HTTPException(status_code=413, detail="Document OGS trop volumineux") from None
+
+
 @router.get("/justification/{target}")
 def justification(pid: str, target: str, format: str = Query("html", description="html (autonome, sans script) ou md"),
                   lang: Optional[str] = Query(None, description="Langue du dossier : fr ou en (défaut : langue de l'interface)")) -> Response:

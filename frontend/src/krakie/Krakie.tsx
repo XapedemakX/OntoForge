@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import draft from './krakie-draft-20px.json'
+import { useKrakiePresence } from './Presence'
+import { fallbackIcon, fallbackIconPx, type PresenceRole } from './presenceRule'
 
 export type Pose = 'accueil' | 'reflechit' | 'lit' | 'loupe' | 'graphe' | 'contente' | 'inquiete' | 'forge' | 'trophee' | 'bolide'
 const PAL = draft.palette as Record<string, string>
@@ -133,30 +135,54 @@ function sprite(pose: Pose): Px[] {
 }
 
 // ---------------------------------------------------------------- composant
-export function Krakie({ pose = 'accueil', size = 64, title, float = true, animated = true, className = '' }: {
+export function Krakie({ pose = 'accueil', size = 64, title, float = true, animated = true, className = '', presence = 'decor', offIcon, hint }: {
   pose?: Pose; size?: number; title?: string; float?: boolean
   /** Boucle de frames (défaut true). Ignoré si l'utilisateur préfère réduire les animations. */
   animated?: boolean; className?: string
+  /** L81 : rôle de cette présence pour la règle « Krakie unique » (drapeau ONTOFORGE_KRAKIE_UNIQUE) ; « note » = post-it et messages de l'atelier, toujours affichée et non comptée. */
+  presence?: PresenceRole
+  /** L81 : icône Font Awesome du repli (sinon déduite de la pose). */
+  offIcon?: string
+  /** Info-bulle native (attribut title), distincte du libellé accessible. */
+  hint?: string
 }) {
+  const shown = useKrakiePresence(presence)
   const [svgOk, setSvgOk] = useState(true)
   const [animOk, setAnimOk] = useState(true)
   const reduced = usePrefersReducedMotion()
   const ref = useRef<HTMLImageElement>(null)
-  const frame = useFrames(pose, animated && !reduced && svgOk && animOk, ref)
+  const frame = useFrames(pose, shown && animated && !reduced && svgOk && animOk, ref)
   useEffect(() => { setAnimOk(true); setSvgOk(true) }, [pose])
+
+  if (!shown) return <KrakieOff pose={pose} size={size} title={title} icon={offIcon} role={presence} className={className} hint={hint} />
 
   // flottement CSS désactivé quand les frames animent déjà, ou en mouvement réduit
   const cls = `krakie ${float && frame < 0 && !reduced ? 'float' : ''} ${className}`
-  const common = { width: size, height: size, className: cls, role: title ? 'img' : undefined, 'aria-label': title, 'aria-hidden': title ? undefined : true } as const
+  const common = { width: size, height: size, className: cls, title: hint, role: title ? 'img' : undefined, 'aria-label': title, 'aria-hidden': title ? undefined : true } as const
   if (svgOk) {
     const src = frame >= 0 ? frameUrl(pose, frame + 1) : `/krakie/${pose}.svg`
-    return <img {...common} data-pose={pose} ref={ref} src={src} alt={title ?? ''} draggable={false}
+    return <img {...common} data-pose={pose} data-krakie="on" data-presence={presence} ref={ref} src={src} alt={title ?? ''} draggable={false}
       onError={() => (frame >= 0 ? setAnimOk(false) : setSvgOk(false))} style={{ imageRendering: 'pixelated' }} />
   }
   return (
-    <svg {...common} viewBox="0 0 20 19" shapeRendering="crispEdges" preserveAspectRatio="xMidYMid meet">
+    <svg {...common} data-krakie="on" data-presence={presence} viewBox="0 0 20 19" shapeRendering="crispEdges" preserveAspectRatio="xMidYMid meet">
       {sprite(pose).map(([x, y, c], i) => <rect key={i} x={x} y={y} width={1} height={1} fill={PAL[c] ?? c} />)}
     </svg>
+  )
+}
+
+/**
+ * L81 : repli d'une Krakie refusée par la règle de présence. Même boîte (largeur et hauteur) : aucun saut de mise en page ;
+ * icône sobre de même sens ; le libellé accessible éventuel est gardé, aucune annonce ajoutée.
+ */
+export function KrakieOff({ pose, size, title, icon, role, className = '', hint }: { pose: Pose; size: number; title?: string; icon?: string; role: PresenceRole; className?: string; hint?: string }) {
+  const px = fallbackIconPx(size)
+  return (
+    <span className={'krakie-off ' + className.replace(/\bfloat\b/g, '')} data-krakie="off" data-presence={role} data-pose={pose} title={hint}
+      role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}
+      style={{ width: size, height: size, ['--kofs' as string]: px + 'px' }}>
+      <i className={'fa-solid fa-' + (icon ?? fallbackIcon(pose))} aria-hidden="true" />
+    </span>
   )
 }
 
@@ -180,10 +206,11 @@ export function useResultFlash(busy: boolean, ok: boolean, ms = 2000): boolean {
 
 /** Krakie forgeronne pendant le traitement, puis brièvement avec le trophée à la fin. Image fixe si mouvement réduit (géré par <Krakie>). */
 export function KrakieStatus({ busy, done, label, doneLabel, size = 64, donePose = 'trophee' }: { busy: boolean; done: boolean; label: string; doneLabel: string; size?: number; donePose?: 'trophee' | 'inquiete' }) {
+  // L81 : retour d'état ; le texte et l'annonce (role="status") restent quel que soit le sort de l'image
   if (!busy && !done) return null
   return (
     <div className={'kstatus ' + (busy ? 'busy' : 'done')} role="status" aria-live="polite" data-kstatus={busy ? 'forge' : donePose}>
-      <Krakie pose={busy ? 'forge' : donePose} size={size} float={false} />
+      <Krakie pose={busy ? 'forge' : donePose} size={size} float={false} presence="status" />
       <span>{busy ? label : doneLabel}</span>
     </div>
   )

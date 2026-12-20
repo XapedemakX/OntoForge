@@ -1,0 +1,3003 @@
+schema: https://neo4j.com/docs/ontology-graph-spec/3.0.0/schema.json
+version: '1'
+id: ontologie-piege-onto-forge-maintenance-automobile
+name: Ontologie piège OntoForge — maintenance automobile
+description: Schéma Neo4j généré par OntoForge à partir de l'ontologie <https://w3id.org/ontoforge/automaint>.
+nodes:
+  brand:
+    labels:
+      identifier: Brand
+    description: 'marque Nœuds de référence : brand_alpha, brand_beta.'
+    reference: https://w3id.org/ontoforge/automaint#Brand
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      brand-key:
+        type: KEY
+        properties:
+        - uri
+        name: brand_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: brand_uri_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: brand_label_fr_type
+    extensions:
+      indexes:
+        brand-fulltext:
+          type: FULLTEXT
+          labels:
+          - Brand
+          properties:
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_brand
+      custom:
+        ontoforge:
+          properties:
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+  car:
+    labels:
+      identifier: Car
+      implied:
+      - Vehicle
+      - MotorVehicle
+    description: voiture
+    reference: https://w3id.org/ontoforge/automaint#Car
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - vin
+          key_inherited_from_ancestor_label: Vehicle
+          source_iris:
+          - https://w3id.org/ontoforge/automaint#Car
+          - https://w3id.org/ontoforge/automaint#PassengerCar
+          validations:
+          - id: O16:https://w3id.org/ontoforge/automaint#Car:https://w3id.org/ontoforge/automaint#hasPart#v1
+            kind: cardinality
+            severity: Violation
+            description: 'Car : am:Car ⊑ am:hasPart min 4 am:Wheel.'
+            source: https://w3id.org/ontoforge/automaint#Car
+            params:
+              property: https://w3id.org/ontoforge/automaint#hasPart
+              kind: min
+              n: 4
+              filler: https://w3id.org/ontoforge/automaint#Wheel
+  combustion-vehicle:
+    labels:
+      identifier: CombustionVehicle
+      implied:
+      - Vehicle
+      - MotorVehicle
+    description: véhicule thermique
+    reference: https://w3id.org/ontoforge/automaint#CombustionVehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - vin
+          key_inherited_from_ancestor_label: Vehicle
+          validations:
+          - id: I04:https://w3id.org/ontoforge/automaint#veh_002:https://w3id.org/ontoforge/automaint#hasOpenRecall#v1
+            kind: other
+            severity: Violation
+            description: am:veh_002 ne doit pas avoir am:hasOpenRecall = am:recall_2026_01.
+            source: https://w3id.org/ontoforge/automaint#veh_002
+            params:
+              individual: https://w3id.org/ontoforge/automaint#veh_002
+              property: https://w3id.org/ontoforge/automaint#hasOpenRecall
+              value: https://w3id.org/ontoforge/automaint#recall_2026_01
+              forbidden: true
+          - id: I04:https://w3id.org/ontoforge/automaint#veh_002:https://w3id.org/ontoforge/automaint#vin#v1
+            kind: other
+            severity: Violation
+            description: am:veh_002 ne doit pas avoir am:vin = 'VF1AB000000000001'.
+            source: https://w3id.org/ontoforge/automaint#veh_002
+            params:
+              individual: https://w3id.org/ontoforge/automaint#veh_002
+              property: https://w3id.org/ontoforge/automaint#vin
+              value: VF1AB000000000001
+              forbidden: true
+          - id: O10:https://w3id.org/ontoforge/automaint#CombustionVehicle:https://w3id.org/ontoforge/automaint#hasEngine#v1
+            kind: existence
+            severity: Violation
+            description: 'CombustionVehicle : am:CombustionVehicle ⊑ am:hasEngine some am:InternalCombustionEngine.'
+            source: https://w3id.org/ontoforge/automaint#CombustionVehicle
+            params:
+              property: https://w3id.org/ontoforge/automaint#hasEngine
+              kind: some
+              filler: https://w3id.org/ontoforge/automaint#InternalCombustionEngine
+  company:
+    labels:
+      identifier: Company
+      implied:
+      - Party
+      - Owner
+    description: société
+    reference: https://w3id.org/ontoforge/automaint#Company
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Owner
+  corrective-operation:
+    labels:
+      identifier: CorrectiveOperation
+      implied:
+      - MaintenanceOperation
+    description: opération corrective
+    reference: https://w3id.org/ontoforge/automaint#CorrectiveOperation
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: MaintenanceOperation
+  customer:
+    labels:
+      identifier: Customer
+      implied:
+      - Party
+    description: client
+    reference: https://w3id.org/ontoforge/automaint#Customer
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      phoneNumber:
+        type: STRING
+        description: téléphone
+        reference: https://w3id.org/ontoforge/automaint#phoneNumber
+    constraints:
+      phone_number-type:
+        type: PROPERTY_TYPE
+        properties:
+        - phoneNumber
+        name: customer_phone_number_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            phoneNumber:
+              note: datatype string
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Party
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#Customer#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Customer et am:Technician.
+            source: https://w3id.org/ontoforge/automaint#Customer
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Customer
+              - https://w3id.org/ontoforge/automaint#Technician
+              node_types:
+              - - Customer
+              - - Technician
+  diagnostic-session:
+    labels:
+      identifier: DiagnosticSession
+    description: session de diagnostic
+    reference: https://w3id.org/ontoforge/automaint#DiagnosticSession
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      diagnostic_session-key:
+        type: KEY
+        properties:
+        - uri
+        name: diagnostic_session_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: diagnostic_session_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+  diesel-engine:
+    labels:
+      identifier: DieselEngine
+      implied:
+      - InternalCombustionEngine
+      - Engine
+      - Part
+    description: moteur diesel
+    reference: https://w3id.org/ontoforge/automaint#DieselEngine
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+  electric-vehicle:
+    labels:
+      identifier: ElectricVehicle
+      implied:
+      - Vehicle
+      - MotorVehicle
+    description: véhicule électrifié
+    reference: https://w3id.org/ontoforge/automaint#ElectricVehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - vin
+          key_inherited_from_ancestor_label: Vehicle
+          validations:
+          - id: O10:https://w3id.org/ontoforge/automaint#ElectricVehicle:https://w3id.org/ontoforge/automaint#hasPart#v1
+            kind: existence
+            severity: Violation
+            description: 'ElectricVehicle : am:ElectricVehicle ⊑ am:hasPart some am:TractionBattery.'
+            source: https://w3id.org/ontoforge/automaint#ElectricVehicle
+            params:
+              property: https://w3id.org/ontoforge/automaint#hasPart
+              kind: some
+              filler: https://w3id.org/ontoforge/automaint#TractionBattery
+          - id: O12:https://w3id.org/ontoforge/automaint#ElectricVehicle:https://w3id.org/ontoforge/automaint#usesFuel#v1
+            kind: hasValue
+            severity: Violation
+            description: 'ElectricVehicle : am:ElectricVehicle ⊑ am:usesFuel value am:Electricity.'
+            source: https://w3id.org/ontoforge/automaint#ElectricVehicle
+            params:
+              property: https://w3id.org/ontoforge/automaint#usesFuel
+              kind: value
+  engine:
+    labels:
+      identifier: Engine
+      implied:
+      - Part
+    description: moteur
+    reference: https://w3id.org/ontoforge/automaint#Engine
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          abstract: true
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+  engine-type:
+    labels:
+      identifier: EngineType
+    description: 'motorisation Nœuds de référence : engtype_d15.'
+    reference: https://w3id.org/ontoforge/automaint#EngineType
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      emissionStandard:
+        type: STRING
+        description: norme d'émission
+        reference: https://w3id.org/ontoforge/automaint#emissionStandard
+        one_of:
+        - Euro 5
+        - Euro 6
+        - Euro 6d
+        - Euro 7
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      engine_type-key:
+        type: KEY
+        properties:
+        - uri
+        name: engine_type_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: engine_type_uri_type
+      emission_standard-type:
+        type: PROPERTY_TYPE
+        properties:
+        - emissionStandard
+        name: engine_type_emission_standard_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: engine_type_label_fr_type
+    extensions:
+      indexes:
+        engine-type-fulltext:
+          type: FULLTEXT
+          labels:
+          - EngineType
+          properties:
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_engine_type
+      custom:
+        ontoforge:
+          properties:
+            emissionStandard:
+              note: datatype string
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+          validations:
+          - id: D08:https://w3id.org/ontoforge/automaint#emissionStandard#v1
+            kind: enum
+            property: emissionStandard
+            severity: Violation
+            description: EngineType.emissionStandard ∈ {Euro 5, Euro 6, Euro 6d, Euro 7}.
+            source: https://w3id.org/ontoforge/automaint#emissionStandard
+            params:
+              values:
+              - Euro 5
+              - Euro 6
+              - Euro 6d
+              - Euro 7
+  fleet-vehicle:
+    labels:
+      identifier: FleetVehicle
+      implied:
+      - Vehicle
+      - MotorVehicle
+    description: véhicule de flotte
+    reference: https://w3id.org/ontoforge/automaint#FleetVehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - vin
+          key_inherited_from_ancestor_label: Vehicle
+  fuel-type:
+    labels:
+      identifier: FuelType
+    description: 'type d''énergie Données de référence : Diesel, Electricity, Hydrogen, LPG, Petrol. Nœuds de référence
+      : Diesel, Electricity, Hydrogen, LPG, Petrol.'
+    reference: https://w3id.org/ontoforge/automaint#FuelType
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      label_en:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      fuel_type-key:
+        type: KEY
+        properties:
+        - uri
+        name: fuel_type_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: fuel_type_uri_type
+      label_en-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_en
+        name: fuel_type_label_en_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: fuel_type_label_fr_type
+    extensions:
+      indexes:
+        fuel-type-fulltext:
+          type: FULLTEXT
+          labels:
+          - FuelType
+          properties:
+          - label_en
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_fuel_type
+      custom:
+        ontoforge:
+          properties:
+            label_en:
+              lang: en
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+          validations:
+          - id: C08:https://w3id.org/ontoforge/automaint#FuelType#v1
+            kind: enum
+            severity: Violation
+            description: Les nœuds FuelType appartiennent à l'énumération {Diesel, Electricity, Hydrogen, LPG, Petrol}.
+            source: https://w3id.org/ontoforge/automaint#FuelType
+            params:
+              values:
+              - https://w3id.org/ontoforge/automaint#Diesel
+              - https://w3id.org/ontoforge/automaint#Electricity
+              - https://w3id.org/ontoforge/automaint#Hydrogen
+              - https://w3id.org/ontoforge/automaint#LPG
+              - https://w3id.org/ontoforge/automaint#Petrol
+  garage:
+    labels:
+      identifier: Garage
+    description: 'garage Nœuds de référence : garage_tln_nord.'
+    reference: https://w3id.org/ontoforge/automaint#Garage
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      phoneNumber:
+        type: STRING
+        description: téléphone
+        reference: https://w3id.org/ontoforge/automaint#phoneNumber
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      garage-key:
+        type: KEY
+        properties:
+        - uri
+        name: garage_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: garage_uri_type
+      phone_number-type:
+        type: PROPERTY_TYPE
+        properties:
+        - phoneNumber
+        name: garage_phone_number_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: garage_label_fr_type
+    extensions:
+      indexes:
+        garage-fulltext:
+          type: FULLTEXT
+          labels:
+          - Garage
+          properties:
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_garage
+      custom:
+        ontoforge:
+          properties:
+            phoneNumber:
+              note: datatype string
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#Garage#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Garage et am:PartReference.
+            source: https://w3id.org/ontoforge/automaint#Garage
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Garage
+              - https://w3id.org/ontoforge/automaint#PartReference
+              node_types:
+              - - Garage
+              - - PartReference
+          - id: C07:https://w3id.org/ontoforge/automaint#Garage#v2
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Garage et am:RepairOrder.
+            source: https://w3id.org/ontoforge/automaint#Garage
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Garage
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+              node_types:
+              - - Garage
+              - - RepairOrder
+  hybrid-vehicle:
+    labels:
+      identifier: HybridVehicle
+      implied:
+      - CombustionVehicle
+      - ElectricVehicle
+      - Vehicle
+      - MotorVehicle
+    description: véhicule hybride
+    reference: https://w3id.org/ontoforge/automaint#HybridVehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - vin
+          key_inherited_from_ancestor_label: Vehicle
+  internal-combustion-engine:
+    labels:
+      identifier: InternalCombustionEngine
+      implied:
+      - Engine
+      - Part
+    description: moteur thermique
+    reference: https://w3id.org/ontoforge/automaint#InternalCombustionEngine
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+  maintenance-operation:
+    labels:
+      identifier: MaintenanceOperation
+    description: opération de maintenance
+    reference: https://w3id.org/ontoforge/automaint#MaintenanceOperation
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      labourHours:
+        type: FLOAT
+        description: heures de main d'œuvre
+        reference: https://w3id.org/ontoforge/automaint#labourHours
+      legacyCode:
+        type: STRING
+        description: code historique
+        reference: https://w3id.org/ontoforge/automaint#legacyCode
+      operationDescription_en:
+        type: STRING
+        description: description de l'opération
+        reference: https://w3id.org/ontoforge/automaint#operationDescription
+      operationDescription_fr:
+        type: STRING
+        description: description de l'opération
+        reference: https://w3id.org/ontoforge/automaint#operationDescription
+    constraints:
+      maintenance_operation-key:
+        type: KEY
+        properties:
+        - uri
+        name: maintenance_operation_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: maintenance_operation_uri_type
+      labour_hours-type:
+        type: PROPERTY_TYPE
+        properties:
+        - labourHours
+        name: maintenance_operation_labour_hours_type
+      legacy_code-type:
+        type: PROPERTY_TYPE
+        properties:
+        - legacyCode
+        name: maintenance_operation_legacy_code_type
+      operation_description_en-type:
+        type: PROPERTY_TYPE
+        properties:
+        - operationDescription_en
+        name: maintenance_operation_operation_description_en_type
+      operation_description_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - operationDescription_fr
+        name: maintenance_operation_operation_description_fr_type
+    extensions:
+      indexes:
+        maintenance-operation-fulltext:
+          type: FULLTEXT
+          labels:
+          - MaintenanceOperation
+          properties:
+          - operationDescription_en
+          - operationDescription_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_maintenance_operation
+      custom:
+        ontoforge:
+          properties:
+            labourHours:
+              note: datatype decimal
+            legacyCode:
+              note: datatype Literal
+            operationDescription_en:
+              lang: en
+              note: datatype PlainLiteral
+            operationDescription_fr:
+              lang: fr
+              note: datatype PlainLiteral
+          key:
+          - uri
+          validations:
+          - id: C10:https://w3id.org/ontoforge/automaint#MaintenanceOperation#v1
+            kind: other
+            severity: Violation
+            description: Chaque MaintenanceOperation appartient à exactement un sous-type parmi am:PreventiveOperation,
+              am:CorrectiveOperation (partition).
+            source: https://w3id.org/ontoforge/automaint#MaintenanceOperation
+            params:
+              exactly_one_of:
+              - https://w3id.org/ontoforge/automaint#PreventiveOperation
+              - https://w3id.org/ontoforge/automaint#CorrectiveOperation
+  maintenance-plan:
+    labels:
+      identifier: MaintenancePlan
+    description: plan d'entretien
+    reference: https://w3id.org/ontoforge/automaint#MaintenancePlan
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      intervalKm:
+        type: INTEGER
+        description: intervalle (km)
+        reference: https://w3id.org/ontoforge/automaint#intervalKm
+    constraints:
+      maintenance_plan-key:
+        type: KEY
+        properties:
+        - uri
+        name: maintenance_plan_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: maintenance_plan_uri_type
+      interval_km-type:
+        type: PROPERTY_TYPE
+        properties:
+        - intervalKm
+        name: maintenance_plan_interval_km_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            intervalKm:
+              note: datatype positiveInteger
+          key:
+          - uri
+  mileage-reading:
+    labels:
+      identifier: MileageReading
+    description: relevé kilométrique
+    reference: https://w3id.org/ontoforge/automaint#MileageReading
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      readingDate:
+        type: ZONED DATETIME
+        description: date du relevé
+        reference: https://w3id.org/ontoforge/automaint#readingDate
+      readingMileageKm:
+        type: FLOAT
+        description: kilométrage relevé
+        reference: https://w3id.org/ontoforge/automaint#readingMileageKm
+    constraints:
+      mileage_reading-key:
+        type: KEY
+        properties:
+        - uri
+        name: mileage_reading_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: mileage_reading_uri_type
+      reading_date-type:
+        type: PROPERTY_TYPE
+        properties:
+        - readingDate
+        name: mileage_reading_reading_date_type
+      reading_mileage_km-type:
+        type: PROPERTY_TYPE
+        properties:
+        - readingMileageKm
+        name: mileage_reading_reading_mileage_km_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            uri:
+              note: 'Clé générée à l''ingestion : hash déterministe ou IRI skolem /.well-known/genid/ (K03/K04).'
+            readingDate:
+              note: datatype dateTime
+            readingMileageKm:
+              note: datatype decimal
+          key:
+          - uri
+  mobile-mechanic-service:
+    labels:
+      identifier: MobileMechanicService
+    description: mécanicien itinérant
+    reference: https://w3id.org/ontoforge/automaint#MobileMechanicService
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      mobile_mechanic_service-key:
+        type: KEY
+        properties:
+        - uri
+        name: mobile_mechanic_service_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: mobile_mechanic_service_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+  motor-vehicle:
+    labels:
+      identifier: MotorVehicle
+    description: Classe racine abstraite des véhicules.
+    reference: https://w3id.org/ontoforge/automaint#MotorVehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      motor_vehicle-key:
+        type: KEY
+        properties:
+        - uri
+        name: motor_vehicle_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: motor_vehicle_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          abstract: true
+          key:
+          - uri
+  obd-code:
+    labels:
+      identifier: ObdCode
+    description: 'code défaut OBD Nœuds de référence : P0300.'
+    reference: https://w3id.org/ontoforge/automaint#OBDCode
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      dtcCode:
+        type: STRING
+        description: code DTC
+        reference: https://w3id.org/ontoforge/automaint#dtc_code
+      label_en:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      obd_code-key:
+        type: KEY
+        properties:
+        - dtcCode
+        name: obd_code_node_key
+      uri-unique:
+        type: UNIQUE
+        properties:
+        - uri
+        name: obd_code_uri_unique
+      uri-exists:
+        type: EXISTS
+        properties:
+        - uri
+        name: obd_code_uri_not_null
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: obd_code_uri_type
+      dtc_code-type:
+        type: PROPERTY_TYPE
+        properties:
+        - dtcCode
+        name: obd_code_dtc_code_type
+      label_en-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_en
+        name: obd_code_label_en_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: obd_code_label_fr_type
+    extensions:
+      indexes:
+        obd-code-fulltext:
+          type: FULLTEXT
+          labels:
+          - ObdCode
+          properties:
+          - label_en
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_obd_code
+      custom:
+        ontoforge:
+          properties:
+            dtcCode:
+              note: 'Clé (hasKey) : existence + unicité imposées — renforcement par rapport à OWL.'
+            label_en:
+              lang: en
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - dtcCode
+  owner:
+    labels:
+      identifier: Owner
+    description: propriétaire
+    reference: https://w3id.org/ontoforge/automaint#Owner
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      owner-key:
+        type: KEY
+        properties:
+        - uri
+        name: owner_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: owner_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          abstract: true
+          key:
+          - uri
+  part:
+    labels:
+      identifier: Part
+    description: pièce
+    reference: https://w3id.org/ontoforge/automaint#Part
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      part-key:
+        type: KEY
+        properties:
+        - uri
+        name: part_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: part_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#Part#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Part et am:Garage.
+            source: https://w3id.org/ontoforge/automaint#Part
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Part
+              - https://w3id.org/ontoforge/automaint#Garage
+              node_types:
+              - - Part
+              - - Garage
+          - id: C07:https://w3id.org/ontoforge/automaint#Part#v2
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Part et am:PartReference.
+            source: https://w3id.org/ontoforge/automaint#Part
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Part
+              - https://w3id.org/ontoforge/automaint#PartReference
+              node_types:
+              - - Part
+              - - PartReference
+          - id: C07:https://w3id.org/ontoforge/automaint#Part#v3
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Part et am:Party.
+            source: https://w3id.org/ontoforge/automaint#Part
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Part
+              - https://w3id.org/ontoforge/automaint#Party
+              node_types:
+              - - Part
+              - - Party
+          - id: C07:https://w3id.org/ontoforge/automaint#Part#v4
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Part et am:RepairOrder.
+            source: https://w3id.org/ontoforge/automaint#Part
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Part
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+              node_types:
+              - - Part
+              - - RepairOrder
+  part-category:
+    labels:
+      identifier: PartCategory
+    description: 'catégorie de pièce Nœuds de référence : TimingBelt.'
+    reference: https://w3id.org/ontoforge/automaint#PartCategory
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      recommendedReplacementKm:
+        type: INTEGER
+        description: kilométrage de remplacement conseillé
+        reference: https://w3id.org/ontoforge/automaint#recommendedReplacementKm
+      label_en:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      part_category-key:
+        type: KEY
+        properties:
+        - uri
+        name: part_category_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: part_category_uri_type
+      recommended_replacement_km-type:
+        type: PROPERTY_TYPE
+        properties:
+        - recommendedReplacementKm
+        name: part_category_recommended_replacement_km_type
+      label_en-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_en
+        name: part_category_label_en_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: part_category_label_fr_type
+    extensions:
+      indexes:
+        part-category-fulltext:
+          type: FULLTEXT
+          labels:
+          - PartCategory
+          properties:
+          - label_en
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_part_category
+      custom:
+        ontoforge:
+          properties:
+            recommendedReplacementKm:
+              note: datatype integer
+            label_en:
+              lang: en
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+  part-reference:
+    labels:
+      identifier: PartReference
+    description: référence pièce
+    reference: https://w3id.org/ontoforge/automaint#PartReference
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      manufacturerPartNumber:
+        type: STRING
+        description: référence fabricant
+        reference: https://w3id.org/ontoforge/automaint#manufacturerPartNumber
+      manufacturerKey:
+        type: STRING
+        reference: https://w3id.org/ontoforge/automaint#hasManufacturer
+    constraints:
+      part_reference-key:
+        type: KEY
+        properties:
+        - manufacturerPartNumber
+        - manufacturerKey
+        name: part_reference_node_key
+      uri-unique:
+        type: UNIQUE
+        properties:
+        - uri
+        name: part_reference_uri_unique
+      uri-exists:
+        type: EXISTS
+        properties:
+        - uri
+        name: part_reference_uri_not_null
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: part_reference_uri_type
+      manufacturer_part_number-type:
+        type: PROPERTY_TYPE
+        properties:
+        - manufacturerPartNumber
+        name: part_reference_manufacturer_part_number_type
+      manufacturer_key-type:
+        type: PROPERTY_TYPE
+        properties:
+        - manufacturerKey
+        name: part_reference_manufacturer_key_type
+    extensions:
+      indexes:
+        manufacturer_key-range:
+          type: RANGE
+          labels:
+          - PartReference
+          properties:
+          - manufacturerKey
+          name: part_reference_manufacturer_key_range
+      custom:
+        ontoforge:
+          properties:
+            manufacturerPartNumber:
+              note: datatype string
+            manufacturerKey:
+              note: Copie de la clé du nœud cible de am:hasManufacturer (K05).
+          key:
+          - manufacturerPartNumber
+          - manufacturerKey
+  party:
+    labels:
+      identifier: Party
+    description: acteur
+    reference: https://w3id.org/ontoforge/automaint#Party
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      displayName:
+        type: STRING
+        description: nom affiché
+        reference: https://w3id.org/ontoforge/automaint#displayName
+    constraints:
+      party-key:
+        type: KEY
+        properties:
+        - uri
+        name: party_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: party_uri_type
+      display_name-type:
+        type: PROPERTY_TYPE
+        properties:
+        - displayName
+        name: party_display_name_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            displayName:
+              note: datatype string
+          abstract: true
+          key:
+          - uri
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#Party#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Party et am:Garage.
+            source: https://w3id.org/ontoforge/automaint#Party
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Party
+              - https://w3id.org/ontoforge/automaint#Garage
+              node_types:
+              - - Party
+              - - Garage
+          - id: C07:https://w3id.org/ontoforge/automaint#Party#v2
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Party et am:PartReference.
+            source: https://w3id.org/ontoforge/automaint#Party
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Party
+              - https://w3id.org/ontoforge/automaint#PartReference
+              node_types:
+              - - Party
+              - - PartReference
+          - id: C07:https://w3id.org/ontoforge/automaint#Party#v3
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Party et am:RepairOrder.
+            source: https://w3id.org/ontoforge/automaint#Party
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Party
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+              node_types:
+              - - Party
+              - - RepairOrder
+  person:
+    labels:
+      identifier: Person
+      implied:
+      - Party
+      - Owner
+    description: personne
+    reference: https://w3id.org/ontoforge/automaint#Person
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Owner
+  preventive-operation:
+    labels:
+      identifier: PreventiveOperation
+      implied:
+      - MaintenanceOperation
+    description: 'opération préventive Nœuds de référence : op_oil_change.'
+    reference: https://w3id.org/ontoforge/automaint#PreventiveOperation
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: MaintenanceOperation
+  recall:
+    labels:
+      identifier: Recall
+    description: 'rappel constructeur Nœuds de référence : recall_2026_01.'
+    reference: https://w3id.org/ontoforge/automaint#Recall
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      label_fr:
+        type: STRING
+        reference: http://www.w3.org/2000/01/rdf-schema#label
+    constraints:
+      recall-key:
+        type: KEY
+        properties:
+        - uri
+        name: recall_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: recall_uri_type
+      label_fr-type:
+        type: PROPERTY_TYPE
+        properties:
+        - label_fr
+        name: recall_label_fr_type
+    extensions:
+      indexes:
+        recall-fulltext:
+          type: FULLTEXT
+          labels:
+          - Recall
+          properties:
+          - label_fr
+          name: ontologie_pi_ge_onto_forge_maintenance_automobile_fulltext_recall
+      custom:
+        ontoforge:
+          properties:
+            label_fr:
+              lang: fr
+              note: Libellé des nœuds de référence (rdfs:label des individus).
+          key:
+          - uri
+  repair-order:
+    labels:
+      identifier: RepairOrder
+    description: ordre de réparation
+    reference: https://w3id.org/ontoforge/automaint#RepairOrder
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      closedAt:
+        type: ZONED DATETIME
+        description: clôturé le
+        reference: https://w3id.org/ontoforge/automaint#closedAt
+      openedAt:
+        type: ZONED DATETIME
+        description: ouvert le
+        reference: https://w3id.org/ontoforge/automaint#openedAt
+    constraints:
+      repair_order-key:
+        type: KEY
+        properties:
+        - uri
+        name: repair_order_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: repair_order_uri_type
+      closed_at-type:
+        type: PROPERTY_TYPE
+        properties:
+        - closedAt
+        name: repair_order_closed_at_type
+      opened_at-exists:
+        type: EXISTS
+        properties:
+        - openedAt
+        name: repair_order_opened_at_not_null
+      opened_at-type:
+        type: PROPERTY_TYPE
+        properties:
+        - openedAt
+        name: repair_order_opened_at_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            closedAt:
+              note: datatype dateTimeStamp
+            openedAt:
+              note: datatype dateTime
+          key:
+          - uri
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#RepairOrder#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:RepairOrder et am:PartReference.
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+              - https://w3id.org/ontoforge/automaint#PartReference
+              node_types:
+              - - RepairOrder
+              - - PartReference
+          - id: D13:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#openedAt#v1
+            kind: cardinality
+            property: openedAt
+            severity: Violation
+            description: 'RepairOrder.openedAt : exactly 1 dateTime.'
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              kind: exactly
+              n: 1
+              datatype: http://www.w3.org/2001/XMLSchema#dateTime
+  service-provider:
+    labels:
+      identifier: ServiceProvider
+    description: prestataire
+    reference: https://w3id.org/ontoforge/automaint#ServiceProvider
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    constraints:
+      service_provider-key:
+        type: KEY
+        properties:
+        - uri
+        name: service_provider_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: service_provider_uri_type
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+  technician:
+    labels:
+      identifier: Technician
+      implied:
+      - Person
+      - Party
+    description: technicien
+    reference: https://w3id.org/ontoforge/automaint#Technician
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Party
+          source_iris:
+          - https://w3id.org/ontoforge/automaint#Technician
+          - https://w3id.org/ontoforge/automaint#SelfEmployedTechnician
+  timing-belt:
+    labels:
+      identifier: TimingBelt
+      implied:
+      - Part
+    description: courroie de distribution
+    reference: https://w3id.org/ontoforge/automaint#TimingBelt
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+  traction-battery:
+    labels:
+      identifier: TractionBattery
+      implied:
+      - Part
+    description: batterie de traction
+    reference: https://w3id.org/ontoforge/automaint#TractionBattery
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+  vehicle:
+    labels:
+      identifier: Vehicle
+      implied:
+      - MotorVehicle
+    description: véhicule
+    reference: https://w3id.org/ontoforge/automaint#Vehicle
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      ecuFirmwareChecksum:
+        type: STRING
+        description: empreinte du logiciel calculateur
+        reference: https://w3id.org/ontoforge/automaint#ecuFirmwareChecksum
+      vin:
+        type: STRING
+        description: VIN
+        reference: https://w3id.org/ontoforge/automaint#vin
+        pattern: '[A-HJ-NPR-Z0-9]{17}'
+    constraints:
+      vehicle-key:
+        type: KEY
+        properties:
+        - vin
+        name: vehicle_node_key
+      ecu_firmware_checksum-type:
+        type: PROPERTY_TYPE
+        properties:
+        - ecuFirmwareChecksum
+        name: vehicle_ecu_firmware_checksum_type
+      vin-type:
+        type: PROPERTY_TYPE
+        properties:
+        - vin
+        name: vehicle_vin_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            ecuFirmwareChecksum:
+              note: datatype hexBinary
+            vin:
+              note: 'Clé (hasKey) : existence + unicité imposées — renforcement par rapport à OWL.'
+          key:
+          - vin
+          source_iris:
+          - https://w3id.org/ontoforge/automaint#Vehicle
+          - https://w3id.org/ontoforge/automaint#NonElectricVehicle
+          - https://w3id.org/ontoforge/automaint#OverdueVehicle
+          - https://w3id.org/ontoforge/automaint#RequiresDPFCheck
+          validations:
+          - id: C07:https://w3id.org/ontoforge/automaint#Vehicle#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Vehicle et am:Garage.
+            source: https://w3id.org/ontoforge/automaint#Vehicle
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Vehicle
+              - https://w3id.org/ontoforge/automaint#Garage
+              node_types:
+              - - Vehicle
+              - - Garage
+          - id: C07:https://w3id.org/ontoforge/automaint#Vehicle#v2
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Vehicle et am:Part.
+            source: https://w3id.org/ontoforge/automaint#Vehicle
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Vehicle
+              - https://w3id.org/ontoforge/automaint#Part
+              node_types:
+              - - Vehicle
+              - - Part
+          - id: C07:https://w3id.org/ontoforge/automaint#Vehicle#v3
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Vehicle et am:PartReference.
+            source: https://w3id.org/ontoforge/automaint#Vehicle
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Vehicle
+              - https://w3id.org/ontoforge/automaint#PartReference
+              node_types:
+              - - Vehicle
+              - - PartReference
+          - id: C07:https://w3id.org/ontoforge/automaint#Vehicle#v4
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Vehicle et am:Party.
+            source: https://w3id.org/ontoforge/automaint#Vehicle
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Vehicle
+              - https://w3id.org/ontoforge/automaint#Party
+              node_types:
+              - - Vehicle
+              - - Party
+          - id: C07:https://w3id.org/ontoforge/automaint#Vehicle#v5
+            kind: disjoint
+            severity: Violation
+            description: Aucun nœud n'est à la fois am:Vehicle et am:RepairOrder.
+            source: https://w3id.org/ontoforge/automaint#Vehicle
+            params:
+              classes:
+              - https://w3id.org/ontoforge/automaint#Vehicle
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+              node_types:
+              - - Vehicle
+              - - RepairOrder
+          - id: D09:https://w3id.org/ontoforge/automaint#VINString#v1
+            kind: pattern
+            property: vin
+            severity: Violation
+            description: Vehicle.vin respecte am:VINString (pattern=[A-HJ-NPR-Z0-9]{17}).
+            source: https://w3id.org/ontoforge/automaint#VINString
+            params:
+              pattern: '[A-HJ-NPR-Z0-9]{17}'
+  vehicle-model:
+    labels:
+      identifier: VehicleModel
+    description: modèle de véhicule
+    reference: https://w3id.org/ontoforge/automaint#VehicleModel
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      commercialName:
+        type: LIST<STRING>
+        description: nom commercial
+        reference: https://w3id.org/ontoforge/automaint#commercialName
+      modelYear:
+        type: INTEGER
+        description: année modèle
+        reference: https://w3id.org/ontoforge/automaint#modelYear
+    constraints:
+      vehicle_model-key:
+        type: KEY
+        properties:
+        - uri
+        name: vehicle_model_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: vehicle_model_uri_type
+      commercial_name-type:
+        type: PROPERTY_TYPE
+        properties:
+        - commercialName
+        name: vehicle_model_commercial_name_type
+      model_year-type:
+        type: PROPERTY_TYPE
+        properties:
+        - modelYear
+        name: vehicle_model_model_year_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            commercialName:
+              note: datatype string
+            modelYear:
+              note: datatype integer
+          key:
+          - uri
+          validations:
+          - id: D09:https://w3id.org/ontoforge/automaint#ModelYear#v1
+            kind: range
+            property: modelYear
+            severity: Violation
+            description: VehicleModel.modelYear respecte am:ModelYear (max=2100, min=1886).
+            source: https://w3id.org/ontoforge/automaint#ModelYear
+            params:
+              min: '1886'
+              max: '2100'
+  warranty:
+    labels:
+      identifier: Warranty
+    description: 'garantie Nœuds de référence : warranty_std.'
+    reference: https://w3id.org/ontoforge/automaint#Warranty
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      warrantyDurationMonths:
+        type: INTEGER
+        description: durée de garantie (mois)
+        reference: https://w3id.org/ontoforge/automaint#warrantyDurationMonths
+    constraints:
+      warranty-key:
+        type: KEY
+        properties:
+        - uri
+        name: warranty_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: warranty_uri_type
+      warranty_duration_months-type:
+        type: PROPERTY_TYPE
+        properties:
+        - warrantyDurationMonths
+        name: warranty_warranty_duration_months_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            warrantyDurationMonths:
+              note: datatype int
+          key:
+          - uri
+          validations:
+          - id: D12:https://w3id.org/ontoforge/automaint#warrantyDurationMonths#v1
+            kind: range
+            property: warrantyDurationMonths
+            severity: Violation
+            description: 'Warranty.warrantyDurationMonths appartient à l''intersection int ⊓ nonNegativeInteger
+              ({''min'': 0}).'
+            source: https://w3id.org/ontoforge/automaint#warrantyDurationMonths
+            params:
+              min: 0
+              datatypes:
+              - http://www.w3.org/2001/XMLSchema#int
+              - http://www.w3.org/2001/XMLSchema#nonNegativeInteger
+  warranty-claim:
+    labels:
+      identifier: WarrantyClaim
+    description: demande de prise en garantie
+    reference: https://w3id.org/ontoforge/automaint#WarrantyClaim
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+      claimDate:
+        type: ZONED DATETIME
+        description: date de la demande
+        reference: https://w3id.org/ontoforge/automaint#claimDate
+    constraints:
+      warranty_claim-key:
+        type: KEY
+        properties:
+        - uri
+        name: warranty_claim_node_key
+      uri-type:
+        type: PROPERTY_TYPE
+        properties:
+        - uri
+        name: warranty_claim_uri_type
+      claim_date-type:
+        type: PROPERTY_TYPE
+        properties:
+        - claimDate
+        name: warranty_claim_claim_date_type
+    extensions:
+      custom:
+        ontoforge:
+          properties:
+            claimDate:
+              note: datatype dateTime
+          key:
+          - uri
+  wheel:
+    labels:
+      identifier: Wheel
+      implied:
+      - Part
+    description: roue
+    reference: https://w3id.org/ontoforge/automaint#Wheel
+    properties:
+      uri:
+        type: STRING
+        description: IRI de la ressource (K01).
+    extensions:
+      custom:
+        ontoforge:
+          key:
+          - uri
+          key_inherited_from_ancestor_label: Part
+relationships:
+  applies-to-model:
+    type: APPLIES_TO_MODEL
+    from:
+      node: maintenance-plan
+    to:
+      node: vehicle-model
+    description: s'applique au modèle
+    reference: https://w3id.org/ontoforge/automaint#appliesToModel
+  checked-by:
+    type: CHECKED_BY
+    from:
+      node: repair-order
+    to:
+      node: technician
+    description: contrôlé par
+    reference: https://w3id.org/ontoforge/automaint#checkedBy
+  claim-garage:
+    type: CLAIM_GARAGE
+    from:
+      node: warranty-claim
+      min_count: 0
+      max_count: 1
+    to:
+      node: garage
+    description: garage déclarant
+    reference: https://w3id.org/ontoforge/automaint#claimGarage
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#claimGarage#v1
+            kind: functional
+            severity: Violation
+            description: 'WarrantyClaim : au plus une relation CLAIM_GARAGE sortante.'
+            source: https://w3id.org/ontoforge/automaint#claimGarage
+            params:
+              max: 1
+              direction: out
+  claim-part:
+    type: CLAIM_PART
+    from:
+      node: warranty-claim
+      min_count: 0
+      max_count: 1
+    to:
+      node: part
+    description: pièce concernée
+    reference: https://w3id.org/ontoforge/automaint#claimPart
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#claimPart#v1
+            kind: functional
+            severity: Violation
+            description: 'WarrantyClaim : au plus une relation CLAIM_PART sortante.'
+            source: https://w3id.org/ontoforge/automaint#claimPart
+            params:
+              max: 1
+              direction: out
+  claim-vehicle:
+    type: CLAIM_VEHICLE
+    from:
+      node: warranty-claim
+      min_count: 0
+      max_count: 1
+    to:
+      node: vehicle
+    description: véhicule concerné
+    reference: https://w3id.org/ontoforge/automaint#claimVehicle
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#claimVehicle#v1
+            kind: functional
+            severity: Violation
+            description: 'WarrantyClaim : au plus une relation CLAIM_VEHICLE sortante.'
+            source: https://w3id.org/ontoforge/automaint#claimVehicle
+            params:
+              max: 1
+              direction: out
+  claim-warranty:
+    type: CLAIM_WARRANTY
+    from:
+      node: warranty-claim
+      min_count: 0
+      max_count: 1
+    to:
+      node: warranty
+    description: garantie invoquée
+    reference: https://w3id.org/ontoforge/automaint#claimWarranty
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#claimWarranty#v1
+            kind: functional
+            severity: Violation
+            description: 'WarrantyClaim : au plus une relation CLAIM_WARRANTY sortante.'
+            source: https://w3id.org/ontoforge/automaint#claimWarranty
+            params:
+              max: 1
+              direction: out
+  employed-by:
+    type: EMPLOYED_BY
+    from:
+      node: technician
+    to:
+      node: party
+    description: employé par
+    reference: https://w3id.org/ontoforge/automaint#employedBy
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O17:https://w3id.org/ontoforge/automaint#SelfEmployedTechnician:https://w3id.org/ontoforge/automaint#employedBy#v1
+            kind: other
+            severity: Violation
+            description: 'Technician : am:SelfEmployedTechnician ⊑ am:employedBy self.'
+            source: https://w3id.org/ontoforge/automaint#SelfEmployedTechnician
+            params:
+              kind: self
+              direction: out
+              node_types: []
+  has-engine:
+    type: HAS_ENGINE
+    from:
+      node: vehicle
+    to:
+      node: engine
+    description: a pour moteur
+    reference: https://w3id.org/ontoforge/automaint#hasEngine
+    extensions:
+      custom:
+        ontoforge:
+          note: Sous-propriété de HAS_PART.
+  has-engine-type:
+    type: HAS_ENGINE_TYPE
+    from:
+      node: vehicle-model
+    to:
+      node: engine-type
+    description: a pour motorisation
+    reference: https://w3id.org/ontoforge/automaint#hasEngineType
+  has-manufacturer:
+    type: HAS_MANUFACTURER
+    from:
+      node: part-reference
+    to:
+      node: brand
+    description: fabricant
+    reference: https://w3id.org/ontoforge/automaint#hasManufacturer
+  has-mileage-reading:
+    type: HAS_MILEAGE_READING
+    from:
+      node: vehicle
+    to:
+      node: mileage-reading
+    description: a pour relevé
+    reference: https://w3id.org/ontoforge/automaint#hasMileageReading
+  has-open-recall:
+    type: HAS_OPEN_RECALL
+    from:
+      node: vehicle
+    to:
+      node: recall
+    description: a un rappel ouvert
+    reference: https://w3id.org/ontoforge/automaint#hasOpenRecall
+  has-owner-vehicle-company:
+    type: HAS_OWNER
+    from:
+      node: vehicle
+    to:
+      node: company
+    description: a pour propriétaire
+    reference: https://w3id.org/ontoforge/automaint#hasOwner
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O03:https://w3id.org/ontoforge/automaint#hasOwner#v1
+            kind: allValuesFrom
+            severity: Violation
+            description: 'HAS_OWNER : paires autorisées Vehicle→Company, Vehicle→Person.'
+            source: https://w3id.org/ontoforge/automaint#hasOwner
+            params:
+              pairs:
+              - - Vehicle
+                - Company
+              - - Vehicle
+                - Person
+  has-owner-vehicle-person:
+    type: HAS_OWNER
+    from:
+      node: vehicle
+    to:
+      node: person
+    description: a pour propriétaire
+    reference: https://w3id.org/ontoforge/automaint#hasOwner
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O03:https://w3id.org/ontoforge/automaint#hasOwner#v1
+            kind: allValuesFrom
+            severity: Violation
+            description: 'HAS_OWNER : paires autorisées Vehicle→Company, Vehicle→Person.'
+            source: https://w3id.org/ontoforge/automaint#hasOwner
+            params:
+              pairs:
+              - - Vehicle
+                - Company
+              - - Vehicle
+                - Person
+  has-part:
+    type: HAS_PART
+    from:
+      node: vehicle
+    to:
+      node: part
+    description: a pour pièce
+    reference: https://w3id.org/ontoforge/automaint#hasPart
+  has-repair-order:
+    type: HAS_REPAIR_ORDER
+    from:
+      node: vehicle
+    to:
+      node: repair-order
+      min_count: 0
+      max_count: 1
+    description: a pour ordre de réparation
+    reference: https://w3id.org/ontoforge/automaint#hasRepairOrder
+  has-warranty:
+    type: HAS_WARRANTY
+    from:
+      node: vehicle
+    to:
+      node: warranty
+    description: garantie applicable
+    reference: https://w3id.org/ontoforge/automaint#warranty
+  includes-operation:
+    type: INCLUDES_OPERATION
+    from:
+      node: repair-order
+      min_count: 1
+    to:
+      node: maintenance-operation
+    description: comprend l'opération
+    reference: https://w3id.org/ontoforge/automaint#includesOperation
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O10:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#includesOperation#v1
+            kind: existence
+            severity: Violation
+            description: 'RepairOrder : am:RepairOrder ⊑ am:includesOperation some am:MaintenanceOperation.'
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              kind: some
+              filler: https://w3id.org/ontoforge/automaint#MaintenanceOperation
+              direction: out
+              node_types:
+              - MaintenanceOperation
+  installed-on:
+    type: INSTALLED_ON
+    from:
+      node: part
+    to:
+      node: vehicle
+    description: pose de pièce
+    reference: https://w3id.org/ontoforge/automaint#PartInstallation
+    properties:
+      installMileageKm:
+        type: FLOAT
+        description: kilométrage à la pose
+        reference: https://w3id.org/ontoforge/automaint#installMileageKm
+      installationDate:
+        type: ZONED DATETIME
+        description: date de pose
+        reference: https://w3id.org/ontoforge/automaint#installationDate
+    constraints:
+      install_mileage_km-type:
+        type: PROPERTY_TYPE
+        properties:
+        - installMileageKm
+        name: rel_installed_on_install_mileage_km_type
+      installation_date-type:
+        type: PROPERTY_TYPE
+        properties:
+        - installationDate
+        name: rel_installed_on_installation_date_type
+    extensions:
+      custom:
+        ontoforge:
+          note: 'Dé-réification de am:PartInstallation (R01) : rôles am:installedPart / am:installedOn.'
+  instance-of-reference:
+    type: INSTANCE_OF_REFERENCE
+    from:
+      node: part
+      min_count: 0
+      max_count: 1
+    to:
+      node: part-reference
+    description: a pour référence
+    reference: https://w3id.org/ontoforge/automaint#instanceOfReference
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#instanceOfReference#v1
+            kind: functional
+            severity: Violation
+            description: 'Part : au plus une relation INSTANCE_OF_REFERENCE sortante.'
+            source: https://w3id.org/ontoforge/automaint#instanceOfReference
+            params:
+              max: 1
+              direction: out
+  interchangeable-with:
+    type: INTERCHANGEABLE_WITH
+    from:
+      node: part-reference
+    to:
+      node: part-reference
+    description: interchangeable avec
+    reference: https://w3id.org/ontoforge/automaint#interchangeableWith
+    extensions:
+      custom:
+        ontoforge:
+          symmetric: true
+          directed: false
+          note: 'Sous-propriété de RELATED_TO. Réflexive : boucles implicites, jamais matérialisées.'
+  in-category:
+    type: IN_CATEGORY
+    from:
+      node: part-reference
+    to:
+      node: part-category
+    description: dans la catégorie
+    reference: https://w3id.org/ontoforge/automaint#inCategory
+  is-component-of:
+    type: IS_COMPONENT_OF
+    from:
+      node: part
+    to:
+      node: part
+    description: est un composant de
+    reference: https://w3id.org/ontoforge/automaint#isComponentOf
+    extensions:
+      custom:
+        ontoforge:
+          note: 'Transitive : interroger avec -[:IS_COMPONENT_OF*1..]-> (compensation complète en lecture, aucune
+            contrainte).'
+  made-by:
+    type: MADE_BY
+    from:
+      node: vehicle-model
+      min_count: 0
+      max_count: 1
+    to:
+      node: brand
+    description: fabriqué par
+    reference: https://w3id.org/ontoforge/automaint#madeBy
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#madeBy#v1
+            kind: functional
+            severity: Violation
+            description: 'VehicleModel : au plus une relation MADE_BY sortante.'
+            source: https://w3id.org/ontoforge/automaint#madeBy
+            params:
+              max: 1
+              direction: out
+  of-model:
+    type: OF_MODEL
+    from:
+      node: vehicle
+      min_count: 0
+      max_count: 1
+    to:
+      node: vehicle-model
+    description: de modèle
+    reference: https://w3id.org/ontoforge/automaint#ofModel
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#ofModel#v1
+            kind: functional
+            severity: Violation
+            description: 'Vehicle : au plus une relation OF_MODEL sortante.'
+            source: https://w3id.org/ontoforge/automaint#ofModel
+            params:
+              max: 1
+              direction: out
+  performed-at:
+    type: PERFORMED_AT
+    from:
+      node: repair-order
+      min_count: 0
+      max_count: 1
+    to:
+      node: garage
+    description: réalisé à
+    reference: https://w3id.org/ontoforge/automaint#performedAt
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O09:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#performedAt#v1
+            kind: cardinality
+            severity: Violation
+            description: 'RepairOrder : am:RepairOrder ⊑ am:performedAt max 1.'
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              kind: max
+              n: 1
+              direction: out
+              node_types: []
+  performed-by:
+    type: PERFORMED_BY
+    from:
+      node: repair-order
+      min_count: 1
+    to:
+      node: technician
+    description: réalisé par
+    reference: https://w3id.org/ontoforge/automaint#performedBy
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O10:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#performedBy#v1
+            kind: existence
+            severity: Violation
+            description: 'RepairOrder : am:RepairOrder ⊑ am:performedBy min 1.'
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              kind: min
+              n: 1
+              direction: out
+              node_types: []
+          - id: O11:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#performedBy#v1
+            kind: allValuesFrom
+            severity: Violation
+            description: 'RepairOrder : am:RepairOrder ⊑ am:performedBy only am:Technician.'
+            source: https://w3id.org/ontoforge/automaint#RepairOrder
+            params:
+              kind: only
+              filler: https://w3id.org/ontoforge/automaint#Technician
+              direction: out
+              node_types:
+              - Technician
+          - id: O20:https://w3id.org/ontoforge/automaint#performedBy#v1
+            kind: disjoint
+            severity: Violation
+            description: Aucune paire de nœuds reliée à la fois par PERFORMED_BY et CHECKED_BY.
+            source: https://w3id.org/ontoforge/automaint#performedBy
+            params:
+              edge_types:
+              - PERFORMED_BY
+              - CHECKED_BY
+  reports-fault-code-diagnostic-session-obd-code:
+    type: REPORTS_FAULT_CODE
+    from:
+      node: diagnostic-session
+    to:
+      node: obd-code
+    description: remonte le code défaut
+    reference: https://w3id.org/ontoforge/automaint#reportsFaultCode
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O21:https://w3id.org/ontoforge/automaint#reportsFaultCode#v1
+            kind: other
+            severity: Violation
+            description: La source de REPORTS_FAULT_CODE est à la fois am:DiagnosticSession et am:RepairOrder (intersection
+              ; probable erreur de modélisation).
+            source: https://w3id.org/ontoforge/automaint#reportsFaultCode
+            params:
+              all_of:
+              - https://w3id.org/ontoforge/automaint#DiagnosticSession
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+  reports-fault-code-repair-order-obd-code:
+    type: REPORTS_FAULT_CODE
+    from:
+      node: repair-order
+    to:
+      node: obd-code
+    description: remonte le code défaut
+    reference: https://w3id.org/ontoforge/automaint#reportsFaultCode
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O21:https://w3id.org/ontoforge/automaint#reportsFaultCode#v2
+            kind: other
+            severity: Violation
+            description: La source de REPORTS_FAULT_CODE est à la fois am:DiagnosticSession et am:RepairOrder (intersection
+              ; probable erreur de modélisation).
+            source: https://w3id.org/ontoforge/automaint#reportsFaultCode
+            params:
+              all_of:
+              - https://w3id.org/ontoforge/automaint#DiagnosticSession
+              - https://w3id.org/ontoforge/automaint#RepairOrder
+  schedules-operation:
+    type: SCHEDULES_OPERATION
+    from:
+      node: maintenance-plan
+    to:
+      node: preventive-operation
+    description: planifie
+    reference: https://w3id.org/ontoforge/automaint#schedulesOperation
+  supersedes:
+    type: SUPERSEDES
+    from:
+      node: part-reference
+    to:
+      node: part-reference
+    description: remplace
+    reference: https://w3id.org/ontoforge/automaint#supersedes
+    extensions:
+      custom:
+        ontoforge:
+          validations:
+          - id: O13:https://w3id.org/ontoforge/automaint#supersedes#v1
+            kind: asymmetric
+            severity: Violation
+            description: 'SUPERSEDES : asymmetric.'
+            source: https://w3id.org/ontoforge/automaint#supersedes
+            params:
+              characteristic: asymmetric
+          - id: O13:https://w3id.org/ontoforge/automaint#supersedes#v2
+            kind: irreflexive
+            severity: Violation
+            description: 'SUPERSEDES : irreflexive.'
+            source: https://w3id.org/ontoforge/automaint#supersedes
+            params:
+              characteristic: irreflexive
+  uses-fuel:
+    type: USES_FUEL
+    from:
+      node: vehicle
+    to:
+      node: fuel-type
+    description: utilise l'énergie
+    reference: https://w3id.org/ontoforge/automaint#usesFuel
+  vehicle-brand:
+    type: VEHICLE_BRAND
+    from:
+      node: vehicle
+    to:
+      node: brand
+    description: marque du véhicule
+    reference: https://w3id.org/ontoforge/automaint#vehicleBrand
+    extensions:
+      custom:
+        ontoforge:
+          note: Assertée ; compléter en lecture par le chemin :OF_MODEL/:MADE_BY (inclusion OF_MODEL ∘ MADE_BY ⊑
+            VEHICLE_BRAND).
+  works-at:
+    type: WORKS_AT
+    from:
+      node: technician
+    to:
+      node: garage
+    description: travaille à
+    reference: https://w3id.org/ontoforge/automaint#worksAt
+extensions:
+  custom:
+    ontoforge:
+      generator: OntoForge 0.1.0
+      spec_version: 3.0.0
+      target: neo4j
+      ontology_iri: https://w3id.org/ontoforge/automaint
+      summary:
+        auto: 195
+        review: 80
+        lost: 27
+        decided: 0
+        pending: 107
+      findings:
+      - id: C06:https://w3id.org/ontoforge/automaint#OverdueVehicle
+        rule: C06
+        severity: lost
+        title: Classe définie (classification)
+        recommended: computed_label
+      - id: C06:https://w3id.org/ontoforge/automaint#SelfEmployedTechnician
+        rule: C06
+        severity: lost
+        title: Classe définie (classification)
+        recommended: computed_label
+      - id: C07:https://w3id.org/ontoforge/automaint#Customer
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C07:https://w3id.org/ontoforge/automaint#Garage
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C07:https://w3id.org/ontoforge/automaint#Part
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C07:https://w3id.org/ontoforge/automaint#Party
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C07:https://w3id.org/ontoforge/automaint#RepairOrder
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C07:https://w3id.org/ontoforge/automaint#Vehicle
+        rule: C07
+        severity: lost
+        title: Disjonction de classes
+        recommended: validation
+      - id: C09:https://w3id.org/ontoforge/automaint#Owner
+        rule: C09
+        severity: lost
+        title: Expression booléenne anonyme
+        recommended: secondary_label
+      - id: C09:https://w3id.org/ontoforge/automaint#ServiceProvider
+        rule: C09
+        severity: lost
+        title: Expression booléenne anonyme
+        recommended: doc_only
+      - id: C11:https://w3id.org/ontoforge/automaint#NonElectricVehicle
+        rule: C11
+        severity: lost
+        title: Complément de classe
+        recommended: computed_label
+      - id: C13:https://w3id.org/ontoforge/automaint#RequiresDPFCheck:34a97706
+        rule: C13
+        severity: lost
+        title: Axiome général d'inclusion
+        recommended: computed_label
+      - id: D11:https://w3id.org/ontoforge/automaint#installMileageKm
+        rule: D11
+        severity: lost
+        title: Sous-propriété de données
+        recommended: most_specific_type
+      - id: D11:https://w3id.org/ontoforge/automaint#readingMileageKm
+        rule: D11
+        severity: lost
+        title: Sous-propriété de données
+        recommended: most_specific_type
+      - id: G01:https://w3id.org/ontoforge/automaint#tech_leroy:e7edc923
+        rule: G01
+        severity: lost
+        title: Construct non transposé
+        recommended: report
+      - id: I02:https://w3id.org/ontoforge/automaint#garage_TLN01
+        rule: I02
+        severity: lost
+        title: Identité (sameAs)
+        recommended: merge_nodes
+      - id: I04:https://w3id.org/ontoforge/automaint#veh_002:https://w3id.org/ontoforge/automaint#hasOpenRecall
+        rule: I04
+        severity: lost
+        title: Assertion négative
+        recommended: validation
+      - id: I04:https://w3id.org/ontoforge/automaint#veh_002:https://w3id.org/ontoforge/automaint#vin
+        rule: I04
+        severity: lost
+        title: Assertion négative
+        recommended: validation
+      - id: O06:https://w3id.org/ontoforge/automaint#isComponentOf
+        rule: O06
+        severity: lost
+        title: Propriété transitive
+        recommended: var_length_query
+      - id: O07:https://w3id.org/ontoforge/automaint#hasEngine
+        rule: O07
+        severity: lost
+        title: Sous-propriété objet
+        recommended: most_specific_type
+      - id: O07:https://w3id.org/ontoforge/automaint#interchangeableWith
+        rule: O07
+        severity: lost
+        title: Sous-propriété objet
+        recommended: most_specific_type
+      - id: O08:https://w3id.org/ontoforge/automaint#vehicleBrand
+        rule: O08
+        severity: lost
+        title: Chaîne de propriétés
+        recommended: path_query
+      - id: O11:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#performedBy
+        rule: O11
+        severity: lost
+        title: Restriction universelle
+        recommended: validation
+      - id: O13:https://w3id.org/ontoforge/automaint#interchangeableWith
+        rule: O13
+        severity: lost
+        title: Caractéristiques de propriété
+        recommended: ignore
+      - id: O13:https://w3id.org/ontoforge/automaint#supersedes
+        rule: O13
+        severity: lost
+        title: Caractéristiques de propriété
+        recommended: validation
+      - id: O17:https://w3id.org/ontoforge/automaint#SelfEmployedTechnician:https://w3id.org/ontoforge/automaint#employedBy
+        rule: O17
+        severity: lost
+        title: Restriction hasSelf
+        recommended: validation
+      - id: O20:https://w3id.org/ontoforge/automaint#performedBy
+        rule: O20
+        severity: lost
+        title: Propriétés disjointes
+        recommended: validation
+      - id: A02:https://w3id.org/ontoforge/automaint#Vehicle:7d1d5789
+        rule: A02
+        severity: review
+        title: Annotation d'axiome
+        recommended: report
+      - id: A03:https://w3id.org/ontoforge/automaint#ServiceBooklet
+        rule: A03
+        severity: review
+        title: Entité dépréciée
+        recommended: exclude
+      - id: C02:https://w3id.org/ontoforge/automaint#InternalCombustionEngine
+        rule: C02
+        severity: review
+        title: Héritage simple
+        recommended: multi_label
+      - id: C02:https://w3id.org/ontoforge/automaint#Part
+        rule: C02
+        severity: review
+        title: Héritage simple
+        recommended: multi_label
+      - id: C02:https://w3id.org/ontoforge/automaint#Person
+        rule: C02
+        severity: review
+        title: Héritage simple
+        recommended: multi_label
+      - id: C02:https://w3id.org/ontoforge/automaint#Vehicle
+        rule: C02
+        severity: review
+        title: Héritage simple
+        recommended: multi_label
+      - id: C03:https://w3id.org/ontoforge/automaint#HybridVehicle
+        rule: C03
+        severity: review
+        title: Héritage multiple
+        recommended: multi_label
+      - id: C04:https://w3id.org/ontoforge/automaint#Engine
+        rule: C04
+        severity: review
+        title: Classe probablement abstraite
+        recommended: secondary_label
+      - id: C04:https://w3id.org/ontoforge/automaint#MotorVehicle
+        rule: C04
+        severity: review
+        title: Classe probablement abstraite
+        recommended: secondary_label
+      - id: C04:https://w3id.org/ontoforge/automaint#Party
+        rule: C04
+        severity: review
+        title: Classe probablement abstraite
+        recommended: secondary_label
+      - id: C05:https://w3id.org/ontoforge/automaint#Car
+        rule: C05
+        severity: review
+        title: Classes nommées équivalentes
+        recommended: merge_types
+      - id: C08:https://w3id.org/ontoforge/automaint#FuelType
+        rule: C08
+        severity: review
+        title: Classe énumérée
+        recommended: reference_nodes
+      - id: C10:https://w3id.org/ontoforge/automaint#MaintenanceOperation
+        rule: C10
+        severity: review
+        title: Union disjointe (partition)
+        recommended: multi_label
+      - id: C12:https://w3id.org/ontoforge/automaint#TimingBelt
+        rule: C12
+        severity: review
+        title: Punning classe / individu
+        recommended: reference_nodes
+      - id: D02:https://w3id.org/ontoforge/automaint#mileageKm
+        rule: D02
+        severity: review
+        title: Propriété sans domaine
+        recommended: attach_to_users
+      - id: D03:https://w3id.org/ontoforge/automaint#phoneNumber
+        rule: D03
+        severity: review
+        title: Domaine en union
+        recommended: duplicate_per_type
+      - id: D04:https://w3id.org/ontoforge/automaint#commercialName
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: list_property
+      - id: D04:https://w3id.org/ontoforge/automaint#displayName
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: scalar
+      - id: D04:https://w3id.org/ontoforge/automaint#legacyCode
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: scalar
+      - id: D04:https://w3id.org/ontoforge/automaint#mileageKm
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: scalar
+      - id: D04:https://w3id.org/ontoforge/automaint#phoneNumber
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: scalar
+      - id: D04:https://w3id.org/ontoforge/automaint#recommendedReplacementKm
+        rule: D04
+        severity: review
+        title: Propriété non fonctionnelle
+        recommended: scalar
+      - id: D05:https://w3id.org/ontoforge/automaint#closedAt
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: native_type
+      - id: D05:https://w3id.org/ontoforge/automaint#ecuFirmwareChecksum
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: string_lexical
+      - id: D05:https://w3id.org/ontoforge/automaint#installMileageKm
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: native_type
+      - id: D05:https://w3id.org/ontoforge/automaint#labourHours
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: native_type
+      - id: D05:https://w3id.org/ontoforge/automaint#mileageKm
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: native_type
+      - id: D05:https://w3id.org/ontoforge/automaint#readingMileageKm
+        rule: D05
+        severity: review
+        title: Type de données avec perte
+        recommended: native_type
+      - id: D06:https://w3id.org/ontoforge/automaint#operationDescription
+        rule: D06
+        severity: review
+        title: Valeurs multilingues
+        recommended: per_language_property
+      - id: D08:https://w3id.org/ontoforge/automaint#emissionStandard
+        rule: D08
+        severity: review
+        title: Énumération de littéraux
+        recommended: enum_property
+      - id: D10:https://w3id.org/ontoforge/automaint#legacyCode
+        rule: D10
+        severity: review
+        title: Littéral non typé
+        recommended: string_property
+      - id: D12:https://w3id.org/ontoforge/automaint#warrantyDurationMonths
+        rule: D12
+        severity: review
+        title: Intersection de domaines / portées
+        recommended: native_type
+      - id: I01:https://w3id.org/ontoforge/automaint#P0300
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#TimingBelt
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#brand_alpha
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#brand_beta
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#claim_0001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#customer_dupont
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#engtype_d15
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#garage_TLN01
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#garage_tln_nord
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#inst_0001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#model_alpha_city
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#op_oil_change
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#part_battery_1
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#part_engine_1
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#part_icengine_2
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#part_tb_0001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#part_wheel_1
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#part_wheel_2
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#plan_alpha_city
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#recall_2026_01
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I01:https://w3id.org/ontoforge/automaint#ref_tb_001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#ref_tb_002
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#ro_2026_0001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#tech_leroy
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#tech_martin
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#veh_001
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#veh_002
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: ignore
+      - id: I01:https://w3id.org/ontoforge/automaint#warranty_std
+        rule: I01
+        severity: review
+        title: Individu
+        recommended: reference_nodes
+      - id: I05:https://w3id.org/ontoforge/automaint#customer_dupont
+        rule: I05
+        severity: review
+        title: Individu multi-typé
+        recommended: multi_label
+      - id: I05:https://w3id.org/ontoforge/automaint#veh_001
+        rule: I05
+        severity: review
+        title: Individu multi-typé
+        recommended: multi_label
+      - id: K02:https://w3id.org/ontoforge/automaint#OBDCode
+        rule: K02
+        severity: review
+        title: Clé OWL (hasKey)
+        recommended: node_key
+      - id: K02:https://w3id.org/ontoforge/automaint#Vehicle
+        rule: K02
+        severity: review
+        title: Clé OWL (hasKey)
+        recommended: node_key
+      - id: K03:https://w3id.org/ontoforge/automaint#MileageReading
+        rule: K03
+        severity: review
+        title: Pas de clé métier
+        recommended: generated_key
+      - id: K04:https://w3id.org/ontoforge/automaint#veh_001:9966ca00
+        rule: K04
+        severity: review
+        title: Individu anonyme
+        recommended: generated_key
+      - id: K05:https://w3id.org/ontoforge/automaint#PartReference
+        rule: K05
+        severity: review
+        title: Clé composite avec propriété objet
+        recommended: materialize_key
+      - id: M02:https://w3id.org/ontoforge/automaint:http://www.w3.org/ns/prov-o
+        rule: M02
+        severity: review
+        title: Import d'ontologie
+        recommended: external_reference
+      - id: O02:https://w3id.org/ontoforge/automaint#interchangeableWith
+        rule: O02
+        severity: review
+        title: Domaine / portée manquants
+        recommended: relationship
+      - id: O02:https://w3id.org/ontoforge/automaint#relatedTo
+        rule: O02
+        severity: review
+        title: Domaine / portée manquants
+        recommended: relationship
+      - id: O03:https://w3id.org/ontoforge/automaint#hasOwner
+        rule: O03
+        severity: review
+        title: Domaine / portée en union
+        recommended: relationship
+      - id: O05:https://w3id.org/ontoforge/automaint#interchangeableWith
+        rule: O05
+        severity: review
+        title: Propriété symétrique
+        recommended: undirected_query
+      - id: O12:https://w3id.org/ontoforge/automaint#ElectricVehicle:https://w3id.org/ontoforge/automaint#usesFuel
+        rule: O12
+        severity: review
+        title: Valeur imposée
+        recommended: validation
+      - id: O14:https://w3id.org/ontoforge/automaint#Garage:https://w3id.org/ontoforge/automaint#worksAt
+        rule: O14
+        severity: review
+        title: Propriété inverse anonyme
+        recommended: reverse_traversal
+      - id: O15:https://w3id.org/ontoforge/automaint#hasRepairOrder
+        rule: O15
+        severity: review
+        title: Propriété inverse-fonctionnelle
+        recommended: validation
+      - id: O16:https://w3id.org/ontoforge/automaint#Car:https://w3id.org/ontoforge/automaint#hasPart
+        rule: O16
+        severity: review
+        title: Cardinalité qualifiée
+        recommended: validation
+      - id: O19:https://w3id.org/ontoforge/automaint#ownedBy
+        rule: O19
+        severity: review
+        title: Propriétés équivalentes
+        recommended: merge_relationship_types
+      - id: O21:https://w3id.org/ontoforge/automaint#reportsFaultCode
+        rule: O21
+        severity: review
+        title: Intersection de domaines / portées
+        recommended: intersection_domain
+      - id: R01:https://w3id.org/ontoforge/automaint#PartInstallation
+        rule: R01
+        severity: review
+        title: Réification binaire
+        recommended: dereify_relationship
+      - id: R02:https://w3id.org/ontoforge/automaint#WarrantyClaim
+        rule: R02
+        severity: review
+        title: Relation n-aire
+        recommended: keep_node
+      materializations:
+      - id: C06:https://w3id.org/ontoforge/automaint#OverdueVehicle#m1
+        kind: classification
+        node_type: Vehicle
+        description: Classer les nœuds Vehicle vérifiant (am:Vehicle and am:hasOpenRecall some am:Recall) (label
+          OverdueVehicle).
+      - id: C06:https://w3id.org/ontoforge/automaint#SelfEmployedTechnician#m1
+        kind: classification
+        node_type: Technician
+        description: Classer les nœuds Technician vérifiant (am:Technician and am:employedBy Self) (label SelfEmployedTechnician).
+      - id: C11:https://w3id.org/ontoforge/automaint#NonElectricVehicle#m1
+        kind: classification
+        node_type: Vehicle
+        description: Classer les nœuds Vehicle vérifiant (am:Vehicle and not am:ElectricVehicle) (label NonElectricVehicle).
+      - id: C13:https://w3id.org/ontoforge/automaint#RequiresDPFCheck:34a97706#m1
+        kind: classification
+        node_type: Vehicle
+        description: 'Classer les nœuds Vehicle vérifiant GCI : (am:Vehicle and am:hasEngine some am:DieselEngine)
+          ⊑ am:RequiresDPFCheck. (label RequiresDpfCheck).'
+      - id: I02:https://w3id.org/ontoforge/automaint#garage_TLN01#m1
+        kind: sameAs
+        node_type: Garage
+        description: Fusionner am:garage_TLN01 et am:garage_tln_nord (clé canonique + alias).
+      warnings:
+      - code: OGS-FULLTEXT-SPLIT
+        kind: approx
+        message: 'Index plein texte : le DDL en crée un seul sur 8 labels ; OGS exige que les propriétés d''un index
+          soient celles de son nœud : 8 index (un par label, suffixe du nom = label).'
+      - code: OGS-IMPLIED
+        kind: approx
+        message: 'Héritage : les labels des ancêtres sont écrits en `implied`, les propriétés héritées ne sont PAS
+          recopiées sur le sous-type (sauf celles visées par une contrainte de ce nœud). La spec ne dit pas si les
+          outils appliquent `implied` (À VÉRIFIER).'
+      - code: OGS-UNDIRECTED
+        kind: loss
+        subject: INTERCHANGEABLE_WITH
+        message: 'INTERCHANGEABLE_WITH : relation symétrique ou non orientée ; OGS n''a que des relations orientées.
+          Un seul sens est écrit (interroger sans direction).'
+      - code: OGS-CARDINALITY
+        kind: approx
+        message: '11 relation(s) avec cardinalité : écrite dans `from` / `to` (décompte par nœud à cette extrémité),
+          mais descriptive seulement : ni Neo4j ni le format ne l''imposent aux données ; les requêtes de `validation.cypher`
+          restent le seul contrôle. Sémantique des extrémités : À VÉRIFIER.'
+      - code: OGS-NOT-OWL
+        kind: info
+        message: 'OGS est un schéma de property graph : ni OWL ni RDF. Ne sont pas portés : équivalence, disjonction,
+          union, restrictions, caractéristiques de propriété, individus, inférence. Voir le rapport de transposition
+          (auto / à arbitrer / perdu).'
+      - code: OGS-ENTERPRISE
+        kind: info
+        message: '`KEY`, `EXISTS` et `PROPERTY_TYPE` sont des contraintes Enterprise sur Neo4j 5 ; en Community
+          seules `UNIQUE` et les index sont créables (le DDL les range dans une section distincte). Le format ne
+          dit rien de l''édition : À VÉRIFIER côté outil consommateur.'
+      - code: OGS-LOST-C05
+        kind: approx
+        message: 'équivalence de classes (C05) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et
+          le rapport.'
+        findings:
+        - C05:https://w3id.org/ontoforge/automaint#Car
+      - code: OGS-LOST-C06
+        kind: loss
+        message: 'classe définie (C06) : sans champ dans OGS ; 2 constat(s), traités par l''arbitrage et le rapport.'
+        findings:
+        - C06:https://w3id.org/ontoforge/automaint#OverdueVehicle
+        - C06:https://w3id.org/ontoforge/automaint#SelfEmployedTechnician
+      - code: OGS-LOST-C07
+        kind: loss
+        message: 'disjonction de classes (C07) : sans champ dans OGS ; 6 constat(s), traités par l''arbitrage et
+          le rapport.'
+        findings:
+        - C07:https://w3id.org/ontoforge/automaint#Customer
+        - C07:https://w3id.org/ontoforge/automaint#Garage
+        - C07:https://w3id.org/ontoforge/automaint#Part
+        - C07:https://w3id.org/ontoforge/automaint#Party
+        - C07:https://w3id.org/ontoforge/automaint#RepairOrder
+        - C07:https://w3id.org/ontoforge/automaint#Vehicle
+      - code: OGS-LOST-C09
+        kind: loss
+        message: 'union / intersection anonymes (C09) : sans champ dans OGS ; 2 constat(s), traités par l''arbitrage
+          et le rapport.'
+        findings:
+        - C09:https://w3id.org/ontoforge/automaint#Owner
+        - C09:https://w3id.org/ontoforge/automaint#ServiceProvider
+      - code: OGS-LOST-C11
+        kind: loss
+        message: 'complément de classe (C11) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et le
+          rapport.'
+        findings:
+        - C11:https://w3id.org/ontoforge/automaint#NonElectricVehicle
+      - code: OGS-LOST-D11
+        kind: loss
+        message: 'rdfs:subPropertyOf (données) (D11) : sans champ dans OGS ; 2 constat(s), traités par l''arbitrage
+          et le rapport.'
+        findings:
+        - D11:https://w3id.org/ontoforge/automaint#installMileageKm
+        - D11:https://w3id.org/ontoforge/automaint#readingMileageKm
+      - code: OGS-LOST-O06
+        kind: loss
+        message: 'propriété transitive (O06) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et le
+          rapport.'
+        findings:
+        - O06:https://w3id.org/ontoforge/automaint#isComponentOf
+      - code: OGS-LOST-O07
+        kind: loss
+        message: 'rdfs:subPropertyOf (objet) (O07) : sans champ dans OGS ; 2 constat(s), traités par l''arbitrage
+          et le rapport.'
+        findings:
+        - O07:https://w3id.org/ontoforge/automaint#hasEngine
+        - O07:https://w3id.org/ontoforge/automaint#interchangeableWith
+      - code: OGS-LOST-O08
+        kind: loss
+        message: 'chaîne de propriétés (O08) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et le
+          rapport.'
+        findings:
+        - O08:https://w3id.org/ontoforge/automaint#vehicleBrand
+      - code: OGS-LOST-O11
+        kind: loss
+        message: 'allValuesFrom (O11) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et le rapport.'
+        findings:
+        - O11:https://w3id.org/ontoforge/automaint#RepairOrder:https://w3id.org/ontoforge/automaint#performedBy
+      - code: OGS-LOST-O13
+        kind: loss
+        message: 'réflexive / irréflexive / asymétrique (O13) : sans champ dans OGS ; 2 constat(s), traités par
+          l''arbitrage et le rapport.'
+        findings:
+        - O13:https://w3id.org/ontoforge/automaint#interchangeableWith
+        - O13:https://w3id.org/ontoforge/automaint#supersedes
+      - code: OGS-LOST-O16
+        kind: loss
+        message: 'cardinalité qualifiée (O16) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage et
+          le rapport.'
+        findings:
+        - O16:https://w3id.org/ontoforge/automaint#Car:https://w3id.org/ontoforge/automaint#hasPart
+      - code: OGS-LOST-O20
+        kind: loss
+        message: 'disjonction de propriétés (O20) : sans champ dans OGS ; 1 constat(s), traités par l''arbitrage
+          et le rapport.'
+        findings:
+        - O20:https://w3id.org/ontoforge/automaint#performedBy
+      - code: OGS-NOT-SUPPORTED
+        kind: info
+        message: 'Le format ne porte pas : `sh:not / and / or / xone`, cardinalités qualifiées, SHACL-SPARQL, règles
+          SHACL-AF, sévérité, étiquettes de langue, relations non orientées. Les constats concernés restent dans
+          le rapport.'
+      - code: OGS-VALIDATIONS
+        kind: approx
+        message: '49 validation(s) non natives (cardinalité, énumération, disjonction, allValuesFrom…) : décrites
+          en données personnalisées (`extensions.custom.ontoforge.validations`), non exécutables par un consommateur
+          OGS ; requêtes Cypher dans validation.cypher.'
+      - code: OGS-ONE-OF
+        kind: approx
+        message: '`one_of` est descriptif : aucune contrainte native n''impose les valeurs (voir validation.cypher).'
+      - code: OGS-SPEC-VERSION
+        kind: info
+        message: 'Version de la spécification visée : 3.0.0. Schéma JSON officiel non vendorisé (texte non récupéré)
+          : validation par le schéma d''OntoForge ; à confirmer avec un validateur officiel (À VÉRIFIER).'

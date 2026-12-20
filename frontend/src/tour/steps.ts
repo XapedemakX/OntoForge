@@ -8,8 +8,11 @@ async function until(fn: () => unknown, ms = 2500) { const t0 = performance.now(
 
 let legendWasOpen = false
 
-/** Les 21 étapes de la visite « Découvrir OntoForge » ; textes dans i18n (tour.s.<id>.t / .b). */
-export function buildSteps(t: (k: string) => string): TourStep[] {
+/**
+ * Les 21 étapes de la visite « Découvrir OntoForge » ; textes dans i18n (tour.s.<id>.t / .b).
+ * `krakieUnique` (L81, drapeau ONTOFORGE_KRAKIE_UNIQUE) : le titre de la dernière étape n'annonce plus « Krakie est partout ».
+ */
+export function buildSteps(t: (k: string) => string, krakieUnique = false): TourStep[] {
   const S = (id: string, rest: Omit<TourStep, 'id' | 'title' | 'body'>): TourStep => ({ id, title: t(`tour.s.${id}.t`), body: t(`tour.s.${id}.b`), ...rest })
   return [
     S('welcome', { route: 'tableau', waitFor: '[data-tour="dash-next"]', pose: 'accueil' }),
@@ -82,6 +85,7 @@ export function buildSteps(t: (k: string) => string): TourStep[] {
       leave: () => click('[data-tour="q-temp"] .btn.ghost'),
     }),
     S('docs', { route: 'documentation', waitFor: '[data-tour="docs"] .doc-article h1', target: '[data-tour="docs-bar"]', placement: 'bottom', pose: 'lit' }),
-    S('fab', { route: 'requetes', target: '[data-tour="krakie-fab"]', placement: 'left', pose: 'contente', action: () => setUi({ open: false }) }),
+    { ...S('fab', { route: 'requetes', target: '[data-tour="krakie-fab"]', placement: 'left', pose: 'contente', action: () => setUi({ open: false }) }),
+      ...(krakieUnique ? { title: t('tour.s.fab.t.unique') } : {}) },
   ]
 }

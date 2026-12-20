@@ -4,7 +4,8 @@ Site statique, sans dépendance : anglais à la racine, français sous `fr/`. Le
 
 - Textes : `_src/content.mjs` (en et fr, mêmes clés). Adresse du dépôt et du site : `_src/config.mjs`.
 - Régénérer le brouillon commité : `node site/_src/build.mjs`.
-- Captures de l'appli : `journal/L54/site/app-captures.mjs` et `workshop-captures.mjs`, puis `python3 -I site/_src/images.py`.
+- Captures de l'appli : `journal/L54/site/app-captures.mjs` et `workshop-captures.mjs`, puis `python3 -I site/_src/images.py`. Écran Requêtes (recherche guidée) et panneau OGS : `LANG_UI=fr node journal/L79/site/app-captures.mjs` (puis `en`), puis `RAW_DIR=journal/L79/site/app-raw python3 -I site/_src/images.py`.
+- Vérification : `node journal/L79/site/verify.mjs` (toutes les pages, en et fr, 1440, 820 et 400 px, clair et sombre : images, liens internes, erreurs JS, requêtes externes, débordement).
 - Recette : `node journal/L54/site/capture.mjs` (brouillon en `file://`) et `SERVE_DIR=site-dist node journal/L54/site/capture.mjs` (dossier à déposer, servi sous `/ontoforge/` sur un port local libre).
 
 ## Mettre en ligne sur un hébergement mutualisé

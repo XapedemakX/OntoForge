@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ontoforge:ogs-3.0.0-subset",
+  "title": "OntoForge : sous-ensemble strict de la Neo4j Ontology Graph Specification 3.0.0 (écrit par OntoForge, NON officiel)",
+  "description": "Schéma écrit à partir de la documentation officielle (journal/L78/spec-ogs.md). Il ne se substitue pas au schéma normatif de Neo4j, non vendorisé faute d'avoir pu le récupérer. Plus strict : ids en [a-z0-9-], types limités à ceux qu'OntoForge écrit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "id"],
+  "properties": {
+    "schema": {"const": "https://neo4j.com/docs/ontology-graph-spec/3.0.0/schema.json"},
+    "version": {"type": "string", "minLength": 1, "maxLength": 64},
+    "id": {"$ref": "#/$defs/id"},
+    "name": {"type": "string", "maxLength": 256},
+    "description": {"type": "string", "maxLength": 65536},
+    "nodes": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/node"}},
+    "relationships": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/relationship"}},
+    "extensions": {"$ref": "#/$defs/modelExtensions"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64},
+    "type": {"type": "string", "pattern": "^(LIST<)?(STRING|INTEGER|FLOAT|BOOLEAN|DATE|LOCAL TIME|ZONED TIME|LOCAL DATETIME|ZONED DATETIME|DURATION|POINT|UUID)>?$"},
+    "customData": {"type": "object"},
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string"},
+        "labels": {"type": "object", "additionalProperties": false, "required": ["identifier"], "properties": {
+          "identifier": {"type": "string", "minLength": 1},
+          "implied": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "optional": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}}},
+        "properties": {"$ref": "#/$defs/properties"},
+        "constraints": {"type": "object", "additionalProperties": {"$ref": "#/$defs/constraint"}},
+        "extensions": {"type": "object", "additionalProperties": false, "properties": {
+          "indexes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/index"}},
+          "custom": {"$ref": "#/$defs/customData"}}},
+        "description": {"type": "string", "maxLength": 1024},
+        "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "reference": {"type": "string"}
+      }
+    },
+    "end": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "node": {"$ref": "#/$defs/id"}, "label": {"type": "string"},
+        "count": {"type": "integer", "minimum": 0},
+        "min_count": {"type": "integer", "minimum": 0},
+        "max_count": {"type": "integer", "minimum": 0}
+      },
+      "dependentSchemas": {"count": {"not": {"anyOf": [{"required": ["min_count"]}, {"required": ["max_count"]}]}}}
+    },
+    "relationship": {
+      "type": "object", "additionalProperties": false, "required": ["type", "from", "to"],
+      "properties": {
+        "type": {"type": "string", "minLength": 1},
+        "from": {"$ref": "#/$defs/end"}, "to": {"$ref": "#/$defs/end"},
+        "properties": {"$ref": "#/$defs/properties"},
+        "constraints": {"type": "object", "additionalProperties": {"$ref": "#/$defs/constraint"}},
+        "extensions": {"type": "object", "additionalProperties": false, "properties": {
+          "indexes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/index"}},
+          "custom": {"$ref": "#/$defs/customData"}}},
+        "description": {"type": "string", "maxLength": 1024},
+        "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "reference": {"type": "string"}
+      }
+    },
+    "properties": {
+      "type": "object", "propertyNames": {"minLength": 1, "maxLength": 256},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "type": {"$ref": "#/$defs/type"}, "dimension": {"type": "integer"},
+          "must_exist": {"type": "boolean"}, "unique": {"type": "boolean"}, "key": {"type": "boolean"},
+          "description": {"type": "string", "maxLength": 1024},
+          "aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "reference": {"type": "string"},
+          "pattern": {"type": "string"},
+          "one_of": {"type": "array", "items": {"type": "string"}}
+        },
+        "not": {"required": ["pattern", "one_of"]}
+      }
+    },
+    "constraint": {
+      "type": "object", "additionalProperties": false, "required": ["type", "properties"],
+      "properties": {
+        "type": {"enum": ["EXISTS", "UNIQUE", "KEY", "PROPERTY_TYPE"]},
+        "properties": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
+        "name": {"type": "string", "minLength": 1, "maxLength": 800}
+      }
+    },
+    "index": {
+      "type": "object", "additionalProperties": false, "required": ["type", "properties"],
+      "properties": {
+        "type": {"enum": ["FULLTEXT", "POINT", "RANGE", "TEXT", "VECTOR", "LOOKUP"]},
+        "labels": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "properties": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
+        "name": {"type": "string", "minLength": 1, "maxLength": 800}
+      }
+    },
+    "modelExtensions": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"custom": {"$ref": "#/$defs/customData"}}
+    }
+  }
+}

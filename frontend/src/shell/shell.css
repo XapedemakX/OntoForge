@@ -10,6 +10,13 @@
 .logo-word .o { color: #fff; } .logo-word .f { color: var(--pieuvre); }
 .logo:focus-visible { outline: 2px solid var(--lanterne); outline-offset: 3px; border-radius: 6px; }
 .logo-top { display: none; }
+/* L81 (drapeau Krakie unique allumé) : logo sans Krakie. Mot-symbole seul (même hauteur de ligne que la tête de Krakie),
+   monogramme « OF » dans la même boîte que la tête en barre repliée et dans l'en-tête mobile : rien d'autre ne bouge. */
+.logo.no-krakie.full { min-height: 30px; }
+.logo-strut { width: 0; margin-right: -8px; }
+.logo-mono { display: inline-flex; align-items: center; justify-content: center; font-family: var(--sans); font-weight: 700; font-size: 19px; letter-spacing: -0.04em; line-height: 1; }
+.logo-mono .o { color: #fff; } .logo-mono .f { color: var(--pieuvre); }
+.topbar .logo-mono .o { color: var(--ink); } .topbar .logo-mono .f { color: var(--accent); }
 .nav { display: flex; flex-direction: column; padding: 4px 8px; gap: 1px; overflow-y: auto; overflow-x: hidden; flex: 1; }
 /* géométrie commune aux deux modes : l'icône reste au même endroit (centre à 28 px) quand le bandeau se replie, seuls les libellés s'effacent */
 .side button { text-align: left; background: none; border: 0; padding: 6px 12px; border-radius: var(--r-sm); cursor: pointer; display: flex; align-items: center; gap: 0; color: var(--side-ink); width: 100%; position: relative; }
@@ -90,7 +97,7 @@
   .menu-open .side { transform: none; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(8, 14, 28, .5); border: 0; }
   .menu-btn { display: inline-flex; }
-  .logo-top { display: inline-flex; } .logo-top .logo-mark { width: 30px; height: 25px; } .logo-top .logo-mark .krakie { width: 40px; height: 40px; margin-left: -7.5px; }
+  .logo-top { display: inline-flex; } .logo-top .logo-mark { width: 30px; height: 25px; } .logo-top .logo-mark .krakie { width: 40px; height: 40px; margin-left: -7.5px; } .logo-top .logo-mono { font-size: 17px; }
   .mobile-only { display: flex; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }

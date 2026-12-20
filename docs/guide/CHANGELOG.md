@@ -2,6 +2,26 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L81 : une seule Krakie à la fois, prototype (déc. 2026) {#l81-krakie-unique}
+
+- **Krakie unique** (expérimental, éteint par défaut, activé par `ONTOFORGE_KRAKIE_UNIQUE=1`) : Krakie n'apparaît qu'à un seul endroit de l'écran à la fois, selon une priorité (visite et jeux, dialogue, retour d'état, invitation, état vide, bouton d'accès, illustrations).
+- **Choix de Jerem (20/12)** : Krakie reste sur les post-it et messages de l'atelier (exception, non comptée) ; le logo n'affiche plus Krakie (mot-symbole, monogramme « OF » replié, même place) ; la dernière étape de la visite s'intitule « Krakie t'attend ici ».
+- Les autres endroits gardent texte, boutons et place, avec une icône sobre de même sens ; le bouton d'accès devient un bouton rond (même action, même libellé, 56 px). Pas de saut de mise en page, mouvement réduit respecté, aucune annonce ajoutée pour les lecteurs d'écran.
+- Drapeau éteint : comportement inchangé. Décision D-L81-01, confirmée par Jerem le 20/12 (le titre de la visite est une hypothèse).
+
+## L77 : Devinette, prototype (déc. 2026) {#l77-devinette}
+
+- **Onglet « Devinette »** (expérimental, absent par défaut, activé par `ONTOFORGE_AKINATOR=1`) : on pense à un élément d'une classe sans le nommer, l'outil pose des questions fermées (oui / non / je ne sais pas) et réduit les candidats à chaque réponse. Choix de la question par gain d'information, sans modèle de langage.
+- **Krakie** est l'interlocutrice : grande au centre, elle pose la question dans une bulle et change de pose selon l'état (accueil, réflexion, loupe, trophée, inquiète) ; textes courts et chaleureux fr / en.
+- Retour, fil des réponses modifiables, décompte des candidats, SPARQL équivalent, reprise en recherche guidée quand les réponses s'y expriment.
+- **Sécurité** : mêmes contrôles que l'exécution des requêtes (projet, rôle, source, lecture seule, bornes, débit) ; réponses comparées en Python, jamais recopiées dans du SPARQL ; table gardée 5 minutes par compte. Aucun changement des autres onglets ni du contrat QGI.
+- Décision D-L77-01 (à confirmer par Jerem).
+## L78 : export au format Neo4j Ontology Graph Specification (déc. 2026) {#l78-export-ogs}
+
+- **Export OGS** (mis en avant dans le README, le guide, le glossaire et l'architecture) : sortie complémentaire de la cible Neo4j (YAML ou JSON, spécification 3.0.0), avec les noms du DDL, un bloc d'avertissements (pertes et approximations) et les données non natives en données personnalisées. Panneau « Export OGS » dans l'écran Exports, route `GET /generate/neo4j/ogs` en lecture seule. Les sorties existantes ne changent pas.
+- **Revue de cohérence** : `journal/L78/coherence-ogs.md` confronte la table RDFS / SHACL de Neo4j à notre catalogue (propositions seulement, aucune règle modifiée).
+- Limites : schéma JSON officiel non vendorisé (validation par un schéma maison), import OGS hors périmètre. Décision D-L78-01 (à confirmer par Jerem).
+
 ## L76 : confort des requêtes et du menu (déc. 2026) {#l76-ux-requetes-menu}
 
 - **Phrase guidée** : sous les critères d'un bloc, des boutons « ET » et « OU » apparaissent au survol du bloc et au focus clavier (toujours visibles sur tactile et petit écran) ; ils ajoutent un critère indépendant relié par ET ou par OU. Même arbre, mêmes bornes (3 niveaux, 40 critères, 3 relations) : seul l'accès est plus direct, la jointure ET / OU existante reste modifiable.

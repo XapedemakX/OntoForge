@@ -11,6 +11,8 @@ Propriétaire : lead (L3). Source unique : `backend/ontoforge/mapping/rules/cata
 - **Compensation** : ce que le moteur génère quand l'option la prévoit — `Validation` (contrôle applicatif / requête de détection), `Materialization` (fermeture, chaîne, classification, sameAs), propriété dérivée, documentation.
 - **Hypothèse de monde clos** : OWL infère (OWA, sans UNA) ; le LPG contraint (monde clos, UNA). Transposer un axiome en contrainte est un renforcement, rappelé une fois dans le rapport.
 
+- **Note OGS (L78)** : pour la cible Neo4j, l'export OGS (Neo4j Ontology Graph Specification 3.0.0) projette ces décisions ; ce que le format ne porte pas (la plupart des règles `lost`, O09 à O16, D08 + D13) est écrit en données personnalisées et en avertissements. Aucune règle n'en dépend ; comparaison : `journal/L78/coherence-ogs.md`.
+
 ## Pipeline du moteur (`mapping/engine.py`)
 
 1. **Détection** : chaque règle `detect(ctx) -> list[Finding]` (pure). Les constructs que l'import n'a pas structurés (`OntoModel.unmapped`) sont relus en graphe ; chaque nœud blanc expliqué est *consommé* ; les restes → G01.

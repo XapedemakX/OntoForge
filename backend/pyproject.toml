@@ -42,6 +42,7 @@ include = ["ontoforge*"]
 [tool.setuptools.package-data]
 "ontoforge.assistant" = ["help_map.json"]
 "ontoforge.standards" = ["standards.json"]
+"ontoforge.targets" = ["ogs_schema.json"]
 "ontoforge.queries" = ["qgi_constants.json", "qgi_contracts/*.json"]
 
 [tool.pytest.ini_options]

@@ -4,7 +4,7 @@
 // (logic.ts) et identique pour tous. Glisser-déposer aux pointer events ; équivalent clavier : flèches pour déplacer, menu du post-it.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { useI18n } from '../../i18n'
-import { Icon, useToast } from '../../kit'
+import { Icon, Krakie, useToast } from '../../kit'
 import { useMobile } from '../../shell/sidePref'
 import { useAuth } from '../../auth/AuthGate'
 import { errText, FetchNote, useAsk, useDialog } from './common'
@@ -73,7 +73,7 @@ export function Sticky({ note, dots = 0, mine = false, pending = false, showAuth
       <span className="nt"><Icon name={NATURE_ICON[note.nature]} />{t('wb.nature.' + note.nature)}{kk && <> · <span className={'kkb' + (ai ? ' ia' : '')}>{ai ? t('kk.withAi') : t('wb.calc')}</span></>}</span>
       <span className="tx">{note.text}</span>
       <span className="ft">
-        {who && <span className="by">{kk && <img src="/krakie/accueil.svg" alt="" />}{who}</span>}
+        {who && <span className="by">{kk && <Krakie pose="accueil" size={13} float={false} animated={false} presence="note" />}{who}</span>}
         {note.result && <span className="res" title={t('wb.became.' + note.result.kind)}><Icon name="circle-check" /></span>}
         {dots > 0 && <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(dots, 4) }, (_, i) => <i key={i} className={mine && i === 0 ? 'me' : undefined} />)}{dots}</span>}
       </span>

@@ -130,7 +130,7 @@ ${body({ rel, here, A, lang })}
 // the app's own phone layout is served (legible text). All lazy: the hidden theme is never downloaded.
 // height of the 720 px phone variants (images.py): phone layout crops 1115, desktop crops of the workshop screens
 const M_H = { 'workshop-projected': 1111, 'workshop-ba': 481 }
-function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name } = {}) {
+function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name, caption = '' } = {}) {
   const dir = theme => `${A}img/app/${lang}/${theme}/`
   const pic = theme => {
     const base = `${dir(theme)}${name}`
@@ -141,7 +141,8 @@ function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name }
   }
   const fig = `<figure class="shot${cls ? ' ' + cls : ''}">
         ${pic('clair')}
-        ${pic('sombre')}
+        ${pic('sombre')}${caption ? `
+        <figcaption>${nb(esc(caption), lang)}</figcaption>` : ''}
       </figure>`
   return fig
 }
@@ -214,6 +215,9 @@ ${H.caps.map(c => `      <div class="cap">
       <ul class="grid9">
 ${F.groups.map(([t, d]) => `        <li><h2>${nb(esc(t), lang)}</h2><p>${nb(esc(d), lang)}</p></li>`).join('\n')}
       </ul>
+${F.groupShots ? `      <div class="preview-pair group-shots">
+${F.groupShots.map(([c, n, alt]) => `        ${shot(A, lang, n, alt, { caption: c })}`).join('\n')}
+      </div>` : ''}
     </div>
     <div class="wrap workshop-block" id="workshop">
       <h2>${nb(esc(F.workshop.title), lang)}</h2>
@@ -341,7 +345,7 @@ function articlePage(a) {
       </div>
       <aside class="post-foot">
         <h2 class="h3">${esc(G.further)}</h2>
-        <p>${btn(G.docLink, 'btn-link', lang)}</p>
+        <p>${btn(a.docLink || G.docLink, 'btn-link', lang)}</p>
         <p><a href="${here}blog/index.html">← ${esc(G.back)}</a></p>
       </aside>
     </div>
