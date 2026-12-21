@@ -67,7 +67,6 @@ export interface HelpEntry { page: string; anchor: string; title: { fr: string; 
 const HELP = (helpMapJson as { screens: Record<string, HelpEntry> }).screens
 /** `screen` = nom du contexte assistant (dashboard, editor, shapes…) ; section générale si inconnu. */
 export const helpFor = (screen: string): HelpEntry => HELP[screen] ?? HELP.default
-export const HELP_SCREENS = Object.keys(HELP)
 
 // ----------------------------------------------------------------------------- rendu
 /** Identifiant explicite en fin de titre : `## Titre {#ancre}`. Les versions fr et en d'un fichier portent les mêmes. */

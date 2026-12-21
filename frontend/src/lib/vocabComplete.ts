@@ -289,8 +289,6 @@ export function expectedIndividualClass(tokens: IndividualToken[], steps: Indivi
   return null
 }
 
-export interface IndividualChoice { text: string; key: string; class: string; candidates: { iri: string; label: string }[] }
-
 /** Suggestions de la classe attendue : kind « value », rang forcé, `of` = la classe ; libellés non fiables (affichés comme texte). */
 export function individualItems(list: { iri: string; label: string }[], cls: string): VocabItem[] {
   return list.filter(x => typeof x.iri === 'string' && typeof x.label === 'string' && x.label.trim())

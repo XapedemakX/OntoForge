@@ -12,12 +12,11 @@
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from ..core.onto_model import OWL, RDF, RDFS, XSD, OntoModel, local_name
+from ..core.onto_model import RDF, RDFS, XSD, OntoModel, local_name
 from ..core.pg_model import PGModel
 from ..core.shapes_model import ShapesModel
 from . import guided as _guided
@@ -354,7 +353,7 @@ def build_all(q: GuidedQuery, onto: OntoModel, pg: Optional[PGModel], prefixes: 
 def guided_from_sparql(sparql: str, onto: OntoModel) -> tuple[Optional[GuidedQuery], str]:
     """Convertit un SELECT simple (BGP, OPTIONAL, chemins en séquence, ORDER BY, LIMIT) en requête guidée.
     Renvoie (None, raison) si la requête dépasse ce que le constructeur sait exprimer."""
-    from rdflib import Literal, URIRef, Variable
+    from rdflib import URIRef, Variable
     from rdflib.paths import SequencePath
     from . import sparql_lock  # analyseur rdflib non réentrant (L53, DF-B17)
     try:

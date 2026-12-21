@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from ..core.onto_model import OntoModel, local_name
+from ..core.onto_model import OntoModel
 from ..core.pg_model import PGModel
 from ..core.shapes_model import ShapesModel
 

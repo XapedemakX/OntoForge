@@ -7,7 +7,7 @@ from typing import Optional
 from ...core.onto_model import OWL, RDF, RDFS, XSD
 from ...core.pg_model import Cardinality, EdgeType, NodeType, PGProperty, Validation
 from ...core.lang import label_lang
-from ._base import TOP_DATA, Ctx, expr_text, add_materialization, add_validation, finding, props_of, upper_first
+from ._base import TOP_DATA, Ctx, expr_text, add_materialization, add_validation, finding, props_of
 from .classes import node_targets, scope, scope_text
 
 LOSSY = {XSD + "decimal", XSD + "hexBinary", XSD + "base64Binary", XSD + "dateTimeStamp", OWL + "real",

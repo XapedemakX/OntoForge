@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, lazy, Suspense, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, lazy, Suspense, type ReactNode } from 'react'
 import { ApiError } from './api'
 import { Krakie, type Pose } from './krakie/Krakie'
 import { useT, tr } from './i18n'
@@ -52,13 +52,6 @@ export function ToastHost({ children }: { children: ReactNode }) {
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, string][] }) {
   return <div className="tabs" role="tablist">{items.map(([k, l]) => <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}>{l}</button>)}</div>
 }
-export function Chips({ items, onRemove, render }: { items: string[]; onRemove?: (i: number) => void; render?: (s: string) => string }) {
-  return <span className="chips">{items.map((s, i) => <span className="chip" key={s + i} title={s}>{render ? render(s) : s}{onRemove && <button aria-label={tr('ui.remove')} onClick={() => onRemove(i)}>×</button>}</span>)}</span>
-}
-export function Pick({ options, onPick, placeholder }: { options: { value: string; label: string }[]; onPick: (v: string) => void; placeholder: string }) {
-  return <select value="" onChange={e => { if (e.target.value) onPick(e.target.value) }} aria-label={placeholder}>
-    <option value="">{placeholder}</option>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-}
 
 export function download(name: string, content: string, mime = 'text/plain') {
   const a = document.createElement('a')
@@ -71,7 +64,6 @@ export async function copy(text: string): Promise<boolean> {
     const ok = document.execCommand('copy'); ta.remove(); return ok
   }
 }
-export function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;') }
 
 
 const CodeEditorImpl = lazy(() => import('./CodeEditor').then(m => ({ default: m.CodeEditor })))

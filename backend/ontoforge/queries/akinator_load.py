@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Any, Callable, Optional
 
-from ..core.iris import RDF, RDFS, local_name
+from ..core.iris import RDF, local_name
 from . import individuals as ind
 from .akinator import MAX_CANDIDATES, MAX_VALUES_PER_CELL, AkinatorError, Table
 from .endpoint import CappedError, QueryResult

@@ -113,6 +113,8 @@ L96: the negation (`constants.json`, `negation`: "sans", "pas", "non", "without"
 
 A negation that has received its value is closed (`closed`, SEC-L96-01): `var_for_class`, `var_for_prop`, `attach` and the choice of a relation's source ignore it, so the rest of the sentence applies to what is searched. With a negation, a relation is never taken backwards if a cited class carries it. A negated link whose value cannot be searched or is truncated is removed and reported. `_number_op` keeps "over 1000" away from typo matching.
 
+L97: a relation followed by a value (`forward`) is no longer taken backwards when a cited class carries it, unless the value is itself a source of the relation (`subject`). "made by renault made by toyota" therefore gives the intersection.
+
 L97 (D-L97-01): `search.vocab` gives each class its ancestors (`up`) and each relation or attribute its effective domain and range (`dom`, `rng`: list of unions, all required; absent when undeclared or approximate). `vocabContext` (`frontend/src/lib/vocabComplete.ts`, `qgi/packages/core/src/complete.ts`, same code) reads the words before the caret and `contextFit` ranks: 0 fits, 1 possible or undetermined, 2 does not apply. Typo matches stay behind; below three letters, so does the start of an inner word. Nothing is removed, only the order changes (and so what fits in the 8 places). Limit: a domain given only by a SHACL shape counts as undetermined.
 
 L68: `_value_groups`, `_group_value`, `any_of`, `sep` tokens; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` runs every acceptance sentence through rdflib and Oxigraph: add any new phrasing there.

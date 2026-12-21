@@ -6,7 +6,7 @@ Sortie déterministe (tri par nom / id). Syntaxe vérifiée sur le Cypher Manual
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 from ontoforge import standards
 from ontoforge.localize.gen import GL, T, using_lang

@@ -18,7 +18,7 @@ from ..assistant.naming import camel, humanize, pascal
 from ..core.onto_model import (XSD, DataRange, DatatypeProperty, LiteralValue, ObjectProperty, OntClass, OntoModel,
                                OntologyMeta, Restriction)
 from ..core.shapes_model import ShapesModel
-from .ir import Draft, Entity, Prop, Rel
+from .ir import Draft, Entity
 
 _FACET_FIELDS = ("min_length", "max_length", "pattern", "min_inclusive", "max_inclusive", "min_exclusive", "max_exclusive")
 _NUMERIC = {"integer", "int", "long", "short", "byte", "unsignedInt", "unsignedLong", "unsignedShort", "unsignedByte", "decimal", "double", "float",

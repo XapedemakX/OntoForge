@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, curie, type Finding, type ShapesModel, type Target } from '../../api'
 import type { ScreenProps } from '../../shell/types'
 import { Button, Icon, IconButton, Krakie, Select, useToast } from '../../kit'
@@ -143,7 +143,6 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
   const csvLike = files.find(f => f.kind === 'csv' || f.kind === 'sql')
   const pf = p.onto.meta.prefixes
   const pending = mine?.items.length ?? 0
-  const grouped = useMemo(() => mine?.items ?? [], [mine])
   const toEditor = () => { location.hash = `#/projet/${encodeURIComponent(p.id)}/ontologie` }
 
   return (

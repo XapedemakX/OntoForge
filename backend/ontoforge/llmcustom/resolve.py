@@ -32,10 +32,6 @@ def project_scope(pid: Optional[str]) -> Iterator[None]:
         _SCOPE.reset(token)
 
 
-def current_project() -> Optional[str]:
-    return _SCOPE.get()
-
-
 def enabled() -> bool:
     """Drapeau allumé ET instance protégée (L93, SEC-L90-01 : refusé sans authentification hors garde du mode PC ou dérogation)."""
     from ..api.system import custom_llm_enabled

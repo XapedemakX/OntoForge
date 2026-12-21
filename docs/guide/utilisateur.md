@@ -670,7 +670,7 @@ Spécification : [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ont
 
 L'écran Requêtes construit une requête par une phrase guidée pilotée par l'ontologie et les shapes, l'exécute sur un endpoint SPARQL et traduit la requête pour la cible.
 
-![Écran Requêtes : question en langage naturel, phrase guidée remplie et code SPARQL généré](img/fr/requetes-question.png "Capture ancienne : le champ et le bouton Demander n'existent plus ; la barre de recherche a des onglets (voir ci-dessous).")
+![Écran Requêtes : phrase en langage naturel, lecture en couleurs et code SPARQL généré](img/fr/requetes-question.png "1 la phrase tapée ; 2 sa lecture, mot par mot ; 3 le passage à la recherche guidée.")
 
 Quatre onglets : **Recherche** (la barre en langage libre, ouverte par défaut), **Recherche guidée** (la phrase à construire), **SPARQL libre** (pas sur mobile) et **Devinette** (voir plus bas).
 

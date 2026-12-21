@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ..core.onto_model import ClassExpr, OWL, OntoModel, local_name
+from ..core.onto_model import ClassExpr, OWL, OntoModel
 from ..core.pg_model import Finding
 from ..core.project import Perimeter, Project
 from ..core.shapes_model import ShapesModel

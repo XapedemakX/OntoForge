@@ -24,9 +24,6 @@ export const statusOf = (e: Entity) => vals(e, P.status)[0]?.value.trim() ?? nul
 export const replacedBy = (e: Entity) => vals(e, P.replacedBy).map(a => a.value)
 export const annValues = (e: Entity, prop: string, lang?: string) => vals(e, prop).filter(a => lang === undefined || (a.lang ?? '') === lang).map(a => a.value)
 
-export function kindOf(onto: OntoModel, iri: string): Kind | null {
-  return onto.classes[iri] ? 'class' : onto.object_properties[iri] ? 'objectProperty' : onto.datatype_properties[iri] ? 'datatypeProperty' : null
-}
 export function hasCharacteristics(onto: OntoModel, iri: string): boolean {
   const o = onto.object_properties[iri]; if (o) return o.characteristics.length > 0
   return !!onto.datatype_properties[iri]?.functional

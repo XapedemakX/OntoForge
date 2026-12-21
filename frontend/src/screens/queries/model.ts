@@ -2,7 +2,6 @@
 import type { DataSuggest, FilterKind, Guided, GFilter, GStep, LogicOp, ValueKind } from './qapi'
 import { boxToG, condFromG, isFlat, isLeaf, type QCond, type QLeaf } from './logic'
 
-export const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label'
 
 export interface QFilter { id: string; prop: string | null; propLabel: string; valueKind: ValueKind; kind: FilterKind; value: string; value2: string; lang: string; negate: boolean; caseInsensitive: boolean; /** L69 : casse et accents ignorés (repli de la recherche libre) */ fold?: boolean }
 export interface QEdge { prop: string; propLabel: string; inverse: boolean; optional: boolean; negated: boolean }

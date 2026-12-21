@@ -1,6 +1,6 @@
 // Types et appels API propres à l'éditeur graphique (contrat : docs/CONTRACTS.md §5).
 import { request } from '../../lib/http'
-import type { Project, Perimeter, OntoModel } from '../../api'
+import type { Project, Perimeter } from '../../api'
 
 export interface GNode { id: string; label: string; kind: 'class' | 'datatype' | 'individual' | 'thing' | 'anonymous'; icon: string | null; position: { x: number; y: number } | null; abstract: boolean; deprecated: boolean; collapsed: boolean; external?: boolean; equivalent?: boolean; op?: 'and' | 'or' | 'not' }
 export interface GEdge { id: string; source: string; target: string; kind: string; label: string; iri: string | null; inverse_of?: string | null; inverse_label?: string; on?: string; characteristics?: string[]; deprecated?: boolean; functional?: boolean }

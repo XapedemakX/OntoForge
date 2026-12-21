@@ -19,7 +19,6 @@ from typing import Any, Optional
 from pydantic import BaseModel
 
 KEYS = ("neo4j", "cypher", "curiosity_library", "shacl", "sparql", "rdf")
-SUPPORTS = ("recommended", "supported", "obsolete", "end_of_support")
 _FILE = Path(__file__).with_name("standards.json")
 _FORMAT = {  # forme acceptée par l'API (les valeurs inconnues mais bien formées sont admises, puis signalées par le contrôle)
     "neo4j": re.compile(r"^\d{1,4}\.\d{1,3}$"),

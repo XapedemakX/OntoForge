@@ -35,7 +35,6 @@ from .model import (AGENDA_CUSTOM_MAX, AGENDA_TEMPLATES, AgendaPhase, default_ag
                     PhaseTimer, Promotion, RuleAbout, RuleClause, RuleLogic, RuleScope, SCOPE_CONTEXTS, SCOPE_NATURES, Session, WorkshopState)
 
 SEAT_FILE = "workshop-seat.json"
-SEAT_HEADER = "X-Workshop-Seat"
 
 LIMITS = {"sessions": 50, "glossary": 2000, "questions": 500, "open_points": 500, "rules": 500, "participants": 30, "synonyms": 20,
           # L58 : fiche de règle et matrice des sources

@@ -758,12 +758,17 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                 dom = [d for d in onto.relations[e.iri]["domain"] if d in onto.classes]  # type: ignore[index]
                 carried = bool(dom and attach(dom[0]))
                 here = open_placed()
+            # L97 : « made by renault made by toyota » : la valeur est une cible, la relation repart de la classe qui la porte ; à rebours
+            # seulement si la valeur est elle-même une source (« Brand made by clio » : clio est un modèle)
+            subject = any(toks[x].entry is not None and toks[x].entry.kind == "value" and any(sg.applies(e.iri, ty, "out") is True for ty in toks[x].entry.types)  # type: ignore[union-attr, arg-type]
+                          for gr in groups for x in gr)
+            forward = bool(groups) and not subject
             for v, c in reversed(here):
                 if c and sg.applies(e.iri, c, "out") is not False:  # type: ignore[arg-type]
                     src = v
                     break
                 # avec une négation, pas de lien à rebours (« made by renault not made by toyota ») si une classe citée porte la relation
-                if c and sg.applies(e.iri, c, "in") is True and not (carried and (ni is not None or nj is not None or negated_var(v))):  # type: ignore[arg-type]
+                if c and sg.applies(e.iri, c, "in") is True and not (carried and (forward or ni is not None or nj is not None or negated_var(v))):  # type: ignore[arg-type]
                     src, inv = v, True
                     break
             if src is None:
@@ -1169,11 +1174,6 @@ def count_query(sparql: str) -> str:
     return "\n".join(head) + "\nSELECT (COUNT(*) AS ?total) WHERE {\n" + "\n".join(body) + "\n}\n"
 
 
-def _first_word_after(toks: list[_Tok], g: int) -> int:
-    last = max(j for j, x in enumerate(toks) if x.group == g)
-    return toks[last].end
-
-
 _CONN_OR = {"or", "ou", ",", "/", ";", "|"}
 _CONN_AND = {"and", "et"}
 
@@ -1435,18 +1435,6 @@ def any_of(texts: list[str]) -> str:
     """Motif « l'une des valeurs » : alternance entre parenthèses de motifs `accent_regex` (aucun métacaractère de l'utilisateur)."""
     pats = list(dict.fromkeys(p for p in (accent_regex(x) for x in texts) if p))
     return pats[0] if len(pats) == 1 else "(" + "|".join(pats) + ")"
-
-
-def _unknown_run(toks: list[_Tok], g: int) -> list[int]:
-    """Indices des mots inconnus consécutifs qui suivent la correspondance `g` (mots vides sautés avant, pas entre)."""
-    j = max(i for i, x in enumerate(toks) if x.group == g) + 1
-    while j < len(toks) and toks[j].kind == "word" and toks[j].role == "stop":
-        j += 1
-    out = []
-    while j < len(toks) and toks[j].kind == "word" and toks[j].role == "unknown":
-        out.append(j)
-        j += 1
-    return out
 
 
 def _range(p: str, vk: str, lo: Optional[str], hi: Optional[str]) -> QFilter:

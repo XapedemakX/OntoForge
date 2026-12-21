@@ -26,8 +26,7 @@ from typing import Iterable, Optional
 
 import rdflib
 from rdflib import BNode, Literal, URIRef
-from rdflib.collection import Collection
-from rdflib.namespace import OWL as _OWL, RDF as _RDF, RDFS as _RDFS, XSD as _XSD
+from rdflib.namespace import OWL as _OWL, RDF as _RDF, RDFS as _RDFS
 
 from rdflib.compare import to_canonical_graph
 from .safe_parse import UnsafeRdfError, max_canon_triples, max_unmapped_triples, parse_into

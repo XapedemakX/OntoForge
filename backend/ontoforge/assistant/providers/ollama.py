@@ -1,7 +1,6 @@
 """Fournisseur Ollama local."""
 from __future__ import annotations
 
-import os
 from typing import Any, Optional
 
 from .base import Configured, LLMError, post_json, schema_hint

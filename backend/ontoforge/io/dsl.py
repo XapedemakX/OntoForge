@@ -9,7 +9,7 @@ import re
 from typing import Optional
 
 from ..core.onto_model import (
-    ClassExpr, DatatypeProperty, Fact, Individual, ObjectProperty, OntClass, OntoModel, OntologyMeta,
+    ClassExpr, DatatypeProperty, Individual, ObjectProperty, OntClass, OntoModel, OntologyMeta,
     Restriction, OWL, RDF, RDFS, XSD,
 )
 

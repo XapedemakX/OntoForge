@@ -35,7 +35,6 @@ export interface BuildResult { sparql: string; cypher: string | null; curiosity:
 export interface ValueSuggestion { value: string; label: string; is_iri: boolean; datatype?: string; lang?: string }
 export interface SavedQuery { id: string; name: string; description?: string; guided: Guided | null; sparql: string | null; created_at: string; updated_at: string }
 export interface Competency { id: string; question: string; pattern: string; sparql: string; guided: Guided | null; reason?: string | null }
-export interface NlResult { guided: Guided | null; explanation?: string; confidence?: number | string; unmatched?: (string | { term?: string; text?: string })[]; sparql?: string; cypher?: string | null; curiosity?: string | null }
 export interface Endpoint { id: string; name: string; url: string }
 /** Endpoint temporaire : gardé en mémoire dans le navigateur, jamais persisté (le secret non plus). */
 export interface InlineEndpoint { url: string; auth: 'none' | 'basic' | 'bearer'; username?: string; secret?: string; default_graph?: string }
@@ -83,7 +82,6 @@ export const qapi = {
   options: (id: string, cls: string, prop: string | null, text: string, lang?: string) => call<OptionsResult>('GET', P(id) + '/query/options' + q({ class: cls, property: prop ?? undefined, q: text, lang })),
   testInline: (id: string, e: InlineEndpoint) => call<{ ok: boolean; latency_ms?: number; message?: string }>('POST', P(id) + '/query/endpoint-test', e),
   saveEndpoint: (e: InlineEndpoint & { name: string }) => call<Endpoint>('POST', '/settings/endpoints', e),
-  nl: (id: string, question: string, provider_id?: string) => call<NlResult>('POST', P(id) + '/query/nl', { question, provider_id }),
   saved: (id: string) => call<SavedQuery[]>('GET', P(id) + '/queries/saved'),
   save: (id: string, b: { name: string; description?: string; guided?: Guided | null; sparql?: string | null }) => call<SavedQuery>('POST', P(id) + '/queries/saved', b),
   update: (id: string, qid: string, b: { name: string; description?: string; guided?: Guided | null; sparql?: string | null }) => call<SavedQuery>('PUT', P(id) + `/queries/saved/${qid}`, b),

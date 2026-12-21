@@ -9,18 +9,18 @@ import { rememberValueLabels } from './valueLabels'
 import { readingSpans } from './readingSpans'
 import { clampDelay, currentWord, DELAY_MAX, DELAY_MIN, DELAY_STEP, expectedIndividualClass, individualCacheKey, individualItems, iriTail, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead, type VocabItem } from '../../lib/vocabComplete'
 import { Results } from './Results'
-import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult, type StoreStats } from './qapi'
+import { qapi, type Guided, type InlineOrLocal, type RunResult, type StoreStats } from './qapi'
 import { ApiError } from '../../api'
 
 type Analysis = SearchAnalysis<Guided, RunResult> & { text: string }
 const MAX = 300
 
 /** `source` : où exécuter (L67 : triplestore local par défaut quand aucun endpoint n'est choisi) ; `text` est tenu par l'écran. */
-export function SearchBar({ pid, lang, version, source, text, setText, onStore, onGuided, onSparql, onAssistant }: {
+export function SearchBar({ pid, lang, version, source, text, setText, onStore, onGuided, onSparql }: {
   pid: string; lang: string; version?: string
   source: { endpoint_id?: string; endpoint?: InlineOrLocal; label: string; local: boolean; fallback: boolean }
   text: string; setText: (s: string) => void; onStore?: () => void
-  onGuided: (g: Guided) => void; onSparql: (s: string) => void; onAssistant: (r: NlResult) => void
+  onGuided: (g: Guided) => void; onSparql: (s: string) => void
 }) {
   const t = useT()
   const [store, setStore] = useState<StoreStats | null>(null)

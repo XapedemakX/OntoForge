@@ -3,7 +3,6 @@
 Variables de déploiement (L27) : ONTOFORGE_AUTH, ONTOFORGE_PUBLIC, ONTOFORGE_STATIC_DIR, ONTOFORGE_MAX_BODY_MB, ONTOFORGE_CORS_ORIGINS
 (voir docs/dev/17-build-ci-deploiement.md et deploy/cloudrun/README.md ; sécurité : docs/dev/16-securite.md).
 """
-import os
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError

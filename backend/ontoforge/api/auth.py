@@ -2,9 +2,8 @@
 répondent que l'accès est libre."""
 from __future__ import annotations
 
-import time
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 

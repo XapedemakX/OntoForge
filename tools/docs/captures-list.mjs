@@ -68,7 +68,7 @@ cap('editeur', 'editeur-creation', async c => {
   await c.page.mouse.dblclick(bb.x + bb.width * 0.2, bb.y + bb.height * 0.82); await c.sleep(500)
   await c.page.keyboard.type(c.lang === 'fr' ? 'Pneu' : 'Tyre', { delay: 40 }); await c.sleep(400)
   await c.snap('editeur-creation', { target: '.of-canvas', pad: 0, ann: [{ at: 'input:focus', n: 1, box: true, pos: 'tr' }] })
-  await c.page.keyboard.press('Escape'); await c.sleep(300)
+  await c.page.locator('[data-testid=qs-input]').blur(); await c.sleep(400)   // ferme les suggestions (Échap viderait le champ)
 })
 cap('editeur', 'editeur-saisie-rapide', async c => {
   await openEditor(c)
@@ -310,15 +310,20 @@ const useLocalStore = async c => {
 }
 const loadDemo = async c => { await c.click('[data-testid=local-demo]'); await c.page.waitForFunction(() => /\d{3,}/.test(document.querySelector('[data-testid=local-count]')?.textContent || ''), null, { timeout: 60000 }).catch(() => {}); await c.sleep(1500) }
 const openQueries = async c => { await c.goTo('requetes', { wait: 'input[placeholder]' }); await c.sleep(700) }
-const ask = async (c, text) => { await c.page.locator('input[aria-label="' + c.t('q.nl') + '"]').fill(text); await c.click(c.btn(c.t('q.nl.go'))); await c.sleep(2500) }
+// barre de recherche (L67) ; toGuided : reprise en phrase guidée, avec attente du constructeur
+const search = async (c, text) => {
+  await c.page.locator('[data-testid=qs-input]').fill(text); await c.page.waitForSelector('[data-testid=qs-reading]', { timeout: 20000 }); await c.sleep(1500)
+  await c.page.locator('[data-testid=qs-input]').blur(); await c.sleep(400)   // ferme les suggestions (Échap viderait le champ)
+}
+const ask = async (c, text) => { await search(c, text); await c.click('[data-testid=qs-ai]'); await c.page.waitForSelector('[data-testid=q-sentence]', { timeout: 30000 }); await c.sleep(1500) }
 cap('requetes', 'requetes-question', async c => {
   await openQueries(c)
-  await ask(c, c.X.nl)
-  await c.snap('requetes-question', { ann: [{ at: c.page.locator('input[aria-label="' + c.t('q.nl') + '"]'), n: 1, box: true, pos: 'tr', out: true }, { at: c.btn(c.t('q.nl.go')), n: 2, box: true, pos: 'tr', out: true }] })
+  await search(c, c.lang === 'fr' ? 'modèles fabriqués par Renault ou Toyota' : 'models made by Renault or Toyota')
+  await c.snap('requetes-question', { ann: [{ at: '[data-testid=qs-input]', n: 1, box: true, pos: 'tr', out: true }, { at: '[data-testid=qs-reading]', n: 2, box: true, pos: 'tr', out: true }, { at: '[data-testid=qs-ai]', n: 3, box: true, pos: 'tr', out: true }] })
 })
 cap('requetes', 'requetes-valeurs-possibles', async c => {
   await openQueries(c)
-  await ask(c, c.lang === 'fr' ? 'véhicules dont le carburant est Diesel' : 'vehicles whose fuel is Diesel')
+  await ask(c, c.lang === 'fr' ? 'véhicules et carburant' : 'vehicles and fuel')
   await c.click(c.page.getByRole('button', { name: c.t('q.f.oneof') }).first()); await c.sleep(900)
   await c.snap('requetes-valeurs-possibles', { ann: [{ at: '.qchk-list', n: 1, box: true, pos: 'tr' }] })
 })

@@ -28,7 +28,6 @@ from ..localstore import runner as local_runner
 from . import instance_config as ic
 from .endpoint import ACCEPT, EndpointError, HARD_LIMIT, QueryResult, force_limit
 
-_CHUNK = 64 * 1024
 
 
 def bounds(ep: ic.NamedEndpoint, requested: Optional[int]) -> tuple[int, float]:

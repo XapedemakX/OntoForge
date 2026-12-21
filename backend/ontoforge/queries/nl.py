@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from ..core.onto_model import RDFS, OntoModel, local_name
 from ..core.shapes_model import ShapesModel
-from .builder import LANGTAG, OWL2_DATATYPES, GuidedQuery, QFilter, Root, SelectItem, Step, Suggester, VAR_RE
+from .builder import LANGTAG, OWL2_DATATYPES, GuidedQuery, QFilter, Root, SelectItem, Step, Suggester
 from ..assistant.untrusted import fence
 from .paths import NAMEISH, _Graph, _name_prop, _shortest, _var_for  # noqa: F401  (L71 : fonctions pures déplacées)
 

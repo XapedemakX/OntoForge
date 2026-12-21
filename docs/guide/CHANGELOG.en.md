@@ -2,9 +2,12 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
-## L97: class-aware autocompletion, clean-up (in progress) {#l97-autocompletion}
+## L97: class-aware autocompletion, clean-up (Dec 2026) {#l97-autocompletion}
 
 - **Autocompletion takes the classes already written into account**: after "Part", "part" offers the relation "part of" first; after "Model", "ma" offers "made by" first. Right after a relation, what it expects comes first ("made by bra": Brand). What does not apply to the sentence is still offered, at the bottom of the list. Same rule in the query bar, the assistant input and `<qgi-view>`.
+- **The same relation written twice** ("made by renault and made by renault or toyota") keeps what both have in common, instead of returning nothing.
+- **Guide**: the screenshots of the Queries screen show the current screen.
+- Clean-up with no visible effect: unused code and styles, imports, lighter Docker and Cloud Run images, old journal screenshots.
 
 ## L96: negation and ambiguous words in search (Dec 2026) {#l96-negation}
 

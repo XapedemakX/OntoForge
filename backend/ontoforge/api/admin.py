@@ -66,7 +66,6 @@ def list_accounts(request: Request) -> JSONResponse:
 @router.post("/accounts")
 def create_account(body: CreateBody, request: Request) -> JSONResponse:
     d, actor = _ctx(request)
-    from .. import localize
     from ..settings import store as settings_store
     try:
         default_lang = settings_store.load(persist=False).language.ui   # langue par défaut des nouveaux comptes = réglage global (D-L42-01)

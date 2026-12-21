@@ -44,7 +44,6 @@ const KIND_KEYS: Record<FilterKind, string> = { text_contains: 'q.kind.text_cont
 
 export function Builder({ ctx }: { ctx: Ctx }) {
   const { state } = ctx
-  const t = useT()
   const [msg, setMsg] = useState('')
   const announce = useCallback((m: string) => { setMsg(''); window.setTimeout(() => setMsg(m), 30) }, [])
   if (!state.root) return <RootPicker ctx={ctx} />

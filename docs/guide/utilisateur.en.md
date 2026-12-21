@@ -658,7 +658,7 @@ Specification: [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ontol
 
 The Queries screen builds a query from a guided sentence driven by the ontology and the shapes, runs it on a SPARQL endpoint and translates it for the target.
 
-![Queries screen: natural-language question, filled guided sentence and generated SPARQL code](img/en/requetes-question.png "Old screenshot: the field and the Ask button no longer exist; the screen now has tabs (see below).")
+![Queries screen: natural-language sentence, coloured reading and generated SPARQL code](img/en/requetes-question.png "1 the typed sentence; 2 how it is read, word by word; 3 the button to guided search.")
 
 Four tabs: **Search** (the free-text bar, open by default), **Guided search** (the sentence you build), **Free SPARQL** (not on mobile) and **Guess it** (see below).
 

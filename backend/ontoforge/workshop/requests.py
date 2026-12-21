@@ -24,7 +24,6 @@ from .service import WorkshopError, body_dict, choice, clean, find, iso, new_id,
 
 FILE = "workshop-requests.json"
 KINDS: tuple[str, ...] = ("pause", "clarification", "raise_hand")
-STATUSES: tuple[str, ...] = ("open", "acknowledged", "done", "dismissed")
 ACTIVE: tuple[str, ...] = ("open", "acknowledged")
 TARGET_KINDS: tuple[str, ...] = ("term", "note", "group", "rule")
 LIMITS = {"active_per_session": 10, "active_per_author_kind": 1, "per_minute": 6, "actions_per_minute": 60, "text": 120,

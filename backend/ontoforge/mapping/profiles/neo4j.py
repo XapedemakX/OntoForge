@@ -237,7 +237,6 @@ def _r(rec: str, rationale: str, *opts: tuple[str, str, str]) -> dict[str, Any]:
 
 
 _IGN = ("ignore", "Ignorer", "Construct perdu, non documenté dans le schéma.")
-_VAL = "Requête de détection dans validation.cypher"
 
 RECOMMENDATIONS: dict[str, dict[str, Any]] = {
     # --- Classes -----------------------------------------------------------------------------

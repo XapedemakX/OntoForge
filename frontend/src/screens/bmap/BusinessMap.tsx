@@ -113,10 +113,6 @@ export function BusinessMap({ p, setP, target }: ScreenProps) {
 
   // ---------- pointeur : glisser un nœud, déplacer le fond, cliquer
   const gesture = useRef<null | { kind: 'node' | 'pan' | 'edge'; id?: string; sx: number; sy: number; moved: boolean; ox?: number; oy?: number; vx?: number; vy?: number }>(null)
-  const toCanvas = (cx: number, cy: number) => {
-    const r = svgRef.current!.getBoundingClientRect(), v = view.current
-    return { x: (cx - r.left - v.x) / v.k - parts!.origin.x, y: (cy - r.top - v.y) / v.k - parts!.origin.y }
-  }
   // pincer (L44) : table des pointeurs actifs ; à deux doigts, rapport des distances → zoomAt, déplacement du milieu → translation ; aucun rendu React par image (applyView agit sur le DOM)
   const ptrs = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ d: number; mx: number; my: number } | null>(null)

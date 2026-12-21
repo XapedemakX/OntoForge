@@ -10,7 +10,6 @@ from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
 
 from .. import localize, samples as samples_mod
 from ..localstore import store as st
-from ..projects import store as project_store
 from ._common import dump, load_project, service
 
 router = APIRouter(prefix="/api/projects/{pid}/store", tags=["local-store"])

@@ -94,7 +94,6 @@ export function buildParts(o: RenderOpts): Parts {
   const map: BMap = cw0 > 0 && ch0 > 0 ? { ...m0, canvas: { w: Math.min(m0.canvas.w, cw0 + 40), h: Math.min(m0.canvas.h, ch0 + 40) } } : m0
   const u = unitOf(map), dec = lang === 'fr' ? ',' : '.'
   const nodes = map.nodes
-  const byId = new Map(nodes.map(n => [n.id, n]))
   const order = roleOrder(nodes), legendOf = new Map(map.legend.map(l => [l.role, l])), ringed = new Set(scenario?.nodes ?? [])
   const geo = edgeGeometry(map, scenario, u, t)
   const pad = 60 * u, ox = pad, oy = 190 * u

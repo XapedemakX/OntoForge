@@ -16,7 +16,7 @@ from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 from ..core.onto_model import OntoModel, local_name
-from .report import PROFILE_NAMES, ConformanceReport, Issue
+from .report import ConformanceReport, Issue
 
 SS = "OWL 2 Structural Specification"
 PROF = "OWL 2 Profiles"

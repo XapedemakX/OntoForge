@@ -354,10 +354,3 @@ def questions(segs: Segments, lang: str) -> list[str]:
                 qs.append(q)
     return qs[:10]
 
-
-def parse_marked(text: str) -> Segments:
-    """Texte envoyé au LLM (paragraphes préfixés « [[p N]] ») → segments (page, texte)."""
-    segs: Segments = []
-    for m in re.finditer(r"\[\[p (\d+)\]\]\s*(.*?)(?=\n\n\[\[p \d+\]\]|\Z)", text, re.S):
-        segs.append((int(m.group(1)), m.group(2).strip()))
-    return segs

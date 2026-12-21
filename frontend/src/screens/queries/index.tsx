@@ -157,8 +157,7 @@ export function Queries({ p, target }: ScreenProps) {
           {mode === 'search' && <SearchBar pid={p.id} lang={lang} version={p.updated_at} text={qtext} setText={setQtext} onStore={() => setStoreKey(k => k + 1)}
             source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '', local: useLocal, fallback: fallbackLocal }}
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
-            onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
-            onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} />}
+            onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }} />}
           {akTab && akOn && <Akinator pid={p.id} lang={lang} version={p.updated_at} roots={roots}
             source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '' }}
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }} />}

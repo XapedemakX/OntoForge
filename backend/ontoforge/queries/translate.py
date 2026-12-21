@@ -25,8 +25,8 @@ from rdflib.namespace import OWL as _OWL, RDF as _RDF, RDFS as _RDFS, XSD as _XS
 from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, SequencePath
 
 from ..core.onto_model import OntoModel, local_name
-from ..core.pg_model import EdgeType, NodeType, PGModel, PGProperty
-from ..targets.graphql import camel, edge_cypher_type, list_field, lookup_field, pascal, relation_fields
+from ..core.pg_model import EdgeType, PGModel, PGProperty
+from ..targets.graphql import edge_cypher_type, list_field, lookup_field, pascal, relation_fields
 
 RDF_TYPE = _RDF.type
 SUBCLASS = _RDFS.subClassOf
@@ -1153,9 +1153,6 @@ class _Translator:
             for v in c:
                 out |= _Translator.cond_vars(v, depth + 1)
         return out
-
-    def has_aggregate(self) -> bool:
-        return getattr(self, "_aggs", None) is not None
 
     # ---- point d'entrée ----
     def run(self, algebra) -> tuple[str, dict]:

@@ -24,7 +24,6 @@ XSD_NAMES = {"string": "string", "texte": "string", "chaine": "string", "integer
              "decimal": "decimal", "nombre": "decimal", "reel": "decimal", "float": "double", "double": "double", "number": "decimal",
              "date": "date", "datetime": "dateTime", "dateheure": "dateTime", "boolean": "boolean", "booleen": "boolean",
              "bool": "boolean", "uri": "anyURI", "url": "anyURI"}
-REF_KEYS = ("iri", "parent", "property", "filler", "inverse", "inverse_of")
 
 
 # ----------------------------------------------------------------------------- normalisation / résolution

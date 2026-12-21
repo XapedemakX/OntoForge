@@ -9,7 +9,7 @@ import os
 import re
 from typing import Any, Optional
 
-from ..assistant.naming import camel, pascal, singular
+from ..assistant.naming import pascal, singular
 from .ir import Decision, Draft, Entity, Prop, Rel
 from .limits import MAX_COLUMNS_TABLE, MAX_CSV_FIELD, MAX_CSV_ROWS, Budget, ImportRefused
 

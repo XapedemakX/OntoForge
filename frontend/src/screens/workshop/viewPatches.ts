@@ -38,7 +38,6 @@ export const tmpTerm = (id: string, term: string, sessionId: string | null, extr
 /** Ajoute le terme, ou le remplace (même identifiant) ; un provisoire est ignoré si la lecture du serveur porte déjà ce mot (pas de doublon passager). */
 export const upsertTerm = (x: Term) => (v: V): V => ({ ...v, glossary: v.glossary.some(g => g.id === x.id || (isTmpId(x.id) && g.term === x.term && !isTmpId(g.id))) ? v.glossary.map(g => (g.id === x.id ? x : g)) : [...v.glossary, x] })
 export const removeTerm = (id: string) => (v: V): V => ({ ...v, glossary: v.glossary.filter(g => g.id !== id) })
-export const setQuestionFields = (id: string, fields: Partial<Question>) => (v: V): V => ({ ...v, questions: v.questions.map(q => (q.id === id ? { ...q, ...fields } : q)) })
 
 export const tmpRule = (id: string, fields: Partial<Rule>, sessionId: string | null): Rule => ({ id, text: '', category: null, origin: { session_id: sessionId, phase: null, author: '', at: null }, related_terms: [], ...fields })
 export const upsertRule = (r: Rule) => (v: V): V => ({ ...v, rules: v.rules.some(x => x.id === r.id) ? v.rules.map(x => (x.id === r.id ? r : x)) : [...v.rules, r] })

@@ -113,6 +113,8 @@ L96 : la négation (`constants.json`, `negation` : « sans », « pas », « non
 
 Une négation qui a reçu sa valeur est fermée (`closed`, SEC-L96-01) : `var_for_class`, `var_for_prop`, `attach` et le choix de la source d'une relation l'ignorent, donc la suite de la phrase porte sur ce qui est cherché. Avec une négation, une relation n'est jamais prise à rebours si une classe citée la porte. Un lien nié dont la valeur est incherchable ou tronquée est retiré et signalé. `_number_op` protège « over 1000 » du rapprochement par faute de frappe.
 
+L97 : une relation suivie d'une valeur (`forward`) n'est plus prise à rebours si une classe citée la porte, sauf si la valeur est elle-même une source de la relation (`subject`). « made by renault made by toyota » donne donc l'intersection.
+
 L97 (D-L97-01) : `search.vocab` donne à chaque classe ses ancêtres (`up`) et à chaque relation ou attribut son domaine et sa portée effectifs (`dom`, `rng` : liste d'unions, toutes requises ; absents si non déclarés ou approchés). `vocabContext` (`frontend/src/lib/vocabComplete.ts`, `qgi/packages/core/src/complete.ts`, même code) lit les mots avant le curseur et `contextFit` classe : 0 convient, 1 possible ou indéterminé, 2 ne s'applique pas. Les correspondances par faute de frappe restent derrière ; sous trois lettres, un début de mot interne aussi. Rien n'est retiré, seul l'ordre change (et donc ce qui tient dans les 8 places). Limite : un domaine donné seulement par une forme SHACL compte comme indéterminé.
 
 L68 : `_value_groups`, `_group_value`, `any_of`, jetons `sep` ; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` fait passer chaque phrase des recettes par rdflib et Oxigraph : toute nouvelle tournure doit y être ajoutée.

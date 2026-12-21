@@ -14,7 +14,7 @@ from typing import Any, Optional, Union
 from ..core.project import Project
 from . import messages, rulecard
 from . import service as svc
-from .model import ACTION_OPERATORS, CONDITION_OPERATORS, SEVERITIES, BusinessRule, RuleClause, Session, WorkshopState
+from .model import SEVERITIES, BusinessRule, RuleClause, Session, WorkshopState
 
 MAX_CELL = 4000          # characters kept per cell or paragraph (fields are already bounded to less by the workshop service)
 MAX_ROWS = 3000          # rows per table in an export

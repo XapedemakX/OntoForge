@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type AccessView, type PresenceView } from '../api'
+import { api, type PresenceView } from '../api'
 import { getRev, setCurrentProject } from './rev'
 
 const BEAT_MS = 20_000   // battement de présence ; le serveur oublie un compte après 60 s sans battement
@@ -41,4 +41,3 @@ export function useCollab(pid: string | null): CollabState {
   return { role, readOnly: role === 'reader', presence, stale, beat, dismissStale: () => setDismissed(presence?.rev ?? -1) }
 }
 
-export async function loadAccess(pid: string): Promise<AccessView> { return api.access(pid) }

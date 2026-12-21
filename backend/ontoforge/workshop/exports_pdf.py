@@ -20,7 +20,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
-from reportlab.platypus import BaseDocTemplate, Flowable, Frame, KeepTogether, PageBreak as RLPageBreak, PageTemplate, Paragraph, Spacer, Table as RLTable, TableStyle
+from reportlab.platypus import BaseDocTemplate, Flowable, Frame, PageBreak as RLPageBreak, PageTemplate, Paragraph, Spacer, Table as RLTable, TableStyle
 
 from . import exports_content as ec
 from .exports_content import KV, Checks, Doc, H, Logic, Note, P, PageBreak, Table

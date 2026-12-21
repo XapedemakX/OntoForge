@@ -145,7 +145,7 @@ SHACL shapes enrich the model (`minCount ≥ 1` → required + validation, `maxC
 | `screens/Dashboard.tsx` | dashboard (Krakie's next action, steps, findings per target, generations, perimeters) |
 | `screens/editor/` | graphical editor: `Editor.tsx` (`@xyflow/react` canvas, gestures), `Inspector`, `Tree`, `QuickInput`, `IconPicker`, `layout.ts` (dagre) |
 | `screens/assistant/` | full-screen assistant (conversation, file drop, proposal mini-graph) |
-| `screens/queries/` | `Builder`, `NlBox`, `Results`, `CodePanel`, `Library` |
+| `screens/queries/` | `SearchBar`, `Builder`, `Results`, `CodePanel`, `Library` |
 | `screens/settings/` | LLM / languages / defaults / endpoints tabs; `activeEndpoint.ts` (event `ontoforge:endpoint-changed`) |
 | `screens/*.tsx` and subfolders | Ontology = "List view", Conformance, Analysis, Model, Exports; `shacl/` ("Shapes" and "SHACL" screens); `workshop/`, `bmap/` (business map), `files/`, `versions/`, `documentation/`, `projects/`, `admin/`, `import/` |
 | `api.ts`, `settingsApi.ts`, `aapi.ts` | typed API clients |

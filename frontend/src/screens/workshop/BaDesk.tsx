@@ -1,7 +1,7 @@
 // Poste du BA (animateur et scribe), maquette 1 : glossaire, terme en discussion et promotion, questions / points ouverts /
 // règles, propositions des participants, Krakie (si l'assistant est activé pour ce projet sur ce poste).
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { api, labelOf, type Project } from '../../api'
+import { labelOf, type Project } from '../../api'
 import { useI18n } from '../../i18n'
 import { Icon, Krakie, useToast } from '../../kit'
 import { authorName, Avatar, Bump, Cov, KIND_ICON, KindTag, Prio, StatusChip, useAsk } from './common'

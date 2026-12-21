@@ -11,7 +11,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from ..core.onto_model import OntoModel
-from ..core.pg_model import EdgeType, NodeType, PGModel, PGProperty
+from ..core.pg_model import NodeType, PGModel, PGProperty
 from .translate import translate
 
 MAX_QUESTIONS = 10

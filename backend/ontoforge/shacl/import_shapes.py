@@ -30,7 +30,6 @@ from typing import Iterable, Optional
 
 import rdflib
 from rdflib import BNode, Literal, URIRef
-from rdflib.collection import Collection
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 from ..core.onto_model import LiteralValue

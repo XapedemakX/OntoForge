@@ -15,7 +15,6 @@ from ..core.pg_model import Finding, PGModel
 
 FILENAME = "rapport-transposition.md"
 TARGET_NAME = {"curiosity": "Curiosity", "neo4j": "Neo4j"}
-SEV = {"auto": "automatique", "review": "à arbitrer", "lost": "perdu"}
 COMP = {"none": "—", "validation": "validation applicative", "materialization": "matérialisation",
         "query": "requête", "documentation": "documentation", "rename": "renommage", "human": "arbitrage humain"}
 COMP_EN = {"none": "—", "validation": "application-level validation", "materialization": "materialization",

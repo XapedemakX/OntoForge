@@ -50,7 +50,6 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .content { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .content.bleed { overflow: hidden; }
-.mobile-only { display: none; margin: 10px 14px 0; }
 .scrim { display: none; }
 
 /* tableau de bord */
@@ -61,7 +60,7 @@
 .step { display: flex; align-items: flex-start; gap: 10px; padding: 12px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
 .step:hover { border-color: var(--accent); }
 .step .num { background: var(--panel2); color: var(--muted); }
-.step-body, .st-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; } .st-body span { color: var(--muted); font-size: var(--fs-sm); }
+.st-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; } .st-body span { color: var(--muted); font-size: var(--fs-sm); }
 .st-ico { color: var(--muted); margin-top: 3px; }
 .step.ok .st-ico { color: var(--auto); } .step.review .st-ico { color: var(--review); } .step.lost .st-ico { color: var(--lost); }
 .step.lost { border-color: var(--lost); }
@@ -98,7 +97,6 @@
   .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(8, 14, 28, .5); border: 0; }
   .menu-btn { display: inline-flex; }
   .logo-top { display: inline-flex; } .logo-top .logo-mark { width: 30px; height: 25px; } .logo-top .logo-mark .krakie { width: 40px; height: 40px; margin-left: -7.5px; } .logo-top .logo-mono { font-size: 17px; }
-  .mobile-only { display: flex; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .endpoint span { display: none; } .endpoint { padding: 4px 8px; }
