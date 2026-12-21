@@ -60,6 +60,7 @@ Les exemples ci-dessous sont des réponses réelles (backend lancé avec `ONTOFO
 | POST / GET | `/api/projects/{pid}/presence` · `/activity` | présence des comptes, journal d'activité (L40) |
 | GET / POST / DELETE | `/api/admin/accounts`, `/api/admin/audit` | administration des comptes, administrateurs seulement (L42) |
 | POST / PUT | `/api/auth/password` · `/api/auth/preferences` | changer son mot de passe, choisir sa langue (L42) |
+| | | autres routes : [Autres routes](#autres-routes) |
 
 ## Système {#systeme}
 
@@ -1191,7 +1192,7 @@ Contrats exacts : `docs/CONTRACTS.md` §21 (séances, glossaire, file, flux), §
 | Atelier, séances, main | `GET /`, `POST /sessions`, `PUT\|DELETE /sessions/{sid}`, `GET /sessions/{sid}/projection`, `POST\|DELETE /scribe`, `GET /events` (flux SSE ou `poll=1`), `PUT /settings` (IA et niveaux exclus de l'IA : propriétaire seulement, 403 `ai_owner_only` ; niveaux de classification : scribe), `GET /coverage` |
 | Glossaire, questions, points ouverts | `POST /glossary`, `PUT\|DELETE /glossary/{id}`, `POST /glossary/{id}/promote`, `…/promote-candidate`, `…/disagreement` ; `POST /questions`, `POST /open-points` (et `PUT\|DELETE …/{id}`) |
 | Mur | `GET /board`, `GET /board/timeline`, `POST /board/notes`, `PUT\|DELETE /board/notes/{id}`, `…/accept`, `…/reject`, `…/to-item`, `POST /board/groups`, `…/to-term`, `POST /board/links`, `PUT\|DELETE /board/links/{id}`, `…/to-relation`, `POST /board/dots`, `DELETE /board/dots/{id}` |
-| Fiche de règle | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST\|DELETE /rules/{id}/terms`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
+| Fiche de règle | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST /rules/{id}/terms`, `DELETE /rules/{id}/terms/{term}`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
 | Matrice des sources | `POST /data-sources`, `PUT\|DELETE /data-sources/{id}`, `GET /data-sources/matrix` |
 | Désaccords signalés | `GET\|POST /disagreements`, `PUT\|DELETE /disagreements/{id}` |
 | Propositions des participants | `GET\|POST /inbox`, `POST /inbox/{id}/accept\|reject`, `DELETE /inbox/{id}` |
@@ -1229,3 +1230,66 @@ Documents Word (.docx) et PDF de l'atelier Data Therapy. Lecture pour tout membr
 Si des rendus sont déjà en cours, 503 avec `Retry-After: 5` (réessayer). `lang` absent : la langue du gabarit, sinon celle de l'interface. Exemple : `curl -OJ -b cookies.txt "http://localhost:8088/api/projects/atelier/workshop/exports/rules/r-1a2b3c4d?format=pdf&lang=en"`.
 
 Le logo n'est jamais conservé tel que reçu : le format est lu dans le contenu (pas dans le nom ni le type annoncé), l'image est décodée puis ré-encodée en PNG (800 pixels au plus, sans métadonnées ni octets en trop) ; un SVG est reconstruit à partir d'une liste d'éléments autorisés (pas de script, de style, d'image, de `use`, de `foreignObject`, de référence externe, d'entité) puis rastérisé une fois. Google Docs : pas d'API, le .docx s'importe par Fichier > Ouvrir > Importer.
+
+## Autres routes (L16 à L96) {#autres-routes}
+
+Routes non détaillées plus haut. Les corps et les réponses complets sont dans `/openapi.json` et `docs/CONTRACTS.md`.
+
+### Connexion, drapeaux, configuration d'instance {#connexion-drapeaux}
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/api/auth/login` · `/api/auth/logout` | ouvrir (`{username, password}`, 401 `bad_credentials`, 429 `rate_limited`) ou fermer la session |
+| GET | `/api/features/akinator` · `/api/features/krakie-unique` | `{enabled}` : Devinette (`ONTOFORGE_AKINATOR`) et Krakie unique (`ONTOFORGE_KRAKIE_UNIQUE`), actives par défaut, coupées par `0`, `false`, `no` ou `off` |
+| GET | `/api/admin/query-config` | administrateur : état de la configuration d'instance du requêtage (source, requêtes, endpoints sans secret, avertissements) |
+| POST | `/api/admin/query-config/reload` | administrateur : recharge ce fichier à chaud |
+
+### Projet, archive, versions, raisonnement {#projet-autres}
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/api/projects/import-krk` | 201, crée un nouveau projet depuis une archive `.krk` (multipart `file`, `workshop`, `local_data`) |
+| GET | `/api/projects/{pid}/export.krk` | archive du projet |
+| PUT | `/api/projects/{pid}/mapping-options` | `{ascii_names?, name_lang?}` (L64) |
+| POST | `/api/projects/{pid}/reason` | HermiT : `{reasoner: "hermit", timeout?}` ; 501 sans Java ou owlready2 |
+| GET | `/api/standards` | référence des versions (W3C, Neo4j, Curiosity.Library) |
+| GET / PUT | `/api/projects/{pid}/versions` · GET `…/versions/check` | versions cibles du projet et écarts avec la référence |
+| GET | `/api/projects/{pid}/files` · `/files/{path}` | fichiers du projet, vus par l'éditeur de fichiers |
+| POST | `/api/projects/{pid}/files/validate` · `/files/diff` | `{path, content}` : diagnostics, aperçu des changements |
+| PUT | `/api/projects/{pid}/files/{path}` | `{content, base_etag?, force?}` : applique ; les fichiers générés sont en lecture seule (403) |
+| GET | `/api/projects/{pid}/generate/{target}/ogs` | export OGS, voir [Génération](#generation) |
+
+### Assistant : shapes et documents {#assistant-documents}
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/api/assistant/shapes/apply` | `{project_id, patches, label?}` : applique des correctifs de shapes proposés (annulable) |
+| GET | `/api/assistant/document/demo?lang=` | document de démonstration |
+| POST | `/api/assistant/document/upload` | lit un `.txt`, `.md` ou `.pdf` (texte natif) ; aucun appel réseau |
+| POST | `/api/assistant/document/estimate` | `{document, provider_id?, project_id?}` : nombre d'appels et taille envoyée ; n'envoie rien |
+| POST | `/api/assistant/document/draft` | `{project_id, document, provider_id?, confirm_hosted?}` : brouillon traçable ; rien n'est appliqué |
+
+### Requêtage : recherche, individus, prédéfinies, triplestore local {#requetage-autres}
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/api/projects/{pid}/query/options` | valeurs connues de l'ontologie, sans endpoint (`local=true` : aussi le triplestore local) |
+| GET | `/api/projects/{pid}/query/search/vocab` | vocabulaire d'autocomplétion (`glossary=true` : termes de l'atelier) |
+| POST | `/api/projects/{pid}/query/search/parse` · `/search/live` | `{text (300 caractères au plus), lang?, endpoint_id? \| endpoint?, picks?, refresh_individuals?}` : analyse seule, ou analyse puis exécution en lecture seule (200 lignes, 3 s ; erreur dans `run_error`) |
+| GET / POST | `/api/projects/{pid}/query/individuals` | individus d'une classe à la demande (`class`, `q`, `limit` 1 à 50, L75) |
+| POST | `/api/projects/{pid}/query/akinator/step` | Devinette : question suivante (404 si le drapeau est coupé) |
+| POST | `/api/projects/{pid}/query/endpoint-test` | `ASK {}` sur un endpoint temporaire, sans l'enregistrer |
+| GET | `/api/projects/{pid}/query/endpoints` | endpoints nommés de la configuration d'instance (sans URL) |
+| GET | `/api/projects/{pid}/query/predefined` | requêtes prédéfinies visibles (sans le SPARQL) |
+| POST | `/api/projects/{pid}/query/predefined/{qid}/run` | `{values?, endpoint?, limit?, lang?}` : exécution, paramètres liés par le serveur |
+| GET | `/api/projects/{pid}/query/qgi-config` | configuration du composant QGI en mode proxy |
+| GET | `/api/projects/{pid}/store/stats` | triplestore local : contenu et limites |
+| POST | `/api/projects/{pid}/store/load` | multipart `file?` ou `sample?`, `inference?` (`none`, `rdfs`, `owlrl`, `both`) |
+| DELETE | `/api/projects/{pid}/store` | vide le triplestore |
+| POST | `/api/projects/{pid}/store/validate` | validation SHACL des individus et des données |
+
+Depuis L96, `search/parse` comprend la négation devant une relation suivie de valeurs (« sans », « pas », « non », « without », « not ») et lit un mot qui est à la fois classe et valeur selon ce que la relation attend (`backend/ontoforge/queries/search.py`).
+
+### Atelier : reprise des éléments {#atelier-autres}
+
+`POST /api/projects/{pid}/workshop/sessions/{sid}/attach-orphans` (scribe) : rattache à la séance les éléments sans séance d'origine, tous ou `{ids}` (L63).

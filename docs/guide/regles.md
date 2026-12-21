@@ -7,6 +7,7 @@ Ce guide est le rendu pédagogique du catalogue normatif `backend/ontoforge/mapp
 - **Sévérité** : `auto` (trivial, appliqué sans question), `review` (perte possible, vous arbitrez), `lost` (aucun équivalent natif, perte certaine tant que vous ne choisissez pas une compensation).
 - **Recommandation** : l'option appliquée tant que vous n'avez pas arbitré (`Finding.recommended`). Les identifiants d'options (`validation`, `multi_label`…) sont ceux du vocabulaire normatif de `samples/trap/expected-findings.yaml`.
 - **Identifiant de constat** : `<règle>:<IRI du sujet>`, avec un suffixe pour les restrictions (`:<IRI propriété>`) ou un construct anonyme (`:<sha1[:8]>`). Décision groupée : `"<règle>:*": option`.
+- **Sévérité affichée** : elle peut différer de celle de la fiche. Deux règles (D14, N03) sont de simple information (`info`). Un constat `review` sans vrai choix passe en `auto`, avec le motif : D09 (deux cibles) ; D13 et O10 (Neo4j) ; O09 (Neo4j, et Curiosity pour « au plus n » ou une propriété fonctionnelle, pas pour `exactly`). D'autres cas propres à une règle existent aussi (K03 quand l'IRI sert de clé, D13 `max 1` seul, C07 en Curiosity quand la disjonction est garantie par construction). Un constat `lost` n'est jamais reclassé par ce mécanisme.
 - **Exemple trap** : sujet de la règle dans `samples/trap/trap.ttl` (préfixe `am:` = `https://w3id.org/ontoforge/automaint#`), l'ontologie « piège » qui exerce les 66 règles.
 - **Monde ouvert / monde clos** : OWL *infère* (OWA, pas d'UNA), le property graph *contraint* (monde clos, UNA). Transposer un axiome en contrainte est un **renforcement**, rappelé dans le rapport.
 
@@ -17,9 +18,13 @@ Tous les exemples ci-dessous partagent l'en-tête suivant (omis ensuite) et ont 
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 ```
 
-Les règles S01, S02 (conflits OWL/SHACL) et G02 (décision invalide) sont de l'outillage du moteur, hors des 66.
+Le catalogue compte 72 entrées : les 66 règles de transposition et 6 règles d'outillage du moteur, hors des 66 : S01, S02 (conflits OWL/SHACL), G02 (décision invalide), N02, N03 (nommage) et D14 (liste de référence possible). Le moteur peut aussi émettre des constats d'information hors catalogue (BP03, cycle de sous-classes ; P00, périmètre).
 
 ## Index {#index}
 
@@ -694,6 +699,7 @@ ex:tag a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .
 ```turtle
 ex:Part a owl:Class .
 ex:price a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:decimal .
+ex:modelYear a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:gYear .
 ```
 
 **Curiosity** — Recommandation `native_type` — Type natif le plus proche : decimal → flottant (précision), dateTimeStamp → date-heure à fuseau, gYear → entier…
@@ -2014,6 +2020,7 @@ ex:OrderShape a sh:NodeShape ; sh:targetClass ex:RepairOrder ;
 | O13 | réflexivité seule | `ignore` (ne jamais matérialiser les boucles) |
 | O21 | l'un des domaines subsume l'autre | `most_specific_type` |
 | I01 | individu hors énumération / référentiel (donnée d'exemple) | `ignore` |
+| N02 | option `ascii_names` désactivée (projet antérieur) | `keep_iri` |
 
 ## Pièges sémantiques couverts (oracle `must_not`) {#pieges-semantiques-couverts-oracle-mustnot}
 

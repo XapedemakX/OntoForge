@@ -1,8 +1,8 @@
 # @qgi/core : cœur TypeScript de QGI {#qgi-core}
 
-Cœur sans interface du composant de requêtage QGI (nom du paquet `@qgi/core` À CONFIRMER par Jerem, D-L72-01). Il lit un vocabulaire JSON, analyse une phrase libre, produit un arbre de requête et du SPARQL 1.1, propose des suggestions d'autocomplétion, gère les requêtes prédéfinies (registre, formulaire de paramètres, liaison typée) et les endpoints configurables (registre, liste blanche), et fournit un exécuteur SPARQL 1.1 Protocol par défaut. ESM et types TypeScript, aucune dépendance d'exécution, aucun DOM : il tourne dans un navigateur, sous Node (20 ou plus) et dans Electron. Seul l'exécuteur fait des appels réseau, vers les endpoints de la configuration et par une fonction `fetch` injectable.
+Cœur sans interface du composant de requêtage QGI (nom du paquet `@qgi/core`, D-L72-01 ; disponibilité à vérifier avant ouverture). Il lit un vocabulaire JSON, analyse une phrase libre, produit un arbre de requête et du SPARQL 1.1, propose des suggestions d'autocomplétion, gère les requêtes prédéfinies (registre, formulaire de paramètres, liaison typée) et les endpoints configurables (registre, liste blanche), et fournit un exécuteur SPARQL 1.1 Protocol par défaut. ESM et types TypeScript, aucune dépendance d'exécution, aucun DOM : il tourne dans un navigateur, sous Node (20 ou plus) et dans Electron. Seul l'exécuteur fait des appels réseau, vers les endpoints de la configuration et par une fonction `fetch` injectable.
 
-C'est le port de la référence Python d'OntoForge (`backend/ontoforge/queries/`), validé au caractère près par le jeu de tests communs `qgi/fixtures/` (73 phrases, 17 arbres, requête libre par défaut, 29 liaisons et 2 contrôles de requêtes prédéfinies, 22 cas d'individus chargés à la demande depuis L75, contrats 0.3.0). La référence fait foi : un écart est un défaut du cœur.
+C'est le port de la référence Python d'OntoForge (`backend/ontoforge/queries/`), validé au caractère près par le jeu de tests communs `qgi/fixtures/` (78 phrases, 17 arbres, requête libre par défaut, 29 liaisons et 2 contrôles de requêtes prédéfinies, 27 cas d'individus chargés à la demande depuis L75, contrats 0.3.0). La référence fait foi : un écart est un défaut du cœur.
 
 ## Installation et build {#installation}
 
@@ -11,11 +11,11 @@ Depuis `qgi/` (espace de travail npm) :
 ```bash
 npm ci            # dépendances de développement : typescript 5.6.3, esbuild 0.21.5, @types/node 22.20.8
 npm run build     # contrôle des fichiers générés, puis tsc -> packages/core/dist (JS ESM + .d.ts)
-npm test          # build, puis node --test : 277 tests (conformance, schémas, sécurité, autocomplétion, endpoints, exécution, lecture de fichiers, comparaison au Python)
+npm test          # build, puis node --test : 310 tests (conformance, schémas, sécurité, autocomplétion, endpoints, exécution, lecture de fichiers, comparaison au Python)
 npm run size      # taille empaquetée et minifiée (esbuild), puis gzip
 ```
 
-Les constantes et les schémas des contrats sont copiés de `qgi/contracts/` dans `src/generated/` par `npm run gen` (dans `packages/core`) ; `npm run build` échoue si la copie est périmée. Les tests qui comparent au Python (`test/property.test.ts`, `test/execution.test.ts`, une partie de `test/schema.test.ts`) sont sautés si `python3` et le backend d'OntoForge ne sont pas installés ; `QGI_PYTHON` désigne un autre interpréteur, `QGI_SKIP_PYTHON=1` les saute.
+Les constantes et les schémas des contrats sont copiés de `qgi/contracts/` dans `src/generated/` par `npm run gen` (dans `packages/core`) ; `npm run build` échoue si la copie est périmée. Les tests qui comparent au Python (`test/property.test.ts`, `test/execution.test.ts`, une partie de `test/schema.test.ts`) sont sautés si `python3` et le backend d'OntoForge ne sont pas installés ; `QGI_PYTHON` désigne un autre interpréteur, `QGI_SKIP_PYTHON=1` les saute. L'interpréteur doit avoir les dépendances du backend (dont `httpx`) : sinon `test/execution.test.ts` échoue au lieu d'être sauté.
 
 ## Exemple : phrase vers SPARQL {#exemple}
 
@@ -35,6 +35,20 @@ toSparql(a.tree_logic, vocab)   // l'arbre ET / OU donne le même ensemble de li
 ```
 
 Sur le vocabulaire automaint (`qgi/fixtures/vocabulary.automaint.json`), la phrase ci-dessus donne exactement le SPARQL du cas `l68-expected-03` des fixtures.
+
+## Règles de lecture d'une phrase {#lecture}
+
+Portées de la référence `search.py` ; les mots sont dans `qgi/contracts/constants.json`.
+
+| Règle | Effet |
+|---|---|
+| Négation (L96, D-L96-01) | « without », « not », « sans », « pas », « non » devant une relation suivie de valeurs : le lien et ses critères sont niés ensemble (`NOT EXISTS`), les éléments sans aucun lien sont compris. Une négation non appliquée reste signalée (mot au rôle `unknown`) |
+| Classe ou individu (L96, D-L86-01 B) | après une relation, un mot qui est les deux est lu comme individu si la portée de la relation l'attend (individus chargés) ; sinon la classe |
+| Libellé de relation entier (L96, D-L96-03) | « part of » écrit en entier est la relation si une classe déjà citée la porte et que la classe qui suit est dans sa portée |
+| Libellés de plusieurs mots (L95) | les mots vides d'un libellé (« made by ») prennent son rôle et son IRI dans `tokens` ; la requête ne change pas |
+| Valeurs d'une même variable (L95, D-L95-01) | des valeurs connues donnent un seul critère « est l'un de » dans l'arbre ET / OU |
+
+Limites connues : `journal/L96/defauts.md`.
 
 ## API {#api}
 
@@ -137,12 +151,12 @@ Piste (non livrée en L72) : un proxy de référence pour Node (`qgi/packages/se
 
 ## Taille {#taille}
 
-Mesurée le 2026-12-20 par `npm run size` (esbuild 0.21.5, minifié, ESM) :
+Mesurée le 2026-12-21 par `npm run size` (esbuild 0.21.5, minifié, ESM) :
 
 | Point d'entrée | Minifié | gzip |
 |---|---|---|
-| `@qgi/core` | 90,9 Kio | 32,8 Kio |
-| `@qgi/core/schema` (schémas embarqués compris) | 93,6 Kio | 28,8 Kio |
+| `@qgi/core` | 103,3 Kio | 37,4 Kio |
+| `@qgi/core/schema` (schémas embarqués compris) | 95,0 Kio | 29,4 Kio |
 
 ## Écarts connus avec la référence {#ecarts}
 

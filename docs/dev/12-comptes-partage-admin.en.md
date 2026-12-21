@@ -19,10 +19,10 @@ In `backend/ontoforge/main.py::create_app`, the last middleware added is the out
 
 ```mermaid
 flowchart LR
-  RQ[Request] --> RL[RateLimit\nratelimit.py] --> BL[BodyLimit\nsecurity.py] --> SH[SecurityHeaders\nif public, auth or front served] --> CO[CORS\nif ONTOFORGE_CORS_ORIGINS] --> AU[AuthMiddleware\nif auth enabled] --> CB[CollabMiddleware] --> APP[FastAPI routes]
+  RQ[Request] --> LG[LocalGuard\nPC mode only] --> RL[RateLimit\nratelimit.py] --> BL[BodyLimit\nsecurity.py] --> SH[SecurityHeaders\nif public, auth or front served] --> CO[CORS\nif ONTOFORGE_CORS_ORIGINS] --> AU[AuthMiddleware\nif auth enabled] --> CB[CollabMiddleware] --> APP[FastAPI routes]
 ```
 
-`SecurityHeaders`, CORS and `AuthMiddleware` are conditional; `RateLimit`, `BodyLimit` and `CollabMiddleware` are always there. The built front is mounted under `/` (`security.SpaStatic`) when `ONTOFORGE_STATIC_DIR` is set.
+`SecurityHeaders`, CORS and `AuthMiddleware` are conditional; `RateLimit`, `BodyLimit` and `CollabMiddleware` are always there. The built front is mounted under `/` (`security.SpaStatic`) when `ONTOFORGE_STATIC_DIR` is set. `LocalGuard` (`localguard.py`, L91, L92) is mounted only without authentication and with `ONTOFORGE_LOCAL_PC_PORT` (the "on your PC" mode, set by `pclauncher.py`): it rejects a `Host` that is not loopback (421), a write from another origin and, on `/api`, any `cross-site` or `same-site` request (403). In this mode `/docs` and `/openapi.json` are closed.
 
 ## Authentication {#authentification}
 

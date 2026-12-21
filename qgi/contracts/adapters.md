@@ -193,11 +193,11 @@ Pas d'adaptateur : variables CSS publiques `--qgi-*` sur l'élément hôte (trav
 
 ```ts
 // côté hôte, avant de monter le composant
-import { registerAdapters } from '@qgi/ui'         // nom de paquet À CONFIRMER (D-L83-01) ; fichier livré : dist/qgi-view.js
+import { registerAdapters } from '@qgi/ui'         // nom de paquet gardé (D-L83-01), disponibilité à vérifier ; fichier livré : dist/qgi-view.js
 registerAdapters('default', { vocabulary, executor, store, translator, i18n, auth, endpointPolicy })   // L84 : assistant pas encore consommé
 // <qgi-view config='{"contract_version":"0.4.0","providers":{"vocabulary":"default","executor":"default"}}'></qgi-view>
 ```
 
 `config.providers` (voir `config.schema.json`) ne contient que des noms de registre : jamais d'URL avec jeton ni de secret dans un attribut HTML.
 
-Implémentation (L83, `qgi/packages/ui/src/adapters.ts`) : `vocabulary`, `executor`, `store` et `i18n` sont pris dans le jeu nommé par `config.providers` ; `auth` (`AuthProvider`) et `endpointPolicy` (0.4.0) dans le jeu de l'exécuteur ; `translator` et `store` (L84) dans les jeux nommés par `providers.translator` et `providers.store` ; un endpoint `kind: host` désigne par son `provider` le jeu dont l'`executor` l'exécute. Un nom ou une forme invalide lève une `TypeError` ; un réenregistrement recharge les éléments montés qui l'utilisent.
+Implémentation (L83, `qgi/packages/ui/src/adapters.ts`) : `vocabulary`, `executor`, `store` et `i18n` sont pris dans le jeu nommé par `config.providers` ; `auth` (`AuthProvider`) et `endpointPolicy` (0.4.0) dans le jeu de l'exécuteur ; `translator` et `store` (L84) dans les jeux nommés par `providers.translator` et `providers.store` ; un endpoint `kind: host` désigne par son `provider` le jeu dont l'`executor` l'exécute. Membres décrits ci-dessus que le composant n'appelle pas aujourd'hui : `VocabularyProvider.version`, `Executor.count`, `QueryStore.get`, `I18n.extend` (`I18n.lang` est facultatif, seul `t` est appelé, le catalogue livré sert de repli). `QueryStore` : `writable`, `list`, `save`, `remove`, `predefined` sont facultatifs. Un nom ou une forme invalide lève une `TypeError` ; un réenregistrement recharge les éléments montés qui l'utilisent.

@@ -68,7 +68,7 @@ Pièges :
 - Dependabot : `.github/dependabot.yml` (bibliothèques sémantiques regroupées ; montées majeures du frontend traitées en lot).
 - Veille mensuelle : tâche planifiée, prompt dans `docs/veille/processus-mise-a-jour.md` §1.
 - Tests qui cassent quand une norme change : suites W3C et matrice Neo4j (`processus-mise-a-jour.md` §3).
-- `docs/veille/standards.json` : état lisible par machine, alimenté par la veille, prévu pour le panneau « Krakie, mets-toi à jour » (proposé, non codé).
+- `docs/veille/standards.json` : état lisible par machine, alimenté par la veille, prévu pour le panneau « Krakie, mets-toi à jour » (proposé, non codé ; fichier absent du dépôt à ce jour).
 
 ## 6. Format de rendu
 

@@ -19,10 +19,10 @@ Dans `backend/ontoforge/main.py::create_app`, le dernier middleware ajouté est 
 
 ```mermaid
 flowchart LR
-  RQ[Requête] --> RL[RateLimit\nratelimit.py] --> BL[BodyLimit\nsecurity.py] --> SH[SecurityHeaders\nsi public, auth ou front servi] --> CO[CORS\nsi ONTOFORGE_CORS_ORIGINS] --> AU[AuthMiddleware\nsi auth activée] --> CB[CollabMiddleware] --> APP[Routes FastAPI]
+  RQ[Requête] --> LG[LocalGuard\nmode PC seulement] --> RL[RateLimit\nratelimit.py] --> BL[BodyLimit\nsecurity.py] --> SH[SecurityHeaders\nsi public, auth ou front servi] --> CO[CORS\nsi ONTOFORGE_CORS_ORIGINS] --> AU[AuthMiddleware\nsi auth activée] --> CB[CollabMiddleware] --> APP[Routes FastAPI]
 ```
 
-`SecurityHeaders`, CORS et `AuthMiddleware` sont conditionnels ; `RateLimit`, `BodyLimit` et `CollabMiddleware` sont toujours là. Le front compilé est monté sous `/` (`security.SpaStatic`) quand `ONTOFORGE_STATIC_DIR` est défini.
+`SecurityHeaders`, CORS et `AuthMiddleware` sont conditionnels ; `RateLimit`, `BodyLimit` et `CollabMiddleware` sont toujours là. Le front compilé est monté sous `/` (`security.SpaStatic`) quand `ONTOFORGE_STATIC_DIR` est défini. `LocalGuard` (`localguard.py`, L91, L92) n'est monté que sans authentification et avec `ONTOFORGE_LOCAL_PC_PORT` (mode « sur ton PC », posé par `pclauncher.py`) : il refuse un `Host` qui n'est pas la boucle locale (421), une écriture d'une autre origine et, sur `/api`, toute requête `cross-site` ou `same-site` (403). Dans ce mode, `/docs` et `/openapi.json` sont fermés.
 
 ## Authentification {#authentification}
 

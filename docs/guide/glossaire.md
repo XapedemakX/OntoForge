@@ -27,7 +27,7 @@ Vocabulaire d'OntoForge, du monde OWL/SHACL et du monde property graph. Les réf
 | **UNA** | *Unique Name Assumption* : deux noms différents désignent deux choses différentes. Absente d'OWL, supposée par un property graph. |
 | **Profils OWL 2 (DL, EL, QL, RL)** | Sous-ensembles d'OWL 2 à propriétés de calcul différentes. OntoForge indique la conformité à chacun, avec les raisons des écarts. |
 | **Raisonneur (HermiT)** | Programme qui calcule les inférences d'une ontologie. Optionnel dans OntoForge (sous-processus, jamais bloquant). |
-| **Règles W01–W07 / BP01–BP07** | Codes de conformité OWL 2 DL (W) et de bonnes pratiques (BP) de l'écran Conformité. Distincts des règles de transposition. |
+| **Règles W01–W07 / BP01–BP28** | Codes de conformité OWL 2 DL (W) et de bonnes pratiques (BP) de l'écran Conformité. Distincts des règles de transposition. |
 
 ## SHACL {#shacl}
 
@@ -86,12 +86,19 @@ Vocabulaire d'OntoForge, du monde OWL/SHACL et du monde property graph. Les réf
 | **Opération (`op`)** | Geste d'édition atomique (`add_class`, `rename_entity`…) envoyé à `POST /ops` ; un lot est appliqué en entier ou pas du tout. |
 | **Propriété simple** | Propriété non transitive, non cible d'une chaîne et sans super-propriété non simple : seule autorisée pour cardinalités, fonctionnelle, asymétrique… (OWL 2 Structural Spec §11.2). |
 | **Requête guidée (`GuidedQuery`)** | Requête construite comme une phrase (« Je cherche un Véhicule qui a pour ordre de réparation… ») : racine, étapes, filtres, colonnes ; traduite en SPARQL, Cypher, Curiosity et GraphQL. |
-| **Question en langage naturel** | Texte libre converti en requête guidée modifiable (`/query/nl`) : correspondance déterministe avec les labels + LLM facultatif ; tout élément inconnu est retiré (`unmatched`). |
+| **Question en langage naturel** | Texte libre converti en requête guidée modifiable (route `/query/nl`, sans champ dédié à l'écran Requêtes, où la recherche libre le remplace) : correspondance déterministe avec les labels + LLM facultatif ; tout élément inconnu est retiré (`unmatched`). |
 | **Endpoint SPARQL actif** | Endpoint, parmi ceux déclarés dans les Paramètres, sur lequel s'exécutent les requêtes ; un seul à la fois. |
+| **Recherche libre** | Onglet « Recherche » de l'écran Requêtes : phrase tapée librement, lue sans modèle de langage, mots colorés par rôle, SPARQL affiché ; ce qui n'est pas compris est signalé. |
+| **Recherche guidée** | Onglet où la requête se construit comme une phrase (critères ET / OU / Pas) ; la recherche libre peut y être reprise. |
+| **Individu reconnu** | Mot de la recherche libre rapproché d'un élément du graphe (par exemple une marque) et cherché comme tel, pas comme texte. |
+| **Négation (recherche libre)** | « sans », « pas », « non », « without », « not » : exclut tout lien vers la valeur citée ; non appliquée, elle est signalée. |
+| **Devinette** | Onglet où Krakie pose des questions oui / non / je ne sais pas pour trouver l'élément auquel on pense (« Guess it »). |
+| **Fournisseur par code** | Fournisseur LLM écrit en Python par un administrateur, lié à un projet, exécuté dans le serveur après approbation de son empreinte ; éteint par défaut (`ONTOFORGE_CUSTOM_LLM`). |
+| **Version PC** | OntoForge sur un ordinateur, sans compte ni Internet, à l'écoute de `127.0.0.1` seulement ([guide](pc.md)). |
 | **Proposition** | Ensemble de classes, propriétés ou modifications suggéré par l'assistant, affiché en surbrillance (ajout vert, modification orange) et accepté ou rejeté élément par élément ; rien n'est appliqué avant acceptation. |
 | **Discriminant** | Propriété (`VehicleKind`, `PartyKind`) qui conserve le type d'origine quand des sous-classes sont repliées sous une racine concrète. |
 | **Recopie dans les feuilles** | Sous une classe abstraite fusionnée (C04 `merge_into_leaves`), propriétés et relations de l'ancêtre dupliquées dans chaque sous-type concret (D-L15-01). |
-| **Fournisseur LLM** | Configuration `{type, URL, modèle, clé}` (`anthropic`, `openai_compat`, `ollama`, `mock`) ; la clé est chiffrée côté serveur. |
+| **Fournisseur LLM** | Configuration `{type, URL, modèle, clé}` (`anthropic`, `openai_compat`, `ollama`, `mock`) ; la clé est chiffrée côté serveur. Voir aussi « Fournisseur par code ». |
 | **Clé maître** | `ONTOFORGE_SECRET_KEY` : dérive la clé de chiffrement (Fernet) des secrets ; à défaut, fichier `.secret`. |
 | **Krakie** | Mascotte d'OntoForge : petite pieuvre en pixel art couleur lagon, 9 poses (accueil, réfléchit, lit, loupe, graphe, contente, inquiète, forge, trophée). Elle forge (deux marteaux sur une enclume) pendant une génération ou une transposition, puis brandit un trophée en forme de graphe quand c'est fini. |
 | **Tableau de bord** | Écran d'accueil d'un projet : état des quatre étapes et prochaine action. |

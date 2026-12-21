@@ -27,7 +27,7 @@ Vocabulary of OntoForge, of the OWL/SHACL world and of the property graph world.
 | **UNA** | *Unique Name Assumption*: two different names denote two different things. Absent from OWL, assumed by a property graph. |
 | **OWL 2 profiles (DL, EL, QL, RL)** | Subsets of OWL 2 with different computational properties. OntoForge reports conformance to each one, with the reasons for any gap. |
 | **Reasoner (HermiT)** | Program that computes the inferences of an ontology. Optional in OntoForge (subprocess, never blocking). |
-| **Rules W01–W07 / BP01–BP07** | OWL 2 DL conformance codes (W) and best-practice codes (BP) of the Conformance screen. Not the same as the transposition rules. |
+| **Rules W01–W07 / BP01–BP28** | OWL 2 DL conformance codes (W) and best-practice codes (BP) of the Conformance screen. Not the same as the transposition rules. |
 
 ## SHACL {#shacl}
 
@@ -86,12 +86,19 @@ Vocabulary of OntoForge, of the OWL/SHACL world and of the property graph world.
 | **Operation (`op`)** | Atomic editing gesture (`add_class`, `rename_entity`...) sent to `POST /ops`. A batch is applied entirely or not at all. |
 | **Simple property** | Property that is not transitive, not the target of a chain and has no non-simple super-property. Only these are allowed for cardinalities, functional, asymmetric... (OWL 2 Structural Spec §11.2). |
 | **Guided query (`GuidedQuery`)** | Query built like a sentence ("I'm looking for a Vehicle that has as repair order..."): root, steps, filters, columns. Translated to SPARQL, Cypher, Curiosity and GraphQL. |
-| **Natural-language question** | Free text converted into an editable guided query (`/query/nl`): deterministic match against labels + optional LLM. Any unknown element is dropped (`unmatched`). |
+| **Natural-language question** | Free text converted into an editable guided query (`/query/nl` route, with no field of its own on the Queries screen, where free search replaces it): deterministic match against labels + optional LLM. Any unknown element is dropped (`unmatched`). |
 | **Active SPARQL endpoint** | The endpoint, among those declared in Settings, on which queries run. Only one at a time. |
+| **Free search** | "Search" tab of the Queries screen: a freely typed sentence, read without a language model, words coloured by role, SPARQL shown; anything not understood is reported. |
+| **Guided search** | Tab where the query is built as a sentence (AND / OR / Not criteria); a free search can be continued there. |
+| **Recognised individual** | A word of the free search matched to an item of the graph (a brand, say) and searched as such, not as text. |
+| **Negation (free search)** | "without", "not", "sans", "pas", "non": excludes any link to the value named; when not applied, it is reported. |
+| **Guess it** | Tab where Krakie asks yes / no / I don't know questions to find the item you have in mind. |
+| **Code provider** | LLM provider written in Python by an administrator, tied to a project, run inside the server once its fingerprint is approved; off by default (`ONTOFORGE_CUSTOM_LLM`). |
+| **PC version** | OntoForge on one computer, with no account or Internet, listening on `127.0.0.1` only ([guide](pc.md)). |
 | **Proposal** | Set of classes, properties or changes suggested by the assistant, highlighted (additions in green, changes in orange) and accepted or rejected item by item. Nothing is applied before acceptance. |
 | **Discriminator** | Property (`VehicleKind`, `PartyKind`) that keeps the original type when subclasses are folded under a concrete root. |
 | **Copy into leaves** | Under a merged abstract class (C04 `merge_into_leaves`), the properties and relationships of the ancestor are duplicated in each concrete subtype (D-L15-01). |
-| **LLM provider** | Configuration `{type, URL, model, key}` (`anthropic`, `openai_compat`, `ollama`, `mock`). The key is encrypted on the server. |
+| **LLM provider** | Configuration `{type, URL, model, key}` (`anthropic`, `openai_compat`, `ollama`, `mock`). The key is encrypted on the server. See also "Code provider". |
 | **Master key** | `ONTOFORGE_SECRET_KEY`: derives the encryption key (Fernet) for secrets. Without it, the `.secret` file is used. |
 | **Krakie** | OntoForge mascot: a small lagoon-colored pixel-art octopus with 9 poses (welcome, thinking, reading, magnifier, graph, happy, worried, forge, trophy). It forges (two hammers on an anvil) during a generation or a transposition, then holds up a graph-shaped trophy when done. |
 | **Dashboard** | Home screen of a project: state of the four steps and next action. |

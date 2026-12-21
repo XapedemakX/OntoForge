@@ -8,7 +8,7 @@ description: Déployer pas à pas une application conteneurisée sur Google Clou
 Procédure complète et à jour : `deploy/cloudrun/README.md` (source unique, à citer plutôt que recopier). Ce skill garde le raisonnement et les pièges.
 
 ## 1. Répartition des rôles
-L'agent prépare dans le dépôt tout ce qui peut l'être (Dockerfile, `cloudbuild.yaml`, `env.yaml`, scripts, doc). Les actions sur le compte cloud et chez le registraire sont faites par la personne, guidée une commande à la fois ; l'agent ne voit jamais ses identifiants. Une étape = un bloc de commandes + ce qu'on doit voir si ça a marché.
+L'agent prépare dans le dépôt tout ce qui peut l'être (`deploy/cloudrun/Dockerfile`, `deploy/cloudrun/cloudbuild.yaml`, `deploy/cloudrun/env.yaml`, scripts, doc). Les actions sur le compte cloud et chez le registraire sont faites par la personne, guidée une commande à la fois ; l'agent ne voit jamais ses identifiants. Une étape = un bloc de commandes + ce qu'on doit voir si ça a marché.
 
 ## 2. Ordre des étapes
 0. Variables de session (`$PROJECT`, `$REGION`, `$BUCKET`, `$SA`, `$IMAGE`).

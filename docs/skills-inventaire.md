@@ -54,3 +54,7 @@ Source : CLAUDE.md, `docs/TEAM.md`, `skills/`, `.claude/agents/`, `lots/`, `jour
 - Les brouillons « candidat compte » ne contiennent aucun secret, nom de client ni donnée personnelle ; ils citent des chemins du dépôt (`tools/…`) comme exemples à adapter. Avant promotion, remplacer ces chemins par des exemples génériques si besoin.
 - À vérifier avant promotion : l'interface DNS exacte du registraire (OVH) dans `deploiement-cloud-run-powershell` n'est pas documentée dans le dépôt ; le skill la marque À VÉRIFIER.
 - Dette notée en passant : pluriels « (s) » dans l'interface (voir revue humaniseur L44) ; texte généré côté serveur toujours en français.
+
+## 4. Ajouts depuis le 16/11 (relevé du 21/12/2026)
+
+`skills/` contient 22 skills. Deux n'apparaissent pas dans les tableaux ci-dessus : `site-vitrine-sobre` (site vitrine statique, agent `web`) et `ligne-editoriale-calendrier` (voix et calendrier, agents `cm` et `edito`). Les tableaux des sections 1 et 2 datent du 16/11 et décrivent la situation d'alors.

@@ -2,12 +2,12 @@
 
 Comment le navigateur et le serveur se parlent : qui ajoute quel en-tête, ce que le serveur refuse et pourquoi, ce que l'interface fait de chaque refus. La partie serveur (routes FastAPI, modèles pydantic, dépendances) est dans la section « Côté serveur », plus bas. Retour au [sommaire](README.md).
 
-État vérifié le 23 novembre 2026 sur la branche `lot/L51`. Les points non exécutés sont marqués `À CONFIRMER`.
+État vérifié le 21 décembre 2026 (lot L96) pour la liste des clients, des routeurs, des couches et des plafonds ; le protocole a été rédigé le 23 novembre (L51). Les points non exécutés sont marqués `À CONFIRMER`.
 
 ## 1. Rôle {#role}
 
-- Tout passe par HTTP JSON sous le préfixe `/api`. Pas de WebSocket, pas de SSE : la « collaboration » est un sondage (présence toutes les 20 s) plus une concurrence optimiste (`If-Match`).
-- Le front n'a pas de client unique : un `fetch` global est **corrigé au démarrage** (`frontend/src/auth/AuthGate.tsx`) pour ajouter jeton CSRF, version du projet, file d'attente d'écritures et réaction aux 401 / 403 / 409 / 428. Ensuite sept clients, `api.ts` compris (un par zone), formatent les appels, mais tous envoient la requête et lisent l'erreur par `frontend/src/lib/http.ts::request` (L52).
+- Tout passe par HTTP JSON sous le préfixe `/api`. Pas de WebSocket. La « collaboration » sur un projet est un sondage (présence toutes les 20 s) plus une concurrence optimiste (`If-Match`). Seul l'atelier métier a un flux en direct (Server-Sent Events, avec repli en sondage, chapitre [19](19-atelier-metier.md#flux-direct)).
+- Le front n'a pas de client unique : un `fetch` global est **corrigé au démarrage** (`frontend/src/auth/AuthGate.tsx`) pour ajouter jeton CSRF, version du projet, file d'attente d'écritures et réaction aux 401 / 403 / 409 / 428. Ensuite des clients par zone, `api.ts` compris, formatent les appels, mais tous envoient la requête et lisent l'erreur par `frontend/src/lib/http.ts::request` (L52).
 - Le serveur renvoie du JSON, sauf les exports (texte) et le zip (octets).
 
 ## 2. Fichiers et responsabilités {#fichiers}
@@ -29,6 +29,8 @@ Comment le navigateur et le serveur se parlent : qui ajoute quel en-tête, ce qu
 | `frontend/src/screens/assistant/aapi.ts::aapi` | client de l'assistant plein écran |
 | `frontend/src/assistant-global/gapi.ts::gapi` | client du panneau Krakie |
 | `frontend/src/screens/settings/settingsApi.ts::settingsApi` | client des Paramètres (`/api/settings`) |
+| `frontend/src/screens/workshop/wapi.ts::wapi` (et `ExportBar.tsx`) | client de l'atelier et de ses exports |
+| `frontend/src/lib/vocabApi.ts`, `frontend/src/screens/queries/akinator/api.ts`, `frontend/src/screens/settings/customLlmApi.ts` | recherche directe (vocabulaire), Devinette, fournisseurs par code |
 | `frontend/src/lib/proposal.ts::acceptItem` | appel direct de `POST /ops` pour accepter une proposition de l'assistant |
 | `frontend/vite.config.ts` | proxy de développement `/api` |
 | `frontend/nginx.conf` | proxy de la version Docker locale |
@@ -110,7 +112,7 @@ Réponses du serveur (`backend/ontoforge/collab/access.py::check_precondition`) 
 
 ### 4.4 Limiteur de débit et 429 {#limiteur}
 
-`backend/ontoforge/ratelimit.py::RateLimit` : fenêtre glissante de 60 s, par adresse IP et par empreinte de cookie de session. Trois plafonds par minute : global 900, assistant 20, « lourd » 120 (le raisonneur : 10 au plus). Réglables par `ONTOFORGE_RATE_*`, désactivable par `ONTOFORGE_RATE_LIMIT=0` (les tests le coupent dans `backend/tests/conftest.py`). Réponse : 429 `{detail, code: "rate_limited", retry_after}` avec `Retry-After`. Le front **n'a pas de logique de reprise** : le message du serveur s'affiche tel quel (toast ou `ErrorView`). Seul le login décompte l'attente. Derrière nginx ou Cloud Run, l'IP vient de `X-Forwarded-For` au rang `ONTOFORGE_PROXY_HOPS` (1 dans `docker-compose.yml`, 1 par défaut en mode public).
+`backend/ontoforge/ratelimit.py::RateLimit` : fenêtre glissante de 60 s, par adresse IP et par empreinte de cookie de session. Plafonds par minute : global 900, assistant 20, « lourd » 120 (le raisonneur : 10 au plus), recherche directe 240 (`ONTOFORGE_RATE_SEARCH_PER_MIN`). Réglables par `ONTOFORGE_RATE_*`, désactivable par `ONTOFORGE_RATE_LIMIT=0` (les tests le coupent dans `backend/tests/conftest.py`). Réponse : 429 `{detail, code: "rate_limited", retry_after}` avec `Retry-After`. Le front **n'a pas de logique de reprise** : le message du serveur s'affiche tel quel (toast ou `ErrorView`). Seul le login décompte l'attente. Derrière nginx ou Cloud Run, l'IP vient de `X-Forwarded-For` au rang `ONTOFORGE_PROXY_HOPS` (1 dans `docker-compose.yml`, 1 par défaut en mode public).
 
 ### 4.5 Format des erreurs et traduction {#erreurs}
 
@@ -123,7 +125,7 @@ Tous les refus sont du JSON `{"detail": "...", "code": "..."}` (le `code` est st
 
 **Qui traduit quoi.** Le serveur écrit en français et traduit vers l'anglais à la frontière HTTP quand la langue de l'utilisateur est `en` (`backend/ontoforge/localize/__init__.py::ui_lang` : langue du compte, sinon `settings.language.ui`). Le front **n'ajoute rien** : il affiche `detail` tel quel. Il traduit seulement ses propres messages : `ui.http` (« Erreur {s} », corps non JSON) et `ui.unreachable` (le serveur ne répond pas, `status` 0) dans `frontend/src/i18n/fr.json` et `en.json`.
 
-Normalisation côté client : `req` lit `detail` (texte ou liste de `{msg}`), recopie `code` dans `ApiError.code`. Les six autres clients répètent ce bloc avec de légères variantes (voir Pièges).
+Normalisation côté client : `req` lit `detail` (texte ou liste de `{msg}`), recopie `code` dans `ApiError.code`. Les autres clients passent par le même envoi et gardent leur propre type d'erreur (voir Pièges).
 
 ### 4.6 Téléchargements (blob) {#telechargements}
 
@@ -143,7 +145,7 @@ Normalisation côté client : `req` lit `detail` (texte ou liste de `{msg}`), re
 ## 5. Ordre des couches côté serveur {#ordre-middlewares}
 
 Ordre d'exécution d'une requête (de l'extérieur vers la route), tel que construit par `backend/ontoforge/main.py::create_app` :
-`RateLimit` → `BodyLimit` → `SecurityHeaders` (si public, authentification ou front servi) → CORS (si `ONTOFORGE_CORS_ORIGINS`) → `AuthMiddleware` (si authentification) → `CollabMiddleware` → routes. Les fichiers statiques sont montés sur `/` dans le routeur : ils passent donc aussi par ces couches, mais `AuthMiddleware` ne s'occupe que de `/api`.
+`RateLimit` → `LocalGuard` (version PC sans authentification seulement, `backend/ontoforge/localguard.py`, chapitre [17](17-build-ci-deploiement.md#exe-windows)) → `BodyLimit` → `SecurityHeaders` (si public, authentification ou front servi) → CORS (si `ONTOFORGE_CORS_ORIGINS`) → `AuthMiddleware` (si authentification) → `CollabMiddleware` → routes. Les fichiers statiques sont montés sur `/` dans le routeur : ils passent donc aussi par ces couches, mais `AuthMiddleware` ne s'occupe que de `/api`.
 
 ## 6. Côté serveur {#cote-serveur}
 
@@ -151,7 +153,7 @@ Sources lues : `backend/ontoforge/main.py`, `backend/ontoforge/api/__init__.py`,
 
 ### 6.1 Routeurs {#serveur-routeurs}
 
-`backend/ontoforge/api/__init__.py::ROUTERS` liste les seize routeurs inclus par `create_app` : `system` (`/api/health`, `/api/samples`), `auth`, `projects`, `analysis`, `assistant`, `settings`, `editing`, `business_map`, `files`, `queries`, `local_store`, `versions`, `releases`, `sharing`, `admin`, `schema_import`. Chacun déclare son préfixe (`/api`, `/api/projects/{pid}`, `/api/projects/{pid}/store`, `/api/assistant`…). Il n'y a pas de dépendance FastAPI (`Depends`) pour l'identité ni pour les droits : ils sont posés par les middlewares (section 5) et lus par `backend/ontoforge/collab/access.py::current`.
+`backend/ontoforge/api/__init__.py::ROUTERS` liste les routeurs inclus par `create_app` (22 au 21/12) : `system` (`/api/health`, `/api/samples`), `auth`, `projects`, `analysis`, `assistant`, `settings`, `editing`, `business_map`, `files`, `queries`, `local_store`, `versions`, `releases`, `sharing`, `admin`, `schema_import`, `krk`, `query_config`, `workshop`, `workshop_exports`, `akinator`, `llm_custom`. Chacun déclare son préfixe (`/api`, `/api/projects/{pid}`, `/api/projects/{pid}/store`, `/api/assistant`…). Il n'y a pas de dépendance FastAPI (`Depends`) pour l'identité ni pour les droits : ils sont posés par les middlewares (section 5) et lus par `backend/ontoforge/collab/access.py::current`.
 
 La liste des chemins du contrat est vérifiée par `backend/tests/test_api_contract.py` ; la classification des routes de projet par `backend/tests/test_collab.py::test_every_route_is_classified` (chapitre [12](12-comptes-partage-admin.md#cloisonnement)).
 
@@ -192,7 +194,7 @@ Les refus des middlewares (401, 403 `csrf`, `bad_origin`, `admin_only`, `unclass
 ## 8. Pièges {#pieges}
 
 - Le `fetch` est modifié globalement, à l'import de `AuthGate.tsx` (garde `window.__ofFetch`). Un test ou un script qui n'importe pas ce module appelle le vrai `fetch` : pas de CSRF, pas de `If-Match`. Toute nouvelle écriture doit passer par `window.fetch` (pas `XMLHttpRequest`, pas `navigator.sendBeacon`).
-- Sept clients, un seul envoi : `api.ts::req`, `eapi`, `fapi`, `qapi`, `aapi`, `gapi`, `settingsApi` (et `lib/proposal.ts`) passent par `lib/http.ts::request` ; il n'y a plus de bloc `fetch` + lecture de `detail` à recopier (DF-F01, DF-F02, corrigés L52). Chaque client garde son type d'erreur : `fapi` ne lève jamais (il renvoie `{status, ok, data}`) ; les autres lèvent `ApiError`, `SettingsError` ou une simple `Error`. `frontend/tests/api_clients.test.mjs` échoue si un client rappelle `fetch` ou relit `detail`, ou si un message réseau français revient en dur.
+- Plusieurs clients, un seul envoi : `api.ts::req`, `eapi`, `fapi`, `qapi`, `aapi`, `gapi`, `settingsApi`, `wapi` et les autres clients du §2 passent par `lib/http.ts::request` ; il n'y a plus de bloc `fetch` + lecture de `detail` à recopier (DF-F01, DF-F02, corrigés L52). Chaque client garde son type d'erreur : `fapi` ne lève jamais (il renvoie `{status, ok, data}`) ; les autres lèvent `ApiError`, `SettingsError` ou une simple `Error`. `frontend/tests/api_clients.test.mjs` échoue si un client rappelle `fetch` ou relit `detail`, ou si un message réseau français revient en dur.
 - Depuis L52, `detail` en liste de validation est lu par tous les clients (avant, `eapi`, `api.zip`, `formCall` et `lib/proposal.ts` n'acceptaient que la chaîne, `fapi` ne lisait pas `detail` et laissait ses appelants le faire ; `aapi` et `gapi` lisaient déjà la liste). C'est une sécurité : le backend renvoie aujourd'hui une chaîne, sans changement visible. Une erreur réseau de `lib/proposal.ts` affiche `ui.unreachable` au lieu du message du navigateur. Le message affiché à l'utilisateur ne cite plus le port 8000 (conseil de développeur) : le dépannage est au chapitre [01](01-vue-ensemble-demarrage.md#depannage).
 - Le 413 de `BodyLimit` suit le réglage global de langue, pas celui du compte : ce filtre s'exécute avant l'authentification.
 - Rejeu : n'ajoutez une route à `REPLAYABLE` (`rev.ts`) que si rejouer le corps après rechargement ne peut rien écraser.

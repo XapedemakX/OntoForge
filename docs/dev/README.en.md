@@ -2,7 +2,7 @@
 
 This manual describes how OntoForge is coded: where each function lives, which libraries (exact versions) and why, how the pieces talk to each other, which pitfalls await the next developer, and how to add a screen, a rule, a route or a recipe. It is written for someone taking over the project without the agents who wrote it. To *use* OntoForge, read the user guide (`docs/guide/utilisateur.en.md`); for the rule catalogue, `docs/guide/regles.en.md`. Version française : [README.md](README.md).
 
-State verified on 23 November 2026 (lot L51, decision D-L51-01; chapters 20 and 21: 8 December 2026, lots L60 and L61). The manual is published on GitHub with the rest of the repository and is **not embedded in the application**.
+State verified on 23 November 2026 (lot L51, decision D-L51-01; chapters 20 and 21: 8 December 2026, lots L60 and L61); chapters 01, 02, 15, 17 to 21 and this index reviewed on 21 December 2026 (lot L96). The manual is published on GitHub with the rest of the repository and is **not embedded in the application**.
 
 ## 1. Index {#sommaire}
 
@@ -24,7 +24,7 @@ State verified on 23 November 2026 (lot L51, decision D-L51-01; chapters 20 and 
 | 14 | [SQL, CSV, JSON Schema imports](14-imports-schemas.en.md) | deterministic import |
 | 15 | [Front end: shell, state, design system, i18n, editors, phone](15-front.en.md) | `frontend/src/` |
 | 16 | [Cross-cutting security](16-securite.en.md) | netguard, CSP, hardening, subprocesses (no exploitable detail) |
-| 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.en.md) | from source to production |
+| 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.en.md) | from source to production, Windows executable |
 | 18 | [Tests](18-tests.en.md) | pytest, oracle, Playwright recipes, screenshots |
 | 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions, Data Therapy wall, rule sheet, facilitator and AI Krakie, Word and PDF exports, .krk archive |
 | 20 | [Workshop: agenda, lifecycle, pause, snapshots, requests](20-atelier-seance-demandes.en.md) | session status and write guard, flexible agenda, optional lifecycle, snapshots, AI rights, ≠ marker, participant requests (L60, L61) |

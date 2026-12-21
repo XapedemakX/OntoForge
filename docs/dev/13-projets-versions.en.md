@@ -20,10 +20,11 @@ Sources read: `backend/ontoforge/projects/store.py`, `backend/ontoforge/projects
 | `releases.json`, `releases-undone.json` | `projects/releases.py` | published versions and undone versions |
 | `triplestore/` | `localstore/store.py` | local triplestore (chapter [10](10-triplestore-local.en.md)) |
 | `data.ttl` | `api/projects.py::create_project` | data of a sample loaded at creation |
+| `llm-custom.json` | `llmcustom/` | code-based LLM providers of the project (chapter [22](22-fournisseur-llm-code.en.md)); in a `.krk`, exported for the owner (or an administrator) only, without approval or activation |
 
 Only `project.json` holds the model; everything else is a **side file**, so that a full project `PUT` can rewrite neither sharing nor history, and a read route never writes `project.json` (L41).
 
-Project id: `slugify(name)` + 6 random hexadecimal characters (`new_id`); every id is validated by `ID_RE` (`^[a-z0-9][a-z0-9-]{0,80}$`) before building a path, which prevents escaping the projects folder. An unreadable `project.json` is logged and skipped by `list_projects`, without breaking the list.
+Project id: `slugify(name)` + 6 random hexadecimal characters (`new_id`); every id is validated by `ID_RE` (`^[a-z0-9][a-z0-9-]{0,80}\Z`) before building a path, which prevents escaping the projects folder. An unreadable `project.json` is logged and skipped by `list_projects`, without breaking the list.
 
 ## Writes {#ecritures}
 

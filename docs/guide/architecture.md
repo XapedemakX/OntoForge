@@ -109,6 +109,16 @@ sequenceDiagram
 | `assistant/` | brouillon depuis texte/CSV/SQL, shapes, explication ; fournisseurs LLM | `service.draft`, `propose_shapes`, `explain` |
 | `projects/store.py` | stockage fichier, écritures atomiques | `list_projects`, `get`, `save`, `delete` |
 | `samples.py` | exemples (`samples/automaint`, `samples/trap`) ; ignore `*-nondl.*` (D-037) | — |
+| `auth/`, `collab/` + `api/auth.py`, `admin.py`, `sharing.py` | comptes, sessions, partage par projet, journal d'activité | `/api/auth`, `/api/admin`, `/access` |
+| `hardening.py`, `ratelimit.py`, `netguard.py`, `localguard.py` | durcissement au démarrage, limites de débit, contrôle des adresses sortantes, garde de l'instance PC | — |
+| `workshop/` + `api/workshop.py`, `workshop_exports.py` | atelier Data Therapy (voir §8) | `/workshop…` |
+| `projects/krk.py`, `releases.py` ; `importers/` | archive `.krk`, versions publiées, import de schémas SQL, CSV, JSON Schema | `api/krk.py`, `releases.py`, `schema_import.py` |
+| `localstore/` + `api/local_store.py` | triplestore local (pyoxigraph), calculs isolés dans des processus fils | `/store…` |
+| `queries/search.py`, `individuals*.py`, `akinator*.py`, `predefined.py`, `instance_config.py`, `named_endpoints.py`, `guided.py` | recherche en langage naturel, individus à la demande, Devinette, requêtes prédéfinies et endpoints nommés | `/query/*` |
+| `llmcustom/` + `api/llm_custom.py` | fournisseurs LLM par code, éteints par défaut (`docs/dev/22-fournisseur-llm-code.md`) | `/api/admin/llm-custom` |
+| `pclauncher.py` | « OntoForge sur ton PC » (`docs/guide/pc.md`) | — |
+
+Hors du backend, `qgi/` contient le composant de requêtage réutilisable en TypeScript : `packages/core` (port de `queries/`, parité vérifiée par fixtures), `packages/ui` (`<qgi-view>`) et `packages/server`.
 
 ### Pipeline du moteur (`mapping/engine.py`) {#pipeline-du-moteur-mapping-engine-py}
 
@@ -137,7 +147,7 @@ Les shapes SHACL enrichissent le modèle (`minCount ≥ 1` → obligatoire + val
 | `screens/assistant/` | assistant plein écran (conversation, dépôt, mini-graphe de proposition) |
 | `screens/queries/` | `Builder`, `NlBox`, `Results`, `CodePanel`, `Library` |
 | `screens/settings/` | onglets LLM / langues / défauts / endpoints ; `activeEndpoint.ts` (événement `ontoforge:endpoint-changed`) |
-| `screens/*.tsx` | écrans de l'itération 1 rebranchés (Ontology = « Vue liste », Conformance, Shacl, Analysis, Model, Exports) ; `Shacl` / « Shapes » : `ComingSoon` |
+| `screens/*.tsx` et sous-dossiers | Ontology = « Vue liste », Conformance, Analysis, Model, Exports ; `shacl/` (écrans « Shapes » et « SHACL ») ; `workshop/`, `bmap/` (carte métier), `files/`, `versions/`, `documentation/`, `projects/`, `admin/`, `import/` |
 | `api.ts`, `settingsApi.ts`, `aapi.ts` | clients typés de l'API |
 
 Bibliothèques : Cytoscape (diagramme du modèle, graphe de résultats), `@xyflow/react` 12.8.4 et `@dagrejs/dagre` 1.1.5 (éditeur), CodeMirror (code et saisie rapide), Font Awesome 7.3.1 (solid). Le front ne recalcule pas la sémantique : il affiche les réponses de l'API. **Évènements `window`** entre le shell et les écrans : `of:perimeter`, `of:perimeters`, `ontoforge:endpoint-changed`. Le front a des tests Node (`npm test` : rendu Markdown, parité `fr.json` / `en.json`, clients API) mais ni test de composants ni `frontend/scripts/smoke.mjs` (Q-DOC-06) : les écrans sont vérifiés par les recettes Playwright de `tools/recette/`, captures dans `journal/L*/screens/`.
@@ -241,7 +251,7 @@ Conventions (D-L4-02) : la propriété qui porte l'IRI d'origine est marquée `s
 | `ops-history.json` | pile annuler/rétablir de l'éditeur (200 entrées) |
 | `queries.json` | requêtes sauvegardées du projet |
 
-Hors projets, à la racine de `$ONTOFORGE_DATA` : `settings.json` (écriture atomique, permissions 600 ; secrets sous la forme `enc:v1:<jeton>`) et `.secret` (clé maître générée si `ONTOFORGE_SECRET_KEY` est absente).
+Hors projets, à la racine de `$ONTOFORGE_DATA` : `settings.json` (écriture atomique, permissions 600 ; secrets sous la forme `enc:v1:<jeton>`) et `.secret` (clé maître générée si `ONTOFORGE_SECRET_KEY` est absente) ; `ONTOFORGE_SECRET_FILE` permet de placer ce fichier hors du dossier des données, ce que fait `docker-compose.yml`.
 
 Écritures atomiques (fichier temporaire + `os.replace`). Identifiants : `^[a-z0-9][a-z0-9-]{0,80}$`, construits depuis le nom + suffixe aléatoire (ex. `demo-05fbe6`).
 
@@ -259,7 +269,7 @@ Hors projets, à la racine de `$ONTOFORGE_DATA` : `settings.json` (écriture ato
 
 ## 8. Tests et qualité {#tests-et-qualite}
 
-`cd backend && pytest -q` : 990 tests verts au lot L34 (11 novembre 2026). Les générateurs sont vérifiés par déterminisme, invariants, formes autorisées et, pour le C#, tree-sitter (D-038 : pas de fichiers « golden »). L'oracle `samples/trap/expected-findings.yaml` (66 règles, 6 `must_not`) est rejoué par `tests/test_mapping_oracle.py`. Aucun test n'exécute Docker, un SDK .NET ni une base Neo4j.
+`cd backend && pytest -q` (3901 tests collectés le 21 décembre 2026). Les générateurs sont vérifiés par déterminisme, invariants, formes autorisées et, pour le C#, tree-sitter (D-038 : pas de fichiers « golden »). L'oracle `samples/trap/expected-findings.yaml` (66 règles, 6 `must_not`) est rejoué par `tests/test_mapping_oracle.py`. Aucun test n'exécute Docker, un SDK .NET ni une base Neo4j.
 
 ### Exports Word et PDF de l'atelier (L59) {#exports-atelier-architecture}
 

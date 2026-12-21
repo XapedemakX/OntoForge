@@ -1,6 +1,6 @@
 # FAQ des limites connues {#faq-des-limites-connues-iteration-2}
 
-Chaque réponse cite sa source (rapport de lot, revue, décision ou code). Ce qui n'est pas résolu par le code est une question ouverte dans `journal/doc/questions.md` (identifiants `Q-DOC-nn`). État au lot L34 (11 novembre 2026). Tests du backend rejoués à cette date : 990 verts.
+Chaque réponse cite sa source (rapport de lot, revue, décision ou code). Ce qui n'est pas résolu par le code est une question ouverte dans `journal/doc/questions.md` (identifiants `Q-DOC-nn`). État au lot L34 (11 novembre 2026). Tests du backend rejoués à cette date : 990 verts. Sections Recherche libre, Devinette, fournisseurs par code et version PC ajoutées au lot L96 (21 décembre 2026).
 
 ## Code généré : qu'est-ce qui est vérifié ? {#code-genere-qu-est-ce-qui-est-verifie}
 
@@ -83,15 +83,15 @@ Domaine/portée en union, chaînes de propriétés, équivalences complexes, fai
 Elle est embarquée dans le front : l'API ne l'expose pas (pas de `GET` d'aide). Elle peut donc différer de `DSL_HELP` si le DSL évolue.
 
 **Quelles limites a l'éditeur graphique ?**
-(`journal/L9/rapport-front.md`, `rapport-backend.md`.) Déplacer un nœud crée une entrée d'annulation ; la saisie rapide n'est pas annulable ; une classe créée avec un périmètre actif n'y est pas ajoutée ; les propriétés de données et les équivalences ne sont pas dessinées comme arêtes ; une propriété objet à plusieurs domaines/portées donne une arête par couple (la supprimer supprime la propriété entière) ; annuler restaure les champs de l'entrée même si un `PUT` hors éditeur est intervenu entre-temps ; supprimer une entité ne nettoie pas les shapes (avertissement) ; pas de verrou inter-processus (un seul worker) ; catalogue de 80 icônes Font Awesome (noms à confirmer avec la version embarquée, À VÉRIFIER) ; sur mobile, consultation seulement. L'écran Shapes du parcours est un placeholder « bientôt disponible » ; les shapes se gèrent dans l'écran SHACL.
+(`journal/L9/rapport-front.md`, `rapport-backend.md`.) Déplacer un nœud crée une entrée d'annulation ; la saisie rapide n'est pas annulable ; une classe créée avec un périmètre actif n'y est pas ajoutée ; les propriétés de données et les équivalences ne sont pas dessinées comme arêtes ; une propriété objet à plusieurs domaines/portées donne une arête par couple (la supprimer supprime la propriété entière) ; annuler restaure les champs de l'entrée même si un `PUT` hors éditeur est intervenu entre-temps ; supprimer une entité ne nettoie pas les shapes (avertissement) ; pas de verrou inter-processus (un seul worker) ; catalogue de 80 icônes Font Awesome (noms à confirmer avec la version embarquée, À VÉRIFIER) ; sur mobile, consultation seulement.
 
 ![Éditeur graphique sur un écran de téléphone : consultation seule, menu replié](img/fr/limites-mobile.png "L'éditeur sur mobile : consultation, sans édition.")
 
 **Les périmètres sont-ils sûrs ?**
-Ils filtrent classes, propriétés (domaine et portée entièrement dans le périmètre), restrictions, clés, individus et shapes ; chaque coupe produit un constat d'information P01 à P03. Ces constats sont émis avec la sévérité `auto` (le niveau `info` accepté par D-L9-02 n'est pas encore dans `core/pg_model.py`) et gonflent donc le compteur « auto ». `OntClass.abstract` n'existe pas encore : l'éditeur déduit « abstrait » d'une union disjointe ou de l'annotation `urn:ontoforge:abstract`. L'icône d'une classe n'est pas transmise au modèle cible (`NodeType.icon` prévu).
+Ils filtrent classes, propriétés (domaine et portée entièrement dans le périmètre), restrictions, clés, individus et shapes ; chaque coupe produit un constat P01 à P03, de sévérité `info`, jamais compté ni arbitré (`editing/perimeter.py`). `OntClass.abstract` n'existe pas : l'éditeur déduit « abstrait » d'une union disjointe ou de l'annotation `urn:ontoforge:abstract`.
 
 **Le tableau de bord, Krakie et les écrans de l'itération 1 sont-ils aboutis ?**
-Les écrans Analyse, Modèle, Exports, Conformité et SHACL ont été rebranchés dans le nouveau shell sans refonte en profondeur (sélecteur de cible dupliqué dans Analyse et Modèle, boutons texte sans icône : `journal/L11/rapport.md`). Le diagramme du modèle (L13 : polices lisibles, ajustement, molette, + / − / Ajuster) n'a pas été vérifié visuellement dans le rapport L13. Aucun test automatisé du front.
+Les écrans Analyse, Modèle, Exports, Conformité et SHACL ont été rebranchés dans le nouveau shell sans refonte en profondeur (sélecteur de cible dupliqué dans Analyse et Modèle, boutons texte sans icône : `journal/L11/rapport.md`). Le diagramme du modèle (L13 : polices lisibles, ajustement, molette, + / − / Ajuster) n'a pas été vérifié visuellement dans le rapport L13. Le front a des tests automatisés de logique (`frontend/tests/`), mais pas de test de rendu systématique des écrans.
 
 **Peut-on changer la langue ?**
 Interface fr/en (Paramètres). Les libellés d'ontologie s'affichent dans la langue des labels choisie ; le lexique FR → EN du langage naturel est minimal.
@@ -101,6 +101,19 @@ Le bundle dépasse 500 ko (CodeMirror + Cytoscape), sans impact fonctionnel.
 
 **Que dit la carte métier, et que ne dit-elle pas ?**
 Les volumes comptent les individus distincts d'un type et de ses sous-classes, dans le triplestore local s'il est chargé, sinon dans les individus de l'ontologie ; 0 signifie « aucun individu connu » (monde ouvert). Les rôles (principal, pivot, liste de valeurs…) sont déduits de la structure par heuristique : ils se corrigent à la main et ne sont pas des faits de l'ontologie. La mise en page par recuit simulé dépend du temps alloué : sur un schéma dense, relancez « Réorganiser ». Les propriétés sans domaine ou sans image ne sont pas dessinées (un bandeau les liste). Un domaine ou une image en union de classes donne une flèche par combinaison, à lire comme une possibilité. Sur la cible Curiosity, l'héritage est aplati : les zones par hiérarchie y sont moins fines.
+
+## Recherche libre et Devinette {#limites-recherche-libre}
+
+**Quelles négations la recherche libre ne comprend-elle pas ?**
+Elles sont signalées dans les mots non reconnus, mais non appliquées : « vehicles without VIN », « véhicules sans immatriculation » (négation devant un attribut sans valeur), « Model made by renault not toyota » (seconde valeur niée), « isn't », « doesn't » (`journal/L96/defauts.md`).
+
+**Quelles phrases sont mal lues ?**
+- « mileage over 1000 » : « over » est rapproché par tolérance de frappe de la relation `covers`. Le résultat est trompeur et seule la note sur le nombre 1000 le laisse voir. Essayez « > 1000 » ou « plus de 1000 » et vérifiez le SPARQL affiché.
+- « that » n'est pas un mot vide (« which » l'est) : il est signalé « non reconnu », sans effet sur le résultat.
+- Une valeur inconnue de plusieurs mots contenant un mot vide (« Renault Trucks de France ») est coupée à ce mot. Mettez-la entre guillemets.
+
+**Quelles sont les limites de la Devinette ?**
+5 000 individus au plus par classe ; une valeur manquante compte comme « non » ; au-delà des plafonds de calcul de la source, elle demande une classe plus petite. La marge sur l'instance en ligne reste À VÉRIFIER (`journal/L95/rapport.md`).
 
 ## Assistant IA {#assistant-ia}
 
@@ -122,10 +135,16 @@ Le prompt `[TASK:agent]` n'a pas été essayé sur un vrai fournisseur (pas de r
 **Quelles sont les limites des écrans refaits en L17 ?**
 Vue liste : faits d'individus, équivalences et expressions complexes en lecture seule. Shapes : contraintes motif, plage et liste non éditables en ligne. Requêtes : l'autocomplétion de libellés mélange le français et l'anglais (`journal/L17/cloture.md`).
 
+**Que faut-il savoir sur les fournisseurs par code ?**
+Ils sont éteints par défaut (`ONTOFORGE_CUSTOM_LLM=1`) et le code s'exécute dans le serveur sans bac à sable : l'approbation ne remplace pas la relecture. Un fil dépassant le délai est signalé comme annulé au code, mais rien ne le force à s'arrêter. Les limites (verrou, places) sont propres à un seul processus serveur (D-L94-07).
+
+**La version PC a-t-elle été essayée sur Windows ?**
+Pas encore : aucun exécutable n'est versionné dans `dist/windows/` (seulement `LISEZMOI.md`), l'exécutable n'est pas signé (avertissement SmartScreen) et, sous Windows, les plafonds de mémoire et de processeur des calculs isolés ne sont pas posés. Voir [OntoForge sur ton PC](pc.md).
+
 ## Exploitation {#exploitation}
 
 **`docker compose up --build` a-t-il été vérifié ?**
-Non dans l'environnement de construction (Docker Hub inaccessible, D-012) : le Dockerfile et le compose sont relus statiquement ; la recette réelle se fait chez vous. Le port publié est `ONTOFORGE_PORT` (8088 par défaut dans `docker-compose.yml` et `.env.example`) ; `CLAUDE.md` et `journal/L7/plan-recette.md` mentionnent encore 8080. Voir Q-DOC-07.
+Non dans l'environnement de construction (Docker Hub inaccessible, D-012) : le Dockerfile et le compose sont relus statiquement ; la recette réelle se fait chez vous. Le port publié est `ONTOFORGE_PORT` (8088 par défaut dans `docker-compose.yml` et `.env.example`) (Q-DOC-07, résolue).
 
 **Y a-t-il une authentification ?**
 Pas par défaut : en usage local l'API n'est pas authentifiée, mais le port n'est publié que sur `127.0.0.1` et le CORS est fermé (aucun site tiers ne peut l'appeler depuis votre navigateur ; `ONTOFORGE_CORS_ORIGINS` liste les exceptions). OntoForge est conçu pour un poste local ; pour l'ouvrir au réseau, activez l'authentification (voir le guide, « Sécurité de l'instance »). Une instance ouverte sans authentification est signalée dans les journaux au démarrage. Les clés de fournisseurs LLM et secrets d'endpoints sont chiffrés côté serveur (`ONTOFORGE_SECRET_KEY`), mais cela ne remplace pas une authentification.

@@ -1,6 +1,6 @@
 # FAQ: known limits {#faq-des-limites-connues-iteration-2}
 
-Each answer cites its source (work package report, review, decision or code). Anything the code does not settle is an open question in `journal/doc/questions.md` (identifiers `Q-DOC-nn`). State as of work package L34 (11 November 2026). Backend tests rerun on that date: 990 green.
+Each answer cites its source (work package report, review, decision or code). Anything the code does not settle is an open question in `journal/doc/questions.md` (identifiers `Q-DOC-nn`). State as of work package L34 (11 November 2026). Backend tests rerun on that date: 990 green. The free search, Guess it, code provider and PC version sections were added at work package L96 (21 December 2026).
 
 ## Generated code: what is verified? {#code-genere-qu-est-ce-qui-est-verifie}
 
@@ -83,15 +83,15 @@ Union domain/range, property chains, complex equivalences, individual facts and 
 It is embedded in the front end: the API does not expose it (no help `GET`). It can therefore differ from `DSL_HELP` if the DSL changes.
 
 **What are the limits of the graphical editor?**
-(`journal/L9/rapport-front.md`, `rapport-backend.md`.) Moving a node creates an undo entry. Quick input cannot be undone. A class created while a perimeter is active is not added to it. Data properties and equivalences are not drawn as edges. An object property with several domains/ranges gives one edge per pair (deleting it deletes the whole property). Undo restores the entry's fields even if a `PUT` outside the editor happened in the meantime. Deleting an entity does not clean up the shapes (warning). There is no inter-process lock (single worker). The icon catalogue holds 80 Font Awesome icons (names to confirm against the bundled version, `À VÉRIFIER`). On mobile, read-only. The Shapes screen in the path is a "coming soon" placeholder; shapes are managed in the SHACL screen.
+(`journal/L9/rapport-front.md`, `rapport-backend.md`.) Moving a node creates an undo entry. Quick input cannot be undone. A class created while a perimeter is active is not added to it. Data properties and equivalences are not drawn as edges. An object property with several domains/ranges gives one edge per pair (deleting it deletes the whole property). Undo restores the entry's fields even if a `PUT` outside the editor happened in the meantime. Deleting an entity does not clean up the shapes (warning). There is no inter-process lock (single worker). The icon catalogue holds 80 Font Awesome icons (names to confirm against the bundled version, `À VÉRIFIER`). On mobile, read-only.
 
 ![Graphical editor on a phone screen: view only, collapsed menu](img/en/limites-mobile.png "The editor on mobile: view only, no editing.")
 
 **Are perimeters safe?**
-They filter classes, properties (domain and range entirely inside the perimeter), restrictions, keys, individuals and shapes. Each cut produces an information finding P01 to P03. These findings are emitted with the `auto` severity (the `info` level accepted by D-L9-02 is not yet in `core/pg_model.py`) and so inflate the "auto" counter. `OntClass.abstract` does not exist yet: the editor infers "abstract" from a disjoint union or from the `urn:ontoforge:abstract` annotation. A class's icon is not passed to the target model (`NodeType.icon` is planned).
+They filter classes, properties (domain and range entirely inside the perimeter), restrictions, keys, individuals and shapes; each cut produces a finding P01 to P03 with severity `info`, never counted nor decided (`editing/perimeter.py`). `OntClass.abstract` does not exist: the editor infers "abstract" from a disjoint union or from the `urn:ontoforge:abstract` annotation.
 
 **Are the dashboard, Krakie and the iteration 1 screens finished?**
-The Analysis, Model, Exports, Conformance and SHACL screens were rewired into the new shell without a deep redesign (target selector duplicated in Analysis and Model, text buttons without icons: `journal/L11/rapport.md`). The model diagram (L13: readable fonts, fit, wheel, + / − / Fit) was not checked visually in the L13 report. There is no automated front-end test.
+The Analysis, Model, Exports, Conformance and SHACL screens were rewired into the new shell without a deep redesign (target selector duplicated in Analysis and Model, text buttons without icons: `journal/L11/rapport.md`). The model diagram (L13: readable fonts, fit, wheel, + / − / Fit) was not checked visually in the L13 report. The front end has automated logic tests (`frontend/tests/`), but no systematic rendering test of the screens.
 
 **Can I change the language?**
 The interface is fr/en (Settings). Ontology labels are displayed in the chosen label language. The FR → EN lexicon for natural language is minimal.
@@ -101,6 +101,19 @@ The bundle exceeds 500 kB (CodeMirror + Cytoscape), with no functional impact.
 
 **What does the business map say, and what does it not say?**
 Counts are the distinct individuals of a type and of its subclasses, from the local triple store if it is loaded, otherwise from the ontology's individuals; 0 means “no known individual” (open world). Roles (main, hub, lookup…) are inferred from the structure by heuristics: they can be corrected by hand and are not facts of the ontology. The simulated-annealing layout depends on the time it is given: on a dense schema, run “Rearrange” again. Properties with no domain or no range are not drawn (a banner lists them). A domain or range given as a union of classes yields one arrow per combination, to be read as a possibility. On the Curiosity target, inheritance is flattened: hierarchy zones are coarser there.
+
+## Free search and Guess it {#limites-recherche-libre}
+
+**Which negations does free search not understand?**
+They are reported among the unrecognised words but not applied: "vehicles without VIN", "véhicules sans immatriculation" (negation before an attribute with no value), "Model made by renault not toyota" (second negated value), "isn't", "doesn't" (`journal/L96/defauts.md`).
+
+**Which sentences are misread?**
+- "mileage over 1000": "over" is matched, through typo tolerance, to the relation `covers`. The result is misleading and only the note about the number 1000 shows it. Try "> 1000" or "more than 1000" and check the SPARQL shown.
+- "that" is not a stop word ("which" is): it is reported as not recognised, with no effect on the result.
+- An unknown value of several words containing a stop word ("Renault Trucks de France") is cut at that word. Put it in quotes.
+
+**What are the limits of Guess it?**
+At most 5,000 individuals per class; a missing value counts as "no"; beyond the source's compute ceilings it asks for a smaller class. The margin on the online instance is still to be verified (`À VÉRIFIER`, `journal/L95/rapport.md`).
 
 ## AI assistant {#assistant-ia}
 
@@ -122,10 +135,16 @@ The `[TASK:agent]` prompt has not been tried on a real provider (no network in t
 **What are the limits of the screens redone in L17?**
 List view: individual facts, equivalences and complex expressions are read-only. Shapes: pattern, range and list constraints cannot be edited inline. Queries: label autocompletion mixes French and English (`journal/L17/cloture.md`).
 
+**What should you know about code providers?**
+They are off by default (`ONTOFORGE_CUSTOM_LLM=1`) and the code runs inside the server with no sandbox: approval does not replace reading it. A call that exceeds its timeout signals cancellation to the code, but nothing forces it to stop. Limits (lock, slots) are per server process (D-L94-07).
+
+**Has the PC version been tried on Windows?**
+Not yet: no executable is versioned in `dist/windows/` (only `LISEZMOI.md`), the executable is not signed (SmartScreen warning) and, on Windows, the memory and CPU ceilings of isolated computations are not set. See [OntoForge on your PC](pc.md).
+
 ## Operations {#exploitation}
 
 **Has `docker compose up --build` been verified?**
-Not in the build environment (Docker Hub unreachable, D-012). The Dockerfile and the compose file were reread statically, and the real acceptance test is yours to run. The published port is `ONTOFORGE_PORT` (8088 by default in `docker-compose.yml` and `.env.example`). `CLAUDE.md` and `journal/L7/plan-recette.md` still mention 8080. See Q-DOC-07.
+Not in the build environment (Docker Hub unreachable, D-012). The Dockerfile and the compose file were reread statically, and the real acceptance test is yours to run. The published port is `ONTOFORGE_PORT` (8088 by default in `docker-compose.yml` and `.env.example`). (Q-DOC-07, resolved).
 
 **Is there authentication?**
 Not by default. For local use the API is not authenticated, but the port is published on `127.0.0.1` only and CORS is closed (no third-party site can call it from your browser; `ONTOFORGE_CORS_ORIGINS` lists the exceptions). OntoForge is designed for a local workstation. To open it to the network, turn authentication on (see the guide, "Instance security"). An instance opened without authentication is flagged in the logs at startup. LLM provider keys and endpoint secrets are encrypted on the server (`ONTOFORGE_SECRET_KEY`), but that does not replace authentication.

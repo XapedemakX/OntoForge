@@ -109,6 +109,16 @@ sequenceDiagram
 | `assistant/` | draft from text/CSV/SQL, shapes, explanation; LLM providers | `service.draft`, `propose_shapes`, `explain` |
 | `projects/store.py` | file storage, atomic writes | `list_projects`, `get`, `save`, `delete` |
 | `samples.py` | samples (`samples/automaint`, `samples/trap`); ignores `*-nondl.*` (D-037) | — |
+| `auth/`, `collab/` + `api/auth.py`, `admin.py`, `sharing.py` | accounts, sessions, per-project sharing, activity log | `/api/auth`, `/api/admin`, `/access` |
+| `hardening.py`, `ratelimit.py`, `netguard.py`, `localguard.py` | start-up hardening, rate limits, outbound address control, guard of the PC instance | — |
+| `workshop/` + `api/workshop.py`, `workshop_exports.py` | Data Therapy workshop (see §8) | `/workshop…` |
+| `projects/krk.py`, `releases.py`; `importers/` | `.krk` archive, published versions, import of SQL, CSV, JSON Schema | `api/krk.py`, `releases.py`, `schema_import.py` |
+| `localstore/` + `api/local_store.py` | local triplestore (pyoxigraph), computations isolated in child processes | `/store…` |
+| `queries/search.py`, `individuals*.py`, `akinator*.py`, `predefined.py`, `instance_config.py`, `named_endpoints.py`, `guided.py` | natural-language search, individuals on demand, guessing game, predefined queries and named endpoints | `/query/*` |
+| `llmcustom/` + `api/llm_custom.py` | LLM providers by code, off by default (`docs/dev/22-fournisseur-llm-code.md`) | `/api/admin/llm-custom` |
+| `pclauncher.py` | "OntoForge on your PC" (`docs/guide/pc.md`) | — |
+
+Outside the backend, `qgi/` holds the reusable TypeScript query component: `packages/core` (port of `queries/`, parity checked by fixtures), `packages/ui` (`<qgi-view>`) and `packages/server`.
 
 ### Engine pipeline (`mapping/engine.py`) {#pipeline-du-moteur-mapping-engine-py}
 
@@ -137,7 +147,7 @@ SHACL shapes enrich the model (`minCount ≥ 1` → required + validation, `maxC
 | `screens/assistant/` | full-screen assistant (conversation, file drop, proposal mini-graph) |
 | `screens/queries/` | `Builder`, `NlBox`, `Results`, `CodePanel`, `Library` |
 | `screens/settings/` | LLM / languages / defaults / endpoints tabs; `activeEndpoint.ts` (event `ontoforge:endpoint-changed`) |
-| `screens/*.tsx` | iteration 1 screens rewired (Ontology = "List view", Conformance, Shacl, Analysis, Model, Exports); `Shacl` / "Shapes": `ComingSoon` |
+| `screens/*.tsx` and subfolders | Ontology = "List view", Conformance, Analysis, Model, Exports; `shacl/` ("Shapes" and "SHACL" screens); `workshop/`, `bmap/` (business map), `files/`, `versions/`, `documentation/`, `projects/`, `admin/`, `import/` |
 | `api.ts`, `settingsApi.ts`, `aapi.ts` | typed API clients |
 
 Libraries: Cytoscape (model diagram, result graph), `@xyflow/react` 12.8.4 and `@dagrejs/dagre` 1.1.5 (editor), CodeMirror (code and quick input), Font Awesome 7.3.1 (solid). The frontend does not recompute semantics: it displays the API responses. **`window` events** between the shell and the screens: `of:perimeter`, `of:perimeters`, `ontoforge:endpoint-changed`. The front end has Node tests (`npm test`: Markdown rendering, `fr.json` / `en.json` parity, API clients) but no component tests and no `frontend/scripts/smoke.mjs` (Q-DOC-06): screens are checked by the Playwright scripts in `tools/recette/`, with screenshots in `journal/L*/screens/`.
@@ -241,7 +251,7 @@ Conventions (D-L4-02): the property that carries the original IRI is marked `sou
 | `ops-history.json` | undo/redo stack of the editor (200 entries) |
 | `queries.json` | saved queries of the project |
 
-Outside the projects, at the root of `$ONTOFORGE_DATA`: `settings.json` (atomic write, permissions 600; secrets in the form `enc:v1:<token>`) and `.secret` (master key generated if `ONTOFORGE_SECRET_KEY` is missing).
+Outside the projects, at the root of `$ONTOFORGE_DATA`: `settings.json` (atomic write, permissions 600; secrets in the form `enc:v1:<token>`) and `.secret` (master key generated if `ONTOFORGE_SECRET_KEY` is missing); `ONTOFORGE_SECRET_FILE` can put this file outside the data folder, which `docker-compose.yml` does.
 
 Atomic writes (temporary file + `os.replace`). Identifiers: `^[a-z0-9][a-z0-9-]{0,80}$`, built from the name + a random suffix (e.g. `demo-05fbe6`).
 
@@ -259,7 +269,7 @@ Atomic writes (temporary file + `os.replace`). Identifiers: `^[a-z0-9][a-z0-9-]{
 
 ## 8. Tests and quality {#tests-et-qualite}
 
-`cd backend && pytest -q`: 990 green tests at work package L34 (11 November 2026). Generators are checked through determinism, invariants, allowed forms and, for C#, tree-sitter (D-038: no "golden" files). The oracle `samples/trap/expected-findings.yaml` (66 rules, 6 `must_not`) is replayed by `tests/test_mapping_oracle.py`. No test runs Docker, a .NET SDK or a Neo4j database.
+`cd backend && pytest -q` (3901 tests collected on 21 December 2026). Generators are checked through determinism, invariants, allowed forms and, for C#, tree-sitter (D-038: no "golden" files). The oracle `samples/trap/expected-findings.yaml` (66 rules, 6 `must_not`) is replayed by `tests/test_mapping_oracle.py`. No test runs Docker, a .NET SDK or a Neo4j database.
 
 ### Word and PDF exports of the workshop (L59) {#exports-atelier-architecture}
 

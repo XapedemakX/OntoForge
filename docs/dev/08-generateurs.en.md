@@ -58,11 +58,19 @@ Curiosity.Library API calls not confirmed in any documentation read are listed i
 
 Real compilation is not done in CI (D-L21-03): `tools/dotnet/check-curiosity.ps1` (Windows, .NET 8 SDK, nuget.org access) compiles an exported zip against the real `Curiosity.Library` package and lists the errors, which are used to lift the `À VÉRIFIER` marks.
 
+Reference nodes (L64, L66): for a type that carries `reference_values` (closed list from `owl:oneOf` or `sh:in`), `Connector.cs` preloads the nodes; for an open list (`reference_of` without values), the README describes the data contract. When `mapping_options.ascii_names` is true, generated names are transliterated to ASCII (`core/names.py`, chapter [03](03-modele-interne.en.md#project)).
+
 ## Neo4j {#neo4j}
 
 `backend/ontoforge/targets/neo4j.py`: an intermediate model `_Model` (versions, capabilities, Cypher prefix), then `schema.cypher` (uniqueness, key, existence, type constraints, indexes; whatever requires the Enterprise edition is commented out), `ingest.cypher` (`MERGE` templates per type and per relationship, type conversions through the profile's `PG_TO_CYPHER_CAST`), `validation.cypher` (one detection query per `Validation`, `_validation`), materializations (`_materialization`: transitive closure, chain, super-property…), `model.mmd` and the README. `quote` backtick-escapes an identifier if it is not a plain identifier or if it is reserved (`_RESERVED`); `literal` writes a Cypher value. The IRI property is found through the `IRI_MARKER` marker (`urn:ontoforge:iri`, D-L4-02), never by its name.
 
 Real validation is done by manual import into Neo4j (D-L21-03); no testcontainers.
+
+## Neo4j OGS export {#ogs}
+
+`GET /api/projects/{pid}/generate/neo4j/ogs` (`backend/ontoforge/api/analysis.py::generate_ogs`, L78, D-L78-01) produces a Neo4j Ontology Graph Specification document, in addition to the Cypher DDL, which it does not replace. Parameters: `format` (`yaml` by default, or `json`), `perimeter`, `lang`, `model_version` (64 characters at most, `1` by default). A target other than `neo4j` or another format gives 422, a document over 16 MB gives 413. The route is read-only: no project or generation history write, open to readers.
+
+The code is in `backend/ontoforge/targets/ogs.py`: `export(pg, fmt, lang, model_version)` returns `{format, filename, spec_version, content, warnings, stats}`. The document is built as Python structures, then serialized by `yaml.safe_dump` or `json.dumps`; ontology strings are cleaned and sizes bounded (`LIMITS`). The targeted specification version is `3.0.0` (`OGS_SPEC_VERSION`, À VÉRIFIER). JSON schema: `targets/ogs_schema.json`; tests: `backend/tests/test_l78_ogs.py`.
 
 ## GraphQL {#graphql}
 

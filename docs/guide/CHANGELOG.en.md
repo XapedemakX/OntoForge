@@ -8,6 +8,7 @@ Format: by version, what changes for the user, then the detail per work package.
 - **A negation that is not applied is always reported** under the bar ("Not taken into account: not"), "pas" and "sans" included.
 - **Word that is both a class and a value**: "made by engine" looks for the brand "Engine", since the relation expects a brand. "has engine" stays the class.
 - **"part of" written in full** is the relation of the graph, highlighted as one block, when it can apply to the classes of the sentence.
+- **Documentation checked** against the code (guide, API, architecture, dev, QGI, rules, skills); what was not checked is listed in `journal/L96/revue-doc.md`.
 - Decisions D-L96-01 to 04. Detail: `journal/L96/rapport.md`.
 
 ## L95: search and Guess it fixes (Dec 2026) {#l95-corrections-recherche}

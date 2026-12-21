@@ -80,7 +80,7 @@ Les aides en lecture seule `OntoModel.label`, `OntoModel.ancestors`, `OntoModel.
 | Champ | Contenu |
 |---|---|
 | `target` | `curiosity` ou `neo4j` (`Target`) |
-| `node_types` | nom → `NodeType` (`labels[0]` = label principal, un seul pour Curiosity ; `source` = classes OWL fusionnées ; `key` ; `discriminator` pour l'héritage aplati ; `icon` depuis D-L9-02) |
+| `node_types` | nom → `NodeType` (`labels[0]` = label principal, un seul pour Curiosity ; `source` = classes OWL fusionnées ; `key` ; `discriminator` pour l'héritage aplati ; `icon` depuis D-L9-02) ; `reference_values` (liste fermée chargée en nœuds de référence, L64) et `reference_of` (propriété de données d'origine, L66) |
 | `edge_types` | liste d'`EdgeType` ; `from_` a l'alias JSON `from` ; `reverse` toujours renseigné pour Curiosity ; `properties` toujours vide pour Curiosity ; `derived` pour une arête matérialisée |
 | `validations` | ce qui devient du contrôle applicatif (`ValidationKind` : cardinalité, existence, disjonction…) |
 | `materializations` | fermetures transitives, chaînes, super-propriétés, classification… (`MaterializationKind`) |
@@ -102,7 +102,7 @@ Conventions (D-L4-02, `docs/CONTRACTS.md` §3) : la propriété qui porte l'IRI 
 
 ### Project {#project}
 
-`backend/ontoforge/core/project.py::Project` : `onto`, `shapes`, `decisions` (`{"curiosity": {...}, "neo4j": {...}}`), `view` (icônes, positions et nœuds repliés de l'éditeur graphique, qu'aucun générateur ne lit), `perimeters`, `generations`, `target_versions` (L31), `business_maps` (L36a), `decision_notes`. Le stockage est décrit au chapitre [13](13-projets-versions.md).
+`backend/ontoforge/core/project.py::Project` : `onto`, `shapes`, `decisions` (`{"curiosity": {...}, "neo4j": {...}}`), `view` (icônes, positions et nœuds repliés de l'éditeur graphique, qu'aucun générateur ne lit), `perimeters`, `generations`, `target_versions` (L31), `business_maps` (L36a), `decision_notes`. Le stockage est décrit au chapitre [13](13-projets-versions.md). S'y ajoutent `workshop` (atelier métier, L56, chapitre [19](19-atelier-metier.md)) et `mapping_options` (L64, D-L64-01 : `ascii_names`, faux pour un projet antérieur et vrai pour un nouveau ; `name_lang`, absent = `en`), modifiables par `PUT /api/projects/{pid}/mapping-options`.
 
 ## Sérialisation {#serialisation}
 

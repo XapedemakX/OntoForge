@@ -8,6 +8,7 @@ Format : par version, ce qui change pour l'utilisateur, puis le détail par lot.
 - **Une négation qui n'est pas appliquée est toujours signalée** sous la barre (« Non pris en compte : not »), « pas » et « sans » compris.
 - **Mot à la fois classe et valeur** : « made by engine » cherche la marque « Engine », puisque la relation attend une marque. « has engine » reste la classe.
 - **« part of » écrit en entier** est la relation du graphe, surlignée d'un bloc, quand elle peut s'appliquer aux classes de la phrase.
+- **Documentation vérifiée** face au code (guide, API, architecture, dev, QGI, règles, skills) ; ce qui n'a pas été contrôlé est listé dans `journal/L96/revue-doc.md`.
 - Décisions D-L96-01 à 04. Détail : `journal/L96/rapport.md`.
 
 ## L95 : corrections de la recherche et de la Devinette (déc. 2026) {#l95-corrections-recherche}

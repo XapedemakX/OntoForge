@@ -12,6 +12,7 @@ Sources lues : `backend/ontoforge/conformance/profiles.py`, `backend/ontoforge/c
 | Profils EL, QL, RL, RDFS | graphe RDF | `profile_check`, `rdfs_check` | `GET /conformance` |
 | Lint W07, BP01 à BP07 | `OntoModel` (+ graphe pour les préfixes) | `backend/ontoforge/conformance/lint.py::lint` | `GET /conformance` |
 | Bonnes pratiques BP08 à BP16, complétude (L49) | `OntoModel` | `backend/ontoforge/conformance/practices.py::lint`, `completeness` | `GET /conformance` (appelé par `lint`) |
+| Contrôles de conception BP17 à BP28 (L64e) | `OntoModel` | `backend/ontoforge/conformance/design_checks.py::design_issues` | `GET /conformance` (appelé par `practices.lint`) |
 | Raisonnement OWL RL (W06) | graphe RDF | `backend/ontoforge/conformance/reasoner.py::reason` | `GET /conformance` |
 | Raisonnement OWL 2 DL HermiT | graphe RDF | `backend/ontoforge/conformance/hermit.py::run_hermit` | `POST /reason`, intention Krakie « raisonne » |
 
@@ -25,6 +26,7 @@ Les contrôles travaillent sur le **graphe RDF** reconstruit par `backend/ontofo
 | `backend/ontoforge/conformance/profiles.py` | `check_conformance` (point d'entrée), `dl_issues`, `profile_check`, `rdfs_check`, carte des datatypes `OWL2_DATATYPE_MAP` |
 | `backend/ontoforge/conformance/lint.py` | `lint` : W07 (libellés fr/en, `owl:versionIRI`, préfixes), BP01 à BP07 |
 | `backend/ontoforge/conformance/practices.py` | BP08 à BP16 (définition, statut, dépréciation, version SemVer, en-tête), fiches et score de complétude |
+| `backend/ontoforge/conformance/design_checks.py` | BP17 à BP28 : pièges de modélisation OOPS!, restrictions de conception, taxinomie et intégrité SKOS ; catalogue `CATALOG`, jamais bloquants |
 | `backend/ontoforge/conformance/reasoner.py` | `reason` : lance OWL RL dans un processus fils (`childproc.run_limited`), places `_SLOTS`, notes de dépassement |
 | `backend/ontoforge/conformance/_owlrl_core.py` | calcul OWL RL (`closure`), contournement du bogue `prp-key` (`apply_prp_key`), heuristique des classes insatisfiables `unsat` ; n'importe que rdflib et owlrl |
 | `backend/ontoforge/conformance/_owlrl_worker.py` | script du processus fils : N-Triples sur stdin, JSON sur stdout |
@@ -42,7 +44,7 @@ Les contrôles travaillent sur le **graphe RDF** reconstruit par `backend/ontofo
 | W05 | erreur | caractéristique interdite sur une propriété de données |
 | W06 | erreur | classe insatisfiable ou ontologie incohérente (d'après OWL RL) |
 | W07 | avertissement | libellés fr/en, `owl:versionIRI`, préfixes non standard |
-| BP01 à BP16 | info ou avertissement, jamais erreur | bonnes pratiques (orphelines, cycles, nommage, définitions, statut, versions…) |
+| BP01 à BP28 | info ou avertissement, jamais erreur | bonnes pratiques (orphelines, cycles, nommage, définitions, statut, versions…) |
 
 Le tableau de référence (avec les paragraphes des spécifications) est dans `skills/w3c-ontology-conformance/SKILL.md`. Un profil EL, QL ou RL n'est déclaré vrai que si DL l'est aussi (`check_conformance` : `not pv[p] and rep.profiles["DL"]`).
 
@@ -55,7 +57,7 @@ flowchart TD
   G --> DL[dl_issues : W01-W05]
   G --> PR[profile_check : EL QL RL]
   G --> RS[rdfs_check]
-  B --> L[lint.lint include_dl=False : W07 BP01-BP07 + practices BP08-BP16]
+  B --> L[lint.lint include_dl=False : W07 BP01-BP07 + practices BP08-BP28]
   B --> C[practices.completeness]
   B --> R[reasoner.reason : OWL RL en processus fils, 30 s]
   R --> W6[W06 si incohérent ou classe insatisfiable]
@@ -106,7 +108,7 @@ sequenceDiagram
 
 1. `import owlready2` ; en cas d'échec, `HermitUnavailable("owlready2")`.
 2. Le jar doit exister dans `<owlready2>/hermit/HermiT.jar`, sinon `HermitUnavailable("owlready2")`.
-3. Exécutable Java : `ONTOFORGE_JAVA`, sinon `owlready2.JAVA_EXE`, sinon `java`, résolu par `shutil.which`. Introuvable : `HermitUnavailable("java")`.
+3. Exécutable Java : `ONTOFORGE_JAVA`, sinon `owlready2.JAVA_EXE`, sinon `java`, résolu par `_which_java` (L91 : un chemin doit être absolu ; un nom nu est cherché dans les entrées absolues du `PATH`, jamais dans le dossier courant). Introuvable : `HermitUnavailable("java")`.
 4. Classpath : `<owlready2>/hermit` **puis** le jar (`os.pathsep`). Le dossier contient des classes corrigées par owlready2 qui doivent passer avant celles du jar.
 5. Version : lue dans `META-INF/MANIFEST.MF` du jar (`Implementation-Version`) ; défaut `1.3.8`. Dans l'environnement de test, `availability()` renvoie `HermiT 1.3.8.1099 (owlready2 0.47)`.
 
