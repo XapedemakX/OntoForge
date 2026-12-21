@@ -42,6 +42,8 @@ Une recette « locale » ne voit ni la CSP, ni le cookie `Secure`, ni l'authenti
 - Données de la recette qui polluent les exemples : toujours un dossier de données temporaire (`mkdtempSync`).
 - Un test d'interface qui dépend de libellés doit les lire dans le dictionnaire i18n (`fr.json`), pas les recopier.
 - Les captures versionnées réécrites par une recette : les committer à part (« recettes : captures régénérées »).
+- Listes remplies après l'ouverture d'un écran (classes de la Devinette, valeurs connues) : attendre que l'option voulue existe avant `selectOption` ; une option peut porter un compte (« Vehicle (40) »). Une partie en cours survit à un `goto` sur la même URL à ancre : ouvrir une page neuve par cas (L95).
+- Reproduire un plafond de Cloud Run : passer les variables de `deploy/cloudrun/env.yaml` au backend jetable (ex. `ONTOFORGE_LOCAL_STORE_MEMORY_MB=640`). Un arrêt « code -6 » d'un fils plafonné par `RLIMIT_AS` peut venir des adresses réservées (arènes de malloc), pas de la charge : mesurer `VmPeak` et `VmHWM`, et rejouer plusieurs fois, l'échec étant aléatoire (L95).
 
 ## 6. Rejouer
 `cd frontend && npm run build && node tools/recette/lNN_sujet.mjs` ; en lot de clôture, rejouer aussi `e2e_ui.mjs` (non-régression générale). Le rapport du lot cite la commande et le nombre de vérifications (« 70/70 »). Rejouer une recette existante est une tâche mécanique : un modèle léger suffit.

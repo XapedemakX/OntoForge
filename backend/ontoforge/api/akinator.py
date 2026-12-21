@@ -102,6 +102,7 @@ _EN = {
     "Les individus ont trop de valeurs : choisissez une classe plus petite.": "Individuals have too many values: pick a smaller class.",
     "Trop de valeurs à examiner : choisissez une classe plus petite.": "Too many values to examine: pick a smaller class.",
     "Trop de réponses.": "Too many answers.",
+    akl.TOO_HEAVY: "Loading is too heavy for the source (memory or CPU time capped): pick a smaller class or try again.",
 }
 
 

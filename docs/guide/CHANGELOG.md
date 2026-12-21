@@ -2,6 +2,14 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L95 : corrections de la recherche et de la Devinette (déc. 2026) {#l95-corrections-recherche}
+
+Trois retours de Jerem sur l'écran Requêtes (projet automaint).
+- **Un seul groupe coché** : « Model made by renault or toyota » donne en recherche guidée UN critère « Brand is one of » avec Renault ET Toyota cochés, et non plus deux critères reliés par OR. Le OR ne relie que des conditions différentes (valeur connue OU texte d'une valeur inconnue).
+- **Libellés de plusieurs mots surlignés en entier** : « made by », « fabriqué par », « has model », « assigned to » sont colorés d'un seul tenant dans la lecture de la phrase, qu'ils soient tapés ou choisis dans l'autocomplétion. La requête ne change pas.
+- **Devinette** : l'erreur « La requête a été arrêtée sur le triplestore local (mémoire ou temps CPU plafonnés, code -6) » venait de la réservation d'adresses par les fils de la base à son ouverture, au hasard, pas des données. Le fils du triplestore réserve moins d'adresses et un échec de ce type est rejoué une fois ; la Devinette charge par paquets plus petits si la source plafonne et s'arrête avec un message clair (« choisissez une classe plus petite ou réessayez »). Plafonds de mémoire et de CPU inchangés.
+- Décisions D-L95-01 à 03. Détail : `journal/L95/rapport.md`.
+
 ## L94 : correctifs de la seconde relecture de sécurité du fournisseur par code (déc. 2026) {#l94-correctifs-secu-llm-code}
 
 - **SEC-L93-03** : en mode « sans authentification », l'exception du mode PC ne s'ouvre plus sur la seule variable `ONTOFORGE_LOCAL_PC_PORT` : il faut que la garde soit réellement montée par le lanceur et que l'instance n'écoute que 127.0.0.1 (jamais en conteneur).

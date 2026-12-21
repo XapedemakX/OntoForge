@@ -2,6 +2,14 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L95: search and Guess it fixes (Dec 2026) {#l95-corrections-recherche}
+
+Three reports from Jerem on the Queries screen (automaint project).
+- **One checked group**: "Model made by renault or toyota" now gives, in guided search, ONE "Brand is one of" criterion with Renault AND Toyota ticked, no longer two criteria joined by OR. OR only joins different conditions (known value OR the text of an unknown value).
+- **Multi-word labels highlighted whole**: "made by", "fabriqué par", "has model", "assigned to" are coloured as one piece in the sentence reading, typed or picked from autocompletion. The query does not change.
+- **Guess it**: the error "The query was stopped on the local triplestore (memory or CPU time capped, code -6)" came from address reservation by the database threads when it opens, at random, not from the data. The triplestore child reserves fewer addresses and such a failure is replayed once; Guess it loads in smaller batches if the source hits a cap and stops with a clear message ("pick a smaller class or try again"). Memory and CPU caps unchanged.
+- Decisions D-L95-01 to 03. Detail: `journal/L95/rapport.md`.
+
 ## L94: fixes from the second security review of the code provider (Dec 2026) {#l94-correctifs-secu-llm-code}
 
 - **SEC-L93-03**: without authentication, the PC-mode exception no longer opens on the `ONTOFORGE_LOCAL_PC_PORT` variable alone: the guard must actually be mounted by the launcher and the instance must listen on 127.0.0.1 only (never in a container).

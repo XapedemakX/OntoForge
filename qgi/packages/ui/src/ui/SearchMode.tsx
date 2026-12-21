@@ -9,6 +9,7 @@ import { detail } from '../events.js'
 import { isGood, keptReason } from '../kept.js'
 import type { Result } from '../run.js'
 import { compactIri, safeText } from '../results.js'
+import { readingSpans } from '../reading.js'
 import { useQgi } from './context.js'
 import { ComboList, useCombo } from './Combo.js'
 import { Icon } from './icons.js'
@@ -217,19 +218,21 @@ function Reading({ an }: { an: Shown }) {
   const out: ReactNode[] = []
   const tips: string[] = []
   let pos = 0
-  an.tokens.forEach((k, i) => {
-    if (k.start_utf16 > pos) out.push(<span key={'g' + i}>{an.text.slice(pos, k.start_utf16)}</span>)
+  // L95 : un libellé de plusieurs mots (« made by ») est surligné d'un seul tenant
+  const spans = readingSpans(an.tokens, an.text, (k) => [k.start_utf16, k.end_utf16])
+  spans.forEach(({ first: k, start, end }, i) => {
+    if (start > pos) out.push(<span key={'g' + i}>{an.text.slice(pos, start)}</span>)
     const role = k.role || 'stop'
     const ind = k.role === 'value' && !!k.iri && k.use === 'filter'
     const what = ind ? t('qgi.role.individual') : t('qgi.role.' + role)
     const tip = k.label ? `${what} : ${safeText(k.label, 200)}` : what
     tips[i] = tip
     out.push(<mark key={i} className={`qgi-tok qgi-r-${role}${ind ? ' qgi-ind' : ''}${sel === i ? ' qgi-tok-on' : ''}`} title={tip} onClick={() => setSel((x) => (x === i ? null : i))}>
-      {k.text}<span className="qgi-sr"> ({tip})</span></mark>)
-    pos = k.end_utf16
+      {an.text.slice(start, end)}<span className="qgi-sr"> ({tip})</span></mark>)
+    pos = end
   })
   if (pos < an.text.length) out.push(<span key="end">{an.text.slice(pos)}</span>)
-  const picked = sel !== null ? an.tokens[sel] : null
+  const picked = sel !== null && spans[sel] ? { text: an.text.slice(spans[sel].start, spans[sel].end) } : null
   return (
     <div className="qgi-reading-box">
       <p className="qgi-reading" data-testid="qgi-reading"><span className="qgi-sr">{t('qgi.reading')} : </span>{out}</p>

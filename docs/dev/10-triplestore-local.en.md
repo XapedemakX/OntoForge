@@ -79,6 +79,8 @@ sequenceDiagram
 
 `limits()` reads these variables again on every call (minimum 1, invalid value → default; 0 allowed for `TOTAL_MB` and `IDLE_MIN`). `LOAD_SLOTS` and `SLOTS` are read at import.
 
+L95 (D-L95-03), cause of the "memory or CPU time capped, code -6" error Jerem reported on Guess it: neither volume nor the query. When the database is opened read-only, RocksDB starts about 170 short-lived threads (opening the files of each column family, 8 MB stack each) and glibc reserves a 64 MB malloc arena of addresses per thread (up to 8 per core). Under `RLIMIT_AS` = 640 MB, thread creation failed at random (`std::system_error` "Resource temporarily unavailable", SIGABRT, code -6), even for `SELECT ?s WHERE { ?s a am:Vehicle } LIMIT 1` on the 4,719 demo triples: 4 runs out of 20 at 640 MB, 6 out of 20 at 560 MB (test machine, 2 cores). This is the 576 to 640 MB "floor" measured on 24/11: reserved addresses, not used memory (30 MB resident). Fix without raising the cap: `localstore/_worker.py::light_malloc` limits the child to two arenas (`mallopt(M_ARENA_MAX, 2)` through `ctypes`, no effect outside glibc) before opening the database: address peak 549 → 287 MB, 0 failures out of 20 at 480, 560 and 640 MB; `runner.run_local` replays once a child stopped for that reason only (`thread_start_failed`) and raises `endpoint.CappedError` on a cap (signal or `MemoryError`). The caps in `deploy/cloudrun/env.yaml` are unchanged; the real margin on Cloud Run (instance core count) is TO BE CHECKED after deployment. Tests: `backend/tests/test_l95_akinator_load.py` (25 count queries at 640 MB on about 45,000 triples; without the fix, the test fails).
+
 Ephemeral disk (D-L53-02): `purge_idle` runs at the start of `ensure` and `load_data` (so before any local query), with no background task. For each old database it takes `lock(pid).try_write()`: if a query, a load or an inference holds the lock, the database is left and purged later. The usage clock (`touch`) is updated by `ensure`; `stats` does not update it (an open page does not keep a database alive). `clear`, `drop` and `purge` also forget the purge notice. The clock is read a second time once the lock is held: a use that starts between the read and the lock saves the database; `stats` redoes `exists` under the read lock. The inferred graph counts toward the cap: `materialize` calls `check_disk_budget` (inferred triples minus those already there) BEFORE replacing the inferred graph, all-or-nothing 413 refusal (the old graph is kept; a load that asked for inference restores its file). The check is not atomic across projects (two size computations can cross): on Cloud Run a single load place and a single inference place serialize them, the rest fits in the 1.25 margin. Known limit: the load place is held while waiting for the project lock (the parsed file occupies server memory meanwhile), so a long query on one project makes the other loads answer 503; acceptable for a one-account demo. The test `test_b13_purge_and_loads_run_concurrently_without_error` runs loads, reads and purges together and checks the final state of the databases.
 
 ## Libraries {#librairies}
@@ -93,10 +95,12 @@ Ephemeral disk (D-L53-02): `purge_idle` runs at the start of `ensure` and `load_
 
 - D-L19-01: default graph = materialized deduplicated union; multiple `FROM` merged as a set.
 - L41 (L39-02, L39-03): queries in a capped child process.
+- D-L95-03: two malloc arenas in the query child, one replay if a database thread could not start; caps unchanged.
 
 ## Pitfalls and limits {#pieges}
 
 - No SPARQL writes: the triplestore is filled through `POST /store/load`, never through `INSERT`.
+- A child that stops with code -6 and "Resource temporarily unavailable" on stderr could not create a thread while opening the database (reserved addresses, L95): rerunning does not change the query; do not remove `light_malloc` from the child without measuring again.
 - Union rebuilt on every write: cost proportional to the content; the price of a correct default graph.
 - In-memory inference: 30,000 source triples at most; beyond that, an endpoint with reasoning.
 - `owl:hasKey` is not applied by local inference (note in the response).

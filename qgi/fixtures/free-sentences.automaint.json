@@ -29,13 +29,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -181,13 +181,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 20,
@@ -332,13 +332,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -604,13 +604,13 @@
      {
       "end": 21,
       "end_utf16": 21,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 18,
       "start_utf16": 18,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 29,
@@ -876,13 +876,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -1154,13 +1154,13 @@
      {
       "end": 14,
       "end_utf16": 14,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 12,
       "start_utf16": 12,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 22,
@@ -1426,13 +1426,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -1698,13 +1698,13 @@
      {
       "end": 14,
       "end_utf16": 14,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 12,
       "start_utf16": 12,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 22,
@@ -2242,13 +2242,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -2610,13 +2610,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -2761,13 +2761,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -3250,13 +3250,13 @@
      {
       "end": 16,
       "end_utf16": 16,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 14,
       "start_utf16": 14,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 24,
@@ -3565,13 +3565,13 @@
      {
       "end": 23,
       "end_utf16": 23,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 20,
       "start_utf16": 20,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 30,
@@ -3913,13 +3913,13 @@
      {
       "end": 41,
       "end_utf16": 41,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 39,
       "start_utf16": 39,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 48,
@@ -4144,13 +4144,13 @@
      {
       "end": 48,
       "end_utf16": 48,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 45,
       "start_utf16": 45,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 55,
@@ -4573,13 +4573,13 @@
      {
       "end": 34,
       "end_utf16": 34,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 32,
       "start_utf16": 32,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 42,
@@ -5779,13 +5779,13 @@
      {
       "end": 16,
       "end_utf16": 16,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#firstRegistrationDate",
+      "label": "first registration date",
+      "role": "attribute",
       "start": 14,
       "start_utf16": 14,
       "text": "en",
-      "use": null
+      "use": "filter"
      },
      {
       "end": 28,
@@ -6403,13 +6403,13 @@
      {
       "end": 7,
       "end_utf16": 7,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 5,
       "start_utf16": 5,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -6555,13 +6555,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 20,
@@ -6957,13 +6957,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 22,
@@ -7153,13 +7153,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -7313,13 +7313,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -7481,13 +7481,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      }
     ],
     "unmatched": [],
@@ -7606,13 +7606,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 16,
@@ -7763,13 +7763,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      }
     ],
     "unmatched": [],
@@ -7913,13 +7913,13 @@
      {
       "end": 10,
       "end_utf16": 10,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
       "start": 8,
       "start_utf16": 8,
       "text": "de",
-      "use": null
+      "use": "root"
      },
      {
       "end": 17,
@@ -8233,13 +8233,13 @@
      {
       "end": 22,
       "end_utf16": 22,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 20,
       "start_utf16": 20,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 30,
@@ -8407,13 +8407,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 40,
@@ -9165,31 +9165,7 @@
          "value": null,
          "value2": null,
          "values": [
-          "https://w3id.org/ontoforge/automaint#Diesel"
-         ],
-         "var": "fuelType"
-        },
-        "items": [],
-        "negate": false,
-        "ops": [],
-        "path": [],
-        "type": "filter",
-        "where": null
-       },
-       {
-        "filter": {
-         "as_values": false,
-         "case_insensitive": true,
-         "datatype": null,
-         "fold": false,
-         "is_iri": true,
-         "kind": "in_values",
-         "lang": null,
-         "negate": false,
-         "property_iri": null,
-         "value": null,
-         "value2": null,
-         "values": [
+          "https://w3id.org/ontoforge/automaint#Diesel",
           "https://w3id.org/ontoforge/automaint#Electric"
          ],
          "var": "fuelType"
@@ -9203,9 +9179,7 @@
        }
       ],
       "negate": false,
-      "ops": [
-       "or"
-      ],
+      "ops": [],
       "path": [],
       "type": "group",
       "where": null
@@ -9511,31 +9485,7 @@
          "value": null,
          "value2": null,
          "values": [
-          "https://w3id.org/ontoforge/automaint#Diesel"
-         ],
-         "var": "fuelType"
-        },
-        "items": [],
-        "negate": false,
-        "ops": [],
-        "path": [],
-        "type": "filter",
-        "where": null
-       },
-       {
-        "filter": {
-         "as_values": false,
-         "case_insensitive": true,
-         "datatype": null,
-         "fold": false,
-         "is_iri": true,
-         "kind": "in_values",
-         "lang": null,
-         "negate": false,
-         "property_iri": null,
-         "value": null,
-         "value2": null,
-         "values": [
+          "https://w3id.org/ontoforge/automaint#Diesel",
           "https://w3id.org/ontoforge/automaint#Petrol"
          ],
          "var": "fuelType"
@@ -9549,9 +9499,7 @@
        }
       ],
       "negate": false,
-      "ops": [
-       "or"
-      ],
+      "ops": [],
       "path": [],
       "type": "group",
       "where": null
@@ -9779,13 +9727,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      }
     ],
     "unmatched": [],
@@ -10208,13 +10156,13 @@
      {
       "end": 14,
       "end_utf16": 14,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 12,
       "start_utf16": 12,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -10415,13 +10363,13 @@
      {
       "end": 14,
       "end_utf16": 14,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 12,
       "start_utf16": 12,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 16,
@@ -10744,13 +10692,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -11179,13 +11127,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 21,
@@ -12268,13 +12216,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -12557,13 +12505,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 264,
@@ -13099,13 +13047,13 @@
      {
       "end": 13,
       "end_utf16": 13,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 11,
       "start_utf16": 11,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 15,
@@ -13334,13 +13282,13 @@
      {
       "end": 22,
       "end_utf16": 22,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 20,
       "start_utf16": 20,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 30,
@@ -13508,13 +13456,13 @@
      {
       "end": 25,
       "end_utf16": 25,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
       "start": 23,
       "start_utf16": 23,
       "text": "by",
-      "use": null
+      "use": "step"
      },
      {
       "end": 33,
@@ -13682,13 +13630,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 40,
@@ -13856,13 +13804,13 @@
      {
       "end": 31,
       "end_utf16": 31,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
       "start": 28,
       "start_utf16": 28,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 39,
@@ -14265,13 +14213,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      }
     ],
     "unmatched": [],
@@ -14412,13 +14360,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 36,
@@ -14586,13 +14534,13 @@
      {
       "end": 32,
       "end_utf16": 32,
-      "iri": null,
-      "label": null,
-      "role": "stop",
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "fabriqué par",
+      "role": "relation",
       "start": 29,
       "start_utf16": 29,
       "text": "par",
-      "use": null
+      "use": "step"
      },
      {
       "end": 40,

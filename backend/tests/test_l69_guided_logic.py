@@ -231,7 +231,11 @@ def test_free_sentence_rebuilds_an_or_tree(env, text, count):
     tree = js["guided_tree"]
     assert tree is not None and tree["logic"]
     grp = next(iter(tree["logic"].values()))
-    assert grp["ops"] == ["or"] * (len(grp["items"]) - 1) and len(grp["items"]) >= 2
+    known = [i for i in grp["items"] if i["type"] == "filter" and i["filter"]["kind"] == "in_values"]
+    if known:   # L95 (D-L95-01) : individus connus = UN critère « est l'un de » avec toutes les valeurs, jamais un OU de critères à une valeur
+        assert len(known) == 1 and len(known[0]["filter"]["values"]) >= 2
+    else:       # valeurs en texte : un OU de critères « contient »
+        assert grp["ops"] == ["or"] * (len(grp["items"]) - 1) and len(grp["items"]) >= 2
     a, _ = _run(env, js["guided"])
     b, _ = _run(env, tree)
     assert a == b and (count is None or len(b) == count)

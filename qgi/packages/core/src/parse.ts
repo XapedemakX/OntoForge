@@ -12,7 +12,7 @@ import { GuidedError, QgiError } from './errors.js'
 import { CONSTANTS } from './generated/constants.js'
 import { cmpStr, cmpTuple, cpLen, cpSlice, cps, isDecimal, isSpace, isWordLetter, pyFloat, pyInt, pyStrip, sortedBy, sortedStr } from './py.js'
 import {
-  AND_AS_OR, ANALYSIS, NEG, RDFS, STOP, TYPO, XSD, accentRegex, anyOf, asciiWords, fold, localName, osa, splitCamel, stem,
+  AND_AS_OR, ANALYSIS, NEG, RDFS, STOP, TYPO, XSD, accentRegex, anyOf, asciiWords, fold, localName, osa, splitCamel, splitWords, stem,
   termKey, tolerance,
 } from './text.js'
 import { MAX_LOGIC_NODES, MAX_LOGIC_VALUE, type Cond, type Filter, type QueryTree, type SelectItem, type Step, textish, toSparql } from './tree.js'
@@ -607,6 +607,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
   }
   if (rootC === null) {
     a.note('no_class')
+    extendLabels(toks, sg)
     finish(a, toks)
     return a
   }
@@ -965,6 +966,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     distinct: true, subclasses: false, label_lang: null, logic: a.mixed }
   if (!(limit >= 1 && limit <= 10000)) throw new QgiError('invalid-query', `limit doit être compris entre 1 et 10000`)
   a.sparql = toSparql(a.guided, sg, sg.prefixes)
+  extendLabels(toks, sg)
   finish(a, toks)
   return a
 }
@@ -1242,6 +1244,54 @@ function rangeFilter(p: string, vk: string, lo: string | null, hi: string | null
   return filt('_', 'number_range', { property_iri: p, value: lo, value2: hi })
 }
 
+/**
+ * L95 (D-L95-02) : affichage seulement, après l'analyse. Les mots vides font partie du libellé d'une entité (« made BY », « fabriqué
+ * PAR », « has model ») mais pas de sa clé d'index : la correspondance ne couvrait que « made ». Chaque suite de jetons d'une même
+ * entité (même rôle, même IRI) est prolongée, à gauche et à droite, par les mots vides voisins encore libres qui continuent un de ses
+ * termes, mot à mot (`stem`). La requête, les notes et les autres jetons ne changent pas.
+ */
+function extendLabels(toks: Tok[], v: Vocabulary): void {
+  const n = toks.length
+  const free = (t: Tok): boolean => t.kind === 'word' && t.role === 'stop' && t.use === null
+  let i = 0
+  while (i < n) {
+    const t = toks[i]
+    if (t.iri === null || !(t.role === 'class' || t.role === 'relation' || t.role === 'attribute' || t.role === 'value')) {
+      i += 1
+      continue
+    }
+    let e = i
+    while (e + 1 < n && toks[e + 1].iri === t.iri && toks[e + 1].role === t.role) e += 1
+    const run: string[] = []
+    for (let x = i; x <= e; x++) run.push(stem(toks[x].text))
+    const ent = v.entity(t.iri)
+    const terms = Array.from(new Set([...(ent ? Vocabulary.terms(ent) : []), ...(t.label ? [t.label] : [])]))
+    let best: [number, number] = [0, 0]
+    for (const term of terms) {
+      const sw = splitWords(term).map(stem)
+      for (let p = 0; p <= sw.length - run.length; p++) {
+        if (!run.every((r, q) => sw[p + q] === r)) continue
+        let r = 0
+        while (p + run.length + r < sw.length && e + 1 + r < n && free(toks[e + 1 + r]) && stem(toks[e + 1 + r].text) === sw[p + run.length + r]) r += 1
+        let left = 0
+        while (p - 1 - left >= 0 && i - 1 - left >= 0 && free(toks[i - 1 - left]) && stem(toks[i - 1 - left].text) === sw[p - 1 - left]) left += 1
+        if (left + r > best[0] + best[1]) best = [left, r]
+      }
+    }
+    const ext: number[] = []
+    for (let x = i - best[0]; x < i; x++) ext.push(x)
+    for (let x = e + 1; x < e + 1 + best[1]; x++) ext.push(x)
+    for (const x of ext) {
+      toks[x].role = t.role
+      toks[x].iri = t.iri
+      toks[x].label = t.label
+      toks[x].use = t.use
+      toks[x].group = t.group
+    }
+    i = e + 1 + best[1]
+  }
+}
+
 function finish(a: State, toks: Tok[]): void {
   for (const t of toks) {
     if (t.role === 'unknown') a.unmatched.push(t.text)
@@ -1258,8 +1308,9 @@ function finish(a: State, toks: Tok[]): void {
 }
 
 /**
- * « Reprendre en phrase guidée » : un filtre « l'une des valeurs » (REGEX en alternance ou liste d'individus) devient un groupe OU
- * de critères simples, avec le même repli de casse et d'accents. Même ensemble de lignes ; null s'il n'y a aucun OU.
+ * « Reprendre en phrase guidée » : un filtre « l'une des valeurs » en texte (REGEX en alternance) devient un groupe OU de critères
+ * simples, avec le même repli de casse et d'accents. L95 (D-L95-01) : une liste d'individus connus reste UN critère « est l'un de »
+ * (toutes les valeurs cochées), dans le groupe de la variable. Même ensemble de lignes ; null s'il n'y a ni OU ni liste d'individus.
  */
 export function logicTree(g: QueryTree | null, alts: [Filter, string[], boolean][]): QueryTree | null {
   if (g === null) return null
@@ -1273,7 +1324,11 @@ export function logicTree(g: QueryTree | null, alts: [Filter, string[], boolean]
       alt = src[1].map((tx) => cond({ type: 'filter', filter: filt(f.var, src[2] ? 'equals' : 'text_contains',
         { property_iri: f.property_iri, value: tx, fold: true }) }))
     } else if (f.kind === 'in_values' && f.is_iri && f.values.length > 1 && !f.negate) {
-      alt = f.values.map((v) => cond({ type: 'filter', filter: { ...f, values: [v] } }))
+      // L95 (D-L95-01) : des valeurs connues d'une même variable restent UN critère « est l'un de » (toutes cochées), jamais un OU
+      // de critères à une valeur ; le OU ne relie que des critères différents (connues OU texte, textes entre eux)
+      if (!(f.var in logic)) logic[f.var] = cond({ type: 'group' })
+      logic[f.var].items.push(cond({ type: 'filter', filter: { ...f, as_values: false } }))
+      continue
     }
     if (!alt.length) {
       keep.push(f)

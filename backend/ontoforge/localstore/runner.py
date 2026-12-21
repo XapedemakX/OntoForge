@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from .. import childproc
 from ..queries import endpoint as ep_mod
-from ..queries.endpoint import EndpointError, HARD_LIMIT, QueryResult
+from ..queries.endpoint import CappedError, EndpointError, HARD_LIMIT, QueryResult
 from . import store as st
 
 WORKER = Path(__file__).with_name("_worker.py")
@@ -65,6 +65,12 @@ def dataset_clause(sparql: str) -> Optional[dict[str, list[str]]]:
             "named": [str(c["named"]) for c in clauses if "named" in c]}
 
 
+def thread_start_failed(proc: subprocess.CompletedProcess) -> bool:
+    """L95 : arrêt SIGABRT (code -6) parce qu'un fil n'a pas pu être créé (``std::system_error`` « Resource temporarily
+    unavailable ») : plafond d'adresses touché à l'ouverture de la base, sans lien avec la requête ni avec les données."""
+    return proc.returncode == -6 and b"Resource temporarily unavailable" in (proc.stderr or b"")
+
+
 def run_local(p: Any, sparql: str, limit: int = 100, timeout_s: Optional[float] = None) -> QueryResult:
     """Exécute `sparql` sur le triplestore local du projet `p` (créé à la volée avec l'ontologie et les individus)."""
     lim = st.limits()
@@ -86,15 +92,21 @@ def run_local(p: Any, sparql: str, limit: int = 100, timeout_s: Optional[float] 
         try:
             # plafonds posés par le fils lui-même, environnement minimal, aucune écriture de fichier (base en lecture seule) : L41
             with st.child_slot():  # L53 (DF-B13) : nombre de fils borné (ONTOFORGE_LOCAL_STORE_SLOTS), 503 sans attendre si plein
-                proc = childproc.run_limited(WORKER, payload.encode("utf-8"), timeout=timeout, mem_mb=lim["query_memory_mb"], cpu_s=int(timeout) + 2, fsize=0)
+                for attempt in range(2):
+                    proc = childproc.run_limited(WORKER, payload.encode("utf-8"), timeout=timeout, mem_mb=lim["query_memory_mb"], cpu_s=int(timeout) + 2, fsize=0)
+                    if not (attempt == 0 and thread_start_failed(proc)):
+                        break
+                    # L95 (D-L95-03) : un fil de la base n'a pas pu démarrer à l'ouverture (adresses réservées) : aléatoire, rejoué une fois
         except st.StoreBusy as exc:
             raise EndpointError(str(exc), 503, retry_after=exc.retry_after) from None
         except subprocess.TimeoutExpired:
             raise EndpointError(f"Délai dépassé ({timeout:.0f} s) : la requête a été interrompue sur le triplestore local.", 504) from None
     ms = int((time.perf_counter() - t0) * 1000)
     if proc.returncode != 0 or not proc.stdout:
-        why = "mémoire ou temps CPU plafonnés" if proc.returncode < 0 or b"MemoryError" in proc.stderr else "erreur interne"
-        raise EndpointError(f"La requête a été arrêtée sur le triplestore local ({why}, code {proc.returncode}). "
+        if proc.returncode < 0 or b"MemoryError" in proc.stderr:
+            raise CappedError(f"La requête a été arrêtée sur le triplestore local (mémoire ou temps CPU plafonnés, code {proc.returncode}). "
+                              "Simplifiez-la ou ajoutez un LIMIT.", 502)
+        raise EndpointError(f"La requête a été arrêtée sur le triplestore local (erreur interne, code {proc.returncode}). "
                             "Simplifiez-la ou ajoutez un LIMIT.", 502)
     out = json.loads(proc.stdout)
     if "error" in out:

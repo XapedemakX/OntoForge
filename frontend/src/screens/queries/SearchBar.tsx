@@ -6,6 +6,7 @@ import { CodeEditor } from '../../ui'
 import { useVocab, searchApi, type SearchAnalysis, type SearchToken, type IndividualChoice } from '../../lib/vocabApi'
 import { useVocabCombo, VocabList } from '../../lib/VocabCombo'
 import { rememberValueLabels } from './valueLabels'
+import { readingSpans } from './readingSpans'
 import { clampDelay, currentWord, DELAY_MAX, DELAY_MIN, DELAY_STEP, expectedIndividualClass, individualCacheKey, individualItems, iriTail, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead, type VocabItem } from '../../lib/vocabComplete'
 import { Results } from './Results'
 import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult, type StoreStats } from './qapi'
@@ -193,12 +194,14 @@ function Reading({ tokens, text }: { tokens: SearchToken[]; text: string }) {
   if (!tokens.length) return null
   const out: ReactNode[] = []
   let pos = 0
-  tokens.forEach((k, i) => {
-    if (k.start > pos) out.push(<span key={'g' + i}>{text.slice(pos, k.start)}</span>)
+  // L95 : un libellé de plusieurs mots (« made by ») est surligné d'un seul tenant ; positions UTF-16 (chaînes JavaScript) si fournies
+  readingSpans(tokens, text, k => [k.start_utf16 ?? k.start, k.end_utf16 ?? k.end]).forEach(({ first: k, start, end }, i) => {
+    if (start > pos) out.push(<span key={'g' + i}>{text.slice(pos, start)}</span>)
+    const shown = text.slice(start, end)
     const ind = k.role === 'value' && !!k.iri && !!k.label && k.use === 'filter'
     const tip = ind ? `${t('qs.role.individual')} : ${k.label}` : k.role === 'unknown' ? t('qs.role.unknown') : k.label ? `${t('qs.role.' + k.role)} : ${k.label}${k.use ? ' · ' + t('qs.use.' + k.use) : ''}` : t('qs.role.' + k.role)
-    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}${ind ? ' qs-ind' : ''}`} title={tip} aria-label={`${k.text} (${tip})`}>{k.text}</mark>)
-    pos = k.end
+    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}${ind ? ' qs-ind' : ''}`} title={tip} aria-label={`${shown} (${tip})`}>{shown}</mark>)
+    pos = end
   })
   if (pos < text.length) out.push(<span key="end">{text.slice(pos)}</span>)
   return <p className="qs-reading" data-testid="qs-reading" aria-label={t('qs.reading')}>{out}</p>

@@ -48,7 +48,21 @@ def run_query(store, query, dataset):
     return tmp.query(query, default_graph=[d], named_graphs=named)
 
 
+def light_malloc(arenas=2):
+    """L95 (D-L95-03) : à l'ouverture, la base RocksDB lance de nombreux fils courts (ouverture des fichiers de chaque famille de
+    colonnes) ; la glibc réserve pour chacun une arène de 64 Mo d'ADRESSES (jusqu'à 8 par cœur). Sous RLIMIT_AS (640 Mo sur Cloud Run),
+    cette réservation, pas les données, faisait échouer au hasard la création d'un fil (« Resource temporarily unavailable », arrêt
+    code -6). Deux arènes suffisent à un fil de requête : pic d'adresses mesuré 549 -> 287 Mo, mémoire réelle inchangée (~30 Mo).
+    Le plafond n'est pas relevé. Sans glibc (Windows, macOS) : rien à faire."""
+    try:
+        import ctypes
+        ctypes.CDLL(None).mallopt(-8, int(arenas))   # M_ARENA_MAX (malloc.h)
+    except (OSError, AttributeError, TypeError):
+        pass
+
+
 def main() -> None:
+    light_malloc()
     req = json.loads(sys.stdin.read())
     limit, cap = int(req["limit"]), int(req.get("cell_chars", 4000))
     try:

@@ -4,7 +4,7 @@ import { request } from './http'
 import { ApiError } from '../api'
 import type { VocabItem } from './vocabComplete'
 
-export interface SearchToken { start: number; end: number; text: string; role: 'class' | 'relation' | 'attribute' | 'value' | 'number' | 'operator' | 'text' | 'stop' | 'unknown'; use: 'root' | 'step' | 'filter' | 'column' | 'unlinked' | null; iri: string | null; label: string | null }
+export interface SearchToken { start: number; end: number; /** L71 : positions UTF-16 (chaînes JavaScript) */ start_utf16?: number; end_utf16?: number; text: string; role: 'class' | 'relation' | 'attribute' | 'value' | 'number' | 'operator' | 'text' | 'stop' | 'unknown'; use: 'root' | 'step' | 'filter' | 'column' | 'unlinked' | null; iri: string | null; label: string | null }
 export interface IndividualChoice { text: string; key: string; class: string; candidates: { iri: string; label: string }[] }
 export interface SearchAnalysis<G = unknown, R = unknown> {
   /** L75 : classes dont des individus lèveraient un repli sur du texte ; ambiguïtés à trancher (jamais devinées) */

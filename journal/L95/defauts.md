@@ -1,0 +1,8 @@
+# L95 : défauts relevés (hors correctifs du lot)
+
+| Fichier:ligne | Constat | Gravité | Suite |
+|---|---|---|---|
+| `backend/ontoforge/queries/search.py:692` (branche `relation`, `Step(..., negated=neg)` puis filtre de valeurs sur `nv`) | « Model without made by renault » (négation `without` / `sans` devant une relation suivie de valeurs) : le pas est nié, puis le filtre des valeurs porte sur la variable niée ; `validate_structure` refuse (« Filtre sur la variable niée ») et la barre rend une note `analysis_error` sans requête. Existait avant L95 (vérifié sur 9823fec). La forme juste serait une condition liée niée (`related`, `negate`) dans `logic`. | moyenne (la phrase n'aboutit pas, aucune donnée fausse) | à trancher par Jerem : lot dédié |
+| `backend/ontoforge/queries/search.py:59` (`_NEG`) | « not » n'est pas un mot de négation (seuls `without` / `sans`) : « Model not made by renault » est lu sans négation, « not » restant « non reconnu » (note `result_widened`). | faible | à trancher par Jerem |
+| `frontend/src/screens/queries/SearchBar.tsx` (`Reading`, avant L95) | positions en points de code (`start`) appliquées à une chaîne JavaScript (UTF-16) : décalage après un émoji ou un caractère hors plan de base. Corrigé dans le lot (positions `start_utf16` quand l'API les donne). | faible | corrigé |
+| `backend/ontoforge/queries/search.py` (`_value_groups`) | une valeur inconnue de plusieurs mots contenant un mot vide (« Renault Trucks de France » : « renault trucks » cherché, « france » non reconnu) est coupée au mot vide : seuls les mots avant lui forment la valeur. Existait avant L95. | faible | à trancher par Jerem |

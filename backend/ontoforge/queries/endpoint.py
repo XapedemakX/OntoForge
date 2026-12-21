@@ -30,6 +30,11 @@ class EndpointError(Exception):
         self.code = code or qgi_code(status)   # L74 : code d'erreur QGI (events.schema.json, $defs/error)
 
 
+class CappedError(EndpointError):
+    """L95 : le fils du triplestore local s'est arrêté sur un plafond (mémoire ou CPU) : la requête peut être allégée (paquets plus
+    petits) par l'appelant, qui sait le faire (``akinator_load``)."""
+
+
 def qgi_code(status: int) -> str:
     """Code QGI par défaut d'un statut HTTP (L74, contrat du proxy d'exécution : qgi/contracts/host-proxy.md)."""
     return {403: "read-only", 404: "not-configured", 409: "not-configured", 413: "too-large", 422: "invalid-query", 429: "rate-limited",

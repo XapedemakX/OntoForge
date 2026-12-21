@@ -551,6 +551,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     break
     if root_c is None:
         a.note("no_class")
+        _extend_labels(toks, sg)
         _finish(a, toks, M)
         return a
     root = Root(var=nl._var_for(root_c, taken), class_iri=root_c)
@@ -869,6 +870,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
         select = [SelectItem(var=v) for v, _ in placed if v not in {s.to_var for s in steps if s.negated}] + select
     a.guided = GuidedQuery(root=root, steps=steps, filters=filters, select=select, limit=limit, logic=a.mixed)
     a.sparql = to_sparql(a.guided, sg, sg.prefixes)
+    _extend_labels(toks, sg)
     _finish(a, toks, M)
     return a
 
@@ -1180,6 +1182,48 @@ def _range(p: str, vk: str, lo: Optional[str], hi: Optional[str]) -> QFilter:
     return QFilter(var="_", kind="number_range", property_iri=p, value=lo, value2=hi)
 
 
+def _extend_labels(toks: list[_Tok], v: Vocabulary) -> None:
+    """L95 (D-L95-02) : affichage seulement, après l'analyse. Les mots vides font partie du libellé d'une entité (« made BY », « fabriqué
+    PAR », « has model ») mais pas de sa clé d'index (``_key`` les retire) : la correspondance ne couvrait que « made ». Chaque suite de
+    jetons d'une même entité (même rôle, même IRI) est prolongée, à gauche et à droite, par les mots vides voisins encore libres qui
+    continuent un de ses termes (libellés, nom local découpé, libellés alternatifs, libellé affiché), mot à mot (``stem``). La requête,
+    les notes et les autres jetons ne changent pas."""
+    n = len(toks)
+    i = 0
+    while i < n:
+        t = toks[i]
+        if t.iri is None or t.role not in ("class", "relation", "attribute", "value"):
+            i += 1
+            continue
+        e = i
+        while e + 1 < n and toks[e + 1].iri == t.iri and toks[e + 1].role == t.role:
+            e += 1
+        run = [stem(toks[x].text) for x in range(i, e + 1)]
+        ent = v.entity(t.iri)
+        terms = list(dict.fromkeys([*(v.terms(ent) if ent else []), *([t.label] if t.label else [])]))
+        best = (0, 0)
+        for term in terms:
+            sw = [stem(w) for w in _split_words(term)]
+            for p in range(0, len(sw) - len(run) + 1):
+                if sw[p:p + len(run)] != run:
+                    continue
+                r = 0
+                while p + len(run) + r < len(sw) and e + 1 + r < n and _free_stop(toks[e + 1 + r]) and stem(toks[e + 1 + r].text) == sw[p + len(run) + r]:
+                    r += 1
+                left = 0
+                while p - 1 - left >= 0 and i - 1 - left >= 0 and _free_stop(toks[i - 1 - left]) and stem(toks[i - 1 - left].text) == sw[p - 1 - left]:
+                    left += 1
+                if left + r > sum(best):
+                    best = (left, r)
+        for x in [*range(i - best[0], i), *range(e + 1, e + 1 + best[1])]:
+            toks[x].role, toks[x].iri, toks[x].label, toks[x].use, toks[x].group = t.role, t.iri, t.label, t.use, t.group
+        i = e + 1 + best[1]
+
+
+def _free_stop(t: _Tok) -> bool:
+    return t.kind == "word" and t.role == "stop" and t.use is None
+
+
 def _finish(a: Analysis, toks: list[_Tok], M: Optional[dict] = None) -> None:
     for t in toks:
         if t.role == "unknown":
@@ -1194,9 +1238,10 @@ def _finish(a: Analysis, toks: list[_Tok], M: Optional[dict] = None) -> None:
 
 
 def logic_tree(g: Optional[GuidedQuery], alts: list[tuple[QFilter, list[str], bool]]) -> Optional[GuidedQuery]:
-    """L69 : « Reprendre en phrase guidée » reconstruit l'arbre ET / OU : un filtre « l'une des valeurs » (REGEX en alternance ou
-    liste d'individus) devient un groupe OU de critères simples, chacun avec le même repli de casse et d'accents (`fold`).
-    Résultat identique (même ensemble de lignes) ; None s'il n'y a aucun OU (la requête guidée linéaire suffit)."""
+    """L69 : « Reprendre en phrase guidée » reconstruit l'arbre ET / OU : un filtre « l'une des valeurs » en texte (REGEX en
+    alternance) devient un groupe OU de critères simples, chacun avec le même repli de casse et d'accents (`fold`). L95 (D-L95-01) :
+    une liste d'individus connus reste UN critère « est l'un de » (toutes les valeurs cochées), placé dans le groupe de la variable.
+    Résultat identique (même ensemble de lignes) ; None s'il n'y a ni OU ni liste d'individus (la requête guidée linéaire suffit)."""
     if g is None:
         return None
     logic: dict[str, Cond] = {var: grp.model_copy(deep=True) for var, grp in g.logic.items()}   # L87 : valeurs mixtes déjà en groupe OU
@@ -1208,7 +1253,11 @@ def logic_tree(g: Optional[GuidedQuery], alts: list[tuple[QFilter, list[str], bo
             alt = [Cond(type="filter", filter=QFilter(var=f.var, kind="equals" if src[1] else "text_contains", property_iri=f.property_iri,
                                                       value=tx, fold=True)) for tx in src[0]]
         elif f.kind == "in_values" and f.is_iri and len(f.values) > 1 and not f.negate:
-            alt = [Cond(type="filter", filter=f.model_copy(update={"values": [v]})) for v in f.values]
+            # L95 (D-L95-01) : des valeurs connues d'une même variable restent UN critère « est l'un de » (toutes cochées), jamais
+            # un OU de critères à une valeur ; le OU ne relie que des critères différents (connues OU texte, textes entre eux)
+            grp = logic.setdefault(f.var, Cond(type="group"))
+            grp.items.append(Cond(type="filter", filter=f.model_copy(update={"as_values": False})))
+            continue
         if not alt:
             keep.append(f)
             continue

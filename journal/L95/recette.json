@@ -1,0 +1,60 @@
+{
+ "text": "Model made by renault or toyota",
+ "marks": [
+  [
+   "Model",
+   "qs-tok qs-r-class qs-u-root"
+  ],
+  [
+   "made by",
+   "qs-tok qs-r-relation qs-u-step"
+  ],
+  [
+   "renault",
+   "qs-tok qs-r-value qs-u-filter qs-ind"
+  ],
+  [
+   "or",
+   "qs-tok qs-r-operator qs-u-filter"
+  ],
+  [
+   "toyota",
+   "qs-tok qs-r-value qs-u-filter qs-ind"
+  ]
+ ],
+ "groups": 1,
+ "checked": [
+  "Renault",
+  "Toyota"
+ ],
+ "ors": [],
+ "sentence": "I'm looking for Vehicle model ; that made by Brand where Brand is one of Renault, Toyota",
+ "code": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER((?brand IN (am:brand_renault, am:brand_toyota))) } LIMIT 200 ",
+ "guess": [
+  {
+   "cls": "Vehicle",
+   "state": "ok",
+   "err": ""
+  },
+  {
+   "cls": "Vehicle model",
+   "state": "ok",
+   "err": ""
+  },
+  {
+   "cls": "Repair order",
+   "state": "ok",
+   "err": ""
+  },
+  {
+   "cls": "Part",
+   "state": "ok",
+   "err": ""
+  },
+  {
+   "cls": "Mileage reading",
+   "state": "ok",
+   "err": ""
+  }
+ ]
+}

@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 from ..core.iris import RDF, RDFS, local_name
 from . import individuals as ind
 from .akinator import MAX_CANDIDATES, MAX_VALUES_PER_CELL, AkinatorError, Table
-from .endpoint import QueryResult
+from .endpoint import CappedError, QueryResult
 from .guided import _Terms, default_prefixes, valid_iri
 from .vocabulary import Vocabulary
 
@@ -31,6 +31,9 @@ MAX_ROWS = 200_000          # lignes (individu, propriété, valeur) au total
 DEADLINE_S = 25.0
 MAX_ATTRS, MAX_RELS, MAX_TARGETS = 12, 8, 3000
 LABEL_CHUNK = 150
+MIN_LABEL_CHUNK = 20
+# L95 (D-L95-03) : arrêt propre quand la source plafonne même les plus petits paquets (message clair, jamais le code brut du fils)
+TOO_HEAVY = "Chargement trop lourd pour la source (mémoire ou temps de calcul plafonnés) : choisissez une classe plus petite ou réessayez."
 
 
 def features(v: Vocabulary, cls: str) -> tuple[list[str], dict[str, str], list[str], list[str]]:
@@ -72,7 +75,10 @@ def _good_iri(x: Any) -> bool:
 def build_table(v: Vocabulary, cls: str, execute: Execute, lang: str) -> Table:
     """Table des individus de `cls` (sous-classes comprises). Lève ``AkinatorError`` (classe trop grande, source trop lourde) ou
     ``EndpointError`` (propagée par l'exécuteur)."""
-    cnt = execute(ind.count_query(v, cls), 1)
+    try:
+        cnt = execute(ind.count_query(v, cls), 1)
+    except CappedError:
+        raise AkinatorError(TOO_HEAVY, 503, "too_heavy") from None
     total = ind.count_from_rows(cnt.rows)
     if total is None:
         raise AkinatorError("Comptage des individus illisible.", 502, "source")
@@ -88,7 +94,13 @@ def build_table(v: Vocabulary, cls: str, execute: Execute, lang: str) -> Table:
     while off < total:
         if time.monotonic() - t0 > DEADLINE_S:
             raise AkinatorError("Chargement trop long : choisissez une classe plus petite.", 504, "too_heavy")
-        res = execute(page_query(v, cls, props, off, step), PAGE_ROWS)
+        try:
+            res = execute(page_query(v, cls, props, off, step), PAGE_ROWS)
+        except CappedError:   # L95 : paquet plus petit, puis arrêt propre
+            if step <= MIN_PAGE:
+                raise AkinatorError(TOO_HEAVY, 503, "too_heavy") from None
+            step //= 2
+            continue
         if res.truncated:
             if step <= MIN_PAGE:
                 raise AkinatorError("Les individus ont trop de valeurs : choisissez une classe plus petite.", 413, "too_heavy")
@@ -135,10 +147,20 @@ def build_table(v: Vocabulary, cls: str, execute: Execute, lang: str) -> Table:
                     for tc in e.get("targets", [])[:3]:
                         tprops += [x for x in ind.label_props(v, tc) if x not in tprops]
         tprops = tprops[:12]
-        for i in range(0, len(targets), LABEL_CHUNK):
-            res = execute(labels_query(v, targets[i:i + LABEL_CHUNK], tprops), PAGE_ROWS)
+        i, chunk = 0, LABEL_CHUNK
+        while i < len(targets):
+            if time.monotonic() - t0 > DEADLINE_S:
+                break   # libellés des cibles : facultatifs (le nom local reste affiché), jamais une erreur
+            try:
+                res = execute(labels_query(v, targets[i:i + chunk], tprops), PAGE_ROWS)
+            except CappedError:   # L95 : paquet plus petit ; au plus petit, les cibles restantes gardent leur nom local
+                if chunk <= MIN_LABEL_CHUNK:
+                    break
+                chunk //= 2
+                continue
             for it in ind.parse_rows(res.rows):
                 labels[it["iri"]] = v.item_label(it)
+            i += chunk
     return Table(cands, kinds, labels)
 
 

@@ -2,6 +2,10 @@
 
 Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## @qgi/core and @qgi/ui (L95, Dec 2026) {#core-l95}
+
+Parity with the Python reference (D-L95-01, D-L95-02): `logicTree` (`parse.ts`) keeps an `in_values` of several known individuals as ONE criterion of the variable's group (`as_values` false), instead of an OR of one-value criteria; `extendLabels` (`parse.ts`, after the analysis) gives the stop words that continue a label ("made BY") the entity's role. `@qgi/ui`: `reading.ts::readingSpans`, the sentence reading (`SearchMode.tsx`) highlights a multi-word label as one piece. Fixtures regenerated (`free-sentences`, `individuals`), `compare_ts_py.mjs`: 0 unexpected difference. Contracts unchanged (tokens and tree keep the same shape).
+
 ## @qgi/core (L89, Dec 2026) {#core-l89}
 
 Parity with the Python reference after fixes SEC-L87-01, SEC-L87-02 and SEC-L87-04: `accentRegex` (`text.ts`) merges each run of separators into one element; `Terms.string` (`tree.ts`) writes "u" / "U" after a backslash (and the hex digits that follow) as `\u00XX`; `textFilter` and the quoted value (`parse.ts`) bound values to `MAX_LOGIC_VALUE` (`result_widened` note, "equals" refused); `nameProp` breaks distance ties by IRI order. Fixtures regenerated, `compare_ts_py.mjs`: 0 unexpected difference. Contracts unchanged (no new note code).

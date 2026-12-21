@@ -2,6 +2,10 @@
 
 Versions des paquets `@qgi/core` et `@qgi/ui` (noms À CONFIRMER, D-L72-01, D-L83-01) et des contrats (`contract_version`). Règle de version : [ARCHITECTURE.md](ARCHITECTURE.md#versions). Journal d'OntoForge : `docs/guide/CHANGELOG.md`.
 
+## @qgi/core et @qgi/ui (L95, déc. 2026) {#core-l95}
+
+Parité avec la référence Python (D-L95-01, D-L95-02) : `logicTree` (`parse.ts`) garde un `in_values` de plusieurs individus connus en UN critère du groupe de la variable (`as_values` faux), au lieu d'un OU de critères à une valeur ; `extendLabels` (`parse.ts`, après l'analyse) donne aux mots vides qui continuent un libellé (« made BY ») le rôle de l'entité. `@qgi/ui` : `reading.ts::readingSpans`, la lecture de la phrase (`SearchMode.tsx`) surligne un libellé de plusieurs mots d'un seul tenant. Fixtures régénérées (`free-sentences`, `individuals`), `compare_ts_py.mjs` : 0 écart non attendu. Contrats inchangés (jetons et arbre ont la même forme).
+
 ## @qgi/core (L89, déc. 2026) {#core-l89}
 
 Parité avec la référence Python après les correctifs SEC-L87-01, SEC-L87-02 et SEC-L87-04 : `accentRegex` (`text.ts`) fusionne chaque suite de séparateurs en un élément ; `Terms.string` (`tree.ts`) écrit « u » / « U » derrière un antislash (et les chiffres hexadécimaux suivants) en `\u00XX` ; `textFilter` et la valeur entre guillemets (`parse.ts`) bornent les valeurs à `MAX_LOGIC_VALUE` (note `result_widened`, « égal à » refusé) ; `nameProp` départage à distance égale par l'ordre de l'IRI. Fixtures régénérées, `compare_ts_py.mjs` : 0 écart non attendu. Contrats inchangés (aucun nouveau code de note).
