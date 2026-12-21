@@ -1,0 +1,55 @@
+{
+ "partof": [
+  [
+   "Part",
+   "qs-tok qs-r-class qs-u-root"
+  ],
+  [
+   "part of",
+   "qs-tok qs-r-relation qs-u-step"
+  ]
+ ],
+ "ignored": [
+  [
+   "Model",
+   "qs-tok qs-r-class qs-u-root"
+  ],
+  [
+   "made by",
+   "qs-tok qs-r-relation qs-u-step"
+  ],
+  [
+   "renault",
+   "qs-tok qs-r-value qs-u-filter qs-ind"
+  ],
+  [
+   "not",
+   "qs-tok qs-r-unknown"
+  ],
+  [
+   "toyota",
+   "qs-tok qs-r-unknown"
+  ]
+ ],
+ "notes": "Run Go to guided search Live results Delay after typing 100 ms Refresh individuals Source: Local triplestore (test) Recognised words are coloured; the generated SPARQL query is shown on the right and stays editable. Model made by renault not toyota Words not recognised: not toyota Try: Brand Combustion vehicle Customer Diagnostic trouble code Electric motor Electric vehicle “renault” recognised as an individual: Renault. Not taken into account: not, toyota. The result may be wider than the question. Tick “Live results” or press Enter to run the query. SPARQL Continue as guided sentence Open in the editor 1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . VALUES ?brand { am:brand_renault } } LIMIT 200 ",
+ "neg": [
+  [
+   "Model",
+   "qs-tok qs-r-class qs-u-root"
+  ],
+  [
+   "not",
+   "qs-tok qs-r-operator qs-u-filter"
+  ],
+  [
+   "made by",
+   "qs-tok qs-r-relation qs-u-step"
+  ],
+  [
+   "renault",
+   "qs-tok qs-r-value qs-u-filter qs-ind"
+  ]
+ ],
+ "sentence": "I'm looking for Vehicle model where no link made by Brand (Brand is one of Renault)",
+ "code": "1 2 3 4 5 6 7 8 9 10 11 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel WHERE { ?vehicleModel a am:VehicleModel . FILTER(NOT EXISTS { ?vehicleModel am:madeBy ?brand_1 . ?brand_1 a am:Brand . FILTER((?brand_1 IN (am:brand_renault))) }) } LIMIT 200 "
+}

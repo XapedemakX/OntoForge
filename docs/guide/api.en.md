@@ -60,6 +60,7 @@ The examples below are real responses (backend started with `ONTOFORGE_LLM_PROVI
 | POST / GET | `/api/projects/{pid}/presence` · `/activity` | account presence, activity log (L40) |
 | GET / POST / DELETE | `/api/admin/accounts`, `/api/admin/audit` | account administration, administrators only (L42) |
 | POST / PUT | `/api/auth/password` · `/api/auth/preferences` | change your password, pick your language (L42) |
+| | | other routes: [Other routes](#autres-routes) |
 
 ## System {#systeme}
 
@@ -1191,7 +1192,7 @@ Exact contracts: `docs/CONTRACTS.md` §21 (sessions, glossary, queue, stream), �
 | Workshop, sessions, pen | `GET /`, `POST /sessions`, `PUT\|DELETE /sessions/{sid}`, `GET /sessions/{sid}/projection`, `POST\|DELETE /scribe`, `GET /events` (SSE stream or `poll=1`), `PUT /settings` (AI and AI-excluded levels: owner only, 403 `ai_owner_only`; classification levels: scribe), `GET /coverage` |
 | Glossary, questions, open points | `POST /glossary`, `PUT\|DELETE /glossary/{id}`, `POST /glossary/{id}/promote`, `…/promote-candidate`, `…/disagreement`; `POST /questions`, `POST /open-points` (and `PUT\|DELETE …/{id}`) |
 | Wall | `GET /board`, `GET /board/timeline`, `POST /board/notes`, `PUT\|DELETE /board/notes/{id}`, `…/accept`, `…/reject`, `…/to-item`, `POST /board/groups`, `…/to-term`, `POST /board/links`, `PUT\|DELETE /board/links/{id}`, `…/to-relation`, `POST /board/dots`, `DELETE /board/dots/{id}` |
-| Rule sheet | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST\|DELETE /rules/{id}/terms`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
+| Rule sheet | `POST /rules`, `PUT\|DELETE /rules/{id}`, `POST /rules/validate`, `POST /rules/{id}/terms`, `DELETE /rules/{id}/terms/{term}`, `GET /rules/{id}/rulecard`, `GET /rules/rulecards`, `GET /rules/{id}/draft`, `GET /rules/drafts` |
 | Source matrix | `POST /data-sources`, `PUT\|DELETE /data-sources/{id}`, `GET /data-sources/matrix` |
 | Reported disagreements | `GET\|POST /disagreements`, `PUT\|DELETE /disagreements/{id}` |
 | Participant proposals | `GET\|POST /inbox`, `POST /inbox/{id}/accept\|reject`, `DELETE /inbox/{id}` |
@@ -1229,3 +1230,66 @@ Word (.docx) and PDF documents of the Data Therapy workshop. Read access for any
 If renders are already running, 503 with `Retry-After: 5` (retry). No `lang`: the template language, otherwise the interface language. Example: `curl -OJ -b cookies.txt "http://localhost:8088/api/projects/workshop/workshop/exports/rules/r-1a2b3c4d?format=pdf&lang=en"`.
 
 The logo is never kept as received: the format is read from the content (not from the name or the declared type), the image is decoded then re-encoded as a PNG (800 pixels at most, no metadata, no extra bytes); an SVG is rebuilt from a list of allowed elements (no script, style, image, `use`, `foreignObject`, external reference or entity) and rasterised once. Google Docs: no API, the .docx imports through File > Open > Upload.
+
+## Other routes (L16 to L96) {#autres-routes}
+
+Routes not detailed above. Full bodies and responses are in `/openapi.json` and `docs/CONTRACTS.md`.
+
+### Sign-in, flags, instance configuration {#connexion-drapeaux}
+
+| Method | Path | Role |
+|---|---|---|
+| POST | `/api/auth/login` · `/api/auth/logout` | open (`{username, password}`, 401 `bad_credentials`, 429 `rate_limited`) or close the session |
+| GET | `/api/features/akinator` · `/api/features/krakie-unique` | `{enabled}`: guessing game (`ONTOFORGE_AKINATOR`) and single Krakie (`ONTOFORGE_KRAKIE_UNIQUE`), on by default, turned off by `0`, `false`, `no` or `off` |
+| GET | `/api/admin/query-config` | admin: state of the instance query configuration (source, queries, endpoints without secrets, warnings) |
+| POST | `/api/admin/query-config/reload` | admin: hot reload of that file |
+
+### Project, archive, versions, reasoning {#projet-autres}
+
+| Method | Path | Role |
+|---|---|---|
+| POST | `/api/projects/import-krk` | 201, creates a new project from a `.krk` archive (multipart `file`, `workshop`, `local_data`) |
+| GET | `/api/projects/{pid}/export.krk` | project archive |
+| PUT | `/api/projects/{pid}/mapping-options` | `{ascii_names?, name_lang?}` (L64) |
+| POST | `/api/projects/{pid}/reason` | HermiT: `{reasoner: "hermit", timeout?}`; 501 without Java or owlready2 |
+| GET | `/api/standards` | version reference (W3C, Neo4j, Curiosity.Library) |
+| GET / PUT | `/api/projects/{pid}/versions` · GET `…/versions/check` | project target versions and gaps with the reference |
+| GET | `/api/projects/{pid}/files` · `/files/{path}` | project files, as seen by the file editor |
+| POST | `/api/projects/{pid}/files/validate` · `/files/diff` | `{path, content}`: diagnostics, preview of changes |
+| PUT | `/api/projects/{pid}/files/{path}` | `{content, base_etag?, force?}`: apply; generated files are read-only (403) |
+| GET | `/api/projects/{pid}/generate/{target}/ogs` | OGS export, see [Generation](#generation) |
+
+### Assistant: shapes and documents {#assistant-documents}
+
+| Method | Path | Role |
+|---|---|---|
+| POST | `/api/assistant/shapes/apply` | `{project_id, patches, label?}`: apply proposed shape fixes (undoable) |
+| GET | `/api/assistant/document/demo?lang=` | demo document |
+| POST | `/api/assistant/document/upload` | reads a `.txt`, `.md` or `.pdf` (native text); no network call |
+| POST | `/api/assistant/document/estimate` | `{document, provider_id?, project_id?}`: number of calls and size sent; sends nothing |
+| POST | `/api/assistant/document/draft` | `{project_id, document, provider_id?, confirm_hosted?}`: traceable draft; nothing is applied |
+
+### Querying: search, individuals, predefined, local triplestore {#requetage-autres}
+
+| Method | Path | Role |
+|---|---|---|
+| GET | `/api/projects/{pid}/query/options` | values known from the ontology, no endpoint (`local=true`: also the local triplestore) |
+| GET | `/api/projects/{pid}/query/search/vocab` | autocomplete vocabulary (`glossary=true`: workshop terms) |
+| POST | `/api/projects/{pid}/query/search/parse` · `/search/live` | `{text (300 characters max), lang?, endpoint_id? \| endpoint?, picks?, refresh_individuals?}`: parse only, or parse then read-only run (200 rows, 3 s; error in `run_error`) |
+| GET / POST | `/api/projects/{pid}/query/individuals` | individuals of a class on demand (`class`, `q`, `limit` 1 to 50, L75) |
+| POST | `/api/projects/{pid}/query/akinator/step` | guessing game: next question (404 when the flag is off) |
+| POST | `/api/projects/{pid}/query/endpoint-test` | `ASK {}` on a temporary endpoint, not saved |
+| GET | `/api/projects/{pid}/query/endpoints` | named endpoints of the instance configuration (no URL) |
+| GET | `/api/projects/{pid}/query/predefined` | visible predefined queries (without the SPARQL) |
+| POST | `/api/projects/{pid}/query/predefined/{qid}/run` | `{values?, endpoint?, limit?, lang?}`: run, parameters bound by the server |
+| GET | `/api/projects/{pid}/query/qgi-config` | configuration of the QGI component in proxy mode |
+| GET | `/api/projects/{pid}/store/stats` | local triplestore: content and limits |
+| POST | `/api/projects/{pid}/store/load` | multipart `file?` or `sample?`, `inference?` (`none`, `rdfs`, `owlrl`, `both`) |
+| DELETE | `/api/projects/{pid}/store` | empties the triplestore |
+| POST | `/api/projects/{pid}/store/validate` | SHACL validation of individuals and data |
+
+Since L96, `search/parse` understands negation before a relation followed by values ("sans", "pas", "non", "without", "not") and reads a word that is both a class and a value according to what the relation expects (`backend/ontoforge/queries/search.py`).
+
+### Workshop: taking over items {#atelier-autres}
+
+`POST /api/projects/{pid}/workshop/sessions/{sid}/attach-orphans` (scribe): attaches to the session the items with no origin session, all or `{ids}` (L63).

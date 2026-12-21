@@ -58,11 +58,19 @@ Les appels à l'API Curiosity.Library qui n'ont pas été confirmés dans une do
 
 La compilation réelle n'est pas faite en CI (D-L21-03) : `tools/dotnet/check-curiosity.ps1` (Windows, SDK .NET 8, accès nuget.org) compile un export zip contre le vrai paquet `Curiosity.Library` et liste les erreurs, qui servent à lever les `À VÉRIFIER`.
 
+Nœuds de référence (L64, L66) : pour un type qui porte `reference_values` (liste fermée issue d'`owl:oneOf` ou de `sh:in`), `Connector.cs` précharge les nœuds ; pour une liste ouverte (`reference_of` sans valeurs), le README décrit le contrat de données. Quand `mapping_options.ascii_names` est vrai, les noms générés sont translittérés en ASCII (`core/names.py`, chapitre [03](03-modele-interne.md#project)).
+
 ## Neo4j {#neo4j}
 
 `backend/ontoforge/targets/neo4j.py` : un modèle intermédiaire `_Model` (versions, capacités, préfixe Cypher), puis `schema.cypher` (contraintes d'unicité, de clé, d'existence, de type, index ; ce qui demande l'édition Enterprise est commenté), `ingest.cypher` (modèles `MERGE` par type et par relation, conversions de type par `PG_TO_CYPHER_CAST` du profil), `validation.cypher` (une requête de détection par `Validation`, `_validation`), les matérialisations (`_materialization` : fermeture transitive, chaîne, super-propriété…), `model.mmd` et le README. `quote` échappe un identifiant par accents graves s'il n'est pas un identifiant simple ou s'il est réservé (`_RESERVED`) ; `literal` écrit une valeur Cypher. La propriété IRI est retrouvée par le marqueur `IRI_MARKER` (`urn:ontoforge:iri`, D-L4-02), jamais par son nom.
 
 La validation réelle se fait par import manuel dans Neo4j (D-L21-03) ; pas de testcontainers.
+
+## Export Neo4j OGS {#ogs}
+
+`GET /api/projects/{pid}/generate/neo4j/ogs` (`backend/ontoforge/api/analysis.py::generate_ogs`, L78, D-L78-01) produit un document Neo4j Ontology Graph Specification, en plus du DDL Cypher qu'il ne remplace pas. Paramètres : `format` (`yaml` par défaut, ou `json`), `perimeter`, `lang`, `model_version` (64 caractères au plus, `1` par défaut). Une autre cible que `neo4j` ou un autre format donne 422, un document de plus de 16 Mo donne 413. La route est en lecture seule : ni projet ni historique de génération, ouverte au lecteur.
+
+Le code est dans `backend/ontoforge/targets/ogs.py` : `export(pg, fmt, lang, model_version)` renvoie `{format, filename, spec_version, content, warnings, stats}`. Le document est construit en structures Python puis sérialisé par `yaml.safe_dump` ou `json.dumps` ; les chaînes de l'ontologie sont nettoyées et les tailles bornées (`LIMITS`). La version visée de la spécification est `3.0.0` (`OGS_SPEC_VERSION`, À VÉRIFIER). Schéma JSON : `targets/ogs_schema.json` ; tests : `backend/tests/test_l78_ogs.py`.
 
 ## GraphQL {#graphql}
 

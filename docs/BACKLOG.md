@@ -1,5 +1,7 @@
 # Backlog OntoForge — itération 1 (mar. 3 nov. 19 h) et itération 2 (ven. 6 nov.)
 
+> Document historique (itérations 1 et 2) : les états « absent » ou « rouge » ne sont plus vrais. État courant : `docs/guide/CHANGELOG.md`. La section « À prioriser » reste ouverte.
+
 Priorisation **MoSCoW** (D-022, D-032) :
 - **Must** = **itération 1, mardi soir** (resserré) — c'est ce que Jerem recette avec `docker compose up` ;
 - **Should** = **itération 2, vendredi** — complète le « concret » des 5 points de docs/PLAN.md ;

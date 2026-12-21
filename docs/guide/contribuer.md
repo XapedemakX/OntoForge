@@ -18,7 +18,7 @@ OntoForge est construit par une équipe d'agents Claude qui s'auto-valident, sou
 
 La liste complète des agents, dont `web` (webmaster), `cm` (community manager) et `edito` (éditorialiste) du lot L54, est dans `docs/TEAM.md`. Le site vitrine (`site/`) et les textes de communication (`docs/editorial/`) sont décrits dans `lots/L54.md`.
 
-Modèles : Sonnet par défaut, Opus pour le design et les revues sémantiques, Haiku pour exécuter la recette. Quatre agents en parallèle au maximum (`docs/PLAN-IT2.md`).
+Modèles (chaque fiche d'agent porte un champ `model` obligatoire, sinon l'agent hérite du modèle de la session) : Haiku pour le mécanique (publication GitHub, Salle des agents, relance de recettes, doc-ok simple), Sonnet par défaut, Opus seulement pour les relectures sémantiques W3C sensibles et le design visuel (`docs/TEAM.md`). Quatre agents en parallèle au maximum.
 
 ## 2. Le cycle d'un lot {#le-cycle-d-un-lot}
 
@@ -74,14 +74,14 @@ Au minimum : au démarrage, à chaque verdict de revue (avec `to` = pilote), à 
 
 ## 6. Skills {#skills}
 
-Un skill (`skills/<nom>/SKILL.md`, frontmatter `name` / `description`) est une méthode réutilisable maintenue par son agent à chaque lot. Il garde ce que le projet a appris, hors du contexte d'OntoForge autant que possible. Les relecteurs y reportent leurs remarques (ligne `skill:` de la revue). État : 9 skills (transposition OWL → LPG, SHACL, conformité W3C, Curiosity, Neo4j, requêtes, conception rapide d'ontologies, pilotage d'équipe d'agents, découverte produit), plus `technical-documentation` (documentation d'un logiciel construit par une équipe d'agents).
+Un skill (`skills/<nom>/SKILL.md`, frontmatter `name` / `description`) est une méthode réutilisable maintenue par son agent à chaque lot. Il garde ce que le projet a appris, hors du contexte d'OntoForge autant que possible. Les relecteurs y reportent leurs remarques (ligne `skill:` de la revue). État au 21 décembre 2026 : 22 skills dans `skills/`, inventoriés dans `docs/skills-inventaire.md`.
 
 ## 7. Travailler sur le code {#travailler-sur-le-code}
 
 ```bash
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 ONTOFORGE_LLM_PROVIDER=mock uvicorn ontoforge.main:app --port 8000   # API sur :8000, /docs
-pytest -q                                                             # 462 tests (3 nov. 2026)
+pytest -q                                                             # 3901 tests collectés le 21 déc. 2026
 cd ../frontend && npm install && npm run dev                          # http://localhost:5173, proxy /api → :8000
 npm run build                                                         # doit rester vert
 ```
@@ -117,7 +117,7 @@ tools/git/publish.sh "Lot L22 : éditeur de fichiers" --push   # idem puis git p
 Le script :
 
 1. exporte l'état committé du dépôt de travail (`git archive HEAD` : les modifications non commitées ne partent pas) ;
-2. exclut `ref/`, `journal/L18/video/` et tout `*.whl` ;
+2. exclut `ref/`, `journal/L18/video/`, `journal/securite/`, tout `*.whl` et le contenu de `dist/windows/` sauf son `LISEZMOI.md` (refus s'il reste un pointeur Git LFS ailleurs) ;
 3. cherche des secrets dans ce qui va partir : motifs `sk-ant-`, `AIza`, `AQ.Ab`, `ghp_`, `nvapi-`, `-----BEGIN`, fichiers `.env` (le modèle `.env.example` est permis) et `settings.json` contenant `api_key`. Il s'arrête sans rien committer s'il trouve une clé qui n'est pas un exemple de test connu (liste `KNOWN_EXAMPLES` dans le script) ;
 4. remplace le contenu du clone (sauf `.git`) et committe ;
 5. ne pousse que si `--push` est passé.
@@ -135,7 +135,9 @@ Le workflow `.github/workflows/ci.yml` ne demande aucun secret :
 | Job | Déclencheur | Contenu |
 |---|---|---|
 | `backend` | push sur `main`, pull request | Python 3.12, `pip install -e "backend[dev]"`, `pytest -q` (fournisseur `mock`, aucun réseau) |
-| `frontend` | idem | Node 22, `npm ci`, `npm run build` (`frontend/package-lock.json` est obligatoire) |
+| `frontend` | idem | Node 22, `npm ci`, `npm run build` (`frontend/package-lock.json` est obligatoire), `npm test` |
+| `audit-dependances` | idem | `pip-audit` sur `backend/constraints.txt` (bloquant) ; dépendances de développement signalées seulement |
+| `qgi-core` | idem | `qgi/` : `npm ci`, `npm test`, `npm run size` |
 | `recettes` | lancement manuel (`workflow_dispatch`, case « recettes ») | Playwright et Chromium installés dans la CI, `tools/recette/e2e_ui.mjs` et `e2e_api.py` |
 
 Les actions sont épinglées par SHA de commit (version en commentaire) ; caches pip et npm activés. Neo4j et Curiosity ne sont pas testés en CI : Jerem valide les fichiers générés à la main (D-L21-03).

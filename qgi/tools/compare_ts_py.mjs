@@ -116,6 +116,25 @@ export function individualSentences(n, seed) {
   return out
 }
 
+/** L96 : négations (place, langue, valeurs connues ou non, critères de nombre), mot classe / individu, libellés entiers. */
+export function negationSentences(n, seed) {
+  const r = rng(seed)
+  const pick = (xs) => xs[Math.floor(r() * xs.length)]
+  const items = ['renault', 'toyota', 'engine'].map((k) => ({ iri: `https://w3id.org/ontoforge/automaint#brand_${k}`, labels: { en: k[0].toUpperCase() + k.slice(1) } }))
+  const set = (complete) => ({ 'https://w3id.org/ontoforge/automaint#Brand': { items, total: complete ? 3 : 25000, complete } })
+  const NEGS = ['not', 'without', 'sans', 'pas', 'non', 'which is not', 'qui ne sont pas', "qui n'ont pas de", 'not the', '']
+  const SUBJ = ['Model', 'Vehicle', 'vehicle without vehicle model', 'modèles', 'Part', 'Repair order', 'Brand', 'customer', '']
+  const PRED = ['made by', 'brand', 'marque', 'fabriqués par', 'part of', 'has engine', 'assigned to', 'mileage', 'vehicle model', 'mileage value more than', 'registration number']
+  const VAL = ['renault', 'renault or toyota', 'renault or zorglub', 'zorglub or blurp', 'engine', 'renault or engine', '"renault"', '= "AB 1"', '1000', 'vehicle', 'brand', 'engine works', '']
+  const out = []
+  for (let k = 0; k < n; k++) {
+    let t = [pick(SUBJ), pick(NEGS), pick(PRED), r() < 0.2 ? pick(NEGS) : '', pick(VAL), r() < 0.5 ? `${pick(NEGS)} ${pick(PRED)} ${pick(VAL)}` : ''].filter(Boolean).join(' ')
+    if (r() < 0.15) t = perturb(r, t)
+    out.push([t, r() < 0.5 ? 'en' : 'fr', r() < 0.15 ? undefined : set(r() < 0.8), undefined])
+  }
+  return out
+}
+
 // ------------------------------------------------------------------------------------------ comparaisons
 
 const canon = (x) => JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? Number(v)
@@ -347,6 +366,7 @@ async function main() {
   const report = {
     sentences: await compareSentences(py, sentences(n, seed), vocab),
     individuals: await compareSentences(py, individualSentences(Math.ceil(n / 2), seed + 3), vocab),
+    negations: await compareSentences(py, negationSentences(n, seed + 5), vocab),
     trees: await compareTrees(py, Math.ceil(n / 3), seed + 1, vocab),
     bind: await compareBind(py, vocab),
     check: await compareCheck(py, Math.ceil(n / 3), seed + 2, vocab),
@@ -354,7 +374,7 @@ async function main() {
   }
   if (process.argv.includes('--unicode')) report.unicode = await compareUnicode(py)
   py.stop()
-  const all = [...report.sentences, ...report.individuals, ...report.trees, ...report.bind, ...report.check, ...report.guard]
+  const all = [...report.sentences, ...report.individuals, ...report.negations, ...report.trees, ...report.bind, ...report.check, ...report.guard]
   const total = all.filter((d) => !d.expected).length
   const known = all.length - total
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 1))

@@ -80,7 +80,7 @@ The read-only helpers `OntoModel.label`, `OntoModel.ancestors`, `OntoModel.child
 | Field | Content |
 |---|---|
 | `target` | `curiosity` or `neo4j` (`Target`) |
-| `node_types` | name → `NodeType` (`labels[0]` = main label, only one for Curiosity; `source` = merged OWL classes; `key`; `discriminator` for flattened inheritance; `icon` since D-L9-02) |
+| `node_types` | name → `NodeType` (`labels[0]` = main label, only one for Curiosity; `source` = merged OWL classes; `key`; `discriminator` for flattened inheritance; `icon` since D-L9-02); `reference_values` (closed list loaded as reference nodes, L64) and `reference_of` (source data property, L66) |
 | `edge_types` | list of `EdgeType`; `from_` has the JSON alias `from`; `reverse` always set for Curiosity; `properties` always empty for Curiosity; `derived` for a materialized edge |
 | `validations` | what becomes application-side checking (`ValidationKind`: cardinality, existence, disjointness…) |
 | `materializations` | transitive closures, chains, super-properties, classification… (`MaterializationKind`) |
@@ -102,7 +102,7 @@ Conventions (D-L4-02, `docs/CONTRACTS.md` §3): the property carrying the origin
 
 ### Project {#project}
 
-`backend/ontoforge/core/project.py::Project`: `onto`, `shapes`, `decisions` (`{"curiosity": {...}, "neo4j": {...}}`), `view` (icons, positions and collapsed nodes of the graph editor, read by no generator), `perimeters`, `generations`, `target_versions` (L31), `business_maps` (L36a), `decision_notes`. Storage is described in chapter [13](13-projets-versions.en.md).
+`backend/ontoforge/core/project.py::Project`: `onto`, `shapes`, `decisions` (`{"curiosity": {...}, "neo4j": {...}}`), `view` (icons, positions and collapsed nodes of the graph editor, read by no generator), `perimeters`, `generations`, `target_versions` (L31), `business_maps` (L36a), `decision_notes`. Storage is described in chapter [13](13-projets-versions.en.md). It also has `workshop` (business workshop, L56, chapter [19](19-atelier-metier.en.md)) and `mapping_options` (L64, D-L64-01: `ascii_names`, false for an older project and true for a new one; `name_lang`, absent = `en`), changed through `PUT /api/projects/{pid}/mapping-options`.
 
 ## Serialization {#serialisation}
 

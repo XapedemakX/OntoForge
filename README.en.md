@@ -49,7 +49,7 @@ The trap sample is the test "trap" ontology. It exercises the 66 transposition r
 ## Repository layout
 | Folder | Contents |
 |---|---|
-| `backend/` | FastAPI API (`ontoforge/`), 1300+ tests (`cd backend && pytest -q`) |
+| `backend/` | FastAPI API (`ontoforge/`), 3900+ tests (`cd backend && pytest -q`) |
 | `frontend/` | React + TypeScript application |
 | `samples/` | Sample ontologies (automaint, trap) |
 | `docs/` | Plan, architecture, interface contracts, catalog of the 66 rules (`RULES.md`) |

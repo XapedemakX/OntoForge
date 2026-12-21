@@ -20,10 +20,11 @@ Sources lues : `backend/ontoforge/projects/store.py`, `backend/ontoforge/project
 | `releases.json`, `releases-undone.json` | `projects/releases.py` | versions publiées et versions annulées |
 | `triplestore/` | `localstore/store.py` | triplestore local (chapitre [10](10-triplestore-local.md)) |
 | `data.ttl` | `api/projects.py::create_project` | données d'un exemple chargé à la création |
+| `llm-custom.json` | `llmcustom/` | fournisseurs LLM par code du projet (chapitre [22](22-fournisseur-llm-code.md)) ; dans un `.krk`, exporté pour le propriétaire seulement (ou un administrateur), sans approbation ni activation |
 
 Seul `project.json` porte le modèle ; tout le reste est **annexe**, pour qu'un `PUT` de projet complet ne puisse ni réécrire les partages ni l'historique, et qu'une route de lecture n'écrive jamais `project.json` (L41).
 
-Identifiant de projet : `slugify(nom)` + 6 caractères hexadécimaux aléatoires (`new_id`) ; tout identifiant est validé par `ID_RE` (`^[a-z0-9][a-z0-9-]{0,80}$`) avant de construire un chemin, ce qui empêche de sortir du dossier des projets. Un `project.json` illisible est signalé au journal et ignoré par `list_projects`, sans casser la liste.
+Identifiant de projet : `slugify(nom)` + 6 caractères hexadécimaux aléatoires (`new_id`) ; tout identifiant est validé par `ID_RE` (`^[a-z0-9][a-z0-9-]{0,80}\Z`) avant de construire un chemin, ce qui empêche de sortir du dossier des projets. Un `project.json` illisible est signalé au journal et ignoré par `list_projects`, sans casser la liste.
 
 ## Écritures {#ecritures}
 

@@ -613,7 +613,8 @@ def test_l40_02_no_read_route_modifies_the_project_folder(users):
         url = _fill(template, pid)
         kw = {"json": {}} if method in ("POST", "PUT") else {}
         r = b.req(method, url, rev=None, **kw)
-        served += r.status_code < 500
+        no_reasoner = template.endswith("/reason") and r.status_code == 501 and "owlready2" in r.text   # extra « reasoner » facultatif
+        served += r.status_code < 500 or no_reasoner
         assert r.status_code != 403, (method, template, r.text)   # le lecteur a bien le droit : la route a été réellement atteinte
         assert _tree(pid) == before, f"{method} {template} a modifié le dossier du projet"
     assert served == len(reads) - 1

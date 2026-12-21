@@ -1,5 +1,7 @@
 # Plan OntoForge : itération 2 (vendredi 6 novembre 2026)
 
+> Document historique (plan de l'itération 2). Règle de modèles en vigueur : `docs/TEAM.md`.
+
 ## Décisions de Jerem (3 nov., 22h)
 - L'interface est remaniée autour du parcours Concevoir → Vérifier → Transposer → Générer, avec un tableau de bord par projet. Jerem valide les maquettes avant qu'on code.
 - Éditeur graphique interactif de type canvas + inspecteur (graphe au centre, inspecteur à droite, arbre repliable à gauche), synchronisé avec l'arbre et la saisie rapide.

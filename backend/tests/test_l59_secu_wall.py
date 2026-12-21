@@ -244,7 +244,12 @@ def provider_spy(monkeypatch):
     def no_net(*a, **k):
         raise AssertionError("aucun appel réseau")
     monkeypatch.setattr(httpx, "post", no_net)
-    monkeypatch.setattr(httpx.Client, "send", no_net)
+    from fastapi.testclient import TestClient
+    real_send = httpx.Client.send
+
+    def send(self, request, **k):   # le client de test (starlette sans httpx2) passe aussi par httpx : lui seul, en mémoire, est permis
+        return real_send(self, request, **k) if isinstance(self, TestClient) else no_net()
+    monkeypatch.setattr(httpx.Client, "send", send)
     return calls
 
 

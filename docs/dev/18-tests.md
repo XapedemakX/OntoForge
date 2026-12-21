@@ -2,7 +2,7 @@
 
 Comment OntoForge est testé : les tests du backend (pytest), l'oracle de la transposition, les tests Node du front, les recettes Playwright par lot qui prouvent un parcours de bout en bout, et les outils de captures de la documentation. Retour au [sommaire](README.md). Méthode générique : skill `recette-playwright-par-lot`.
 
-État vérifié le 23 novembre 2026 : de l'ordre de 1600 tests collectés par `pytest --collect-only` (venv Python 3.13.18 ; le nombre bouge à chaque chapitre ou test paramétré ajouté) ; `node --test` : 19 tests passent.
+État vérifié le 21 décembre 2026 (lot L96) : 3901 tests collectés par `pytest --collect-only` dans 139 fichiers `test_*.py` (venv Python 3.13.18) ; front : `npm test` passe 207 tests sur 207 (30 fichiers, Node 22.23.5). Les nombres bougent à chaque lot.
 
 ## 1. Rôle {#role}
 
@@ -16,7 +16,7 @@ Trois niveaux :
 
 | Chemin | Rôle |
 |---|---|
-| `backend/tests/conftest.py` | ajoute `backend/` au `sys.path`, coupe le limiteur de débit (`ONTOFORGE_RATE_LIMIT=0`), isole `ONTOFORGE_DATA` dans un dossier temporaire de session (seulement si la variable n'est pas déjà posée : `os.environ.setdefault`), fixture `samples_dir` |
+| `backend/tests/conftest.py` | ajoute `backend/` au `sys.path`, coupe le limiteur de débit (`ONTOFORGE_RATE_LIMIT=0`), importe `ontoforge.main` dans un environnement sans authentification ni mode public, isole `ONTOFORGE_DATA` dans un dossier temporaire (seulement si la variable n'est pas déjà posée : `os.environ.setdefault`), fixture `samples_dir` |
 | `backend/tests/fixtures/` | données de tests (`io/`, `shacl/`, `queries/`, `reasoner/`, `l48/`, profils figés `pg_*.json`) |
 | `samples/trap/expected-findings.yaml` | **oracle** : constats attendus (règle, sujet, sévérité, option recommandée par cible) et `must_not` |
 | `backend/tests/test_mapping_oracle.py` | rejoue l'oracle sur `samples/trap/trap.ttl` pour Curiosity et Neo4j |
@@ -24,6 +24,8 @@ Trois niveaux :
 | `frontend/tests/i18n_parity.test.mjs` | parité de `fr.json` et `en.json` : clés, espaces réservés `{x}`, valeurs non vides (DF-F08) |
 | `frontend/tests/http_detail.test.mjs` | lecture de `detail` (chaîne, liste, repli, code) de `lib/httpDetail.ts` |
 | `frontend/tests/api_clients.test.mjs` | garde-fous de code : clients API sans `fetch` ni `detail`, pas de message réseau en dur, évènements `ontoforge:*` avec récepteur, pas de getter mort, pages de `ORDER` existantes |
+| autres `frontend/tests/*.test.mjs` | logique pure par lot ou écran : atelier, recherche et phrase guidée (L65 à L69, L86, L87, L95), requêtes prédéfinies, individus, Devinette, OGS, « Krakie unique », fournisseur par code (L90, L93, L94), archive `.krk`, triplestore local |
+| `qgi/packages/core/test/`, `qgi/packages/ui/test/` | tests du cœur QGI et du composant `<qgi-view>` (`cd qgi && npm test`, job de CI `qgi-core`) |
 | `backend/tests/test_front_guards.py` | lance ces trois fichiers Node depuis `pytest` (ignoré sans Node 22.18 ou plus) |
 | `tools/recette/*.mjs` | recettes Playwright par lot ; `web_server.mjs` : serveur qui reproduit la production |
 | `tools/recette/e2e_api.py` | recette complète par l'API (backend jetable + petit serveur SPARQL) |
@@ -34,7 +36,7 @@ Trois niveaux :
 ## 3. Tests backend {#pytest}
 
 ```bash
-cd backend && pytest -q                                        # tout (de l'ordre de 1600 tests)
+cd backend && pytest -q                                        # tout (environ 3900 tests)
 cd backend && pytest -q tests/test_mapping_oracle.py           # un fichier
 cd backend && pytest -q -k "oracle and neo4j"                  # une sélection
 cd backend && PYTHONPATH=$PWD pytest -q tests/test_dev_docs.py tests/test_docs_bilingual.py   # documentation
@@ -42,7 +44,7 @@ cd backend && PYTHONPATH=$PWD pytest -q tests/test_dev_docs.py tests/test_docs_b
 
 (`pytest` est lu depuis le venv ; `pyproject.toml` fixe `testpaths = ["tests"]`.)
 
-**Organisation par préfixe de nom** (77 fichiers) :
+**Organisation par préfixe de nom** (139 fichiers) :
 
 | Préfixe | Sujet |
 |---|---|
@@ -53,6 +55,10 @@ cd backend && PYTHONPATH=$PWD pytest -q tests/test_dev_docs.py tests/test_docs_b
 | `test_auth`, `test_collab`, `test_l42_*`, `test_l43_*` | comptes, partage, versions de projet, administration |
 | `test_sec_*`, `test_security`, `test_netguard`, `test_l41_*` | sécurité (CSRF, origine, limiteur, SSRF, en-têtes, RDF hostile) |
 | `test_l47_*`, `test_l48_*`, `test_l49_*`, `test_l52_*` | tests propres à un lot (justification, import SQL / CSV, bonnes pratiques, non-régression des défauts DF-B01 à DF-B11 et DF-F03) |
+| `test_l53_*`, `test_l56_*` à `test_l64*` | plafonds Cloud Run, atelier métier et exports, latence, portée, noms et langues |
+| `test_l65_*` à `test_l69_*`, `test_l86_*` à `test_l89_*`, `test_l95_*`, `test_l96_*` | recherche directe, phrase guidée, valeurs, négation, Devinette |
+| `test_l70_*`, `test_l71_*`, `test_l74_*`, `test_l75_*`, `test_l77_*`, `test_l78_*`, `test_l81_*` | QGI, requêtes prédéfinies, endpoints, individus, Devinette, OGS, « Krakie unique » |
+| `test_l90_*`, `test_l93_*`, `test_l94_*` ; `test_l91_*`, `test_l92_*` | fournisseur LLM par code ; « OntoForge sur ton PC » et sa sécurité |
 | `test_english`, `test_generation_lang` | version anglaise des messages serveur |
 | `test_docs_bilingual`, `test_help_map`, `test_dev_docs` | documentation |
 
@@ -72,7 +78,7 @@ cd backend && PYTHONPATH=$PWD pytest -q tests/test_dev_docs.py tests/test_docs_b
 
 ## 5. Tests Node du front {#tests-front}
 
-`cd frontend && npm test` = `node --test tests/*.test.mjs`. Huit fichiers : le rendu Markdown sûr (liens `javascript:`, images, HTML brut), la parité i18n, la lecture de `detail`, les garde-fous des clients API, l'écran de l'archive `.krk`, le panneau du triplestore local et la logique pure de l'atelier (`frontend/tests/workshop_logic.test.mjs` : minuteur, déroulé, cycle de vie, marqueur ≠ ; `frontend/tests/workshop_requests.test.mjs` : ordre du volet des demandes, résumé sans prénom, étapes) ; les tests de code lisent les sources, sans navigateur. Les fichiers sont en `.ts` importés tels quels par Node 22 : les modules testés n'utilisent que de la syntaxe effaçable et aucun import de l'interface (`httpDetail.ts` est séparé de `http.ts` pour cela). Le rendu Markdown est aussi lancé par `backend/tests/test_sec_front.py::test_sec08_markdown_links_neutralised` si Node et `node_modules/marked` du dossier frontend existent. **Il n'y a pas de test de composants** (ni Testing Library, ni Vitest) : les écrans sont couverts par les recettes. Le contrôle statique est `tsc -b` dans `npm run build`.
+`cd frontend && npm test` = `node --test tests/*.test.mjs` (30 fichiers) : le rendu Markdown sûr (liens `javascript:`, images, HTML brut), la parité i18n, la lecture de `detail`, les garde-fous des clients API, puis la logique pure des écrans (par exemple `frontend/tests/workshop_logic.test.mjs` : minuteur, déroulé, cycle de vie, marqueur ≠ ; `frontend/tests/workshop_requests.test.mjs` : volet des demandes ; `frontend/tests/l69_guided_logic.test.mjs` : phrase guidée) ; les tests de code lisent les sources, sans navigateur. Les modules `.ts` sont importés tels quels par Node 22 : les modules testés n'utilisent que de la syntaxe effaçable et aucun import de l'interface (`httpDetail.ts` est séparé de `http.ts` pour cela). Le rendu Markdown est aussi lancé par `backend/tests/test_sec_front.py::test_sec08_markdown_links_neutralised` si Node et `node_modules/marked` du dossier frontend existent. **Il n'y a pas de test de composants** (ni Testing Library, ni Vitest) : les écrans sont couverts par les recettes. Le contrôle statique est `tsc -b` dans `npm run build`.
 
 ## 6. Recettes Playwright {#recettes}
 
@@ -116,11 +122,18 @@ BACKEND_PORT=9150 FRONT_PORT=5150 node tools/recette/mobile_l50.mjs
 node tools/recette/english_scan.mjs                # français visible en interface anglaise
 ```
 
-Les scripts cherchent `playwright` par `require` puis dans `/opt/node22/lib/node_modules/playwright` (version 1.63.0 sur la machine des agents). Hors de cette machine : `npm install --no-save playwright@1.63.0` à la racine (la CI épingle la même version, DF-F07) et `npx playwright install chromium`. L'interpréteur Python de `web_server.mjs` est `PYTHON` ou `/home/claude/venv/bin/python`.
+Les scripts cherchent `playwright` par `require` puis dans `/opt/node22/lib/node_modules/playwright` (version 1.63.0 sur la machine des agents). Hors de cette machine : `npm install --no-save playwright@1.63.0` à la racine (la CI épingle la même version, DF-F07) et `npx playwright install chromium`. L'interpréteur Python de `web_server.mjs` et de `e2e_ui.mjs` est `PYTHON` ou `/home/claude/venv/bin/python` ; les recettes récentes (`l95_recherche.mjs`, `l96_negation.mjs`) se replient sur `python3`.
 
-**Catalogue** (par thème ; un script par lot) : `e2e_ui` / `e2e_api` (parcours général) ; `l16_assistant`, `l37_aquarium`, `l38_settings_krakie` (Krakie) ; `l19_local_store`, `l22_files`, `l25_document`, `l36_business_map` ; `l27_auth`, `l40_partage`, `l42_admin`, `l43_password` (comptes et collaboration) ; `l28_docs`, `l33_docs_en`, `english_scan` (documentation et anglais) ; `l31_versions`, `l32_hermit`, `l47_justification`, `l48_import`, `l49_bonnes_pratiques` ; `mobile_audit`, `mobile_l44`, `mobile_l45`, `mobile_l50` (téléphone) ; `tour` (visite guidée) ; `l20_game`, `l30_*` (mini-jeu, animations).
+**Recettes de la recherche (L95, L96).** Elles lancent elles-mêmes un backend et `vite preview`, posent les plafonds de `deploy/cloudrun/env.yaml`, refusent de démarrer si un port est pris et n'arrêtent que leurs processus :
 
-**Captures.** Les recettes écrivent leurs captures dans `journal/<lot>/screens/` (environ 500 fichiers suivis par git sous `journal/`) ; celles qui échouent écrivent `journal/L47/screens/ko-*` (ignorées par git). Les captures versionnées réécrites par une recette se committent à part (« recettes : captures régénérées »).
+```bash
+cd frontend && npm run build && cd ..
+BACKEND_PORT=8896 FRONT_PORT=4896 PYTHON=python3 node tools/recette/l96_negation.mjs   # négation, mot classe ou valeur, libellé de relation entier
+```
+
+**Catalogue** (par thème ; un script par lot) : `e2e_ui` / `e2e_api` (parcours général) ; `l16_assistant`, `l37_aquarium`, `l38_settings_krakie` (Krakie) ; `l19_local_store`, `l22_files`, `l25_document`, `l36_business_map` ; `l27_auth`, `l40_partage`, `l42_admin`, `l43_password` (comptes et collaboration) ; `l28_docs`, `l33_docs_en`, `english_scan` (documentation et anglais) ; `l31_versions`, `l32_hermit`, `l47_justification`, `l48_import`, `l49_bonnes_pratiques` ; `mobile_audit`, `mobile_l44`, `mobile_l45`, `mobile_l50` (téléphone) ; `tour` (visite guidée) ; `l20_game`, `l30_*` (mini-jeu, animations) ; `l26_legend`, `l29_forge`, `l35_sidebar` (interface) ; `l57_atelier`, `l58_atelier`, `mobile_l58`, `l62_reactivite` (atelier) ; `l65_recherche`, `l67_recherche_automaint`, `l68_recherche_ou`, `l69_phrase_guidee_logique`, `l74_predefinies`, `l75_individus`, `l76_ux`, `l86_regex` (avec `l86_sparql_endpoint.py`), `l87_mixtes`, `l88_correctifs`, `l89_securite`, `l95_recherche`, `l96_negation` (requêtes) ; `l77_akinator`, `l78_ogs`, `l81_krakie_unique` ; `l83_qgi_view`, `l83_revue_mobile`, `l84_qgi_view` (composant `<qgi-view>`) ; `l90_custom_llm` ; `l91_pc.py` (version PC).
+
+**Captures.** Les recettes écrivent leurs captures dans `journal/<lot>/screens/` (environ 850 fichiers de captures suivis par git sous `journal/`) ; celles qui échouent écrivent `journal/L47/screens/ko-*` (ignorées par git). Les captures versionnées réécrites par une recette se committent à part (« recettes : captures régénérées »).
 
 ## 7. Captures de la documentation {#captures-doc}
 
@@ -130,7 +143,7 @@ Les scripts cherchent `playwright` par `require` puis dans `/opt/node22/lib/node
 
 - `backend/tests/test_docs_bilingual.py` : chaque `docs/guide/<X>.md` a un `<X>.en.md` aux mêmes ancres `{#id}` et au même nombre de titres par niveau.
 - `backend/tests/test_help_map.py` : la table d'aide (`backend/ontoforge/assistant/help_map.json`) ne renvoie qu'à des ancres existantes.
-- `backend/tests/test_dev_docs.py` (ce manuel) : voir le [sommaire](README.md#conventions) pour la convention. Il vérifie que les chemins et symboles cités existent, que les titres et ancres sont les mêmes en fr et en, que les liens internes sont valides, que les 18 chapitres existent et que rien de sensible n'est cité.
+- `backend/tests/test_dev_docs.py` (ce manuel) : voir le [sommaire](README.md#conventions) pour la convention. Il vérifie que les chemins et symboles cités existent, que les titres et ancres sont les mêmes en fr et en, que les liens internes sont valides, que les 22 chapitres existent et que rien de sensible n'est cité.
 
 ## 9. Décisions {#decisions}
 

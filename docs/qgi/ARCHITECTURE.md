@@ -1,31 +1,34 @@
 # QGI : architecture cible du composant de requêtage {#architecture}
 
-QGI (query graph interface, nom de travail, décision D-L70-01 À CONFIRMER) est la vue « Requêtes » d'OntoForge rendue indépendante : barre libre en langage naturel avec autocomplétion et résultats en direct, phrase guidée (ET / OU / NON, conditions liées), éditeur SPARQL libre, requêtes prédéfinies, bibliothèque de requêtes ; il produit un arbre de requête et du SPARQL. La traduction vers Cypher et Curiosity n'est pas une fonction du composant : elle reste dans OntoForge (décision de Jerem, 2026-12-15, [périmètre](#perimetre)). OntoForge reste le premier client et garde **une seule source** : le composant extrait remplacera l'écran actuel, il ne s'y ajoutera pas.
+QGI (query graph interface, nom de travail, décision D-L70-01 confirmée le 19/12) est la vue « Requêtes » d'OntoForge rendue indépendante : barre libre en langage naturel avec autocomplétion et résultats en direct, phrase guidée (ET / OU / NON, conditions liées), éditeur SPARQL libre, requêtes prédéfinies, bibliothèque de requêtes ; il produit un arbre de requête et du SPARQL. La traduction vers Cypher et Curiosity n'est pas une fonction du composant : elle reste dans OntoForge (décision de Jerem, 2026-12-15, [périmètre](#perimetre)). OntoForge reste le premier client et garde **une seule source** : le composant extrait remplacera l'écran actuel, il ne s'y ajoutera pas.
 
-Statut au 20/12/2026 (détail : [État d'avancement](#avancement)) : L70 a posé le cadrage ; L71 a rendu la référence Python pilotée par le seul vocabulaire JSON (`backend/ontoforge/queries/vocabulary.py`, `backend/ontoforge/queries/guided.py`) et ajouté au contrat les requêtes prédéfinies et les endpoints configurables ; **L72 a livré le cœur TypeScript** (`qgi/packages/core`, [section dédiée](#coeur-ts)), qui rejoue toutes les fixtures au caractère près ; L74 et L75 ont ajouté chez OntoForge les requêtes prédéfinies, les endpoints nommés et les individus chargés à la demande (contrats 0.3.0) ; **L83 et L84 ont livré le composant web `<qgi-view>`** (`qgi/packages/ui`, [section dédiée](#composant-l83)), construit sur le cœur, avec sa page de démonstration autonome (contrat 0.4.0 en L84). L'implémentation de référence reste `backend/ontoforge/queries/` (chapitre [09 du manuel](../dev/09-requetes.md)) : elle fait foi en cas d'écart. Les écrans d'OntoForge (`frontend/src/screens/queries/`) ne consomment encore ni le cœur ni le composant : leur migration est une décision séparée (D-L83-01). Les contrats sont dans `qgi/contracts/`, le jeu de tests communs dans `qgi/fixtures/`, l'inventaire de ce qu'il faut couper dans [COUPLAGE.md](COUPLAGE.md).
+Statut au 21/12/2026 (détail : [État d'avancement](#avancement)) : L70 a posé le cadrage ; L71 a rendu la référence Python pilotée par le seul vocabulaire JSON (`backend/ontoforge/queries/vocabulary.py`, `backend/ontoforge/queries/guided.py`) et ajouté au contrat les requêtes prédéfinies et les endpoints configurables ; **L72 a livré le cœur TypeScript** (`qgi/packages/core`, [section dédiée](#coeur-ts)), qui rejoue toutes les fixtures au caractère près ; L74 et L75 ont ajouté chez OntoForge les requêtes prédéfinies, les endpoints nommés et les individus chargés à la demande (contrats 0.3.0) ; **L83 et L84 ont livré le composant web `<qgi-view>`** (`qgi/packages/ui`, [section dédiée](#composant-l83)), construit sur le cœur, avec sa page de démonstration autonome (contrat 0.4.0 en L84). L'implémentation de référence reste `backend/ontoforge/queries/` (chapitre [09 du manuel](../dev/09-requetes.md)) : elle fait foi en cas d'écart. Les écrans d'OntoForge (`frontend/src/screens/queries/`) ne consomment encore ni le cœur ni le composant : leur migration est une décision séparée (D-L83-01). Les contrats sont dans `qgi/contracts/`, le jeu de tests communs dans `qgi/fixtures/`, l'inventaire de ce qu'il faut couper dans [COUPLAGE.md](COUPLAGE.md).
 
 Sources lues : `backend/ontoforge/api/queries.py`, `backend/ontoforge/queries/search.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/translate.py`, `backend/ontoforge/ratelimit.py`, `backend/ontoforge/collab/routes.py`, `frontend/src/screens/queries/index.tsx`, `frontend/src/lib/vocabComplete.ts`, `frontend/src/lib/http.ts`, `frontend/src/CodeEditor.tsx`.
 
 ## État d'avancement {#avancement}
 
-Relevé au 20/12/2026, vérifié contre le code, les contrats (`qgi/contracts/constants.json` : `contract_version` 0.4.0), les fixtures (`qgi/fixtures/manifest.json`) et `cd qgi && npm test` (cœur : 290 tests ; composant : 106 tests ; aucun `todo`).
+Relevé au 21/12/2026, vérifié contre le code, les contrats (`qgi/contracts/constants.json` : `contract_version` 0.4.0), les fixtures (`qgi/fixtures/manifest.json`) et `cd qgi && npm test` (cœur : 310 tests ; composant : 108 tests ; aucun `todo`).
 
 | Étape | Lot | État | Contenu et preuve |
 |---|---|---|---|
 | Cadrage, contrats 0.1.0, fixtures | L70 | fait | schémas JSON, jeu de tests communs généré par `qgi/tools/export_fixtures.py`, test de péremption `backend/tests/test_l70_qgi.py` |
 | Référence Python pilotée par le vocabulaire | L71 | fait | `backend/ontoforge/queries/vocabulary.py`, `guided.py`, `predefined.py` ; contrats 0.2.0 (requêtes prédéfinies, endpoints) |
-| Cœur TypeScript `@qgi/core` 0.1.0 | L72 | fait | `qgi/packages/core`, 290 tests (277 à la livraison, 290 après L86), rejoue les fixtures au caractère près, comparé à Python par `qgi/tools/compare_ts_py.mjs` ; 90,9 Kio minifié, 32,8 Kio gzip |
+| Cœur TypeScript `@qgi/core` 0.1.0 | L72 | fait | `qgi/packages/core`, 310 tests (277 à la livraison, 310 après L96), rejoue les fixtures au caractère près, comparé à Python par `qgi/tools/compare_ts_py.mjs` ; 103,3 Kio minifié, 37,4 Kio gzip |
 | Requêtes prédéfinies, endpoints nommés, configuration d'instance | L74 | fait (chez OntoForge) | `backend/ontoforge/queries/instance_config.py`, `named_endpoints.py`, routes de `backend/ontoforge/api/queries.py`, écran `frontend/src/screens/queries/Predefined.tsx`, contrat HTTP `qgi/contracts/host-proxy.md` ; le cœur fournit les registres et l'exécuteur depuis L72 |
-| Individus chargés à la demande | L75 | fait | contrats 0.3.0, `backend/ontoforge/queries/individuals.py`, `individuals_load.py`, cœur (`Vocabulary.withIndividuals`, `parse(…, { picks })`), fixtures `individuals.automaint.json` (22 cas) |
+| Individus chargés à la demande | L75 | fait | contrats 0.3.0, `backend/ontoforge/queries/individuals.py`, `individuals_load.py`, cœur (`Vocabulary.withIndividuals`, `parse(…, { picks })`), fixtures `individuals.automaint.json` (27 cas) |
 | ET / OU du plus haut niveau, colonnes repliables | L76 | fait (écran d'OntoForge seulement) | `frontend/src/screens/queries/Builder.tsx`, `colsPref.ts` ; aucun changement de contrat ni de cœur : l'arbre est celui de L69 (la sortie `tree_logic` de l'analyse, ET / OU reconstruit par la barre libre, est inchangée) |
 | Devinette (prototype « Akinator ») | L77 | backend et écran d'OntoForge seulement, pas extraite dans QGI | `backend/ontoforge/queries/akinator.py`, `akinator_load.py`, `frontend/src/screens/queries/akinator/`, drapeau `ONTOFORGE_AKINATOR` (actif par défaut depuis L85) ; piste : la logique de choix est pure et portable en TypeScript, à décider après avis de Jerem (`lots/L77.md`) |
 | Export OGS | L78 | sans lien avec QGI | export Neo4j, voir le journal d'OntoForge |
-| Repli texte lisible de la recherche guidée | L86 | fait (cœur et écran) | `qgi/packages/core/src/parse.ts`, `tree.ts` : une valeur de texte devient un critère « contient » avec le texte tapé, jamais un motif d'accents ; fixtures régénérées, 0 écart TypeScript / Python ; décision D-L86-01 (À CONFIRMER) |
+| Repli texte lisible de la recherche guidée | L86 | fait (cœur et écran) | `qgi/packages/core/src/parse.ts`, `tree.ts` : une valeur de texte devient un critère « contient » avec le texte tapé, jamais un motif d'accents ; fixtures régénérées, 0 écart TypeScript / Python ; décision D-L86-01 (tranchée en L87 et L96) |
 | Drapeaux Devinette et Krakie unique | L85 | fait (écran d'OntoForge seulement) | actifs par défaut depuis le 20/12, coupables par `ONTOFORGE_AKINATOR=0` et `ONTOFORGE_KRAKIE_UNIQUE=0` |
-| Composant `<qgi-view>` (`qgi/packages/ui`) | L83, L84 | fait (composant), montage dans OntoForge non fait | `qgi/packages/ui` (106 tests), contrat 0.4.0 (politique d'endpoints fournie par l'hôte), recettes `tools/recette/l83_qgi_view.mjs` et `l84_qgi_view.mjs` ; le composant reste sur sa branche et l'écran d'OntoForge n'est pas migré (D-L83-01, étape 7 de l'[ordre d'extraction](COUPLAGE.md#ordre)) |
+| Composant `<qgi-view>` (`qgi/packages/ui`) | L83, L84 | fait (composant), montage dans OntoForge non fait | `qgi/packages/ui` (108 tests), contrat 0.4.0 (politique d'endpoints fournie par l'hôte), recettes `tools/recette/l83_qgi_view.mjs` et `l84_qgi_view.mjs` ; le composant reste sur sa branche et l'écran d'OntoForge n'est pas migré (D-L83-01, étape 7 de l'[ordre d'extraction](COUPLAGE.md#ordre)) |
+| Valeurs mixtes, puis motif de repli borné | L87, L89 | fait (cœur et référence) | connues en individus exacts, inconnues en texte (D-L87-01) ; correctifs de revue D-L89-01 à 05 ([individus](#individus)) |
+| Valeurs regroupées et libellés surlignés | L95 | fait (cœur, référence, composant) | un seul critère « est l'un de » pour des valeurs connues d'une même variable ; libellés de plusieurs mots (« made by ») surlignés d'un bloc (`qgi/packages/ui/src/reading.ts`) |
+| Négation et mots ambigus | L96 | fait (cœur et référence) | « without », « not », « sans », « pas », « non » devant une relation avec valeurs (`NOT EXISTS`) ; mot à la fois classe et individu lu selon la portée de la relation ; libellé de relation écrit en entier (D-L96-01 à 03) ; limites : `journal/L96/defauts.md` |
 | Serveur autonome (`qgi/packages/server`) | | à venir | aucun code ; décision D-L70-01 (paquet Python ou service Node) |
 | Mode 100 % navigateur | | à venir | triplestore WASM À VÉRIFIER |
-| Ouverture et licence | | à venir | licence non choisie, [liste de contrôle](COUPLAGE.md#avant-ouverture) ; nom du composant et du paquet À CONFIRMER (D-L70-01, D-L72-01) |
+| Ouverture et licence | | à venir | licence non choisie, [liste de contrôle](COUPLAGE.md#avant-ouverture) ; noms gardés (D-L70-01, D-L72-01, D-L83-01), disponibilité à vérifier avant toute ouverture |
 
 ## Couches {#couches}
 
@@ -84,7 +87,7 @@ Hors composant : la traduction Cypher / Curiosity / GraphQL. `backend/ontoforge/
 
 ### Cœur TypeScript (L72) {#coeur-ts}
 
-Paquet `qgi/packages/core` (nom `@qgi/core` À CONFIRMER, D-L72-01) : ESM, types générés par `tsc`, aucune dépendance d'exécution, aucun accès réseau, aucune évaluation dynamique. Mode d'emploi, API et exemples : `qgi/packages/core/README.md`.
+Paquet `qgi/packages/core` (nom `@qgi/core`, D-L72-01 ; disponibilité à vérifier avant ouverture) : ESM, types générés par `tsc`, aucune dépendance d'exécution, aucun accès réseau, aucune évaluation dynamique. Mode d'emploi, API et exemples : `qgi/packages/core/README.md`.
 
 | Fichier | Rôle | Port de |
 |---|---|---|
@@ -114,7 +117,7 @@ flowchart LR
   C --> R[Notes à codes]
 ```
 
-Validation (290 tests, `cd qgi && npm test`) : `qgi/packages/core/test/conformance.test.ts` rejoue toutes les fixtures (jetons et positions UTF-16, notes par code et paramètres, arbre, arbre ET / OU, SPARQL au caractère près, requête libre par défaut, liaisons et contrôles des requêtes prédéfinies, individus chargés à la demande) ; `qgi/tools/compare_ts_py.mjs` compare le cœur à la référence sur des entrées générées (phrases perturbées, arbres modifiés, liaisons, contrôles) ; `qgi/tools/check_ts_sparql.py` exécute le SPARQL produit par le cœur sur automaint et compare les comptes.
+Validation (310 tests, `cd qgi && npm test`) : `qgi/packages/core/test/conformance.test.ts` rejoue toutes les fixtures (jetons et positions UTF-16, notes par code et paramètres, arbre, arbre ET / OU, SPARQL au caractère près, requête libre par défaut, liaisons et contrôles des requêtes prédéfinies, individus chargés à la demande) ; `qgi/tools/compare_ts_py.mjs` compare le cœur à la référence sur des entrées générées (phrases perturbées, arbres modifiés, liaisons, contrôles) ; `qgi/tools/check_ts_sparql.py` exécute le SPARQL produit par le cœur sur automaint et compare les comptes.
 
 ### Intégration minimale {#integration}
 
@@ -137,7 +140,7 @@ Exemples complets : `qgi/packages/core/README.md`, section « Intégration minim
 
 ### Composant web livré (L83) {#composant-l83}
 
-Paquet `qgi/packages/ui` (nom `@qgi/ui` À CONFIRMER, D-L83-01) : un module ES unique (`dist/qgi-view.js`, React 18 et le cœur empaquetés), mode d'emploi dans `qgi/packages/ui/README.md`. Il ne réimplémente aucune règle : analyse, arbre, SPARQL, autocomplétion, requêtes prédéfinies, endpoints et exécuteur viennent de `@qgi/core` ; l'édition guidée (`qgi/packages/ui/src/guided.ts`) ne fait que déplacer des nœuds de l'arbre du contrat.
+Paquet `qgi/packages/ui` (nom `@qgi/ui`, gardé, D-L83-01) : un module ES unique (`dist/qgi-view.js`, React 18 et le cœur empaquetés), mode d'emploi dans `qgi/packages/ui/README.md`. Il ne réimplémente aucune règle : analyse, arbre, SPARQL, autocomplétion, requêtes prédéfinies, endpoints et exécuteur viennent de `@qgi/core` ; l'édition guidée (`qgi/packages/ui/src/guided.ts`) ne fait que déplacer des nœuds de l'arbre du contrat.
 
 | Point | État en L83 |
 |---|---|
@@ -147,10 +150,10 @@ Paquet `qgi/packages/ui` (nom `@qgi/ui` À CONFIRMER, D-L83-01) : un module ES u
 | Contrats | configuration validée par `config.schema.json`, événements conformes à `events.schema.json` (vérifiés en test et en recette) |
 | Thème, i18n, accessibilité | liste fermée de variables `--qgi-*`, clair / sombre / auto ; catalogues fr / en `qgi.*` ; clavier, ARIA, cibles de 44 px, mouvement réduit |
 | Sécurité | aucun HTML injecté, aucune évaluation dynamique, CSP stricte possible (feuille construite), lecture seule avant tout appel |
-| Taille | 369,3 Kio minifiés, 116,8 Kio gzip (dont React 137,7 Kio et le cœur 138,9 Kio minifiés) ; L84 : complet 742,5 Kio (237,5 gzip), léger 415,8 Kio (130,2 gzip), découpé 415,0 + 325,1 Kio à la demande (D-L84-01 À CONFIRMER) |
+| Taille | 369,3 Kio minifiés, 116,8 Kio gzip (dont React 137,7 Kio et le cœur 138,9 Kio minifiés) ; L84 : complet 742,5 Kio (237,5 gzip), léger 415,8 Kio (130,2 gzip), découpé 415,0 + 325,1 Kio à la demande (D-L84-01 : complet, confirmé par Jerem le 21/12) ; mesure du 21/12 après L96 : complet 751,8 Kio (241,0 gzip) |
 | Non livré | L84 a ajouté bibliothèque, sorties de l'hôte, aperçu en graphe, éditeur SPARQL CodeMirror, valeurs proposées et corrections des revues mobile et sécurité ; restent l'assistant et le montage dans OntoForge (plus tard, décision de Jerem du 20/12) |
 
-Validation : `qgi/packages/ui/test/` (47 tests, dont l'aller-retour des 17 arbres L69 au caractère près) ; recette `tools/recette/l83_qgi_view.mjs` sur la page de démonstration (`qgi/packages/ui/demo/`, exécuteur simulé à partir des fixtures).
+Validation : `qgi/packages/ui/test/` (108 tests au 21/12, dont l'aller-retour des 17 arbres L69 au caractère près) ; recette `tools/recette/l83_qgi_view.mjs` sur la page de démonstration (`qgi/packages/ui/demo/`, exécuteur simulé à partir des fixtures).
 
 ### Adaptateurs {#adaptateurs}
 
@@ -266,7 +269,7 @@ Un composant chargé dans la page d'un tiers hérite des droits de cette page. R
 | Événements sobres | pas de ligne de résultat ni de texte brut d'erreur distante dans un événement (`events.schema.json`) |
 | Shadow DOM | isole les styles, pas la sécurité : le script de la page hôte peut lire le composant |
 
-Les variables CSS du thème sont filtrées (`--qgi-*`, sans `;`, `{`, `}`, `<`, `>`) : `config.schema.json`, propriété `theme.tokens`.
+Les variables CSS du thème sont filtrées (`--qgi-*`, sans `;`, `{`, `}`, `<`, `>`) : `config.schema.json`, propriété `theme.tokens`. Depuis L84 (SEC-L83-02), le composant n'applique en plus que les valeurs conformes à la grammaire du jeton (`qgi/packages/ui/src/theme.ts::safeTokenValue`).
 
 ## Requêtes prédéfinies {#requetes-predefinies}
 
@@ -286,7 +289,7 @@ Tests : `backend/tests/test_l71_predefined_queries.py` (schéma, documents refus
 
 ## Endpoints configurables {#endpoints}
 
-`config.endpoints` liste des endpoints nommés (`id`, libellés, `kind` : `sparql-http` pour SPARQL 1.1 Protocol par le proxy de l'hôte, ou `host` pour un adaptateur d'exécution de l'hôte ; URL, méthode, en-têtes non secrets, délai maximal, limite de lignes, `read_only` toujours vrai, `auth_ref`) ; `default_endpoint` désigne celui par défaut ; `endpoint_policy` porte les règles fixées par l'hôte.
+`config.endpoints` liste des endpoints nommés (`id`, libellés, `kind` : `sparql-http` pour SPARQL 1.1 Protocol par le proxy de l'hôte, ou `host` pour un adaptateur d'exécution de l'hôte ; URL, méthode, en-têtes non secrets, délai maximal, limite de lignes, `read_only` toujours vrai, `auth_ref`) ; `default_endpoint` désigne celui par défaut ; les règles fixées par l'hôte (`endpoint_policy`, `$defs/endpoint_policy`) viennent depuis 0.4.0 de l'adaptateur `endpointPolicy` pour le composant, de la configuration d'instance côté serveur.
 
 | Menace | Parade dans le contrat | Parade côté serveur (obligatoire) |
 |---|---|---|
@@ -369,7 +372,7 @@ Tests : `backend/tests/test_l74_instance_config.py`, `backend/tests/test_l74_pre
 
 ## Individus chargés à la demande (L75) {#individus}
 
-Décision de Jerem (16/12) : remplacer la recherche d'une valeur par expression régulière (`REGEX(STR(?marque), "(r[̀-ͯ]*[eé…)", "i")`) par les IRI d'individus **connus**, sans charger toute la base. D-L75-01 (À CONFIRMER). Le dictionnaire reste le vocabulaire JSON (pas de SKOS, décidé).
+Décision de Jerem (16/12) : remplacer la recherche d'une valeur par expression régulière (`REGEX(STR(?marque), "(r[̀-ͯ]*[eé…)", "i")`) par les IRI d'individus **connus**, sans charger toute la base. D-L75-01 (confirmée le 19/12, révisée par D-L87-01). Le dictionnaire reste le vocabulaire JSON (pas de SKOS, décidé).
 
 Exemple : « vehicle model made by renault or toyota ». Le modèle dit que `madeBy` a pour portée `Brand`. Le serveur charge **une fois** les individus de `Brand`, les garde pour la session ; « renault » et « toyota » deviennent `am:brand_renault` et `am:brand_toyota`, et le SPARQL contient `VALUES ?brand { am:brand_renault am:brand_toyota }` au lieu de la regex.
 
@@ -405,7 +408,7 @@ sequenceDiagram
 | Droits | `GET`/`POST /query/individuals` et le chargement des routes de recherche passent par `load_shared` (projet, rôle lecteur), `_executor` (local, endpoint enregistré ou temporaire) ou `_named_executor` (+ `free_sparql_allowed`, revue S-03), lecture seule revalidée, bornes de lignes et de délai, SSRF strict, débit `heavy` ; aucune donnée d'un autre compte ; aucun secret côté page ; journal sobre (classe, comptes, jamais de libellé) |
 | Données non fiables | IRI de la réponse validée (500 caractères, `valid_iri`, pas de nœud anonyme), libellés nettoyés (contrôles remplacés, 200 caractères, 8 par individu), affichés comme texte |
 
-Contrat (0.3.0) : `vocabulary.schema.json` (`individuals`), `analysis.schema.json` (`individual_requests`, `individual_choices`, notes `individual_resolved`, `ambiguous_individual`), `query-tree.schema.json` (`as_values`), `events.schema.json` (`qgi-individuals-loaded`, `qgi-individual-ambiguous`), `constants.json` (`individuals`), adaptateur `VocabularyProvider.individuals` (`qgi/contracts/adapters.md`). Cœur TypeScript : `Vocabulary.withIndividuals`, `parse(…, { picks })`. Fixtures : `qgi/fixtures/individuals.automaint.json` (22 cas : résolution, repli, ambiguïté, seuil, libellés et IRI hostiles). Limites : portée d'une relation et classe citée seulement (pas les valeurs d'un attribut texte, ni les mots seuls) ; un libellé absent du triplestore n'est pas résolu ; cache par instance (pas partagé entre instances Cloud Run).
+Contrat (0.3.0) : `vocabulary.schema.json` (`individuals`), `analysis.schema.json` (`individual_requests`, `individual_choices`, notes `individual_resolved`, `ambiguous_individual`), `query-tree.schema.json` (`as_values`), `events.schema.json` (`qgi-individuals-loaded`, `qgi-individual-ambiguous`), `constants.json` (`individuals`), adaptateur `VocabularyProvider.individuals` (`qgi/contracts/adapters.md`). Cœur TypeScript : `Vocabulary.withIndividuals`, `parse(…, { picks })`. Fixtures : `qgi/fixtures/individuals.automaint.json` (27 cas : résolution, repli, ambiguïté, seuil, libellés et IRI hostiles). Limites : portée d'une relation et classe citée seulement (pas les valeurs d'un attribut texte, ni les mots seuls) ; un libellé absent du triplestore n'est pas résolu ; cache par instance (pas partagé entre instances Cloud Run).
 
 Tests : `backend/tests/test_l75_individuals.py`, `frontend/tests/l75_individuals.test.mjs`, `qgi/packages/core/test/conformance.test.ts` et `property.test.ts`, recette `tools/recette/l75_individus.mjs`.
 
@@ -425,8 +428,8 @@ Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.
 | Librairie | Version | Couche | Pourquoi |
 |---|---|---|---|
 | react, react-dom | 18.3.1 | qgi-ui | empaquetés dans `<qgi-view>` (L83) ; Preact ou Lit possibles plus tard |
-| @codemirror/* | 6.x (view 6.43.14, state 6.7.6, autocomplete 6.20.4) | écran d'OntoForge | éditeur SPARQL libre, coloration Cypher, autocomplétion ; non embarqué dans `<qgi-view>` en v1 (poids) |
-| cytoscape | 3.30.2 | écran d'OntoForge | aperçu en graphe des résultats ; non embarqué dans `<qgi-view>` en v1 |
+| @codemirror/* | 6.x (view 6.43.14, state 6.7.6, autocomplete 6.20.4) | écran d'OntoForge, qgi-ui | éditeur SPARQL libre et autocomplétion ; embarqué dans `<qgi-view>` depuis L84 (absent du bundle léger) ; coloration Cypher dans l'écran d'OntoForge seulement |
+| cytoscape | 3.30.2 | écran d'OntoForge | aperçu en graphe des résultats ; non embarqué dans `<qgi-view>`, qui dessine son propre SVG borné (L84) |
 | rdflib | 7.1.1 | qgi-server | analyse et algèbre SPARQL pour la traduction et la lecture seule |
 | pyoxigraph | 0.5.13 | qgi-server | triplestore local (tests, démonstration côté serveur) |
 | fastapi | 0.133.0 | qgi-server | routes |
@@ -438,18 +441,19 @@ Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.
 
 ## Décisions {#decisions}
 
-- D-L70-01 (À CONFIRMER) : pile, nom de travail QGI et nom de l'élément, licence non choisie, versions, périmètre fermé de la v1 ; périmètre resserré le 2026-12-15 par Jerem (traduction hors composant) (`journal/decisions.md`).
-- D-L71-01 (À CONFIRMER) : vocabulaire étendu (domaines et portées effectifs, types par classe), notes à codes, positions UTF-16, contrat 0.2.0, requêtes prédéfinies et endpoints.
-- D-L72-01 (À CONFIRMER) : nom du paquet `@qgi/core`, alignement écran / serveur (plafond de distance 2 ou 3, mots « mes » / « mon »), ce que le cœur retient, validateur de schémas interprété plutôt qu'ajv.
-- D-L74-01 (À CONFIRMER) : fichier de configuration d'instance, endpoints nommés en liste blanche, SSRF strict, `auth_ref` par variable d'environnement.
+- D-L70-01 (confirmée par Jerem le 19/12) : pile, nom de travail QGI et nom de l'élément, licence non choisie, versions, périmètre fermé de la v1 ; périmètre resserré le 2026-12-15 par Jerem (traduction hors composant) (`journal/decisions.md`).
+- D-L71-01 (confirmée par Jerem le 19/12) : vocabulaire étendu (domaines et portées effectifs, types par classe), notes à codes, positions UTF-16, contrat 0.2.0, requêtes prédéfinies et endpoints.
+- D-L72-01 (confirmée par Jerem le 19/12) : nom du paquet `@qgi/core`, alignement écran / serveur (plafond de distance 2 ou 3, mots « mes » / « mon »), ce que le cœur retient, validateur de schémas interprété plutôt qu'ajv.
+- D-L74-01 (confirmée par Jerem le 19/12) : fichier de configuration d'instance, endpoints nommés en liste blanche, SSRF strict, `auth_ref` par variable d'environnement.
 - D-L87-01 (CONFIRMÉ sur le principe) : valeurs mixtes = connues en individus exacts + inconnues en texte (révise D-L75-01), groupe OU sans changement de contrat.
-- D-L75-01 (À CONFIRMER) : individus chargés à la demande guidés par la portée de la relation, seuil de 20 000, stratégie hybride (repli sur la regex), ambiguïtés non devinées, contrat 0.3.0.
+- D-L75-01 (confirmée par Jerem le 19/12, révisée par D-L87-01) : individus chargés à la demande guidés par la portée de la relation, seuil de 20 000, stratégie hybride (repli sur la regex), ambiguïtés non devinées, contrat 0.3.0.
 - D-L76-01 (confirmée par Jerem le 19/12) : confort des requêtes et du menu, turquoise de « Forge » pour le titre de catégorie.
 - D-L77-01 (confirmée par Jerem le 19/12) : onglet « Devinette », derrière `ONTOFORGE_AKINATOR`, Krakie comme personnage ; activée par défaut le 20/12 (décision de Jerem, L85) ; extraction dans QGI non décidée.
-- D-L83-01 (réponses de Jerem le 20/12) : composant `<qgi-view>` livré sans migration d'OntoForge ; bundle servi par chaque hôte ; composant laissé sur sa branche ; licence pas encore choisie ; migration de l'écran Requêtes plus tard ; nom du paquet `@qgi/ui` À CONFIRMER.
-- D-L84-01 (À CONFIRMER) : variante de bundle livrée par défaut (découpé recommandé).
+- D-L83-01 (réponses de Jerem le 20/12) : composant `<qgi-view>` livré sans migration d'OntoForge ; bundle servi par chaque hôte ; composant laissé sur sa branche ; licence pas encore choisie ; migration de l'écran Requêtes plus tard ; nom inchangé, à vérifier avant ouverture.
+- D-L84-01 (confirmée par Jerem le 21/12, D-L96-04) : bundle complet livré par défaut.
 - D-L84-02 (confirmée sur le principe par Jerem le 20/12) : la politique d'endpoints vient de l'hôte par un adaptateur, contrat 0.4.0.
-- D-L86-01 (À CONFIRMER) : « Aller à la recherche guidée » écrit la valeur lisible, jamais un motif d'accents.
+- D-L86-01 (tranchée : A en L87, B en L96) : « Aller à la recherche guidée » écrit la valeur lisible, jamais un motif d'accents.
+- D-L96-01 à D-L96-04 (Jerem, 21/12) : négation comme complément exact ; mot classe et individu lu selon la relation ; libellé de relation écrit en entier (précision « seulement si la relation peut s'appliquer » À CONFIRMER) ; bundle complet.
 - D-L65-01, D-L67-01, D-L68-01, D-L69-01 : comportement de la recherche libre et de la phrase guidée, repris tel quel.
 - D-018 : la traduction Curiosity reste du pseudo-code `À VÉRIFIER`.
 - D-L41-01 : messages d'erreur sans détail d'hôte, adresses sortantes filtrées.

@@ -18,8 +18,8 @@
 | git | Versionnage, CI, livraisons | .claude/agents/git-release.md | skills/publication-github-securisee |
 | deploy | Déploiement (Cloud Run, ontoforge.ajlx.fr) | .claude/agents/deploiement.md | skills/deploiement-cloud-run-powershell |
 | secu | Cybersécurité (vulnérabilités, OWASP, secrets, dépendances) | .claude/agents/cybersecurite.md | skills/audit-securite-cve-cwe |
-| mobile | Application mobile (téléphone et tablette : navigation, information progressive, graphe au doigt) — modèle Opus | .claude/agents/appli-mobile.md | skills/audit-mobile-refonte |
-| devback | Expert dev backend : manuel du développeur, revue du code backend — modèle Opus | .claude/agents/expert-dev-backend.md | skills/technical-documentation |
+| mobile | Application mobile (téléphone et tablette : navigation, information progressive, graphe au doigt) — modèle Sonnet | .claude/agents/appli-mobile.md | skills/audit-mobile-refonte |
+| devback | Expert dev backend : manuel du développeur, revue du code backend — modèle Sonnet | .claude/agents/expert-dev-backend.md | skills/technical-documentation |
 | devfront | Expert dev front et intégration : manuel du développeur, revue du code front, build, tests — modèle Sonnet | .claude/agents/expert-dev-frontend.md | skills/technical-documentation |
 | web | Webmaster : site vitrine sobre (style inspiré de curiosity.ai), Krakie très limitée — modèle Opus | .claude/agents/webmaster.md | skills/site-vitrine-sobre |
 | cm | Community manager : codes du web, ligne éditoriale, calendrier (stockés, non publiés) — modèle Sonnet | .claude/agents/community-manager.md | skills/ligne-editoriale-calendrier |
@@ -64,10 +64,10 @@ Au minimum : au démarrage, à chaque verdict de revue (avec `to` = pilote), à 
 - Dès qu'un agent échoue avec une erreur 429, le lead programme **dans la même réponse** une reprise `send_later` à l'heure de remise à zéro indiquée.
 - Filet de sécurité : relances automatiques toutes les 3 à 4 h jusqu'à la livraison du vendredi (mercredi 19h, 22h ; jeudi 1h, 4h, 7h30, 11h, 14h30, 18h démo). À chaque relance : lire les notifications, relancer les agents arrêtés, continuer le plan, ne rien faire s'il n'y a rien à faire.
 - Maximum 4 agents en parallèle.
-- Modèles (règle de coûts du 8/11) :
-  - Haiku pour le mécanique : publication GitHub, Salle des agents, relance de recettes existantes, doc-ok simple.
+- Modèles (règle de coûts du 8/11, inscrite dans chaque fiche le 21/12 : champ `model` obligatoire, sinon l'agent hérite du modèle de la session) :
+  - Haiku pour le mécanique (fiche `git-release`, ou `model: haiku` au lancement) : publication GitHub, Salle des agents, relance de recettes existantes, doc-ok simple.
   - Sonnet par défaut : production, corrections, relectures UX et documentaliste, humaniseur.
-  - Opus seulement pour les relectures sémantiques W3C sensibles (OWL, raisonneur) et le design visuel.
+  - Opus seulement pour les relectures sémantiques W3C sensibles (OWL, raisonneur) et le design visuel (fiches `expert-w3c` et `webmaster`). Pour une tâche simple confiée à ces deux agents, demander Sonnet au lancement.
   - Après une limite, on relance l'agent arrêté (SendMessage) au lieu d'en recréer un.
 
 ## Relectures croisées (matrice, depuis le 7/11)

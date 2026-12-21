@@ -2,6 +2,10 @@
 
 Versions des paquets `@qgi/core` et `@qgi/ui` (noms À CONFIRMER, D-L72-01, D-L83-01) et des contrats (`contract_version`). Règle de version : [ARCHITECTURE.md](ARCHITECTURE.md#versions). Journal d'OntoForge : `docs/guide/CHANGELOG.md`.
 
+## @qgi/core et @qgi/ui (L96, déc. 2026) {#core-l96}
+
+Parité avec la référence Python (D-L96-01 à 03). Constantes : `negation` gagne « pas », « non » et « not ». `parse.ts` : `negBefore` / `negBetween` trouvent la négation, `nestNegations` range un pas nié et ses critères dans une condition liée niée (`related`, `negate`), `valuesByRange` lit un mot classe / individu selon la portée de la relation, `fullLabels` préfère la relation dont le libellé est écrit en entier. Contrats inchangés. `compare_ts_py.mjs` : nouvelle famille `negations`, 0 écart non attendu. D-L84-01 confirmée : `@qgi/ui` livre par défaut le fichier complet `dist/qgi-view.js` (déjà le cas, aucun changement de build).
+
 ## @qgi/core et @qgi/ui (L95, déc. 2026) {#core-l95}
 
 Parité avec la référence Python (D-L95-01, D-L95-02) : `logicTree` (`parse.ts`) garde un `in_values` de plusieurs individus connus en UN critère du groupe de la variable (`as_values` faux), au lieu d'un OU de critères à une valeur ; `extendLabels` (`parse.ts`, après l'analyse) donne aux mots vides qui continuent un libellé (« made BY ») le rôle de l'entité. `@qgi/ui` : `reading.ts::readingSpans`, la lecture de la phrase (`SearchMode.tsx`) surligne un libellé de plusieurs mots d'un seul tenant. Fixtures régénérées (`free-sentences`, `individuals`), `compare_ts_py.mjs` : 0 écart non attendu. Contrats inchangés (jetons et arbre ont la même forme).

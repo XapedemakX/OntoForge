@@ -1,6 +1,6 @@
 # @qgi/ui : composant web `<qgi-view>` {#qgi-ui}
 
-Composant de requêtage de QGI pour n'importe quelle page web : barre libre en langage naturel (autocomplétion, résultats en tableau, en direct ou à la demande), recherche guidée (ET / OU à chaque jointure, groupes, NON, conditions sur une classe liée, colonnes repliables), éditeur SPARQL (CodeMirror 6), individus chargés à la demande, requêtes prédéfinies, endpoints nommés et, depuis L84, bibliothèque de requêtes, sorties de l'hôte (Cypher, Curiosity), valeurs proposées et aperçu en graphe. Contrat 0.4.0 (L84) : la politique d'endpoints vient de l'hôte. Nom du paquet `@qgi/ui` et nom de l'élément À CONFIRMER (D-L83-01) ; le nom « QGI » est confirmé (D-L70-01), sous réserve d'une vérification de disponibilité avant toute ouverture.
+Composant de requêtage de QGI pour n'importe quelle page web : barre libre en langage naturel (autocomplétion, résultats en tableau, en direct ou à la demande), recherche guidée (ET / OU à chaque jointure, groupes, NON, conditions sur une classe liée, colonnes repliables), éditeur SPARQL (CodeMirror 6), individus chargés à la demande, requêtes prédéfinies, endpoints nommés et, depuis L84, bibliothèque de requêtes, sorties de l'hôte (Cypher, Curiosity), valeurs proposées et aperçu en graphe. Contrat 0.4.0 (L84) : la politique d'endpoints vient de l'hôte. Nom du paquet `@qgi/ui` et nom de l'élément gardés (D-L83-01) ; le nom « QGI » est confirmé (D-L70-01), sous réserve d'une vérification de disponibilité avant toute ouverture.
 
 Tout le métier vient de `@qgi/core` (`qgi/packages/core`) : analyse de la phrase, arbre, SPARQL, autocomplétion, requêtes prédéfinies, registre des endpoints, exécuteur. Ce paquet n'ajoute que l'interface. OntoForge n'utilise pas encore ce composant : son écran Requêtes (`frontend/src/screens/queries/`) est inchangé (décision séparée, D-L83-01).
 
@@ -31,6 +31,7 @@ Tout le métier vient de `@qgi/core` (`qgi/packages/core`) : analyse de la phras
 | `qgi/packages/ui/src/individuals.ts` | chargement des individus à la demande, cache de l'élément |
 | `qgi/packages/ui/src/guided.ts` | édition pure de l'arbre guidé (ajout, retrait, ET / OU, groupes, chemins, colonnes) |
 | `qgi/packages/ui/src/results.ts` | texte des cellules (IRI abrégée, contrôles, marques invisibles et bidirectionnelles neutralisés), copie tabulée |
+| `qgi/packages/ui/src/reading.ts` | L95 : lecture de la phrase, libellé de plusieurs mots surligné d'un seul tenant |
 | `qgi/packages/ui/src/kept.ts`, `graph.ts`, `hostout.ts`, `library.ts`, `values.ts` | L84 : résultats gardés, aperçu en graphe, sorties de l'hôte, bibliothèque, valeurs proposées (relecture des données de l'hôte) |
 | `qgi/packages/ui/src/editor/` | L84 : éditeur SPARQL CodeMirror (`sparql.ts`) ou zone de texte (`lite.ts`, bundle léger) |
 | `qgi/packages/ui/src/theme.ts`, `qgi/packages/ui/src/styles.ts` | jetons `--qgi-*` et feuille de style du composant |
@@ -66,7 +67,7 @@ sequenceDiagram
 
 ## Intégration {#integration}
 
-Build depuis `qgi/` : `npm ci`, puis `npm run build` (cœur puis composant). Le fichier livré est `dist/qgi-view.js` (module ES unique, React, CodeMirror et le cœur empaquetés) avec ses avis de licence dans `dist/qgi-view.js.LEGAL.txt`. Le build produit aussi `dist/qgi-view-lite.js` (sans CodeMirror) et `dist/split/` (CodeMirror chargé au premier SPARQL libre) : variante à retenir À CONFIRMER (D-L84-01). Chaque hôte sert le fichier lui-même (décision de Jerem, D-L83-01). Intégrité : le fragment de l'éditeur du bundle découpé est chargé par `import()` : un import dynamique n'admet pas de contrôle d'intégrité, donc un hôte qui protège `dist/split/qgi-view.js` par SRI ne protège pas le fragment (même origine, couvert par `script-src 'self'`) ; pour une garantie complète, servir le bundle complet ou léger.
+Build depuis `qgi/` : `npm ci`, puis `npm run build` (cœur puis composant). Le fichier livré est `dist/qgi-view.js` (module ES unique, React, CodeMirror et le cœur empaquetés) avec ses avis de licence dans `dist/qgi-view.js.LEGAL.txt`. Le build produit aussi `dist/qgi-view-lite.js` (sans CodeMirror) et `dist/split/` (CodeMirror chargé au premier SPARQL libre) : le fichier complet est la variante livrée par défaut (D-L84-01, confirmée par Jerem le 21/12). Chaque hôte sert le fichier lui-même (décision de Jerem, D-L83-01). Intégrité : le fragment de l'éditeur du bundle découpé est chargé par `import()` : un import dynamique n'admet pas de contrôle d'intégrité, donc un hôte qui protège `dist/split/qgi-view.js` par SRI ne protège pas le fragment (même origine, couvert par `script-src 'self'`) ; pour une garantie complète, servir le bundle complet ou léger.
 
 ```html
 <script type="module">
@@ -89,7 +90,7 @@ Build depuis `qgi/` : `npm ci`, puis `npm run build` (cœur puis composant). Le 
 |---|---|
 | `config` (attribut JSON ou propriété, la propriété l'emporte) | `qgi/contracts/config.schema.json` ; invalide = aucune partie appliquée, erreur affichée avec les chemins |
 | `registerAdapters(nom, { vocabulary, executor, store, translator, i18n, auth, endpointPolicy })` | `qgi/contracts/adapters.md` ; `config.providers` ne contient que des noms ; un réenregistrement recharge l'élément ; `auth` et `endpointPolicy` sont lus dans le jeu nommé par `providers.executor` |
-| Événements | `qgi-ready`, `qgi-mode-change`, `qgi-query-change`, `qgi-run-start`, `qgi-results`, `qgi-error`, `qgi-vocabulary-loaded`, `qgi-individuals-loaded`, `qgi-individual-ambiguous` (`qgi/contracts/events.schema.json`) |
+| Événements | `qgi-ready`, `qgi-mode-change`, `qgi-query-change`, `qgi-run-start`, `qgi-results`, `qgi-error`, `qgi-vocabulary-loaded`, `qgi-individuals-loaded`, `qgi-individual-ambiguous`, `qgi-save` (L84, requête enregistrée) (`qgi/contracts/events.schema.json`) ; `qgi-open-request` est au contrat mais n'est pas émis |
 | `element.open({ text } \| { tree } \| { sparql })` | ouvre une phrase, un arbre (recherche guidée, s'il est éditable) ou du SPARQL ; renvoie vrai si la vue l'a pris |
 | `element.version` | version du paquet |
 
@@ -172,8 +173,9 @@ Mesurée le 2026-12-20 par `npm run size` (esbuild 0.21.5, minifié, ESM, React 
 | L84 : `dist/qgi-view.js` (complet, CodeMirror compris) | 742,5 Kio | 237,5 Kio | 203,4 Kio |
 | L84 : `dist/qgi-view-lite.js` (sans CodeMirror) | 415,8 Kio | 130,2 Kio | 112,7 Kio |
 | L84 : `dist/split/qgi-view.js` + éditeur chargé au premier SPARQL libre | 415,0 + 325,1 Kio | 129,9 + 106,1 Kio | 112,1 + 91,8 Kio |
+| 21/12 (après L96) : complet ; léger ; découpé + éditeur | 751,8 ; 425,1 ; 424,3 + 325,1 Kio | 241,0 ; 133,6 ; 133,3 + 106,1 Kio | 206,4 ; 115,3 ; 115,0 + 91,8 Kio |
 
-CodeMirror pèse environ 325 Kio minifiés ; les compléments L84 hors éditeur environ 46 Kio. La variante livrée par défaut est À CONFIRMER (D-L84-01). Répartition L83 : React et React DOM 137,7 Kio minifiés, le cœur et ses schémas 138,9 Kio.
+CodeMirror pèse environ 325 Kio minifiés ; les compléments L84 hors éditeur environ 46 Kio. La variante livrée par défaut est le fichier complet (D-L84-01, confirmée par Jerem le 21/12). Répartition L83 : React et React DOM 137,7 Kio minifiés, le cœur et ses schémas 138,9 Kio.
 
 ## Démonstration {#demo}
 
@@ -183,9 +185,9 @@ CodeMirror pèse environ 325 Kio minifiés ; les compléments L84 hors éditeur 
 
 | Commande | Contenu |
 |---|---|
-| `npm test` (dans `qgi/`) | cœur (289 tests) puis composant (91 tests), aucun `todo` |
-| `npm test` (dans `qgi/packages/ui`) | build, puis contrats (configuration, événements), i18n, thème, édition guidée (aller-retour des 17 arbres L69 au caractère près), individus L75, exécution, bundle, compléments L84, tests d'attaque de la revue de sécurité L83 (`secu_l83_attaques.test.ts`, actifs depuis L84) |
-| `QGI_DEMO_PORT=5984 node test/secu_l83_browser.test.mjs` (dans `qgi/packages/ui`) | attaques dans Chromium (XSS, CSP, jetons, événements, stockage, secret, gros résultat, adaptateur hostile) |
+| `npm test` (dans `qgi/`) | cœur (310 tests) puis composant (108 tests), aucun `todo` |
+| `npm test` (dans `qgi/packages/ui`) | build, puis contrats (configuration, événements), i18n, thème, édition guidée (aller-retour des 17 arbres L69 au caractère près), individus L75, exécution, bundle, compléments L84, tests d'attaque de la revue de sécurité L83 (`secu_l83_attaques.test.ts`, actifs depuis L84) et L84 (`secu_l84_attaques.test.ts`), lecture surlignée (L95) |
+| `QGI_DEMO_PORT=5984 node test/secu_l83_browser.test.mjs` (dans `qgi/packages/ui`) | attaques dans Chromium (XSS, CSP, jetons, événements, stockage, secret, gros résultat, adaptateur hostile) ; `test/secu_l84_browser.test.mjs` pour celles de L84 |
 | `node tools/recette/l83_qgi_view.mjs` | recette Playwright L83 (fr / en, clair / sombre / auto, ordinateur / tablette / téléphone, clavier, isolation des styles, CSP, aucune requête externe, contenus hostiles) ; captures dans `journal/L83/screens/` |
 | `node tools/recette/l84_qgi_view.mjs` | recette L84 : contrôles de la revue mobile (rien ne dépasse à 320 et 360 px, cartes et tableau défilant, focus jamais perdu…), variantes de bundle, configuration portant `endpoint_policy` refusée ; captures dans `journal/L84/screens/` |
 
@@ -195,7 +197,7 @@ CodeMirror pèse environ 325 Kio minifiés ; les compléments L84 hors éditeur 
 - D-L72-01 : tout le métier dans `@qgi/core`.
 - D-L75-01 : individus guidés par la portée, ambiguïtés jamais devinées.
 - D-L83-01 (réponses de Jerem le 20/12) : bundle servi par chaque hôte ; composant laissé sur sa branche ; licence pas encore choisie ; migration de l'écran Requêtes d'OntoForge plus tard (`journal/decisions.md`).
-- D-L84-01 (À CONFIRMER) : variante de bundle livrée (complet, léger ou découpé), `journal/L84/rapport.md`.
+- D-L84-01 (confirmée le 21/12) : variante de bundle livrée par défaut = complet, `journal/L84/rapport.md`.
 - D-L84-02 (confirmée sur le principe par Jerem le 20/12) : la politique d'endpoints vient de l'hôte par un adaptateur, contrat 0.4.0.
 
 ## Pièges et limites {#pieges}

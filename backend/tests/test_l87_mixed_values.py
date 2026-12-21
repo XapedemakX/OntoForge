@@ -103,10 +103,10 @@ def test_homonym_settled_by_a_pick_is_mixed(doc):
     assert "IN (am:brand_renault_2)" in a.sparql and a.sparql.count("REGEX") == 1 and a.choices == []
 
 
-def test_word_that_is_value_and_class_stays_class(doc):
+def test_word_that_is_value_and_class_follows_the_relation_range(doc):
     v = voc(doc, ("engine", "Engine"), ("toyota", "Toyota"))
     a = search.parse("vehicle model made by engine", v, "en")
-    assert "am:brand_engine" not in a.sparql   # D-L86-01 B inchangé
+    assert "am:brand_engine" in a.sparql   # D-L86-01 B, tranché par Jerem (21/12, L96) : la relation attend une marque
 
 
 def test_over_threshold_unknown_not_yet_looked_up_is_asked_first(doc):

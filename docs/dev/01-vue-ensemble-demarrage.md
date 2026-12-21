@@ -2,7 +2,7 @@
 
 Les dossiers du dépôt, la façon dont les pièces s'emboîtent et les commandes pour lancer, tester et reconstruire OntoForge en développement. Les sous-systèmes sont détaillés dans les chapitres suivants. Le guide d'architecture (`docs/guide/architecture.md`) décrit le catalogue des modules ; ce manuel décrit le code. Retour au [sommaire](README.md).
 
-État vérifié le 23 novembre 2026, branche `lot/L51`.
+État vérifié le 21 décembre 2026 (lot L96) ; les commandes de démarrage du §5.2 ont été exécutées le 23 novembre.
 
 ## 1. Rôle d'OntoForge {#role}
 
@@ -41,15 +41,18 @@ Trois façons de servir le front : Vite en développement, nginx dans `docker co
 
 | Dossier | Contenu |
 |---|---|
-| `backend/ontoforge/` | l'application Python : `main.py` (assemblage), `api/` (routeurs), `core/` (modèles pydantic normatifs), `io/`, `conformance/`, `shacl/`, `mapping/` (moteur et règles), `targets/` (générateurs), `queries/`, `assistant/`, `localstore/`, `auth/`, `collab/`, `settings/`, `localize/`, `projects/`, `editing/`, `importers/`, `businessmap/`, `standards/` |
-| `backend/tests/` | 75 fichiers `test_*.py`, 1607 tests collectés au 23/11 (chapitre 18) |
+| `backend/ontoforge/` | l'application Python : `main.py` (assemblage), `api/` (routeurs), `core/` (modèles pydantic normatifs), `io/`, `conformance/`, `shacl/`, `mapping/` (moteur et règles), `targets/` (générateurs), `queries/`, `assistant/`, `localstore/`, `auth/`, `collab/`, `settings/`, `localize/`, `projects/`, `editing/`, `importers/`, `businessmap/`, `standards/`, `workshop/` (atelier métier), `llmcustom/` (fournisseur LLM par code) ; `pclauncher.py`, `localguard.py`, `localseed.py` (version PC, chapitre 17) |
+| `backend/tests/` | 139 fichiers `test_*.py`, 3901 tests collectés au 21/12 (chapitre 18) |
 | `backend/pyproject.toml`, `backend/constraints.txt`, `backend/Dockerfile` | dépendances (versions exactes), image de développement et de `docker compose` |
-| `frontend/src/` | application React (chapitre 15) ; `frontend/tests/` : tests Node du rendu Markdown sûr |
+| `frontend/src/` | application React (chapitre 15) ; `frontend/tests/` : tests Node (chapitre 18) |
 | `frontend/package.json`, `frontend/package-lock.json`, `frontend/vite.config.ts`, `frontend/nginx.conf`, `frontend/security-headers.conf`, `frontend/Dockerfile` | build, proxy, serveur local (chapitre 17) |
 | `samples/` | ontologies d'exemple `automaint` et `trap` (oracle de la transposition) |
 | `docs/` | `guide/` (documentation utilisateur, embarquée dans l'appli), `dev/` (ce manuel, jamais embarqué), `ARCHITECTURE.md`, `CONTRACTS.md`, `RULES.md`, `PLAN.md`, `veille/` |
-| `tools/recette/` | recettes Playwright par lot (`*.mjs`) et `e2e_api.py` (chapitre 18) ; `tools/docs/` captures du guide ; `tools/git/publish.sh` ; `tools/demo`, `tools/video`, `tools/dotnet`, `tools/salle` |
-| `deploy/cloudrun/` | Dockerfile de production, Cloud Build, `env.yaml`, script PowerShell |
+| `tools/recette/` | recettes Playwright par lot (`*.mjs`) et `e2e_api.py` (chapitre 18) ; `tools/docs/` captures du guide ; `tools/git/publish.sh` ; `tools/demo`, `tools/video`, `tools/dotnet`, `tools/salle`, `tools/site` |
+| `deploy/cloudrun/` | Dockerfile de production, Cloud Build, `env.yaml`, scripts de mise à jour |
+| `deploy/pc/`, `dist/windows/` | « OntoForge sur ton PC » : construction de l'exécutable et dossier de distribution (chapitre 17) |
+| `qgi/` | cœur TypeScript de requêtage et composant web `<qgi-view>` (paquets npm, contrats) |
+| `site/` | site vitrine statique (généré par `site/_src/build.mjs`) |
 | `.github/` | `workflows/ci.yml`, `dependabot.yml` |
 | `skills/`, `.claude/agents/`, `lots/`, `journal/` | organisation de l'équipe d'agents : méthode, fiches, contrats de lot, revues |
 | `design/krakie/` | sources des poses de la mascotte |
@@ -75,7 +78,7 @@ Versions exactes lues dans `backend/pyproject.toml` et `frontend/package.json` (
 | Front | CodeMirror 6 (`@codemirror/*`) | voir `frontend/package.json` | code et saisie rapide |
 | Front | marked | 18.1.1 | Markdown (guide, textes de l'IA) |
 
-Python : `requires-python >= 3.11` ; les images et la CI utilisent 3.12 ; le venv de cette machine est en 3.13.18 (la suite s'y collecte). Node 22 (CI et images) ; 22.23.4 ici.
+Python : `requires-python >= 3.11` ; les images et la CI utilisent 3.12 ; le venv de cette machine est en 3.13.18 (la suite s'y collecte). Node 22 (CI et images) ; 22.23.5 ici.
 
 ## 5. Démarrer en développement {#demarrer}
 
@@ -109,9 +112,9 @@ Pour tester l'authentification en local : `ONTOFORGE_AUTH=password`, `ONTOFORGE_
 ### 5.3 Tests et build {#tests-build}
 
 ```bash
-cd backend && pytest -q                                  # de l'ordre de 1600 tests ; ONTOFORGE_RATE_LIMIT=0 posé par conftest.py
-cd frontend && npm run build                             # tsc -b puis vite build (23 s ici)
-cd frontend && npm test                                  # node --test tests/*.test.mjs (19 tests)
+cd backend && pytest -q                                  # environ 3900 tests ; ONTOFORGE_RATE_LIMIT=0 posé par conftest.py
+cd frontend && npm run build                             # tsc -b puis vite build
+cd frontend && npm test                                  # node --test tests/*.test.mjs (207 tests au 21/12)
 node tools/recette/e2e_ui.mjs                            # recette UI (front construit avant)
 ```
 

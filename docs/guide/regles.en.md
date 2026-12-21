@@ -7,6 +7,7 @@ This guide is the explanatory rendering of the normative rule catalog `backend/o
 - **Severity**: `auto` (trivial, applied without asking), `review` (a loss is possible, you decide), `lost` (no native equivalent: the loss is certain until you pick a compensation).
 - **Recommendation**: the option applied until you decide (`Finding.recommended`). Option identifiers (`validation`, `multi_label`…) come from the normative vocabulary of `samples/trap/expected-findings.yaml`.
 - **Finding identifier**: `<rule>:<subject IRI>`, with a suffix for restrictions (`:<property IRI>`) or for an anonymous construct (`:<sha1[:8]>`). Grouped decision: `"<rule>:*": option`.
+- **Displayed severity**: it can differ from the one in the entry. Two rules (D14, N03) are information only (`info`). A `review` finding with no real choice becomes `auto`, with the reason: D09 (both targets); D13 and O10 (Neo4j); O09 (Neo4j, and Curiosity for "at most n" or a functional property, not for `exactly`). Some rules also have their own cases (K03 when the IRI is the key, D13 `max 1` alone, C07 on Curiosity when disjointness is guaranteed by construction). A `lost` finding is never reclassified by this mechanism.
 - **Trap example**: the rule's subject in `samples/trap/trap.ttl` (prefix `am:` = `https://w3id.org/ontoforge/automaint#`), the "trap" ontology that exercises all 66 rules.
 - **Open world / closed world**: OWL *infers* (OWA, no UNA), the property graph *constrains* (closed world, UNA). Turning an axiom into a constraint is a **strengthening**, and the report says so.
 
@@ -17,9 +18,13 @@ All examples below share the following header (omitted afterwards) and were **ve
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 ```
 
-Rules S01, S02 (OWL/SHACL conflicts) and G02 (invalid decision) are engine tooling, outside the 66.
+The catalog has 72 entries: the 66 transposition rules and 6 engine tooling rules, outside the 66: S01, S02 (OWL/SHACL conflicts), G02 (invalid decision), N02, N03 (naming) and D14 (possible reference list). The engine can also emit information findings that are not in the catalog (BP03, subclass cycle; P00, perimeter).
 
 ## Index {#index}
 
@@ -693,6 +698,7 @@ ex:tag a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .
 ```turtle
 ex:Part a owl:Class .
 ex:price a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:decimal .
+ex:modelYear a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:gYear .
 ```
 
 **Curiosity** - Recommendation `native_type` - Closest native type: decimal → float (precision), dateTimeStamp → timezone-aware datetime, gYear → integer…
@@ -2012,6 +2018,7 @@ ex:OrderShape a sh:NodeShape ; sh:targetClass ex:RepairOrder ;
 | O13 | reflexivity alone | `ignore` (never materialize loops) |
 | O21 | one of the domains subsumes the other | `most_specific_type` |
 | I01 | individual outside an enumeration / reference list (sample data) | `ignore` |
+| N02 | `ascii_names` option off (earlier project) | `keep_iri` |
 
 ## Semantic traps covered (`must_not` oracle) {#pieges-semantiques-couverts-oracle-mustnot}
 

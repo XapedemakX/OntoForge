@@ -2,7 +2,7 @@
 
 Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles librairies (en version exacte) et pourquoi, comment les pièces se parlent, quels pièges attendent le prochain développeur et comment ajouter un écran, une règle, une route ou une recette. Il s'adresse à une personne qui reprend le projet sans les agents qui l'ont écrit. Pour *utiliser* OntoForge, lire le guide utilisateur (`docs/guide/utilisateur.md`) ; pour le catalogue des règles, `docs/guide/regles.md`. English version: [README.en.md](README.en.md).
 
-État vérifié le 23 novembre 2026 (lot L51, décision D-L51-01 ; chapitres 20 et 21 : 8 décembre 2026, lots L60 et L61). Le manuel est publié sur GitHub avec le reste du dépôt et **n'est pas embarqué dans l'application**.
+État vérifié le 23 novembre 2026 (lot L51, décision D-L51-01 ; chapitres 20 et 21 : 8 décembre 2026, lots L60 et L61) ; chapitres 01, 02, 15, 17 à 21 et ce sommaire revus le 21 décembre 2026 (lot L96). Le manuel est publié sur GitHub avec le reste du dépôt et **n'est pas embarqué dans l'application**.
 
 ## 1. Sommaire {#sommaire}
 
@@ -24,7 +24,7 @@ Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles
 | 14 | [Imports SQL, CSV, JSON Schema](14-imports-schemas.md) | import déterministe |
 | 15 | [Front : shell, état, design system, i18n, éditeurs, téléphone](15-front.md) | `frontend/src/` |
 | 16 | [Sécurité transverse](16-securite.md) | netguard, CSP, durcissement, sous-processus (sans détail exploitable) |
-| 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.md) | de la source à la production |
+| 17 | [Build, CI, Docker, Cloud Run, publication](17-build-ci-deploiement.md) | de la source à la production, exécutable Windows |
 | 18 | [Tests](18-tests.md) | pytest, oracle, recettes Playwright, captures |
 | 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions, mur Data Therapy, fiche de règle, Krakie animateur et IA, exports Word et PDF, archive .krk |
 | 20 | [Atelier : déroulé, cycle de vie, pause, instantanés, demandes](20-atelier-seance-demandes.md) | statut de séance et garde d'écriture, déroulé souple, cycle de vie optionnel, instantanés, droits de l'IA, marqueur ≠, demandes des participants (L60, L61) |

@@ -2,6 +2,16 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L96 : négation et mots ambigus dans la recherche (déc. 2026) {#l96-negation}
+
+- **La négation marche dans la barre** : « Model without made by renault » n'échoue plus, « not made by renault » et « pas fabriqués par renault » ne renvoient plus les modèles Renault mais tous les autres, y compris ceux dont la marque n'est pas renseignée. Mots compris : sans, pas, non, without, not ; aussi avec plusieurs valeurs (« not made by renault or toyota ») et sur un nombre (« not more than 1000 »).
+- **Une négation qui n'est pas appliquée est toujours signalée** sous la barre (« Non pris en compte : not »), « pas » et « sans » compris.
+- **Mot à la fois classe et valeur** : « made by engine » cherche la marque « Engine », puisque la relation attend une marque. « has engine » reste la classe.
+- **« part of » écrit en entier** est la relation du graphe, surlignée d'un bloc, quand elle peut s'appliquer aux classes de la phrase.
+- **Phrases à plusieurs relations** : « not made by renault made by toyota » et « not made by renault not made by toyota » donnent le bon résultat. « mileage over 1000 » est lu comme un nombre, plus comme une relation. Une valeur impossible à chercher n'est jamais niée : elle est signalée.
+- **Documentation vérifiée** face au code (guide, API, architecture, dev, QGI, règles, skills) ; ce qui n'a pas été contrôlé est listé dans `journal/L96/revue-doc.md`.
+- Décisions D-L96-01 à 04. Détail : `journal/L96/rapport.md`.
+
 ## L95 : corrections de la recherche et de la Devinette (déc. 2026) {#l95-corrections-recherche}
 
 Trois retours de Jerem sur l'écran Requêtes (projet automaint).

@@ -49,7 +49,7 @@ L'exemple trap est l'ontologie « piège » de test. Elle exerce les 66 règles 
 ## Organisation du dépôt
 | Dossier | Contenu |
 |---|---|
-| `backend/` | API FastAPI (`ontoforge/`), 1300+ tests (`cd backend && pytest -q`) |
+| `backend/` | API FastAPI (`ontoforge/`), 3900+ tests (`cd backend && pytest -q`) |
 | `frontend/` | Application React + TypeScript |
 | `samples/` | Ontologies d'exemple (automaint, trap) |
 | `docs/` | Plan, architecture, contrats d'interface, catalogue des 66 règles (`RULES.md`) |

@@ -162,31 +162,24 @@ Neo4j : les multi-labels font passer l'héritage, les relations porteuses de pro
 
 Curiosity : un nœud = un type, une clé `string`. Les edges sont typés, sans propriétés, déclarés par paires aller/retour. L'héritage s'aplatit, la réification reste un nœud et les inverses sont gratuits.
 
-## 6. Arborescence du prototype
+## 6. Arborescence
+
+Vue d'ensemble ; le détail des modules est dans `docs/guide/architecture.md` et `docs/dev/`.
 
 ```
 OntoForge/
-  index.html                  ouvrir dans le navigateur (aucun serveur requis)
-  css/app.css
-  vendor/                     n3.min.js, cytoscape.min.js (hors-ligne)
-  js/core/model.js            OntoModel : création, helpers, IRIs, xsd
-  js/io/turtle.js             import Turtle/N-Triples (N3.js) → OntoModel
-  js/io/rdfxml.js             import RDF/XML (DOMParser) → triples
-  js/io/export-turtle.js      OntoModel → Turtle
-  js/io/dsl.js                saisie rapide
-  js/mapping/rules.js         catalogue de règles
-  js/mapping/engine.js        analyse + application des décisions → PGModel
-  js/targets/neo4j.js         générateur Cypher
-  js/targets/curiosity.js     générateur C#
-  js/targets/report.js        rapport Markdown
-  js/ui/*.js                  vues
-  samples/*.ttl               ontologies d'exemple
-  tests/*.test.js             tests node
-  .claude/agents/*.md         agents spécialisés pour faire évoluer l'outil
-  CLAUDE.md
+  backend/ontoforge/    API FastAPI : core/, io/, conformance/, shacl/, mapping/, targets/, queries/,
+                        assistant/, llmcustom/, workshop/, collab/, auth/, projects/, localstore/, api/
+  backend/tests/        tests pytest
+  frontend/             React + TypeScript + Vite
+  qgi/                  composant de requêtage réutilisable (packages core, ui, server)
+  deploy/               cloudrun/ et pc/
+  samples/  tools/  skills/  .claude/agents/  docs/  lots/  journal/
 ```
 
 ## 7. Feuille de route
+
+Feuille de route d'origine, gardée pour mémoire. L'import SHACL, l'assistant et le prototype web sont faits ; l'état livré est dans `docs/guide/CHANGELOG.md`.
 
 - v0.1 (ce prototype) : éditeur, DSL, import TTL/RDF-XML, moteur de règles, arbitrage, génération Neo4j + Curiosity + rapport, diagramme.
 - v0.2 : import SHACL (les shapes sont plus proches d'un schéma LPG qu'OWL : priorité aux shapes quand elles existent), diff entre deux versions d'ontologie, export SHACL depuis les décisions de validation.

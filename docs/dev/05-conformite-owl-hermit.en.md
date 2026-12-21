@@ -12,6 +12,7 @@ Sources read: `backend/ontoforge/conformance/profiles.py`, `backend/ontoforge/co
 | EL, QL, RL, RDFS profiles | RDF graph | `profile_check`, `rdfs_check` | `GET /conformance` |
 | Lint W07, BP01 to BP07 | `OntoModel` (+ graph for prefixes) | `backend/ontoforge/conformance/lint.py::lint` | `GET /conformance` |
 | Good practices BP08 to BP16, completeness (L49) | `OntoModel` | `backend/ontoforge/conformance/practices.py::lint`, `completeness` | `GET /conformance` (called by `lint`) |
+| Design checks BP17 to BP28 (L64e) | `OntoModel` | `backend/ontoforge/conformance/design_checks.py::design_issues` | `GET /conformance` (called by `practices.lint`) |
 | OWL RL reasoning (W06) | RDF graph | `backend/ontoforge/conformance/reasoner.py::reason` | `GET /conformance` |
 | OWL 2 DL reasoning, HermiT | RDF graph | `backend/ontoforge/conformance/hermit.py::run_hermit` | `POST /reason`, Krakie "reason" intent |
 
@@ -25,6 +26,7 @@ The checks work on the **RDF graph** rebuilt by `backend/ontoforge/io/rdf_export
 | `backend/ontoforge/conformance/profiles.py` | `check_conformance` (entry point), `dl_issues`, `profile_check`, `rdfs_check`, datatype map `OWL2_DATATYPE_MAP` |
 | `backend/ontoforge/conformance/lint.py` | `lint`: W07 (fr/en labels, `owl:versionIRI`, prefixes), BP01 to BP07 |
 | `backend/ontoforge/conformance/practices.py` | BP08 to BP16 (definition, status, deprecation, SemVer version, header), cards and completeness score |
+| `backend/ontoforge/conformance/design_checks.py` | BP17 to BP28: OOPS! modelling pitfalls, design restrictions, SKOS taxonomy and integrity; `CATALOG`, never blocking |
 | `backend/ontoforge/conformance/reasoner.py` | `reason`: runs OWL RL in a child process (`childproc.run_limited`), `_SLOTS` places, timeout notes |
 | `backend/ontoforge/conformance/_owlrl_core.py` | OWL RL computation (`closure`), `prp-key` bug workaround (`apply_prp_key`), unsatisfiable class heuristic `unsat`; imports only rdflib and owlrl |
 | `backend/ontoforge/conformance/_owlrl_worker.py` | child process script: N-Triples on stdin, JSON on stdout |
@@ -42,7 +44,7 @@ The checks work on the **RDF graph** rebuilt by `backend/ontoforge/io/rdf_export
 | W05 | error | characteristic not allowed on a data property |
 | W06 | error | unsatisfiable class or inconsistent ontology (according to OWL RL) |
 | W07 | warning | fr/en labels, `owl:versionIRI`, non-standard prefixes |
-| BP01 to BP16 | info or warning, never error | good practices (orphans, cycles, naming, definitions, status, versions…) |
+| BP01 to BP28 | info or warning, never error | good practices (orphans, cycles, naming, definitions, status, versions…) |
 
 The reference table (with the specification sections) is in `skills/w3c-ontology-conformance/SKILL.md`. An EL, QL or RL profile is reported true only if DL is true as well (`check_conformance`: `not pv[p] and rep.profiles["DL"]`).
 
@@ -55,7 +57,7 @@ flowchart TD
   G --> DL[dl_issues: W01-W05]
   G --> PR[profile_check: EL QL RL]
   G --> RS[rdfs_check]
-  B --> L[lint.lint include_dl=False: W07 BP01-BP07 + practices BP08-BP16]
+  B --> L[lint.lint include_dl=False: W07 BP01-BP07 + practices BP08-BP28]
   B --> C[practices.completeness]
   B --> R[reasoner.reason: OWL RL in a child process, 30 s]
   R --> W6[W06 if inconsistent or unsatisfiable class]
@@ -106,7 +108,7 @@ sequenceDiagram
 
 1. `import owlready2`; on failure, `HermitUnavailable("owlready2")`.
 2. The jar must exist at `<owlready2>/hermit/HermiT.jar`, otherwise `HermitUnavailable("owlready2")`.
-3. Java executable: `ONTOFORGE_JAVA`, else `owlready2.JAVA_EXE`, else `java`, resolved by `shutil.which`. Not found: `HermitUnavailable("java")`.
+3. Java executable: `ONTOFORGE_JAVA`, else `owlready2.JAVA_EXE`, else `java`, resolved by `_which_java` (L91: a path must be absolute; a bare name is looked up in the absolute `PATH` entries only, never in the current folder). Not found: `HermitUnavailable("java")`.
 4. Classpath: `<owlready2>/hermit` **then** the jar (`os.pathsep`). The folder holds classes patched by owlready2 that must come before the jar's.
 5. Version: read from the jar's `META-INF/MANIFEST.MF` (`Implementation-Version`); default `1.3.8`. In the test environment, `availability()` returns `HermiT 1.3.8.1099 (owlready2 0.47)`.
 

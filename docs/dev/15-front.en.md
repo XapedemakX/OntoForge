@@ -2,7 +2,7 @@
 
 How the React application is built: the shell that carries navigation, how state flows, the component kit and its style tokens, internationalisation, the graph editor, the code editors, and the phone version. Communication with the server is in [chapter 02](02-communication-front-back.en.md); the build in [chapter 17](17-build-ci-deploiement.en.md); tests in [chapter 18](18-tests.en.md). Back to the [index](README.en.md).
 
-State verified on 23 November 2026. The front end is about 9,500 lines of TypeScript under `frontend/src/` (excluding JSON and CSS).
+State verified on 21 December 2026 (lot L96). The front end is about 25,000 lines of TypeScript under `frontend/src/` (excluding JSON and CSS).
 
 ## 1. Role {#role}
 
@@ -13,7 +13,7 @@ The front end is a single-page application (SPA) that **displays** what the serv
 | Path | Responsibility |
 |---|---|
 | `frontend/src/main.tsx` | entry point: style sheets, `initMobileClass()`, rendering of `App` |
-| `frontend/src/App.tsx::App` | provider stack: `I18nProvider` > `AuthGate` > `ToastHost` > `Shell` + `GameLauncher` |
+| `frontend/src/App.tsx::App` | provider stack: `I18nProvider` > `AuthGate` > `KrakiePresenceProvider` > `ToastHost` > `Shell` + `GameLauncher` + `DriftLauncher`; the address `#/projection/<project>/<session>` renders the workshop's projected view, outside the shell |
 | `frontend/src/shell/Shell.tsx::Shell` | navigation (sidebar, header, phone tab bar), route, project loading, target, active perimeter, collaboration |
 | `frontend/src/shell/registry.tsx::SCREENS` | **screen registry**: URL key, i18n label, icon, step, lazy render |
 | `frontend/src/shell/types.ts::ScreenProps` | common screen contract: `{p, setP, target, setTarget}` |
@@ -22,7 +22,7 @@ The front end is a single-page application (SPA) that **displays** what the serv
 | `frontend/src/kit/index.tsx` | base components (Icon, Button, Field, Segmented, Tabs, Panel, Fold, Card…) |
 | `frontend/src/kit/BottomSheet.tsx::BottomSheet` | phone bottom sheet |
 | `frontend/src/design/tokens.css` | "Abysse" design system: light / dark variables |
-| `frontend/src/i18n/index.tsx` | dictionaries, `useI18n`, `tr`, `extendDicts`; `fr.json`, `en.json` (2201 keys each) |
+| `frontend/src/i18n/index.tsx` | dictionaries, `useI18n`, `tr`, `extendDicts`; `fr.json`, `en.json` (3792 keys each) |
 | `frontend/src/ui.tsx` | `useLoad`, `ErrorView`, toasts, `download`, `copy`, lazy CodeMirror wrapper |
 | `frontend/src/screens/**` | one folder per screen (see §3) |
 | `frontend/src/assistant-global/` | Krakie panel (conversation, actions, context), aquarium |
@@ -32,6 +32,8 @@ The front end is a single-page application (SPA) that **displays** what the serv
 | `frontend/src/tour/` | guided tour (21 steps) |
 | `frontend/src/game/` | hidden mini-game, loaded on demand |
 | `frontend/src/krakie/Krakie.tsx::Krakie` | animated mascot (frame-by-frame SVG, `public/krakie/anim/`) |
+| `frontend/src/krakie/Presence.tsx`, `presenceRule.ts` | "single Krakie" (L81): each use declares a role (`presence`), the highest priority shows her, the others fold into an icon; flag `GET /api/features/krakie-unique` |
+| `frontend/src/game-drift/` | second mini-game (Graph Drift), loaded on demand |
 | `frontend/src/mobile/Fiche.tsx::FicheSheet` | class or property sheet on phone |
 
 ## 3. Screens {#ecrans}
@@ -41,6 +43,7 @@ The front end is a single-page application (SPA) that **displays** what the serv
 | URL key | Component | Step | Notes |
 |---|---|---|---|
 | `tableau` | `frontend/src/screens/Dashboard.tsx` | none | next action suggested by Krakie |
+| `atelier` | `frontend/src/screens/workshop/Workshop.tsx` | design | business workshop (chapters [19](19-atelier-metier.en.md) and [21](21-atelier-ecrans-seance-demandes.en.md)) |
 | `ontologie` | `frontend/src/screens/editor/Editor.tsx` | design | graph editor (@xyflow/react) |
 | `ontologie-liste` | `frontend/src/screens/ontology-list/index.tsx` | design | list view |
 | `carte-metier` | `frontend/src/screens/bmap/BusinessMap.tsx` | design | zones, roles, frames; read-only on phone |
@@ -55,7 +58,7 @@ The front end is a single-page application (SPA) that **displays** what the serv
 
 Outside the registry (hash routes): `#/` (Projects), `#/parametres` (Settings), `#/administration` (accounts), `#/aide` (guide outside a project), `#/projet/<id>/<key>`. Parsing is `parseHash` in `frontend/src/shell/Shell.tsx`.
 
-Each screen is loaded by `lazy(() => import(...))`: eighteen lazy calls in the code, one chunk per screen (visible in the `npm run build` output). The entry bundle weighs 642 kB (198 kB gzipped) on 23/11; Vite's 500 kB warning threshold is exceeded (see chapter 17).
+Each screen is loaded by `lazy(() => import(...))`: 21 `lazy` calls in the code, one chunk per screen (visible in the `npm run build` output). The entry bundle weighs 1,292 kB (410 kB gzipped) on 21/12; Vite's 500 kB warning threshold is exceeded (see chapter 17).
 
 ## 4. Flow: from URL to screen {#flux}
 
@@ -78,7 +81,7 @@ flowchart TD
 
 Rules to know:
 
-1. The whole project lives in `Shell` (`useState<Project>`) and goes down into screens through `ScreenProps`. A successful write returns the updated project (`Project` or `OpResult.project`); the screen calls `setP`. There is no optimistic update: the interface follows the server response.
+1. The whole project lives in `Shell` (`useState<Project>`) and goes down into screens through `ScreenProps`. A successful write returns the updated project (`Project` or `OpResult.project`); the screen calls `setP`. The interface follows the server response; only the business workshop does optimistic updates (chapter [19](19-atelier-metier.en.md#reactivite)).
 2. Project change: `Shell` reloads (`api.loadProject`), which **sets the known version** (chapter 02 §4.2). After a conflict or a "reload", the `reloadKey` changes and remounts the screen (`Suspense key`).
 3. The **to-arbitrate badge** comes from an `api.analyze` that `Shell` launches whenever the project, target or screen changes (`frontend/src/screens/analysis/pending.ts::pendingCount`).
 4. `setTarget` sends `api.putProject` with the new target; a 409 / 428 has its own dialog, no extra toast.
@@ -96,15 +99,15 @@ No Redux, no global data context. Four levels:
 | `window` events | `CustomEvent` | see below |
 
 **`window` events** (name, emitter → receiver):
-`ontoforge:auth-required` (AuthGate → AuthGate), `ontoforge:must-change`, `ontoforge:conflict` (patched fetch → `ConflictDialog`), `ontoforge:readonly`, `ontoforge:reload-project` (Banners → Shell), `of:perimeter` / `of:perimeters` (editor ↔ Shell), `ontoforge:endpoint-changed` (Settings → Shell), `ontoforge:assistant-open` / `ontoforge:assistant-context` (screens → Krakie panel), `ontoforge:open-query` (assistant → Queries), `ontoforge:settings-goto`, `ontoforge:tour-menu`, `ontoforge:game`, `of:delete` (inspector → editor), `of:side-settled`. The events `ontoforge:authed` and `ontoforge:project`, emitted with no receiver, were removed in L52 (DF-F04): refreshing goes through `bindProjectSetter`, `setP` and the `onProject` callback; `api_clients.test.mjs` checks that every emitted `ontoforge:*` event has a receiver.
+`ontoforge:auth-required` (AuthGate → AuthGate), `ontoforge:must-change`, `ontoforge:conflict` (patched fetch → `ConflictDialog`), `ontoforge:readonly`, `ontoforge:reload-project` (Banners → Shell), `of:perimeter` / `of:perimeters` (editor ↔ Shell), `ontoforge:endpoint-changed` (Settings → Shell), `ontoforge:assistant-open` / `ontoforge:assistant-context` (screens → Krakie panel), `ontoforge:open-query` (assistant → Queries), `ontoforge:settings-goto`, `ontoforge:tour-menu`, `ontoforge:game`, `ontoforge:drift`, `ontoforge:side-pref`, `of:delete` (inspector → editor), `of:side-settled`. The events `ontoforge:authed` and `ontoforge:project`, emitted with no receiver, were removed in L52 (DF-F04): refreshing goes through `bindProjectSetter`, `setP` and the `onProject` callback; `api_clients.test.mjs` checks that every emitted `ontoforge:*` event has a receiver.
 
 **Assistant context**: each screen declares what it shows (`frontend/src/lib/assistantContext.ts::useAssistantContext`); `frontend/src/assistant-global/context.ts::effectiveContext` matches it to the route (`ROUTE_SCREEN`) before sending. Nothing is sent to the server that the user cannot see (`forSend`, modes `full`, `screen`, `none`).
 
-**Browser storage** (always in a `try/catch`, in-memory fallback): `ontoforge.lang`, `of-theme`, `ontoforge.side`, `ontoforge.fold.v1`, `ontoforge.ed.mode|legend|show`, `ontoforge.proposal`, `ontoforge.assistant.<project>` (last 80 messages), `ontoforge.assistant.ui`, `ontoforge.tour.done`, `ontoforge.bmap.source`, `ontoforge.mobile.onto`, `ontoforge.pending-query.<…>`, `ontoforge.game.*`. No secret and no token: the CSRF token stays in memory (chapter 02).
+**Browser storage** (always in a `try/catch`, in-memory fallback): `ontoforge.lang`, `of-theme`, `ontoforge.side`, `ontoforge.fold.v1`, `ontoforge.ed.mode|legend|show`, `ontoforge.proposal`, `ontoforge.assistant.<project>` (last 80 messages), `ontoforge.assistant.ui`, `ontoforge.tour.done`, `ontoforge.bmap.source`, `ontoforge.mobile.onto`, `ontoforge.pending-query.<…>`, `ontoforge.game.*`, `ontoforge.drift.*`, `ontoforge.search.live`, `ontoforge.q.cols.open.v1`, `ontoforge.assistant.vocab`, `of.ws.name`. No secret and no token: the CSRF token stays in memory (chapter 02).
 
 ## 6. Internationalisation {#i18n}
 
-- Flat dictionaries: `frontend/src/i18n/fr.json` and `en.json`, key `zone.name` (`nav.ontologie`, `dash.stat.classes`). 2201 keys on both sides on 23/11, same `{name}` placeholders (guarded since L52 by `frontend/tests/i18n_parity.test.mjs`: same keys, same placeholders, no empty value; DF-F08). The network error message is the `ui.unreachable` key everywhere (DF-F01).
+- Flat dictionaries: `frontend/src/i18n/fr.json` and `en.json`, key `zone.name` (`nav.ontologie`, `dash.stat.classes`). 3792 keys on both sides on 21/12, same `{name}` placeholders (guarded since L52 by `frontend/tests/i18n_parity.test.mjs`: same keys, same placeholders, no empty value; DF-F08). The network error message is the `ui.unreachable` key everywhere (DF-F01).
 - `useI18n()` gives `t(key, params)` in a component; `tr(key, params)` is for code outside components (`api.ts`, stores). Fallback: requested language, then French, then the key itself.
 - The language comes from `GET /api/auth/session` (account) or from `GET /api/settings` (`language.ui`) when the instance has no accounts (`I18nProvider`); before login, from `localStorage` or the browser. The server translates its own messages itself (chapter 02 §4.5).
 - Chunks loaded on demand add their strings through `extendDicts` (the mini-game: `frontend/src/game/strings.ts`).
@@ -142,6 +145,10 @@ Two uses, two configurations:
 ### 8.3 Other visualisations {#visualisations}
 
 Cytoscape 3.30.2: target model diagram (`frontend/src/screens/Model.tsx`, `cose` layout) and results graph (`frontend/src/screens/queries/Results.tsx`). Business map: in-house rendering (`frontend/src/screens/bmap/render.ts`, `geometry.ts`); the layout is computed by the server.
+
+### 8.4 Recent Queries and Settings screens {#requetes-front}
+
+Pointers for the L65 to L95 additions (the server side is in chapter [09](09-requetes.en.md)): `screens/queries/SearchBar.tsx` (natural-language search, autocompletion `lib/VocabCombo.tsx`), `readingSpans.ts` (highlights a multi-word label as one piece), `Builder.tsx`, `logic.ts` and `model.ts` (guided sentence, AND / OR / NOT), `FreeSparql.tsx` with `lib/sparqlComplete.ts`, `Predefined.tsx`, `TempEndpoint.tsx`, `akinator/` (guessing game). Elsewhere: `screens/exports/OgsPanel.tsx` (Neo4j OGS output), `screens/settings/CustomLlmSection.tsx` (code-based LLM providers, chapter [22](22-fournisseur-llm-code.en.md)).
 
 ## 9. Phone version {#telephone}
 
@@ -187,7 +194,7 @@ Decisions D-L44-01 (tab navigation, limited editing) and D-L44-02 (tablets use t
 - `data-testid` attributes and `.cm-*`, `.react-flow__*` classes are used by recipes and the guided tour (`data-tour`): renaming them breaks `tools/recette/*` and `frontend/src/tour/steps.ts`.
 - `localStorage` may be unavailable (private browsing): always `try/catch`.
 - The build does not check for missing i18n keys: a missing key is displayed as is (fallback to the key).
-- Any component that reads `window` / `document` when its module loads must stay compatible with the Node tests (only `safeMarkdown.ts` is imported there).
+- Any component that reads `window` / `document` when its module loads must stay compatible with the Node tests (the tests in `frontend/tests/` import pure-logic modules, for instance `screens/queries/logic.ts`).
 
 ## 13. How to add… {#comment-ajouter}
 

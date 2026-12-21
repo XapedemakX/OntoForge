@@ -2,7 +2,7 @@
 
 Construction de l'application React : le shell qui porte la navigation, la circulation de l'état, le kit de composants et ses jetons de style, l'internationalisation, l'éditeur de graphe, les éditeurs de code, la version téléphone. La communication avec le serveur est au [chapitre 02](02-communication-front-back.md) ; le build au [chapitre 17](17-build-ci-deploiement.md) ; les tests au [chapitre 18](18-tests.md). Retour au [sommaire](README.md).
 
-État vérifié le 23 novembre 2026. Le front compte environ 9 500 lignes de TypeScript sous `frontend/src/` (hors JSON et CSS).
+État vérifié le 21 décembre 2026 (lot L96). Le front compte environ 25 000 lignes de TypeScript sous `frontend/src/` (hors JSON et CSS).
 
 ## 1. Rôle {#role}
 
@@ -13,7 +13,7 @@ Le front est une application monopage (SPA) qui **affiche** ce que calcule le se
 | Chemin | Responsabilité |
 |---|---|
 | `frontend/src/main.tsx` | point d'entrée : feuilles de style, `initMobileClass()`, rendu de `App` |
-| `frontend/src/App.tsx::App` | empilement des fournisseurs : `I18nProvider` > `AuthGate` > `ToastHost` > `Shell` + `GameLauncher` |
+| `frontend/src/App.tsx::App` | empilement des fournisseurs : `I18nProvider` > `AuthGate` > `KrakiePresenceProvider` > `ToastHost` > `Shell` + `GameLauncher` + `DriftLauncher` ; l'adresse `#/projection/<projet>/<séance>` rend la vue projetée de l'atelier, hors du shell |
 | `frontend/src/shell/Shell.tsx::Shell` | navigation (barre latérale, en-tête, barre d'onglets du téléphone), route, chargement du projet, cible, périmètre actif, collaboration |
 | `frontend/src/shell/registry.tsx::SCREENS` | **registre des écrans** : clé d'URL, libellé i18n, icône, étape, rendu paresseux |
 | `frontend/src/shell/types.ts::ScreenProps` | contrat commun des écrans : `{p, setP, target, setTarget}` |
@@ -22,7 +22,7 @@ Le front est une application monopage (SPA) qui **affiche** ce que calcule le se
 | `frontend/src/kit/index.tsx` | composants de base (Icon, Button, Field, Segmented, Tabs, Panel, Fold, Card…) |
 | `frontend/src/kit/BottomSheet.tsx::BottomSheet` | feuille du bas du téléphone |
 | `frontend/src/design/tokens.css` | design system « Abysse » : variables clair / sombre |
-| `frontend/src/i18n/index.tsx` | dictionnaires, `useI18n`, `tr`, `extendDicts` ; `fr.json`, `en.json` (2201 clés chacun) |
+| `frontend/src/i18n/index.tsx` | dictionnaires, `useI18n`, `tr`, `extendDicts` ; `fr.json`, `en.json` (3792 clés chacun) |
 | `frontend/src/ui.tsx` | `useLoad`, `ErrorView`, toasts, `download`, `copy`, enveloppe paresseuse de CodeMirror |
 | `frontend/src/screens/**` | un dossier par écran (voir §3) |
 | `frontend/src/assistant-global/` | panneau Krakie (conversation, actions, contexte), aquarium |
@@ -32,6 +32,8 @@ Le front est une application monopage (SPA) qui **affiche** ce que calcule le se
 | `frontend/src/tour/` | visite guidée (21 étapes) |
 | `frontend/src/game/` | mini-jeu caché, chargé à la demande |
 | `frontend/src/krakie/Krakie.tsx::Krakie` | mascotte animée (SVG par images, `public/krakie/anim/`) |
+| `frontend/src/krakie/Presence.tsx`, `presenceRule.ts` | « une seule Krakie » (L81) : chaque usage déclare un rôle (`presence`), la plus haute priorité l'affiche, les autres se replient en icône ; drapeau `GET /api/features/krakie-unique` |
+| `frontend/src/game-drift/` | second mini-jeu (Graph Drift), chargé à la demande |
 | `frontend/src/mobile/Fiche.tsx::FicheSheet` | fiche d'une classe ou propriété sur téléphone |
 
 ## 3. Écrans {#ecrans}
@@ -41,6 +43,7 @@ Registre `SCREENS` (ordre de la barre latérale) :
 | Clé d'URL | Composant | Étape | Notes |
 |---|---|---|---|
 | `tableau` | `frontend/src/screens/Dashboard.tsx` | hors étape | prochaine action proposée par Krakie |
+| `atelier` | `frontend/src/screens/workshop/Workshop.tsx` | concevoir | atelier métier (chapitres [19](19-atelier-metier.md) et [21](21-atelier-ecrans-seance-demandes.md)) |
 | `ontologie` | `frontend/src/screens/editor/Editor.tsx` | concevoir | éditeur de graphe (@xyflow/react) |
 | `ontologie-liste` | `frontend/src/screens/ontology-list/index.tsx` | concevoir | vue liste |
 | `carte-metier` | `frontend/src/screens/bmap/BusinessMap.tsx` | concevoir | zones, rôles, cadres ; lecture seule sur téléphone |
@@ -55,7 +58,7 @@ Registre `SCREENS` (ordre de la barre latérale) :
 
 Hors registre (routes du hash) : `#/` (Projets), `#/parametres` (Paramètres), `#/administration` (comptes), `#/aide` (guide hors projet), `#/projet/<id>/<clé>`. L'analyse est `parseHash` dans `frontend/src/shell/Shell.tsx`.
 
-Chaque écran est chargé par `lazy(() => import(...))` : dix-huit imports paresseux dans le code, un chunk par écran (visible dans la sortie de `npm run build`). Le bundle d'entrée pèse 642 kB (198 kB compressés) le 23/11 ; le seuil d'alerte de 500 kB de Vite est dépassé (voir chapitre 17).
+Chaque écran est chargé par `lazy(() => import(...))` : 21 appels `lazy` dans le code, un chunk par écran (visible dans la sortie de `npm run build`). Le bundle d'entrée pèse 1 292 kB (410 kB compressés) le 21/12 ; le seuil d'alerte de 500 kB de Vite est dépassé (voir chapitre 17).
 
 ## 4. Flux : de l'URL à l'écran {#flux}
 
@@ -78,7 +81,7 @@ flowchart TD
 
 Règles à connaître :
 
-1. Le projet entier vit dans `Shell` (`useState<Project>`) et descend dans les écrans par `ScreenProps`. Une écriture réussie renvoie le projet à jour (`Project` ou `OpResult.project`) ; l'écran appelle `setP`. Il n'y a pas de mise à jour optimiste : l'interface suit la réponse du serveur.
+1. Le projet entier vit dans `Shell` (`useState<Project>`) et descend dans les écrans par `ScreenProps`. Une écriture réussie renvoie le projet à jour (`Project` ou `OpResult.project`) ; l'écran appelle `setP`. L'interface suit la réponse du serveur ; seul l'atelier métier fait des mises à jour optimistes (chapitre [19](19-atelier-metier.md#reactivite)).
 2. Changement de projet : `Shell` recharge (`api.loadProject`), ce qui **fixe la version connue** (chapitre 02 §4.2). Après un conflit ou un « recharger », la clé `reloadKey` change et remonte l'écran (`Suspense key`).
 3. Le **constat à arbitrer** (pastille) vient d'un `api.analyze` lancé par `Shell` à chaque changement de projet, de cible ou d'écran (`frontend/src/screens/analysis/pending.ts::pendingCount`).
 4. `setTarget` envoie `api.putProject` avec la nouvelle cible ; un 409 / 428 a son dialogue, pas de toast en plus.
@@ -96,15 +99,15 @@ Pas de Redux ni de contexte global de données. Quatre niveaux :
 | Événements `window` | `CustomEvent` | voir ci-dessous |
 
 **Événements `window`** (nom, émetteur → récepteur) :
-`ontoforge:auth-required` (AuthGate → AuthGate), `ontoforge:must-change`, `ontoforge:conflict` (fetch corrigé → `ConflictDialog`), `ontoforge:readonly`, `ontoforge:reload-project` (Banners → Shell), `of:perimeter` / `of:perimeters` (éditeur ↔ Shell), `ontoforge:endpoint-changed` (Paramètres → Shell), `ontoforge:assistant-open` / `ontoforge:assistant-context` (écrans → panneau Krakie), `ontoforge:open-query` (assistant → Requêtes), `ontoforge:settings-goto`, `ontoforge:tour-menu`, `ontoforge:game`, `of:delete` (inspecteur → éditeur), `of:side-settled`. Les évènements `ontoforge:authed` et `ontoforge:project`, émis sans récepteur, ont été supprimés en L52 (DF-F04) : le rafraîchissement passe par `bindProjectSetter`, `setP` et le rappel `onProject` ; `api_clients.test.mjs` vérifie que tout évènement `ontoforge:*` émis a un récepteur.
+`ontoforge:auth-required` (AuthGate → AuthGate), `ontoforge:must-change`, `ontoforge:conflict` (fetch corrigé → `ConflictDialog`), `ontoforge:readonly`, `ontoforge:reload-project` (Banners → Shell), `of:perimeter` / `of:perimeters` (éditeur ↔ Shell), `ontoforge:endpoint-changed` (Paramètres → Shell), `ontoforge:assistant-open` / `ontoforge:assistant-context` (écrans → panneau Krakie), `ontoforge:open-query` (assistant → Requêtes), `ontoforge:settings-goto`, `ontoforge:tour-menu`, `ontoforge:game`, `ontoforge:drift`, `ontoforge:side-pref`, `of:delete` (inspecteur → éditeur), `of:side-settled`. Les évènements `ontoforge:authed` et `ontoforge:project`, émis sans récepteur, ont été supprimés en L52 (DF-F04) : le rafraîchissement passe par `bindProjectSetter`, `setP` et le rappel `onProject` ; `api_clients.test.mjs` vérifie que tout évènement `ontoforge:*` émis a un récepteur.
 
 **Contexte de l'assistant** : chaque écran déclare ce qu'il montre (`frontend/src/lib/assistantContext.ts::useAssistantContext`) ; `frontend/src/assistant-global/context.ts::effectiveContext` le rapproche de la route (`ROUTE_SCREEN`) avant l'envoi. Rien n'est envoyé au serveur que l'utilisateur ne voie (`forSend`, modes `full`, `screen`, `none`).
 
-**Stockage navigateur** (toujours dans un `try/catch`, repli en mémoire) : `ontoforge.lang`, `of-theme`, `ontoforge.side`, `ontoforge.fold.v1`, `ontoforge.ed.mode|legend|show`, `ontoforge.proposal`, `ontoforge.assistant.<projet>` (80 derniers messages), `ontoforge.assistant.ui`, `ontoforge.tour.done`, `ontoforge.bmap.source`, `ontoforge.mobile.onto`, `ontoforge.pending-query.<…>`, `ontoforge.game.*`. Aucun secret ni jeton : le jeton CSRF reste en mémoire (chapitre 02).
+**Stockage navigateur** (toujours dans un `try/catch`, repli en mémoire) : `ontoforge.lang`, `of-theme`, `ontoforge.side`, `ontoforge.fold.v1`, `ontoforge.ed.mode|legend|show`, `ontoforge.proposal`, `ontoforge.assistant.<projet>` (80 derniers messages), `ontoforge.assistant.ui`, `ontoforge.tour.done`, `ontoforge.bmap.source`, `ontoforge.mobile.onto`, `ontoforge.pending-query.<…>`, `ontoforge.game.*`, `ontoforge.drift.*`, `ontoforge.search.live`, `ontoforge.q.cols.open.v1`, `ontoforge.assistant.vocab`, `of.ws.name`. Aucun secret ni jeton : le jeton CSRF reste en mémoire (chapitre 02).
 
 ## 6. Internationalisation {#i18n}
 
-- Dictionnaires **plats** : `frontend/src/i18n/fr.json` et `en.json`, clé `zone.nom` (`nav.ontologie`, `dash.stat.classes`). 2201 clés des deux côtés au 23/11, mêmes espaces réservés `{nom}` (gardé depuis L52 par `frontend/tests/i18n_parity.test.mjs` : mêmes clés, mêmes espaces réservés, aucune valeur vide ; DF-F08). Le message d'erreur réseau est la clé `ui.unreachable` partout (DF-F01).
+- Dictionnaires **plats** : `frontend/src/i18n/fr.json` et `en.json`, clé `zone.nom` (`nav.ontologie`, `dash.stat.classes`). 3792 clés des deux côtés au 21/12, mêmes espaces réservés `{nom}` (gardé depuis L52 par `frontend/tests/i18n_parity.test.mjs` : mêmes clés, mêmes espaces réservés, aucune valeur vide ; DF-F08). Le message d'erreur réseau est la clé `ui.unreachable` partout (DF-F01).
 - `useI18n()` donne `t(clé, params)` dans un composant ; `tr(clé, params)` sert hors composant (`api.ts`, stores). Repli : langue demandée, puis français, puis la clé elle-même.
 - La langue vient de `GET /api/auth/session` (compte) ou de `GET /api/settings` (`language.ui`) quand l'instance n'a pas de comptes (`I18nProvider`) ; avant la connexion, du `localStorage` ou du navigateur. Le serveur traduit lui-même ses messages (chapitre 02 §4.5).
 - Des chunks chargés à la demande ajoutent leurs chaînes par `extendDicts` (le mini-jeu : `frontend/src/game/strings.ts`).
@@ -142,6 +145,10 @@ Deux usages, deux configurations :
 ### 8.3 Autres visualisations {#visualisations}
 
 Cytoscape 3.30.2 : diagramme du modèle cible (`frontend/src/screens/Model.tsx`, disposition `cose`) et graphe de résultats (`frontend/src/screens/queries/Results.tsx`). Carte métier : rendu maison (`frontend/src/screens/bmap/render.ts`, `geometry.ts`) ; la mise en page est calculée par le serveur.
+
+### 8.4 Écran Requêtes et Paramètres récents {#requetes-front}
+
+Repères pour les ajouts L65 à L95 (le serveur est au chapitre [09](09-requetes.md)) : `screens/queries/SearchBar.tsx` (recherche en langage naturel, autocomplétion `lib/VocabCombo.tsx`), `readingSpans.ts` (surlignage d'un libellé de plusieurs mots d'un seul tenant), `Builder.tsx`, `logic.ts` et `model.ts` (phrase guidée, ET / OU / NON), `FreeSparql.tsx` avec `lib/sparqlComplete.ts`, `Predefined.tsx`, `TempEndpoint.tsx`, `akinator/` (Devinette). Ailleurs : `screens/exports/OgsPanel.tsx` (sortie OGS de Neo4j), `screens/settings/CustomLlmSection.tsx` (fournisseurs LLM par code, chapitre [22](22-fournisseur-llm-code.md)).
 
 ## 9. Version téléphone {#telephone}
 
@@ -187,7 +194,7 @@ Décisions D-L44-01 (navigation par onglets, modification limitée) et D-L44-02 
 - Les `data-testid` et classes `.cm-*`, `.react-flow__*` sont utilisés par les recettes et la visite guidée (`data-tour`) : les renommer casse `tools/recette/*` et `frontend/src/tour/steps.ts`.
 - `localStorage` peut être indisponible (navigation privée) : toujours `try/catch`.
 - Le build ne vérifie pas les clés i18n manquantes : une clé absente s'affiche telle quelle (repli sur la clé).
-- Tout composant qui lit `window` / `document` au chargement du module doit rester compatible avec les tests Node (seul `safeMarkdown.ts` y est importé).
+- Tout composant qui lit `window` / `document` au chargement du module doit rester compatible avec les tests Node (les tests de `frontend/tests/` importent les modules de logique pure, par exemple `screens/queries/logic.ts`).
 
 ## 13. Comment ajouter… {#comment-ajouter}
 

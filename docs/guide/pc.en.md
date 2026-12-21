@@ -70,7 +70,7 @@ Update the repository (`git pull`, with Git LFS installed) then replace your app
 
 ## SmartScreen warning {#pc-smartscreen}
 
-The executable is not signed (code signing is paid). On first launch Windows SmartScreen may show "Windows protected your PC". That message is expected for any unsigned, little-used program. Check where the file comes from (your own build, or the version published by the team), then "More info" and "Run anyway". If you downloaded the zip, you can also right-click, Properties, "Unblock" before unzipping.
+The executable is not signed (code signing is paid). On first launch Windows SmartScreen may show "Windows protected your PC". That message is expected for any unsigned, little-used program. Check where the file comes from (your own build, or the version published by the team), then "More info" and "Run anyway". If you downloaded the workflow artifact (GitHub serves it as a zip), you can also right-click, Properties, "Unblock" before unzipping.
 
 ## Security {#pc-securite}
 
@@ -90,10 +90,10 @@ python deploy\pc\make_jre.py --out jre-pc
 python deploy\pc\build_exe.py --jre jre-pc
 ```
 
-Result: `dist-pc\OntoForge\OntoForge.exe` (folder, fast start). `--onefile` produces a single `OntoForge.exe`: handier to hand over, but each launch must first extract itself (slower, more antivirus false positives). `make_jre.py` downloads Eclipse Temurin 21 (GPLv2 with Classpath exception, redistribution allowed), **checks its SHA-256** given by the Adoptium API (response format: TO BE VERIFIED), then builds a minimal Java with `jlink` (about 55 MB); add the licence text (`jre\legal`) to the distributed zip. Node.js 22 is needed to build the front. The build is **on demand**: nothing is published. Check: `python tools\recette\l91_pc.py --exe dist-pc\OntoForge\OntoForge.exe --reason` (really runs HermiT with the bundled Java).
+Result: `dist-pc\OntoForge\OntoForge.exe` (folder, fast start). `--onefile` produces a single `OntoForge.exe`: handier to hand over, but each launch must first extract itself (slower, more antivirus false positives). `make_jre.py` downloads Eclipse Temurin 21 (GPLv2 with Classpath exception, redistribution allowed), **checks its SHA-256** given by the Adoptium API (response format: TO BE VERIFIED), then builds a minimal Java with `jlink` (about 55 MB); the licence text (`jre\legal`) stays with the distributed folder. Node.js 22 is needed to build the front. The build is **on demand**: nothing is published. Check: `python tools\recette\l91_pc.py --exe dist-pc\OntoForge\OntoForge.exe --reason` (really runs HermiT with the bundled Java).
 
 Code signing (planned for later, not done): buy a code-signing certificate, then sign `OntoForge.exe` with `signtool sign /fd SHA256 /tr <timestamp> /td SHA256 /f <certificate>` after the build, never putting the certificate in the repository (workflow secret). The SmartScreen warning then fades gradually as the file earns reputation.
 
 ## Linux and macOS {#pc-linux-macos}
 
-From the sources: `./deploy/pc/ontoforge-pc.sh` (Python 3.11 or later, and Node.js 22 on first launch; Internet needed that once). Same options, same `~/OntoForge` folder, stop with `./deploy/pc/ontoforge-pc.sh stop`. Alternative: Docker, see the README (`docker compose up --build`, http://localhost:8088).
+From the sources: `./deploy/pc/ontoforge-pc.sh` (Python 3.11 or later, and Node.js 22 on first launch; Internet needed that once). Same options, same `~/OntoForge` folder, stop with `./deploy/pc/ontoforge-pc.sh stop`. Optional variables: `ONTOFORGE_PC_VENV` (the script's Python environment, default `~/OntoForge/venv`), `ONTOFORGE_PC_JRE` (folder of a Java to use for HermiT) and `ONTOFORGE_PORT`. Alternative: Docker, see the README (`docker compose up --build`, http://localhost:8088).

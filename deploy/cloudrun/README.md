@@ -117,6 +117,11 @@ Lecture :
   - **Purge des bases inactives** `ONTOFORGE_LOCAL_STORE_IDLE_MIN` (30 sur Cloud Run, 0 = jamais) : une base non utilisée depuis ce nombre de minutes est supprimée, sous le verrou d'écriture de son projet pris sans attendre (une base en cours d'usage est laissée). Il n'y a pas de tâche de fond : la purge se fait au prochain usage du triplestore par n'importe quel projet. **La purge fait perdre les fichiers de données chargés** ; l'ontologie et les individus du projet sont recréés à la demande. L'utilisateur le voit : le panneau du triplestore affiche un message (« N fichier(s) de données chargé(s) … ont été supprimé(s) après 30 min d'inactivité … rechargez vos fichiers ») jusqu'à ce qu'un fichier soit rechargé.
   Les fichiers temporaires de HermiT (`/tmp/ontoforge-hermit-*`) sont aussi en mémoire, petits et supprimés après usage : couverts par la marge de 115 Mo.
 
+### Fonctions réglées par `env.yaml`
+
+- `ONTOFORGE_AKINATOR` (Devinette) et `ONTOFORGE_KRAKIE_UNIQUE` : `1`. Elles sont aussi actives sans la variable ; `0`, `false`, `no` ou `off` les coupe.
+- `ONTOFORGE_CUSTOM_LLM: "1"` : fournisseur LLM par code, réservé aux administrateurs (`ONTOFORGE_AUTH_ADMINS`), code approuvé par empreinte avant exécution. Les packages installés depuis l'écran Paramètres vont dans `/data/llm-packages`, donc dans le bucket. La mémoire prise par `pip` n'est pas comptée dans la somme au pire : `À VÉRIFIER` au premier essai. Pour couper la fonction, retirer la ligne ou mettre `"0"`, puis redéployer. Détail : `docs/dev/22-fournisseur-llm-code.md`.
+
 ## 6. Domaine `ontoforge.ajlx.fr` (facultatif)
 
 ```powershell
@@ -130,10 +135,13 @@ Le certificat HTTPS est émis automatiquement, en 15 min à quelques heures.
 
 ## 7. Mettre à jour
 
-En une commande, depuis la racine du dépôt : `.\deploy\cloudrun\deploy-demo.ps1` (git pull, construction d'une image étiquetée à la date, mise à jour du service). Sinon, à la main : choisir une nouvelle étiquette d'image (`demo-2`…) dans `$IMAGE`, refaire l'étape 4 (`gcloud builds submit …`), puis :
+En une commande, depuis la racine du dépôt : `.\deploy\cloudrun\deploy-demo.ps1` sous Windows, ou `./deploy/cloudrun/deploy-demo.sh [--no-pull]` sous Linux, Cloud Shell ou Termux (git pull, construction d'une image étiquetée à la date, mise à jour du service). Sinon, à la main : choisir une nouvelle étiquette d'image (`demo-2`…) dans `$IMAGE`, refaire l'étape 4 (`gcloud builds submit …`), puis :
 
 ```powershell
-gcloud run services update ontoforge --region $REGION --image $IMAGE
+gcloud run services update ontoforge --region $REGION --image $IMAGE `
+  --memory 2Gi --max-instances 1 --timeout 300 --concurrency 120 `
+  --env-vars-file deploy/cloudrun/env.yaml `
+  --set-secrets "ONTOFORGE_SECRET_KEY=ontoforge-secret-key:latest,ONTOFORGE_AUTH_USERS=ontoforge-auth-users:latest"
 ```
 
 Depuis L53, `deploy-demo.ps1` et le déclencheur (§8) appliquent aussi `deploy/cloudrun/env.yaml` : `services update … --image … --memory 2Gi --max-instances 1 --env-vars-file deploy/cloudrun/env.yaml --set-secrets "…"`, mêmes options que l'étape 5. Les deux secrets sont redonnés par leurs noms : la documentation de `--env-vars-file` n'a pas pu être consultée (accès refusé), donc on ne sait pas s'il retire les variables issues de Secret Manager. Ainsi le résultat ne dépend pas de ce point. L'étape 5 complète reste utile pour le volume du bucket ou un changement de secret. Les projets et comptes restent dans le bucket.

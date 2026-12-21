@@ -70,7 +70,7 @@ Mets à jour le dépôt (`git pull`, Git LFS installé) puis remplace ton dossie
 
 ## Avertissement SmartScreen {#pc-smartscreen}
 
-L'exécutable n'est pas signé (la signature de code est payante). Au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Ce message est attendu pour tout programme non signé et peu répandu. Vérifie d'où vient le fichier (ton propre build, ou la version publiée par l'équipe), puis « Informations complémentaires » et « Exécuter quand même ». Si tu as téléchargé le zip, tu peux aussi faire clic droit, Propriétés, « Débloquer » avant de le décompresser.
+L'exécutable n'est pas signé (la signature de code est payante). Au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Ce message est attendu pour tout programme non signé et peu répandu. Vérifie d'où vient le fichier (ton propre build, ou la version publiée par l'équipe), puis « Informations complémentaires » et « Exécuter quand même ». Si tu as téléchargé l'artefact du workflow (GitHub le sert en zip), tu peux aussi faire clic droit, Propriétés, « Débloquer » avant de le décompresser.
 
 ## Sécurité {#pc-securite}
 
@@ -90,10 +90,10 @@ python deploy\pc\make_jre.py --out jre-pc
 python deploy\pc\build_exe.py --jre jre-pc
 ```
 
-Résultat : `dist-pc\OntoForge\OntoForge.exe` (dossier, démarrage rapide). `--onefile` produit un seul `OntoForge.exe` : plus pratique à transmettre, mais chaque lancement doit d'abord s'extraire (plus lent, plus de faux positifs antivirus). `make_jre.py` télécharge Eclipse Temurin 21 (licence GPLv2 avec exception Classpath, redistribution permise), **vérifie son empreinte SHA-256** donnée par l'API Adoptium (format de la réponse : À VÉRIFIER), puis crée un Java minimal avec `jlink` (environ 55 Mo) ; ajoute le texte de licence (`jre\legal`) au zip distribué. Node.js 22 est requis pour construire le front. Le build est **à la demande** : rien n'est publié. Contrôle : `python tools\recette\l91_pc.py --exe dist-pc\OntoForge\OntoForge.exe --reason` (lance réellement HermiT avec le Java embarqué).
+Résultat : `dist-pc\OntoForge\OntoForge.exe` (dossier, démarrage rapide). `--onefile` produit un seul `OntoForge.exe` : plus pratique à transmettre, mais chaque lancement doit d'abord s'extraire (plus lent, plus de faux positifs antivirus). `make_jre.py` télécharge Eclipse Temurin 21 (licence GPLv2 avec exception Classpath, redistribution permise), **vérifie son empreinte SHA-256** donnée par l'API Adoptium (format de la réponse : À VÉRIFIER), puis crée un Java minimal avec `jlink` (environ 55 Mo) ; le texte de licence (`jre\legal`) reste avec le dossier distribué. Node.js 22 est requis pour construire le front. Le build est **à la demande** : rien n'est publié. Contrôle : `python tools\recette\l91_pc.py --exe dist-pc\OntoForge\OntoForge.exe --reason` (lance réellement HermiT avec le Java embarqué).
 
 Signature de code (prévue plus tard, non faite) : acheter un certificat de signature de code, puis signer `OntoForge.exe` avec `signtool sign /fd SHA256 /tr <horodatage> /td SHA256 /f <certificat>` après le build, sans jamais déposer le certificat dans le dépôt (secret du workflow). L'avertissement SmartScreen disparaît ensuite progressivement avec la réputation du fichier.
 
 ## Linux et macOS {#pc-linux-macos}
 
-Depuis les sources : `./deploy/pc/ontoforge-pc.sh` (Python 3.11 ou plus, et Node.js 22 au premier lancement ; Internet requis cette seule fois). Mêmes options, même dossier `~/OntoForge`, arrêt par `./deploy/pc/ontoforge-pc.sh stop`. Alternative : Docker, voir le README (`docker compose up --build`, http://localhost:8088).
+Depuis les sources : `./deploy/pc/ontoforge-pc.sh` (Python 3.11 ou plus, et Node.js 22 au premier lancement ; Internet requis cette seule fois). Mêmes options, même dossier `~/OntoForge`, arrêt par `./deploy/pc/ontoforge-pc.sh stop`. Variables facultatives : `ONTOFORGE_PC_VENV` (environnement Python du script, défaut `~/OntoForge/venv`), `ONTOFORGE_PC_JRE` (dossier d'un Java à utiliser pour HermiT) et `ONTOFORGE_PORT`. Alternative : Docker, voir le README (`docker compose up --build`, http://localhost:8088).

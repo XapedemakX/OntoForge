@@ -2,11 +2,11 @@
 
 Comment le code devient une image, comment l'intégration continue le contrôle, comment la démonstration est déployée sur Google Cloud Run et comment le dépôt de travail est publié sur GitHub. Les commandes de déploiement pas à pas pour l'opérateur sont dans `deploy/cloudrun/README.md` (à ne pas recopier) : ce chapitre n'explique que la mécanique. Retour au [sommaire](README.md).
 
-État vérifié le 23 novembre 2026. Aucune construction Docker n'a été exécutée pour ce chapitre (décision D-012 : Docker n'est pas disponible sur la machine des agents) ; ce qui concerne les images est lu dans les fichiers.
+État vérifié le 21 décembre 2026 (lot L96). Aucune construction Docker n'a été exécutée pour ce chapitre (décision D-012 : Docker n'est pas disponible sur la machine des agents) ; ce qui concerne les images est lu dans les fichiers. Le workflow Windows n'a jamais été exécuté (`À VÉRIFIER`).
 
 ## 1. Rôle {#role}
 
-Trois chemins produisent OntoForge : (1) `docker compose` pour l'usage local (deux conteneurs), (2) l'image unique de `deploy/cloudrun/Dockerfile` pour Cloud Run, (3) le build du front en développement (`npm run build`). La CI GitHub vérifie le backend, le front et les dépendances ; les recettes Playwright se lancent à la demande. Aucun secret n'est dans le dépôt.
+Quatre chemins produisent OntoForge : (1) `docker compose` pour l'usage local (deux conteneurs), (2) l'image unique de `deploy/cloudrun/Dockerfile` pour Cloud Run, (3) le build du front en développement (`npm run build`), (4) l'exécutable Windows « OntoForge sur ton PC » (PyInstaller, [§8](#exe-windows)). La CI GitHub vérifie le backend, le front, le composant QGI et les dépendances ; les recettes Playwright se lancent à la demande. Aucun secret n'est dans le dépôt.
 
 ## 2. Fichiers et responsabilités {#fichiers}
 
@@ -24,7 +24,10 @@ Trois chemins produisent OntoForge : (1) `docker compose` pour l'usage local (de
 | `deploy/cloudrun/cloudbuild.yaml` | construction manuelle par Cloud Build |
 | `deploy/cloudrun/cloudbuild-trigger.yaml`, `trigger-main.yaml` | déploiement automatique sur push de `main` (déclencheur) |
 | `deploy/cloudrun/env.yaml` | variables non secrètes du service |
-| `deploy/cloudrun/deploy-demo.ps1`, `deploy-demo.bat` | mise à jour en une commande depuis Windows |
+| `deploy/cloudrun/deploy-demo.ps1`, `deploy-demo.bat`, `deploy-demo.sh` | mise à jour en une commande (Windows ; Linux, Cloud Shell ou Termux, option `--no-pull`) |
+| `deploy/pc/` (`build_exe.py`, `make_jre.py`, `ontoforge_pc.py`, `ontoforge-pc.sh`, `requirements-build.txt`) | « OntoForge sur ton PC » (L91, §8) |
+| `.github/workflows/build-windows-exe.yml` | construction de l'exécutable Windows, déclenchement manuel |
+| `.gitattributes`, `dist/windows/LISEZMOI.md` | dossier de distribution Windows suivi par Git LFS |
 | `.github/workflows/ci.yml` | intégration continue |
 | `.github/dependabot.yml` | veille des dépendances |
 | `.dockerignore`, `.gcloudignore` | ce qui n'entre pas dans le contexte de build |
@@ -32,7 +35,7 @@ Trois chemins produisent OntoForge : (1) `docker compose` pour l'usage local (de
 
 ## 3. Build du front {#build-front}
 
-- `npm run build` = `tsc -b && vite build` : le contrôle de types **bloque** le build (aucun linter par ailleurs). Mesuré le 23/11 : environ 23 s, module d'entrée 642 kB (198 kB gzip), un chunk par écran et par page du guide.
+- `npm run build` = `tsc -b && vite build` : le contrôle de types **bloque** le build (aucun linter par ailleurs). Mesuré le 21/12 : module d'entrée 1 292 kB (410 kB gzip), au-dessus du seuil d'alerte de 500 kB de Vite ; un chunk par écran et par page du guide.
 - `npm ci` (jamais `npm install`) dans les images : le verrou `package-lock.json` fait foi, la construction échoue s'il diverge de `package.json` (SEC-14).
 - Documentation embarquée : `frontend/src/lib/docs.ts` importe `docs/guide/*.md` et `backend/ontoforge/assistant/help_map.json` par chemin relatif **hors de `frontend/`** (`import.meta.glob`). D'où : le contexte de build Docker est la racine du dépôt, et les Dockerfiles font `COPY docs/guide /docs/guide` et `COPY backend/ontoforge/assistant/help_map.json …` avant `npm run build`. `.dockerignore` ne laisse passer que `docs/guide` : le manuel `docs/dev` n'entre ni dans l'image ni dans l'appli.
 - CSP : `script-src 'self'`, aucune ressource tierce (polices et icônes auto-hébergées, guide compilé, aucun CDN). Un composant qui ajouterait un script ou une police externe serait bloqué (chapitre 16).
@@ -59,18 +62,19 @@ flowchart LR
 
 ## 5. Intégration continue {#ci}
 
-`.github/workflows/ci.yml` (décision D-L21-03 : périmètre limité ; pas de Neo4j ni de compilation C# en CI). Déclencheurs : push sur `main`, pull request, déclenchement manuel (option `recettes`). Permissions `contents: read`. Les actions sont **épinglées par SHA de commit** (version en commentaire) ; Dependabot propose les nouveaux SHA.
+`.github/workflows/ci.yml` (décision D-L21-03 : périmètre limité ; pas de Neo4j ni de compilation C# en CI). Déclencheurs : push sur `main`, pull request, déclenchement manuel (option `recettes`). Permissions `contents: read` ; un nouveau push annule l'exécution en cours de la même référence (`concurrency`). Les actions sont **épinglées par SHA de commit** (version en commentaire) ; Dependabot propose les nouveaux SHA.
 
 | Job | Contenu | Bloquant |
 |---|---|---|
 | `backend` | Python 3.12, `pip install -c backend/constraints.txt -e "backend[dev]"`, `pytest -q` avec `ONTOFORGE_LLM_PROVIDER=mock` | oui |
 | `audit-dependances` | `pip-audit` sur `backend/constraints.txt` (production : bloquant) ; sur l'extra dev : informatif | production oui |
-| `frontend` | Node 22, `npm ci`, `npm run build` | oui |
+| `frontend` | Node 22, `npm ci`, `npm run build`, `npm test` | oui |
+| `qgi-core` | Node 22 et Python 3.12 (backend installé comme référence), dans `qgi/` : `npm ci`, `npm test` (cœur puis composant `<qgi-view>`), `npm run size` | oui |
 | `recettes` | manuel : build, installation de Playwright et de Chromium, `tools/recette/e2e_ui.mjs`, `tools/recette/e2e_api.py` ; captures en artefact | manuel |
 
 À savoir : toutes les installations du backend de `ci.yml` passent par `-c backend/constraints.txt` (jobs `backend`, `audit-dependances` pour l'extra dev et `recettes` ; avant L53 les deux derniers installaient sans contraintes, donc des versions que ni les images ni les tests n'avaient vues) ; la résolution se vérifie avec `pip install --dry-run -c backend/constraints.txt -e "backend[dev]"` dans un environnement jetable en Python 3.12. Le job `recettes` crée un lien `/home/claude/venv/bin/python` vers l'interpréteur de la CI parce que les scripts le codent en dur (chapitre 18) ; Playwright y est installé à la version 1.63.0, celle des agents (`npm install --no-save playwright@1.63.0`, DF-F07 corrigé en L52) : la monter est une décision à tracer, avec la version locale. Le job `frontend` lance `npm test` après le build (parité fr/en, clients API, rendu Markdown ; DF-F08). Les tests de documentation (`backend/tests/test_dev_docs.py`, `test_docs_bilingual.py`) tournent avec `pytest`.
 
-Dependabot (`.github/dependabot.yml`) : signale chaque lundi 6 h (pip, npm), chaque mois (docker, actions) ; groupes `semantique` (rdflib, pyshacl, owlrl, pyoxigraph, owlready2), `web`, `tests`, `codemirror`, `graphes` ; **aucune montée majeure**, aucune fusion sans l'accord de Jerem (D-L21-02).
+Dependabot (`.github/dependabot.yml`) : signale chaque lundi 6 h (pip, npm), chaque mois (docker, actions) ; groupes `semantique` (rdflib, pyshacl, owlrl, pyoxigraph, owlready2), `web`, `tests`, `codemirror`, `graphes` ; **aucune montée majeure**, aucune fusion sans l'accord de Jerem (D-L21-02). Il ne surveille que `backend/`, `frontend/` et les actions, pas `qgi/`.
 
 ## 6. Déploiement sur Cloud Run {#cloud-run}
 
@@ -87,7 +91,8 @@ flowchart LR
 ```
 
 - Première installation : étapes 0 à 6 de `deploy/cloudrun/README.md` (services, dépôt d'images, bucket, compte de service, secrets, `gcloud run deploy`, domaine). Réglages du service : une instance maximum, 1 CPU, 2 Gi, port 8080, délai 300 s ; secrets (`ONTOFORGE_SECRET_KEY`, `ONTOFORGE_AUTH_USERS`) montés depuis Secret Manager ; variables non secrètes de `deploy/cloudrun/env.yaml` (administrateur, hôtes sortants ; plafonds et places réglés pour 2 Gi, dont la somme au pire tient dans 2048 Mo : voir le calcul ci-dessous et le chapitre [16](16-securite.md)) ; volume Cloud Storage sur `/data` avec `uid=10001,gid=10001`.
-- Mise à jour : depuis L53, `deploy-demo.ps1` et le déclencheur appliquent `env.yaml`, `--memory 2Gi`, `--max-instances 1` et les secrets (mêmes options que `gcloud run deploy`, README §7 et §8), parce que la somme au pire en dépend ; un changement de volume demande toujours le `gcloud run deploy` complet. Le test `test_b13_deploy_scripts_apply_env_yaml_and_the_2_gib_settings` vérifie la présence de ces options dans les deux fichiers. Contrôle après déploiement : `gcloud run services describe` (README §7).
+- Fonctions réglées par `env.yaml` : `ONTOFORGE_AKINATOR` et `ONTOFORGE_KRAKIE_UNIQUE` valent `1` (actifs par défaut aussi sans la variable, L85) ; `ONTOFORGE_CUSTOM_LLM: "1"` allume le fournisseur LLM par code (éteint par défaut ailleurs ; réservé aux administrateurs, packages installés dans `$ONTOFORGE_DATA/llm-packages`, donc dans le bucket ; chapitre [22](22-fournisseur-llm-code.md)) ; `ONTOFORGE_EGRESS_ALLOW` et les plafonds `ONTOFORGE_KRK_*` y sont aussi.
+- Mise à jour : depuis L53, `deploy-demo.ps1` (et `deploy-demo.sh`, mêmes options) et le déclencheur appliquent `env.yaml`, `--memory 2Gi`, `--max-instances 1` et les secrets (mêmes options que `gcloud run deploy`, README §7 et §8), parce que la somme au pire en dépend ; un changement de volume demande toujours le `gcloud run deploy` complet. Le test `test_b13_deploy_scripts_apply_env_yaml_and_the_2_gib_settings` vérifie la présence de ces options dans `deploy-demo.ps1` et `cloudbuild-trigger.yaml` (pas dans `deploy-demo.sh`). Contrôle après déploiement : `gcloud run services describe` (README §7).
 - Déploiement automatique (README §8) : un déclencheur Cloud Build sur push de `main` exécute construire / envoyer / mettre à jour (`cloudbuild-trigger.yaml`) avec un compte de service aux rôles minimaux et **approbation manuelle requise**. `SHORT_SHA` n'existe qu'avec un déclencheur : ce fichier ne sert pas à `gcloud builds submit`.
 - État : l'instance ne garde rien sur son disque ; projets et réglages sont dans le bucket ; le triplestore local vit dans `/tmp/ontoforge-triplestore` (variable `ONTOFORGE_LOCAL_STORE_DIR`, posée dans `deploy/cloudrun/Dockerfile`, lue par `backend/ontoforge/localstore/store.py::local_dir` ; perdu à l'arrêt de l'instance).
 - Coûts et arrêt : section « Coûts et arrêt » du README de déploiement.
@@ -118,25 +123,51 @@ Le test `test_b13_cloudrun_env_sum_at_worst_fits_in_2_gib` relit `env.yaml`, ref
 Le dépôt de travail (`/home/claude/OntoForge`, avec ses lots, journaux et captures) n'est **pas** celui de GitHub. `tools/git/publish.sh "message" [--push]` :
 
 1. exporte l'état **commité** de `HEAD` (`git archive`), jamais l'arbre de travail ;
-2. retire « ref/ », « journal/securite/ », « journal/L18/video/ » et les `*.whl` ;
+2. retire « ref/ », « journal/securite/ », « journal/L18/video/ » et les `*.whl` ; dans `dist/windows/`, ne publie que `LISEZMOI.md` (les binaires déjà présents dans le clone sont conservés) et refuse tout pointeur Git LFS hors de ce dossier ;
 3. cherche des secrets (familles de clés d'API, blocs PEM, hachés de mots de passe, fichiers `.env`, clés d'API dans les `settings.json`) ; les motifs exacts et les exceptions restent dans le script ; une trouvaille **annule** la publication ;
 4. synchronise dans le clone de publication (`/home/claude/ontoforge-pub` par défaut, variables `ONTOFORGE_SRC`, `ONTOFORGE_PUB`, `PUBLISH_BRANCH`) puis committe avec les lignes d'attribution ;
 5. ne pousse que si `--push` est donné.
 
 Le protocole d'équipe veut que seul l'agent `git` pousse, après tests verts, verdicts de relecture et doc (`docs/TEAM.md`, fiche `.claude/agents/git-release.md`). Le manuel `docs/dev/` est donc publié avec le reste : il ne doit jamais contenir de secret ni de détail d'audit (`test_dev_docs.py` le contrôle).
 
-## 8. Décisions {#decisions}
+## 8. Exécutable Windows « OntoForge sur ton PC » (L91) {#exe-windows}
+
+Même application dans un seul processus : API et front compilé sur `127.0.0.1` (ports 8088 à 8188), projet d'exemple, données dans `ONTOFORGE_HOME` (défaut `~/OntoForge`). Le lanceur est `backend/ontoforge/pclauncher.py` ; ce mode n'a pas d'authentification et monte la garde Host / Origin de `backend/ontoforge/localguard.py`. Mode d'emploi : `docs/guide/pc.md`.
+
+| Étape | Fichier | Détail |
+|---|---|---|
+| Java minimal | `deploy/pc/make_jre.py` | télécharge un JDK Temurin 21, vérifie son SHA-256, fabrique un JRE par `jlink` (`--jdk-dir` pour un JDK déjà installé). Le téléchargement n'a jamais été exécuté (`À VÉRIFIER`) |
+| Construction | `deploy/pc/build_exe.py` | construit le front s'il manque, puis PyInstaller (versions dans `deploy/pc/requirements-build.txt`) ; sortie dans `dist-pc/`, en dossier par défaut, `--onefile` possible. Pas de compilation croisée : le `.exe` se construit sur Windows |
+| Processus fils | `deploy/pc/ontoforge_pc.py` | avec `--ontoforge-worker`, l'exécutable joue l'interpréteur des processus fils (`backend/ontoforge/childproc.py`) |
+| Sources Linux / macOS | `deploy/pc/ontoforge-pc.sh` | crée un venv, installe, construit le front ; `stop`, `status` |
+| Workflow | `.github/workflows/build-windows-exe.yml` | manuel (`workflow_dispatch`), runner Windows : JRE, construction, `OntoForge.exe --check`, recette `tools/recette/l91_pc.py --reason`, artefact `OntoForge-pc-windows`. Avec `commit_to_repo`, il committe `dist/windows/` (Git LFS) sur la branche `build/windows-exe`, jamais `main` |
+
+### Le lanceur et sa garde (mode PC) {#pc-lanceur}
+
+`python -m ontoforge.pclauncher` (options `--port`, `--home`, `--no-browser`, `--no-example`, `--status`, `--stop`, `--check`), dans l'ordre :
+
+1. Si une instance répond déjà pour ce dossier (`run/instance.json` et `/api/health`), il ouvre le navigateur et s'arrête. Sinon il prend le premier port libre de 8088 à 8188.
+2. `configure_env` crée `data/`, `keys/`, `triplestore/`, `run/`, `logs/`, **retire** les variables héritées de mode public, d'authentification, d'écoute, de CORS et de proxy, pose `ONTOFORGE_LOCAL_PC_PORT`, les chemins et le Java embarqué, et garde `mock` comme fournisseur d'assistant par défaut.
+3. Il importe `ontoforge.main` (après l'environnement), lance uvicorn sur `127.0.0.1`, puis `backend/ontoforge/localseed.py` crée l'exemple `automaint` et charge ses données de démonstration (sauf `--no-example`).
+4. Arrêt : Ctrl+C, fermeture de la fenêtre, `q` puis Entrée, ou `--stop` (fichier-signal `run/stop`, aucun processus tué).
+
+`backend/ontoforge/localguard.py::LocalGuard` remplace ce que l'authentification protégerait : en-tête `Host` autre que `127.0.0.1`, `localhost` ou `[::1]` avec le port de l'instance, 421 ; sur `/api/`, requête `Sec-Fetch-Site` `cross-site` ou `same-site`, 403 ; méthode d'écriture avec une `Origin` étrangère, 403. Les clients sans ces en-têtes (scripts) passent. `main.create_app` ne la monte que sans authentification et avec `ONTOFORGE_LOCAL_PC_PORT` ; les docs d'API (`/docs`, `/openapi.json`) sont alors fermées. Le fournisseur LLM par code, s'il est allumé, n'est ouvert sans authentification que si cette garde est montée (`api/system.py::custom_llm_blocked`, chapitre [22](22-fournisseur-llm-code.md)) ou par `ONTOFORGE_CUSTOM_LLM_ALLOW_NOAUTH`.
+
+L'exécutable Windows n'a pas encore été construit ni essayé par Jerem : ce qui précède vient du code, et le lanceur et l'emballage n'ont été essayés que sous Linux (`journal/L91/rapport.md`). Aucun exécutable n'est committé à ce jour et il n'est pas signé. Points ouverts avant la première publication : D-L92-02 et D-L92-03 (`journal/decisions.md`).
+
+## 9. Décisions {#decisions}
 
 - D-003 : Docker ; **D-012** : pas de Docker dans l'environnement de build des agents.
 - D-L21-02 : base stable (React 18, Vite 5, pas de montée). **D-L21-03** : CI limitée aux tests backend, au build du front et aux recettes manuelles.
 - L39-secu (SEC-11, SEC-12, SEC-14, SEC-16) : exécution sans privilèges, en-têtes de sécurité identiques côté nginx et côté serveur (comparés par `backend/tests/test_sec_network.py`), `npm ci` strict et contraintes Python exactes, egress obligatoire en mode public.
 - L46 (D-L46-01) : montée de fastapi et starlette consignée dans `backend/constraints.txt`.
 
-## 9. Pièges {#pieges}
+## 10. Pièges {#pieges}
 
 - Modifier `docs/guide/` **sans reconstruire** le front : l'appli embarque l'ancienne version.
 - Ajouter un fichier hors de `frontend/` importé par le front : l'ajouter aussi au contexte Docker (`COPY`) dans **les deux** Dockerfiles ; sinon le build Docker casse alors que le build local passe.
-- `nginx.conf` ne configure pas de compression (`À CONFIRMER` : défaut de l'image) alors que la production compresse (GZip de Starlette) : le poids de l'entrée (642 kB) se sent surtout en local Docker.
+- `nginx.conf` ne configure pas de compression (`À CONFIRMER` : défaut de l'image) alors que la production compresse (GZip de Starlette) : le poids de l'entrée (1,3 Mo) se sent surtout en local Docker.
+- `.dockerignore` et `.gcloudignore` n'excluent pas `dist/windows/` : une fois l'exécutable committé, il partirait dans le contexte de build Docker et Cloud Build (défaut à corriger dans ces fichiers).
 - Les en-têtes de sécurité existent en **deux copies** (`frontend/security-headers.conf` et `backend/ontoforge/security.py::CSP`) : les modifier ensemble ; le test les compare.
 - `include` de nginx : `add_header` n'est pas hérité d'un `location` qui en déclare un, d'où `include …/ontoforge-security-headers.conf` dans **chaque** bloc.
 - Avant L53, `services update --image` ne reprenait pas `env.yaml` ; les scripts de mise à jour l'appliquent maintenant (test de garde). Un autre chemin de déploiement doit faire de même.
@@ -144,7 +175,7 @@ Le protocole d'équipe veut que seul l'agent `git` pousse, après tests verts, v
 - `/api` : nginx masque les en-têtes de sécurité du backend (`proxy_hide_header`) pour ne pas les doubler, puis pose les siens.
 - Flux en direct de l'atelier (L56, Server-Sent Events, chapitre [19](19-atelier-metier.md#flux-direct)) : chaque flux ouvert occupe une requête simultanée de l'instance. Avec 60 flux au plus sur 80 requêtes simultanées par défaut, `--concurrency 120` est posé par l'étape 5 du README Cloud Run, `deploy-demo.ps1` et le déclencheur depuis L58 déploiement (`À VÉRIFIER` sur la démo), ou abaisser `ONTOFORGE_WORKSHOP_STREAMS_TOTAL`. La durée d'un flux (240 s) reste sous `--timeout 300`. Derrière nginx (Docker local), la réponse porte `X-Accel-Buffering: no` pour éviter la mise en mémoire tampon ; le battement de 15 s reste sous le délai de lecture du mandataire.
 
-## 10. Comment ajouter… {#comment-ajouter}
+## 11. Comment ajouter… {#comment-ajouter}
 
 ### … une dépendance du front {#ajouter-dependance-front}
 

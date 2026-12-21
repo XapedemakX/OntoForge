@@ -40,13 +40,13 @@ The left menu (per project) has four steps, then a "Tools" group. Settings is at
 | Step | Screen | What you do |
 |---|---|---|
 | - | Dashboard | See where the project stands and follow the next action Krakie suggests. |
-| 1 Design | Ontology (graphical editor), List view, Shapes (soon) | Build the ontology on the canvas, in the inspector or with quick input. |
+| 1 Design | Data Therapy, Ontology (graphical editor), List view, Business map, Shapes, Files | Gather requirements; build the ontology on the canvas, in the inspector, with quick input or as text. |
 | 2 Check | Conformance, SHACL | OWL 2 profiles and best practices; shapes and data validation. |
 | 3 Transpose | Analysis & decisions, Target model | Pick the target, decide, see the property graph. |
-| 4 Generate | Exports, Queries | Download the code and the report; query a SPARQL endpoint. |
-| Tools | Assistant | Conversation, file upload, proposals to accept. |
+| 4 Generate | Exports, Versions, Queries | Download the code and the report; set the target versions; query a SPARQL endpoint. |
+| Tools | Assistant, Documentation | Conversation and proposals to accept; built-in guide. |
 
-The header of every project screen holds the target choice (Curiosity / Neo4j), the active perimeter, the active SPARQL endpoint ("No SPARQL endpoint" otherwise) and the theme switch (system / light / dark). The badge on the "Analysis & decisions" menu entry shows how many findings are still to decide. Below 900 px the menu becomes a drawer. On mobile (< 768 px) the editor is read-only (navigation, selection, decisions) with no editing.
+The header of every project screen holds the target choice (Curiosity / Neo4j), the active perimeter, the active SPARQL endpoint ("No SPARQL endpoint" otherwise) and the theme switch (system / light / dark). The badge on the "Analysis & decisions" menu entry shows how many findings are still to decide. Between 701 and 900 px wide the menu becomes a drawer; on a phone it is replaced by tabs (see "On phones and tablets"). Below 768 px the graphical editor is read-only.
 
 ## 3. Projects {#projets}
 
@@ -174,7 +174,7 @@ The left menu can collapse into a strip of about 56 px showing icons only, which
 - Collapse or expand: the button at the bottom of the sidebar, or Ctrl+B (Cmd+B on Mac; ignored while the cursor is in an input field).
 - The choice is remembered in this browser. Settings, Display tab, offers three options: Automatic (default: collapsed on full-canvas screens, that is the graphical editor, the list view, files and documentation, open elsewhere), Open (never collapsed automatically) and Collapsed (always collapsed).
 - The button toggles the current state and remembers it: expanding by hand in the editor amounts to choosing "Open".
-- On mobile (below 900 px) nothing changes: the menu stays a drawer.
+- From 701 to 900 px the menu stays a drawer; on a phone there is none (tabs).
 
 ## 5. Ontology: the graphical editor {#ontologie-l-editeur-graphique}
 
@@ -329,7 +329,7 @@ The Business map (L36b) draws the schema in tinted business zones, to read it at
 
 ### Running a business workshop {#conduire-un-atelier-metier}
 
-The Business workshop screen (Design step) is for running a requirements and first-modelling workshop with business experts. The business analyst (BA) facilitates and holds the pen. Participants follow from their laptops, and a large screen shows the session to the room. Nobody sees OWL during the session: everyone works with terms, questions and sentences, and OntoForge creates model elements only when the BA clicks.
+The business workshop screen, "Data Therapy" in the menu (Design step), is for running a requirements and first-modelling workshop with business experts. The business analyst (BA) facilitates and holds the pen. Participants follow from their laptops, and a large screen shows the session to the room. Nobody sees OWL during the session: everyone works with terms, questions and sentences, and OntoForge creates model elements only when the BA clicks.
 
 ![Facilitator desk: glossary on the left, term under discussion and promotion in the middle, participants' proposals on the right](img/en/atelier-poste-ba.png "The facilitator desk: 1 the glossary, 2 the term under discussion and what it becomes in the model, 3 the questions and their coverage, 4 the participants' proposals.")
 
@@ -429,7 +429,7 @@ From the wrap-up (phase 6), pick the format (Word, PDF, Google Docs), the docume
 On the OWL conformance screen (button "Check again"):
 
 - Profiles: OWL 2 DL, EL, QL, RL (and RDFS). Each is conformant or not, with the reasons for any gap.
-- Findings: `error`, `warning`, `info`, with code, message, subject and specification reference (Structural Specification, Mapping to RDF). Codes W01-W07 (OWL 2 DL rules) and BP01-BP16 (best practices: missing labels, hierarchy cycles, naming...). A text filter finds a code or a subject.
+- Findings: `error`, `warning`, `info`, with code, message, subject and specification reference (Structural Specification, Mapping to RDF). Codes W01-W07 (OWL 2 DL rules) and BP01-BP28 (best practices: missing labels, hierarchy cycles, naming...). A text filter finds a code or a subject.
 
 Example: the *trap* example is OWL 2 DL conformant "subject to closing the PROV-O import" (the import is not resolved offline, see BP05).
 
@@ -521,7 +521,7 @@ The Files screen (*Design* step) is an IDE-style editor for changing the project
 
 ## 8. SHACL {#shacl}
 
-The SHACL screen (L17) has two tabs: shapes and validation.
+The SHACL screen (L17) has two tabs: shapes and validation. The "Shapes" menu entry (Design) opens the first one, the "SHACL" entry (Check) the second.
 
 Shape list. Search, groups by target class (with its icon), number of constraints, validation state (not validated / OK / n violations).
 
@@ -658,11 +658,13 @@ Specification: [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ontol
 
 The Queries screen builds a query from a guided sentence driven by the ontology and the shapes, runs it on a SPARQL endpoint and translates it for the target.
 
-![Queries screen: natural-language question, filled guided sentence and generated SPARQL code](img/en/requetes-question.png "A natural-language question: 1 the field, 2 the Ask button; the guided sentence fills in.")
+![Queries screen: natural-language question, filled guided sentence and generated SPARQL code](img/en/requetes-question.png "Old screenshot: the field and the Ask button no longer exist; the screen now has tabs (see below).")
+
+Four tabs: **Search** (the free-text bar, open by default), **Guided search** (the sentence you build), **Free SPARQL** (not on mobile) and **Guess it** (see below).
 
 1. Choose the endpoint: the list at the top right (endpoints are declared in Settings). Only one is active at a time. The "+ Temporary endpoint…" option opens an inline form: URL, authentication (none, basic, bearer), secret, default graph. Test checks the connection, then use it as the active one. It is kept only in the browser's memory (no local storage, no server) and disappears on reload. The "Save in settings" checkbox makes it a permanent endpoint. The same safeguards apply (read-only, timeout, secret never sent back).
    ![Temporary endpoint form: URL, authentication, secret, default graph](img/en/requetes-endpoint-temporaire.png "Temporary endpoint: 1 the URL; it is only kept in the browser's memory.")
-2. Search in natural language ("Search the data" bar, L65): for example "books with more than 300 pages". While you type, suggestions taken from the ontology appear (classes, attributes, relations, known values, in every label language, accents ignored): arrows to choose, Enter or Tab to insert, Escape to close. The sentence is read without the assistant: recognised words are coloured (starting class, path, filter, column), numbers and simple operators become filters (`>`, `<`, `>=`, `<=`, `=`, "more than", "less than", "at least", "at most", "between 10 and 20", in either order: "pages > 300" or "more than 300 pages"), quoted text is searched in the name; unrecognised words are underlined and listed. The generated SPARQL query is shown on the right; "Continue as guided sentence" hands it to the builder, "Open in the editor" to free SPARQL. Enter or Run executes it. The "Live results" box (unticked by default) runs it at each pause in typing; the slider next to it sets that pause (100 to 1,500 ms, 300 by default, arrow keys work). Both settings stay in the browser. Live, the server only runs the query it built itself, read-only, 200 rows and 3 seconds at most. "Ask the assistant" sends the sentence to the AI provider, only on that button (deterministic fallback when there is none); the answer fills the guided sentence. L67: the "Search" tab is the screen's entry point (guided sentence and free SPARQL are separate tabs; a sentence typed in the guided sentence's class picker offers "Search this sentence"). Small typos, plurals and phrasings such as "i'm looking for…", "which…", "je cherche les…", "quels…" are tolerated; "which model is made by renault?" looks for the value in the target's name, ignoring case and accents. Results narrow as you type ("which model", then "… made by", then "… by renault"); if the end of the sentence is not understood, the last results stay on screen with a note. With no endpoint chosen, the source is the local triplestore; when it is empty, the bar says so and offers the demo data. When nothing matches, "Try:" suggests close classes. The free SPARQL editor completes prefixed names (`am:Veh…`), `PREFIX` lines and keywords (Ctrl+Space). L68: several values after a relation read as "either one": "models made by Renault or Toyota", "… by Renault, Toyota or Fiat", "… Renault / Peugeot"; "and" between two values reads the same, with a note. Adding a value never reduces the results. L86: "Continue as guided sentence" (and "Go to guided search") writes the value, never an accent pattern: a recognised individual appears by its label ("Brand is one of Citroën"), a word that is not a known individual appears as a "contains" criterion with the typed text ("display name contains «zorglub»"); the SPARQL query stays the same (the search keeps a case- and accent-insensitive REGEX for that word). The button waits for the analysis of the sentence as typed at that moment. L87: when a list mixes known and unknown values ("... made by Renault or Zorglub"), the known ones are read as exact individuals and only the unknown ones are searched as text: "Brand is one of Renault or display name contains «zorglub»" ("renault" then does not find "Renault Trucks").
+2. Search in natural language ("Search the data" bar, L65): for example "books with more than 300 pages". While you type, suggestions taken from the ontology appear (classes, attributes, relations, known values, in every label language, accents ignored): arrows to choose, Enter or Tab to insert, Escape to close. The sentence is read without the assistant: recognised words are coloured (starting class, path, filter, column), numbers and simple operators become filters (`>`, `<`, `>=`, `<=`, `=`, "more than", "less than", "at least", "at most", "between 10 and 20", in either order: "pages > 300" or "more than 300 pages"), quoted text is searched in the name; unrecognised words are underlined and listed. The generated SPARQL query is shown on the right; "Continue as guided sentence" (or "Go to guided search" next to the field) hands it to the builder, "Open in the editor" to free SPARQL. Enter or Run executes it. The "Live results" box (unticked by default) runs it at each pause in typing; the slider next to it sets that pause (100 to 1,500 ms, 300 by default, arrow keys work). Both settings stay in the browser. Live, the server only runs the query it built itself, read-only, 200 rows and 3 seconds at most. The bar sends nothing to an AI provider. L67: the "Search" tab is the screen's entry point (a sentence typed in the guided sentence's class picker offers "Search this sentence"). Small typos, plurals and phrasings such as "i'm looking for…", "which…", "je cherche les…", "quels…" are tolerated; "which model is made by renault?" looks for the value in the target's name, ignoring case and accents. Results narrow as you type ("which model", then "… made by", then "… by renault"); if the end of the sentence is not understood, the last results stay on screen with a note. With no endpoint chosen, the source is the local triplestore; when it is empty, the bar says so and offers the demo data. When nothing matches, "Try:" suggests close classes. The free SPARQL editor completes prefixed names (`am:Veh…`), `PREFIX` lines and keywords (Ctrl+Space). L68: several values after a relation read as "either one": "models made by Renault or Toyota", "… by Renault, Toyota or Fiat", "… Renault / Peugeot"; "and" between two values reads the same, with a note. Adding a value never reduces the results. L86: "Continue as guided sentence" (and "Go to guided search") writes the value, never an accent pattern: a recognised individual appears by its label ("Brand is one of Citroën"), a word that is not a known individual appears as a "contains" criterion with the typed text ("display name contains «zorglub»"); the SPARQL query stays the same (the search keeps a case- and accent-insensitive REGEX for that word). The button waits for the analysis of the sentence as typed at that moment. L87: when a list mixes known and unknown values ("... made by Renault or Zorglub"), the known ones are read as exact individuals and only the unknown ones are searched as text: "Brand is one of Renault or brand name contains «zorglub»" ("renault" then does not find "Renault Trucks").
 3. Or build the sentence by hand: "I'm looking for" a class; add a proposed outgoing or incoming relation (never a relation that makes no sense for the class). Each step can be optional or negated ("not"). Filters depend on the type (contains, equals, regex, language, numeric range, date range, list). Several branches can start from the same variable.
    Combined criteria (L69): once a class has two criteria, the join between them is an AND button that a click (or Enter, Space) switches to OR. AND binds tighter: "A and B or C" reads "(A and B) or C", and the sentence shown at the top of the builder adds the brackets. Group ( ) adds explicit brackets ("(Renault or Toyota) and year ≥ 2022"); the grouping icon puts a criterion in brackets with the next one, and Remove the brackets takes them away. Linked condition sets a condition on a linked class without adding it to the columns: "where made by Brand (brand name contains “Renault”)"; Extend makes the path longer (3 relations at most, for example model then brand from a vehicle). Not, on a criterion, a group or a linked condition, excludes what matches ("no link made by Brand…"). The arrows move a criterion up or down. Texts are matched ignoring case and accents, as in the search bar. Bounds: 3 nesting levels, 40 criteria. From the bar, "Continue as guided sentence" rebuilds the OR: "made by Renault or Toyota" gives two criteria joined by OR. A saved query keeps its combined criteria; older queries reopen unchanged. Since L76, "AND" and "OR" buttons (on hover over the block, on keyboard focus, always visible on touch) add an independent criterion at the top level.
    ![Guided sentence with combined criteria: vehicles whose brand name contains “Renault” OR “Toyota”](img/en/requetes-criteres-combines.png "Combined criteria: the OR join and the sentence shown at the top.")
@@ -694,6 +696,18 @@ Vocabulary suggestions in the assistant (L65). The "Vocabulary suggestions" box 
 
 Good to know: the Curiosity translations rely on the Query API, which is not verified, so everything is `À VÉRIFIER`. The Query API returns only the end nodes of a traversal, so multiple columns have to be read in C# afterwards. There is no counting, aggregate or sorting in natural language. "Toulouse" is searched in the display name (the AutoMaint ontology has no city property).
 
+### Free search: what the bar understands {#requetes-recherche-libre}
+
+Below the field, each word is coloured by its role (hover it to read it). What is not understood is listed after "Words not recognised:" and adds the note "Not taken into account: … The result may be wider than the question.".
+
+- **Negation (L96).** "without" and "not" in English, "sans", "pas" and "non" in French. "Model not made by Renault", "Model without made by Renault or Toyota" and "modèles non fabriqués par Renault" give the opposite: the models with no link to those brands, including models with no brand. "made by not Renault" reads the same. Two negations cancel out.
+- **Negation not applied.** It is always reported among the unrecognised words: the result is then not the opposite you asked for (examples in the [limits](limites.md#limites-recherche-libre)).
+- **A word that is both a class and a value (L96).** After a relation, what the relation expects decides: "made by engine" looks for the brand named "Engine" if there is one, otherwise the word stays the class.
+- **Relation labels of several words.** "made by" or "part of" written in full are the relation, highlighted as one block, when it can apply to the class already named (L95, L96); "Part part of vehicle" keeps the class Part.
+- **Known and unknown values (L87).** Known values are read as individuals, unknown ones are searched as text, and the whole is joined by OR.
+- **One ticked group (L95).** "made by Renault or Toyota", continued in guided search, gives a single "is one of" criterion with both boxes ticked.
+- **Same name.** If a word matches several individuals, the bar does not guess: it asks "“…” matches N individuals: which one?". "Refresh individuals" reloads the individuals kept for the session, after the data changed.
+
 ### Predefined queries {#requetes-predefinies}
 
 When the instance administrator has provided a configuration file (L74), a "Predefined queries" panel appears at the top of the Queries screen; without a file, nothing changes.
@@ -716,6 +730,8 @@ Krakie, the mascot, is your counterpart: large in the middle of the screen, she 
 3. The "N candidates left out of T" count follows each answer. "Back" cancels the last answer; the answer list lets you change any of them.
 4. At three candidates or fewer, they are shown with their properties. If no question separates them any more, or no candidate is left (an answer may have been wrong), the screen says so and offers to go back before the answer at fault.
 5. "Show the equivalent SPARQL" displays the query for the answers given; "Show / continue in guided search" opens the guided sentence with the accumulated criteria (answers such as "has a value" or "is not of this subtype" cannot be expressed there and are flagged).
+
+If loading exceeds the source's ceilings (memory or compute time), Guess it reads the individuals in smaller batches, then stops and asks you to pick a smaller class or retry (L95).
 
 Limits: a class of at most 5,000 individuals; a missing value counts as "no"; relation labels read best when they are participles ("made by"). No language model: the computation is deterministic.
 
@@ -796,7 +812,21 @@ Environment variables (`ONTOFORGE_LLM_PROVIDER`, `ANTHROPIC_API_KEY`...) only in
 
 ### LLM providers {#parametres-fournisseurs-llm}
 
-A table of providers (name, type, model, URL, key shown as "•••• abcd"). Types: `anthropic`, `openai_compat` (OpenAI, Azure OpenAI, vLLM, LM Studio...), `ollama` (local, no key), `mock` (always present, cannot be deleted, no network call). One default provider, and a Test connection button (latency, model, message; 15 s). The key is encrypted on the server and never sent back to the browser: you can only replace or delete it. To test a new provider, save it first.
+A table of providers (name, type, model, URL, key shown as "•••• abcd"). Types: `anthropic`, `openai_compat` (OpenAI, Azure OpenAI, vLLM, LM Studio...), `ollama` (local, no key), `mock` (always present, cannot be deleted, no network call). One default provider, and a Test connection button (latency, model, message; 30 s timeout). The key is encrypted on the server and never sent back to the browser: you can only replace or delete it. To test a new provider, save it first.
+
+### Code providers (project) {#parametres-fournisseurs-par-code}
+
+An administrator can write a provider in Python (L90), for example for AWS Bedrock or Lambda. The feature is **off by default**: the server needs `ONTOFORGE_CUSTOM_LLM=1`. Without authentication (`ONTOFORGE_AUTH=password`) it stays refused, except in the PC version or with the override `ONTOFORGE_CUSTOM_LLM_ALLOW_NOAUTH=1` (access filtered upstream). The "Code providers (project)" section appears below the provider table, on the same tab.
+
+**The code runs inside the server, with its rights and no sandbox.** Read it before approving it.
+
+1. Pick the project, then "Add a code provider". The provider follows that project. Templates are offered (minimal with no network, OpenAI-compatible, AWS Bedrock, AWS Lambda). The code defines `create_provider(ctx)`.
+2. Declare the environment variables read (names only; values are set on the server), the non-secret settings and the timeout per call. A key written in the code is refused.
+3. "Save", then "Test the provider" (it runs the code shown).
+4. "Approve this code": the confirmation shows the fingerprints, variables, settings, addresses and scope; tick "I have reviewed this code and this configuration". Any change to the code or configuration needs a new approval.
+5. "Turn on". By default only administrators see and use the provider; the "Provider scope" box opens it to project members, who never see the code.
+
+After three timeouts in a row (stuck calls included), the provider is turned off automatically. The same section installs Python packages for the instance (PyPI list or `.whl` wheel). The code goes into the `.krk` export only for the project owner or an administrator; imported elsewhere, it stays inactive until approved again.
 
 ### Languages {#parametres-langues}
 

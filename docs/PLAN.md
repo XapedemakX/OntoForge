@@ -1,5 +1,7 @@
 # Plan OntoForge — itération 1 mardi 3 novembre 2026 au soir, itération 2 vendredi 6
 
+> Document d'origine (itérations 1 et 2), gardé pour mémoire : les tableaux et l'arborescence datent de ce moment-là. État courant : `docs/guide/CHANGELOG.md`, `lots/` (dernier lot au 21/12/2026 : L96), `journal/decisions.md`.
+
 ## Décisions (Jerem, 2 nov.)
 - Nom : OntoForge. Backend **Python FastAPI** + front web. Exécution **Docker uniquement** (docker-compose).
 - **SHACL dès la v0.1.** Cibles : **Curiosity (prio 1)** puis Neo4j.

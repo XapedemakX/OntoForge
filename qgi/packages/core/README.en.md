@@ -1,8 +1,8 @@
 # @qgi/core: TypeScript core of QGI {#qgi-core}
 
-Headless core of the QGI query component (package name `@qgi/core` TO BE CONFIRMED by Jerem, D-L72-01). It reads a JSON vocabulary, analyses a free sentence, produces a query tree and SPARQL 1.1, offers autocompletion suggestions, manages predefined queries (registry, parameter form, typed binding) and configurable endpoints (registry, allow-list), and provides a default SPARQL 1.1 Protocol executor. ESM and TypeScript types, no runtime dependency, no DOM: it runs in a browser, under Node (20 or later) and in Electron. Only the executor makes network calls, to the configured endpoints and through an injectable `fetch` function.
+Headless core of the QGI query component (package name `@qgi/core`, D-L72-01; availability to be checked before release). It reads a JSON vocabulary, analyses a free sentence, produces a query tree and SPARQL 1.1, offers autocompletion suggestions, manages predefined queries (registry, parameter form, typed binding) and configurable endpoints (registry, allow-list), and provides a default SPARQL 1.1 Protocol executor. ESM and TypeScript types, no runtime dependency, no DOM: it runs in a browser, under Node (20 or later) and in Electron. Only the executor makes network calls, to the configured endpoints and through an injectable `fetch` function.
 
-It is the port of OntoForge's Python reference (`backend/ontoforge/queries/`), validated character for character by the shared test set `qgi/fixtures/` (73 sentences, 17 trees, default free query, 29 bindings and 2 load checks of predefined queries, 22 cases of individuals loaded on demand since L75, contracts 0.3.0). The reference is authoritative: a difference is a defect of the core.
+It is the port of OntoForge's Python reference (`backend/ontoforge/queries/`), validated character for character by the shared test set `qgi/fixtures/` (78 sentences, 17 trees, default free query, 29 bindings and 2 load checks of predefined queries, 27 cases of individuals loaded on demand since L75, contracts 0.3.0). The reference is authoritative: a difference is a defect of the core.
 
 ## Installation and build {#installation}
 
@@ -11,11 +11,11 @@ From `qgi/` (npm workspace):
 ```bash
 npm ci            # development dependencies: typescript 5.6.3, esbuild 0.21.5, @types/node 22.20.8
 npm run build     # check of generated files, then tsc -> packages/core/dist (ESM JS + .d.ts)
-npm test          # build, then node --test: 277 tests (conformance, schemas, security, autocompletion, endpoints, execution, file reading, comparison with Python)
+npm test          # build, then node --test: 310 tests (conformance, schemas, security, autocompletion, endpoints, execution, file reading, comparison with Python)
 npm run size      # bundled and minified size (esbuild), then gzip
 ```
 
-Contract constants and schemas are copied from `qgi/contracts/` into `src/generated/` by `npm run gen` (in `packages/core`); `npm run build` fails if the copy is stale. Tests that compare with Python (`test/property.test.ts`, `test/execution.test.ts`, part of `test/schema.test.ts`) are skipped if `python3` and OntoForge's backend are not installed; `QGI_PYTHON` selects another interpreter, `QGI_SKIP_PYTHON=1` skips them.
+Contract constants and schemas are copied from `qgi/contracts/` into `src/generated/` by `npm run gen` (in `packages/core`); `npm run build` fails if the copy is stale. Tests that compare with Python (`test/property.test.ts`, `test/execution.test.ts`, part of `test/schema.test.ts`) are skipped if `python3` and OntoForge's backend are not installed; `QGI_PYTHON` selects another interpreter, `QGI_SKIP_PYTHON=1` skips them. The interpreter needs the backend dependencies (including `httpx`): otherwise `test/execution.test.ts` fails instead of being skipped.
 
 ## Example: sentence to SPARQL {#exemple}
 
@@ -35,6 +35,20 @@ toSparql(a.tree_logic, vocab)   // the AND / OR tree gives the same set of rows
 ```
 
 On the automaint vocabulary (`qgi/fixtures/vocabulary.automaint.json`), the sentence above gives exactly the SPARQL of fixture case `l68-expected-03`.
+
+## Sentence reading rules {#lecture}
+
+Carried over from the reference `search.py`; the words are in `qgi/contracts/constants.json`.
+
+| Rule | Effect |
+|---|---|
+| Negation (L96, D-L96-01) | "without", "not", "sans", "pas", "non" in front of a relation followed by values: the link and its criteria are negated together (`NOT EXISTS`), items with no link at all are included. A negation that is not applied is still reported (word with the `unknown` role) |
+| Class or individual (L96, D-L86-01 B) | after a relation, a word that is both is read as an individual if the relation range expects it (loaded individuals); otherwise the class |
+| Full relation label (L96, D-L96-03) | "part of" typed in full is the relation if a class already mentioned carries it and the following class is in its range |
+| Multi-word labels (L95) | the stop words of a label ("made by") take its role and IRI in `tokens`; the query does not change |
+| Values of one variable (L95, D-L95-01) | known values give a single "is one of" criterion in the AND / OR tree |
+
+Known limits: `journal/L96/defauts.md`.
 
 ## API {#api}
 
@@ -137,12 +151,12 @@ Lead (not delivered in L72): a reference proxy for Node (`qgi/packages/server`) 
 
 ## Size {#taille}
 
-Measured on 2026-12-20 with `npm run size` (esbuild 0.21.5, minified, ESM):
+Measured on 2026-12-21 with `npm run size` (esbuild 0.21.5, minified, ESM):
 
 | Entry point | Minified | gzip |
 |---|---|---|
-| `@qgi/core` | 90.9 KiB | 32.8 KiB |
-| `@qgi/core/schema` (embedded schemas included) | 93.6 KiB | 28.8 KiB |
+| `@qgi/core` | 103.3 KiB | 37.4 KiB |
+| `@qgi/core/schema` (embedded schemas included) | 95.0 KiB | 29.4 KiB |
 
 ## Known differences with the reference {#ecarts}
 

@@ -2,6 +2,16 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L96: negation and ambiguous words in search (Dec 2026) {#l96-negation}
+
+- **Negation works in the bar**: "Model without made by renault" no longer fails; "not made by renault" and "pas fabriqués par renault" no longer return the Renault models but all the others, including those with no brand recorded. Words understood: sans, pas, non, without, not; also with several values ("not made by renault or toyota") and on a number ("not more than 1000").
+- **A negation that is not applied is always reported** under the bar ("Not taken into account: not"), "pas" and "sans" included.
+- **Word that is both a class and a value**: "made by engine" looks for the brand "Engine", since the relation expects a brand. "has engine" stays the class.
+- **"part of" written in full** is the relation of the graph, highlighted as one block, when it can apply to the classes of the sentence.
+- **Sentences with several relations**: "not made by renault made by toyota" and "not made by renault not made by toyota" give the right result. "mileage over 1000" is read as a number, no longer as a relation. A value that cannot be searched is never negated: it is reported.
+- **Documentation checked** against the code (guide, API, architecture, dev, QGI, rules, skills); what was not checked is listed in `journal/L96/revue-doc.md`.
+- Decisions D-L96-01 to 04. Detail: `journal/L96/rapport.md`.
+
 ## L95: search and Guess it fixes (Dec 2026) {#l95-corrections-recherche}
 
 Three reports from Jerem on the Queries screen (automaint project).
