@@ -1,5 +1,5 @@
 {
- "contract_version": "0.2.0",
+ "contract_version": "0.4.0",
  "modes": ["search", "guided", "free"],
  "live": { "enabled": false, "delay_ms": 300, "user_adjustable": true },
  "limits": { "rows": 100, "live_rows": 200, "timeout_s": 30, "live_timeout_s": 3, "max_text": 300, "max_tokens": 40, "max_vocabulary": 4000, "translate_debounce_ms": 300 },
@@ -9,7 +9,6 @@
  "predefined_queries": "predefined-queries.example.json",
  "endpoints": [{ "id": "project-store", "labels": { "fr": "Triplestore du projet", "en": "Project triplestore" }, "kind": "host", "provider": "ontoforge", "max_rows": 1000 }],
  "default_endpoint": "project-store",
- "endpoint_policy": { "allowed_hosts": [], "user_urls": false },
  "languages": { "ui": "fr", "labels": "fr", "available": ["fr", "en"] },
  "read_only": true,
  "theme": { "scheme": "auto", "density": "comfortable", "tokens": { "--qgi-accent": "#2f6fdf" } },

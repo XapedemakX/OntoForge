@@ -268,10 +268,12 @@ def run(pid: str, p: Project, body: Any) -> AiResponse:
     service.check_writable(s, True)   # L60 : séance close en lecture seule
     role = choice(body.get("role"), "role", ROLES)
     provider_id = body.get("provider_id")
-    if provider_id is not None and (not isinstance(provider_id, str) or not 0 < len(provider_id) <= 64):
+    if provider_id is not None and (not isinstance(provider_id, str) or not 0 < len(provider_id) <= 160):   # L90 : custom:<projet>:<id>
         raise WorkshopError(422, "bad_type", field="provider_id", expected="texte" if not _en() else "text")
     if provider_id is not None:   # SEC-L59-03 : seulement un fournisseur configuré dans les paramètres de l'instance
         allowed = configured_providers()
+        from ..llmcustom.resolve import usable_ids   # L90 : fournisseurs par code de CE projet, utilisables par ce compte
+        allowed += usable_ids(pid)
         if provider_id not in allowed:
             raise WorkshopError(422, "bad_value", field="provider_id", value=provider_id[:40], allowed=", ".join(allowed) or "—")
     if not ws.settings.ai_enabled:   # avant tout : aucune donnée ne part, aucun fournisseur n'est même résolu
@@ -289,8 +291,10 @@ def run(pid: str, p: Project, body: Any) -> AiResponse:
         _busy.add(pid)
     try:
         from ..assistant.providers import LLMError, get_provider
+        from ..llmcustom.resolve import project_scope
         try:
-            prov = get_provider(provider_id) if provider_id else get_provider()
+            with project_scope(pid):   # L90 : un fournisseur par code ne sert que dans son projet
+                prov = get_provider(provider_id) if provider_id else get_provider()
         except LLMError as exc:
             raise WorkshopError(503, "ai_provider_unavailable", detail=str(exc)[:240]) from None
         if not prov.configured:

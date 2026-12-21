@@ -142,6 +142,10 @@ def fill(c: TestClient) -> str:
     p.notes = "note libre"
     p.active_perimeter = p.perimeters[0].id
     store.save(p)
+    # L90 : fournisseur LLM par code (non approuvé, éteint : c'est ce que l'import produit, l'aller-retour reste à l'identique)
+    from ontoforge.llmcustom import model as llm_custom
+    llm_custom.save(pid, [llm_custom.CustomCodeConfig(id="echo", name="Echo", model="m", env=["L90_DEMO"], shared=True, timeout_s=30,
+                                                      code="def create_provider(ctx):\n    return None\n", created_at="2026-12-20T00:00:00Z")])
     return pid
 
 

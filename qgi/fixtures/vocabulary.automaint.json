@@ -953,7 +953,7 @@
    "parents": []
   }
  ],
- "contract_version": "0.3.0",
+ "contract_version": "0.4.0",
  "datatypes": [
   "https://w3id.org/ontoforge/automaint#ModelYear"
  ],

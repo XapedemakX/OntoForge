@@ -26,7 +26,7 @@ from ..core.project import Project
 
 log = logging.getLogger(__name__)
 
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}\Z")   # \Z (L94, SEC-L93-05) : « $ » accepte un saut de ligne final
 DEFERRED_RE = re.compile(r"^(workshop-[a-z-]+|ops-history)\.json$")   # L62 : annexes de l'atelier en écriture différée (fsutil.deferred_write)
 
 

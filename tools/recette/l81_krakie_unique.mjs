@@ -1,5 +1,5 @@
-// L81 : recette du prototype « Krakie unique » (D-L81-01 confirmé par Jerem le 20/12). Deux backends jetables, même front buildé, ports uniques :
-//   AVANT = drapeau éteint (comportement actuel), APRÈS = ONTOFORGE_KRAKIE_UNIQUE=1. Les deux ont ONTOFORGE_AKINATOR=1 (Devinette).
+// L81 : recette de « Krakie unique » (D-L81-01 confirmé par Jerem le 20/12, actif par défaut depuis L85). Deux backends jetables, même front buildé,
+//   ports uniques : AVANT = drapeau coupé (ONTOFORGE_KRAKIE_UNIQUE=0, comportement d'avant L81), APRÈS = variable vide (défaut). Devinette par défaut.
 // Mesure : nombre de Krakie visibles à l'écran (images et aquarium ; le logo et les post-it exemptés « note » ne sont pas comptés), au repos ET au maximum observé
 // à chaque image peinte (échantillonneur requestAnimationFrame posé avant le chargement : un « flash » serait compté).
 // Écrans : tableau de bord, recherche, état vide (shapes d'un projet vierge), assistant ouvert, visite guidée (dont l'étape du bouton de
@@ -28,10 +28,10 @@ const AM = 'https://w3id.org/ontoforge/automaint#'
 function boot(bp, fp, flag) {
   const data = mkdtempSync(path.join(tmpdir(), 'of-l81-'))
   run(PY, ['-m', 'uvicorn', 'ontoforge.main:app', '--port', String(bp), '--log-level', 'warning'],
-    { cwd: path.join(ROOT, 'backend'), env: { ...process.env, ONTOFORGE_DATA: data, ONTOFORGE_LOCAL_STORE_DIR: path.join(data, 'ls'), ONTOFORGE_LLM_PROVIDER: 'mock', ONTOFORGE_QUERY_CONFIG: '', ONTOFORGE_RATE_LIMIT: '0', ONTOFORGE_AKINATOR: '1', ONTOFORGE_KRAKIE_UNIQUE: flag } })
+    { cwd: path.join(ROOT, 'backend'), env: { ...process.env, ONTOFORGE_DATA: data, ONTOFORGE_LOCAL_STORE_DIR: path.join(data, 'ls'), ONTOFORGE_LLM_PROVIDER: 'mock', ONTOFORGE_QUERY_CONFIG: '', ONTOFORGE_RATE_LIMIT: '0', ONTOFORGE_AKINATOR: '', ONTOFORGE_KRAKIE_UNIQUE: flag } })
   run('npx', ['vite', 'preview', '--port', String(fp), '--strictPort'], { cwd: path.join(ROOT, 'frontend'), env: { ...process.env, ONTOFORGE_API: `http://127.0.0.1:${bp}` } })
 }
-boot(BP, FP, '1'); boot(OBP, OFP, '')
+boot(BP, FP, ''); boot(OBP, OFP, '0')
 const J = { 'content-type': 'application/json' }
 for (const u of [`http://127.0.0.1:${BP}/api/health`, `http://127.0.0.1:${FP}`, `http://127.0.0.1:${OBP}/api/health`, `http://127.0.0.1:${OFP}`]) for (let i = 0; i < 80; i++) { try { if ((await fetch(u)).ok) break } catch {} await sleep(500) }
 async function projects(bp) {
@@ -47,7 +47,7 @@ const flagOn = (await (await fetch(`http://127.0.0.1:${BP}/api/features/krakie-u
 const flagOff = (await (await fetch(`http://127.0.0.1:${OBP}/api/features/krakie-unique`)).json()).enabled
 
 const out = []; const ok = (n, c, d = '') => { out.push(!!c); console.log((c ? 'OK  ' : 'KO  ') + n + (d ? ' :: ' + d : '')) }
-ok('drapeau : éteint par défaut, allumé par ONTOFORGE_KRAKIE_UNIQUE=1', flagOn === true && flagOff === false, `avant=${flagOff} après=${flagOn}`)
+ok('drapeau : actif par défaut (variable vide), coupé par ONTOFORGE_KRAKIE_UNIQUE=0', flagOn === true && flagOff === false, `avant=${flagOff} après=${flagOn}`)
 const browser = await chromium.launch(); const errs = { avant: [], apres: [] }
 const VP = { desk: { width: 1280, height: 900 }, tab: { width: 768, height: 1024 }, mob: { width: 390, height: 844 } }
 

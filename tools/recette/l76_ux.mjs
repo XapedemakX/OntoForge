@@ -72,7 +72,7 @@ try {
     const title = page.locator('.step-title').first(), num = page.locator('.side .step-title .num').first()
     const forge = await page.locator('.logo-word .f').first().evaluate(e => getComputedStyle(e).color)
     ok(`menu ${th} : titre de catégorie = couleur de « Forge »`, (await title.evaluate(e => getComputedStyle(e).color)) === forge, forge)
-    ok(`menu ${th} : pastilles 22 px, ambre, chiffre sombre`, await num.evaluate((e, bg) => { const c = getComputedStyle(e); return c.width === '22px' && c.backgroundColor === bg }, rgb('#f2a900')))
+    ok(`menu ${th} : pastilles 22 px, turquoise pâle, chiffre sombre`, await num.evaluate((e, bg) => { const c = getComputedStyle(e); return c.width === '22px' && c.backgroundColor === bg }, rgb('#b7e3df')))
     ok(`menu ${th} : 4 pastilles numérotées`, (await page.locator('.side .step-title .num').count()) === 4)
     await page.screenshot({ path: `${SHOTS}/apres-menu-${th}.png`, clip: { x: 0, y: 0, width: 300, height: 900 } })
     // état actif et survol conservés

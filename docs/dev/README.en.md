@@ -29,6 +29,7 @@ State verified on 23 November 2026 (lot L51, decision D-L51-01; chapters 20 and 
 | 19 | [Business workshop](19-atelier-metier.en.md) | sessions, glossary, questions, single scribe, promotion to OWL, live stream, contributions, Data Therapy wall, rule sheet, facilitator and AI Krakie, Word and PDF exports, .krk archive |
 | 20 | [Workshop: agenda, lifecycle, pause, snapshots, requests](20-atelier-seance-demandes.en.md) | session status and write guard, flexible agenda, optional lifecycle, snapshots, AI rights, ≠ marker, participant requests (L60, L61) |
 | 21 | [Workshop screens: session, agenda, requests](21-atelier-ecrans-seance-demandes.en.md) | banners, session drawer, agenda editor, lifecycle, requests panel and desk, projected view |
+| 22 | [Code-based LLM provider](22-fournisseur-llm-code.en.md) | Python code of a project-bound provider, in-server execution, fingerprint approval, packages, flag (L90) |
 
 Each chapter also exists in French (`NN-subject.md`, same anchors).
 
@@ -55,7 +56,7 @@ Each chapter also exists in French (`NN-subject.md`, same anchors).
 
 - Plan of every chapter: role; files and responsibilities; flow (Mermaid diagram); libraries with exact version and reason; key structures; decisions (D-xxx); pitfalls; "how to add…".
 - Citing code: a path from the repository root in backquotes, for example `backend/ontoforge/ratelimit.py`. A symbol is cited `path::symbol` (function, class or module-level constant; `path::Class.method` for a member; `path::object.member` in TypeScript). No line numbers (they move).
-- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 21 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
+- Automatic check: `backend/tests/test_dev_docs.py` checks that every cited path exists, that every `path::symbol` exists in the file, that headings and `{#id}` anchors are identical in fr and en, that internal links are valid, that the 22 chapters exist and that no reference to a file of the security-audit folder and no secret appears. Code blocks are not checked.
 - Examples: a path or symbol that does not exist yet (file to create, hypothetical name) is prefixed with `exemple:` inside the backquotes (`exemple:frontend/src/screens/Nouveau.tsx`); patterns containing `<n>`, `*`, `…`, `{x}` or a space are not checked either.
 - Anchors: every level-1 or level-2 heading carries a `{#id}` anchor; the anchor is not translated. Internal links point to these anchors (`02-communication-front-back.en.md#if-match`).
 - What is not verified is marked `À CONFIRMER` (to be confirmed) and listed in §5 [Open points](#points-ouverts); an external API not confirmed in the code is marked `À VÉRIFIER`.

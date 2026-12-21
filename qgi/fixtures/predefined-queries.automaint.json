@@ -351,7 +351,7 @@
    "expected_by_test": null,
    "id": "pq-08",
    "query": "models_by_brand",
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^d[̀-ͯ]*[eéèêë][̀-ͯ]*l[̀-ͯ]*[eéèêë][̀-ͯ]*t[̀-ͯ]*[eéèêë][̀-ͯ]*\\\\s+w[̀-ͯ]*h[̀-ͯ]*[eéèêë][̀-ͯ]*r[̀-ͯ]*[eéèêë][̀-ͯ]*\\\\s+.\\\\s+.s[̀-ͯ]*\\\\s+.p[̀-ͯ]*\\\\s+.[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^d[̀-ͯ]*[eéèêë][̀-ͯ]*l[̀-ͯ]*[eéèêë][̀-ͯ]*t[̀-ͯ]*[eéèêë][̀-ͯ]*\\\\s+w[̀-ͯ]*h[̀-ͯ]*[eéèêë][̀-ͯ]*r[̀-ͯ]*[eéèêë][̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{4,}s[̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{2,}p[̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{2,}[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
    "values": {
     "brand": "\") } DELETE WHERE { ?s ?p ?o } #"
    }
@@ -371,7 +371,7 @@
    "expected_by_test": null,
    "id": "pq-09",
    "query": "models_by_brand",
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*..\\\\s+.\\\\s+d[̀-ͯ]*r[̀-ͯ]*[oôöóòõ][̀-ͯ]*p[̀-ͯ]*\\\\s+[aàâäáã][̀-ͯ]*l[̀-ͯ]*l[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{5,}d[̀-ͯ]*r[̀-ͯ]*[oôöóòõ][̀-ͯ]*p[̀-ͯ]*\\\\s+[aàâäáã][̀-ͯ]*l[̀-ͯ]*l[̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
    "values": {
     "brand": "Ren\\\" } DROP ALL #"
    }
@@ -411,7 +411,7 @@
    "expected_by_test": null,
    "id": "pq-11",
    "query": "models_by_brand",
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^s[̀-ͯ]*\\\\s+.p[̀-ͯ]*\\\\s+.[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?model ?model_modelName\nWHERE {\n  ?model a am:VehicleModel .\n  ?model am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"^s[̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{2,}p[̀-ͯ]*[^0-9A-Za-zÀ-ɏ̀-ͯ]{2,}[oôöóòõ][̀-ͯ]*$\", \"i\")))\n  OPTIONAL {\n    ?model am:modelName ?model_modelName .\n  }\n}\nLIMIT 100\n",
    "values": {
     "brand": "?s ?p ?o"
    }
@@ -1188,7 +1188,7 @@
    "id": "check-bad"
   }
  ],
- "contract_version": "0.3.0",
+ "contract_version": "0.4.0",
  "dataset": "automaint + automaint-demo-data",
  "extra_entries": {
   "number_param": {

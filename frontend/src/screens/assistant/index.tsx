@@ -77,9 +77,10 @@ export function AssistantScreen({ p, setP, target }: ScreenProps) {
     if (el) el.scrollIntoView({ block: 'start' }); else endRef.current?.scrollIntoView({ block: 'end' })
   }, [msgs, busy])
   useEffect(() => {
-    aapi.status().then(s => { setStatus(s); setProv(v => v || s.default_provider_id || s.providers?.find(x => x.default)?.id || s.providers?.[0]?.id || '') }).catch(() => setStErr(true))
+    // L90 : la liste dépend du projet (fournisseurs par code) ; un choix absent de la nouvelle liste revient au défaut
+    aapi.status(p.id).then(s => { setStatus(s); setProv(v => (v && s.providers?.some(x => x.id === v) ? v : '') || s.default_provider_id || s.providers?.find(x => x.default)?.id || s.providers?.[0]?.id || '') }).catch(() => setStErr(true))
     api.settings().then(s => { void s }).catch(() => { /* paramètres indisponibles */ })
-  }, [])
+  }, [p.id])
 
   const providers = status?.providers ?? []
   const real = providers.filter(x => x.kind !== 'mock' && x.configured)

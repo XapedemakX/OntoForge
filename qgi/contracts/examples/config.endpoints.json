@@ -1,5 +1,5 @@
 {
- "contract_version": "0.2.0",
+ "contract_version": "0.4.0",
  "modes": ["search", "guided", "free"],
  "predefined_queries": "queries/predefined.yaml",
  "endpoints": [
@@ -9,6 +9,5 @@
   { "id": "via-host", "labels": { "fr": "Proxy de l'application", "en": "Application proxy" }, "kind": "host", "provider": "app-proxy" }
  ],
  "default_endpoint": "catalogue",
- "endpoint_policy": { "allowed_hosts": ["sparql.example.org"], "user_urls": false, "deny_private_networks": true },
  "providers": { "vocabulary": "default", "executor": "app-proxy" }
 }

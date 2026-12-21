@@ -56,7 +56,8 @@ export function AssistantDock({ p, setP, target, screen, perimeter }: { p: Proje
 
   useEffect(() => { setDeclared(getAssistantContext()); return onAssistantContext(setDeclared) }, [])  // l'écran a pu publier son contexte avant l'abonnement du panneau (Paramètres, L38)
   useEffect(() => { setMode('full'); setOneShot(null) }, [screen, cid])
-  useEffect(() => { aapi.status().then(s => { setStatus(s); if (!getUi().provider) setUi({ provider: s.default_provider_id || s.providers?.find(x => x.default)?.id || s.providers?.[0]?.id || '' }) }).catch(() => {}) }, [])
+  // L90 : liste propre au projet ouvert (fournisseurs par code) ; un choix qui n'y figure plus revient au défaut
+  useEffect(() => { aapi.status(p?.id).then(s => { setStatus(s); const cur = getUi().provider; if (!cur || !s.providers?.some(x => x.id === cur)) setUi({ provider: s.default_provider_id || s.providers?.find(x => x.default)?.id || s.providers?.[0]?.id || '' }) }).catch(() => {}) }, [p?.id])
   useEffect(() => { if (mobile && status?.providers?.length && !status.providers.some(x => x.id === getUi().provider)) setUi({ provider: curProvId(status) }) }, [mobile, status])
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs, busy, ui.open])
 

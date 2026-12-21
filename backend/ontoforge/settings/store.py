@@ -218,7 +218,10 @@ def load(persist: bool = True) -> Settings:
 
 
 def slug_id(name: str, taken: set[str]) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "fournisseur"
+    """Identifiant tiré du nom : accents retirés (NFKD, « Écho » -> « echo »), ASCII minuscule, tirets ; existants inchangés."""
+    import unicodedata
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    base = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:40] or "fournisseur"
     cand, i = base, 2
     while cand in taken:
         cand = f"{base}-{i}"

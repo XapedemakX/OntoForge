@@ -1,0 +1,1146 @@
+{
+  "console": [],
+  "csp": [],
+  "runs": {
+    "telephone390": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 643,
+          "listTop": 691,
+          "listBottom": 1011,
+          "keyboardTop": 464,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/381px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 330,
+          "scrollW": 330,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 643,
+          "run": 695,
+          "reading": 955,
+          "table": 1273,
+          "viewportH": 844
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [
+            "div.qgi-group 351px",
+            "div.qgi-related-hd 337px",
+            "div.qgi-box 337px",
+            "div.qgi-add-ops 351px"
+          ],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 284,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ],
+        "tab": [
+          "button[tab] « Recherche guidée »",
+          "select « Démonstration (simulée)Projet  »",
+          "summary « Requêtes prêtes4 requête(s) »",
+          "button « Modèle de véhicule »",
+          "button « Défaire le groupe »",
+          "button « NON »",
+          "button « Retirer »",
+          "select « Type de critère »",
+          "input « Valeur »",
+          "button « NON »",
+          "button « Descendre »",
+          "button « Grouper avec le suivant »",
+          "button « Retirer »",
+          "button « Jointure OU ; activer pour pas »",
+          "button « Relation suivante »",
+          "button « NON »",
+          "button « Monter »",
+          "button « Retirer »",
+          "select « Type de critère »",
+          "input « Valeur »",
+          "button « NON »",
+          "button « Retirer »",
+          "button « ET »",
+          "button « OU »",
+          "button « ET »",
+          "button « OU »",
+          "button « ET »",
+          "button « OU »",
+          "button « Colonnes, tri et limite2 colon »",
+          "button « Vers la droite »",
+          "button « Retirer »",
+          "button « Vers la gauche »",
+          "button « Retirer »",
+          "input «  »",
+          "input «  »",
+          "input «  »",
+          "input «  »",
+          "select « sans trientité (IRI) »",
+          "select « 1050100 »",
+          "input «  »",
+          "button « Exécuter »",
+          "button « Recommencer »",
+          "summary « SPARQL produit »",
+          "summary « Arbre de requête »",
+          "[page] ol#log"
+        ]
+      },
+      "searchDark": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 643,
+          "listTop": 691,
+          "listBottom": 1011,
+          "keyboardTop": 464,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/381px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 330,
+          "scrollW": 330,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 643,
+          "run": 695,
+          "reading": 955,
+          "table": 1273,
+          "viewportH": 844
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guidedDark": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [
+            "div.qgi-group 351px",
+            "div.qgi-related-hd 337px",
+            "div.qgi-box 337px",
+            "div.qgi-add-ops 351px"
+          ],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 284,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      },
+      "searchEn": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 643,
+          "listTop": 691,
+          "listBottom": 887,
+          "keyboardTop": 464,
+          "opts": 4
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « Generated SPARQL » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 330,
+          "scrollW": 330,
+          "clientH": 132,
+          "scrollH": 132
+        },
+        "positions": {
+          "input": 643,
+          "run": 695,
+          "reading": 955,
+          "table": 1319,
+          "viewportH": 844
+        },
+        "live": [
+          "5 suggestion(s)",
+          "4 suggestion(s)",
+          "Analysing…",
+          "Running…",
+          "3 row(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "ambiguous": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [
+          "textarea « Generated SPARQL » 13.6px (lecture seule)"
+        ],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      },
+      "predefined": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      },
+      "free": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [
+          "textarea « PREFIX am: <https://w3id.org/ontoforge/a » 13.6px"
+        ],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      }
+    },
+    "telephone360": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 643,
+          "listTop": 691,
+          "listBottom": 1011,
+          "keyboardTop": 429,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/391px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 300,
+          "scrollW": 300,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 643,
+          "run": 695,
+          "reading": 955,
+          "table": 1273,
+          "viewportH": 780
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [
+            "div.qgi-group 351px",
+            "div.qgi-related-hd 337px",
+            "div.qgi-box 337px",
+            "div.qgi-filter 319px",
+            "div.qgi-related 319px",
+            "div.qgi-related-hd 302px",
+            "span.qgi-path 222px",
+            "span.qgi-chip qgi-k-class qgi-static 104px",
+            "div.qgi-box 302px",
+            "div.qgi-filter 284px",
+            "input. 270px",
+            "div.qgi-add-ops 284px"
+          ],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 284,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      },
+      "searchDark": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 643,
+          "listTop": 691,
+          "listBottom": 1011,
+          "keyboardTop": 429,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/391px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 300,
+          "scrollW": 300,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 643,
+          "run": 695,
+          "reading": 955,
+          "table": 1273,
+          "viewportH": 780
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guidedDark": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [
+            "div.qgi-group 351px",
+            "div.qgi-related-hd 337px",
+            "div.qgi-box 337px",
+            "div.qgi-filter 319px",
+            "div.qgi-related 319px",
+            "div.qgi-related-hd 302px",
+            "span.qgi-path 222px",
+            "span.qgi-chip qgi-k-class qgi-static 104px",
+            "div.qgi-box 302px",
+            "div.qgi-filter 284px",
+            "input. 270px",
+            "div.qgi-add-ops 284px"
+          ],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 284,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      },
+      "searchEn": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 653,
+          "listTop": 701,
+          "listBottom": 908,
+          "keyboardTop": 429,
+          "opts": 4
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « Generated SPARQL » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 300,
+          "scrollW": 300,
+          "clientH": 132,
+          "scrollH": 132
+        },
+        "positions": {
+          "input": 653,
+          "run": 705,
+          "reading": 966,
+          "table": 1330,
+          "viewportH": 780
+        },
+        "live": [
+          "5 suggestion(s)",
+          "4 suggestion(s)",
+          "Analysing…",
+          "Running…",
+          "3 row(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "ambiguous": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [
+          "textarea « Generated SPARQL » 13.6px (lecture seule)"
+        ],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      },
+      "predefined": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      },
+      "free": {
+        "pageOverflow": 0,
+        "wide": [],
+        "smallTargets": [],
+        "smallFonts": [
+          "textarea « PREFIX am: <https://w3id.org/ontoforge/a » 13.6px"
+        ],
+        "lowContrast": [],
+        "unnamed": [],
+        "nestedScroll": []
+      }
+    },
+    "tablette768": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 448,
+          "listTop": 496,
+          "listBottom": 816,
+          "keyboardTop": 563,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/360px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 708,
+          "scrollW": 708,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 448,
+          "run": 448,
+          "reading": 608,
+          "table": 867,
+          "viewportH": 1024
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 625,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      }
+    },
+    "paysage844": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 173,
+          "listTop": 221,
+          "listBottom": 541,
+          "keyboardTop": 215,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/360px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 784,
+          "scrollW": 784,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 396,
+          "run": 396,
+          "reading": 556,
+          "table": 815,
+          "viewportH": 390
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 701,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      }
+    },
+    "reflow320": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 298,
+          "listTop": 346,
+          "listBottom": 666,
+          "keyboardTop": 352,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/412px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 260,
+          "scrollW": 260,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 750,
+          "run": 802,
+          "reading": 1084,
+          "table": 1402,
+          "viewportH": 640
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [
+            "div.qgi-group 351px",
+            "div.qgi-related-hd 337px",
+            "div.qgi-box 337px",
+            "div.qgi-filter 319px",
+            "select. 120px",
+            "input. 270px",
+            "span.qgi-tools 270px",
+            "button.qgi-icon-btn 44px",
+            "svg.qgi-icon 18px",
+            "line. 9px",
+            "div.qgi-related 319px",
+            "div.qgi-related-hd 302px"
+          ],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 284,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      }
+    },
+    "zoom200": {
+      "search": {
+        "initial": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "keyboard": {
+          "inputTop": 203,
+          "listTop": 251,
+          "listBottom": 571,
+          "keyboardTop": 248,
+          "opts": 8
+        },
+        "suggestions": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": [
+            "qgi-sugg 318/360px"
+          ]
+        },
+        "results": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "table": {
+          "clientW": 580,
+          "scrollW": 580,
+          "clientH": 99,
+          "scrollH": 99
+        },
+        "positions": {
+          "input": 458,
+          "run": 510,
+          "reading": 698,
+          "table": 957,
+          "viewportH": 450
+        },
+        "live": [
+          "8 suggestion(s)",
+          "5 suggestion(s)",
+          "8 suggestion(s)",
+          "Analyse en cours…",
+          "Exécution…",
+          "2 ligne(s) · 12 ms"
+        ],
+        "csp": []
+      },
+      "guided": {
+        "picker": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "addPanel": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "built": {
+          "pageOverflow": 0,
+          "wide": [],
+          "smallTargets": [],
+          "smallFonts": [
+            "textarea « SPARQL produit » 13.6px (lecture seule)"
+          ],
+          "lowContrast": [],
+          "unnamed": [],
+          "nestedScroll": []
+        },
+        "depth": 497,
+        "live": [
+          "Critère « année modèle » ajouté.",
+          "Condition liée « fabriqué par » ajoutée.",
+          "Critère « nom de marque » ajouté.",
+          "Groupe créé.",
+          "Exécution…",
+          "0 ligne(s) · 12 ms"
+        ]
+      }
+    }
+  },
+  "states": {
+    "loading": "Chargement du vocabulaire…",
+    "fatal": "Le vocabulaire n’a pas pu être chargé.",
+    "wideTable": {
+      "clientW": 330,
+      "scrollW": 330,
+      "clientH": 504,
+      "scrollH": 8152,
+      "firstCell": 60,
+      "rowH": 200,
+      "pageOverflow": 0
+    },
+    "busyText": "Exécution…",
+    "runError": " Source injoignable.",
+    "live": [
+      "Exécution…",
+      "Source injoignable."
+    ],
+    "reducedMotion": "0s"
+  }
+}

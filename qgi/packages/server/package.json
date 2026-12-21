@@ -2,5 +2,5 @@
   "name": "qgi-server",
   "private": true,
   "version": "0.0.0",
-  "description": "Service facultatif : aujourd'hui l'implémentation Python d'OntoForge (backend/ontoforge/queries, backend/ontoforge/api/queries.py). Aucun code ici en L70."
+  "description": "Service facultatif : aujourd'hui l'implémentation Python d'OntoForge (backend/ontoforge/queries, backend/ontoforge/api/queries.py). Aucun code ici (à venir, après décision D-L70-01)."
 }

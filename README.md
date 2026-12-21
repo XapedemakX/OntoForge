@@ -8,6 +8,10 @@ OntoForge sert à concevoir une ontologie OWL 2 / SHACL, vérifier sa conformit�
 
 Pour la cible Neo4j, OntoForge sait **exporter** le schéma au format ouvert [Neo4j Ontology Graph Specification (OGS)](https://neo4j.com/docs/ontology-graph-spec/), version 3.0.0, licence Apache 2.0, spécification consultée le 19 décembre 2026. C'est un export seulement (pas d'import), en complément du DDL Cypher ; les pertes sont listées dans le document. OntoForge n'est pas affilié à Neo4j. Guide : `docs/guide/utilisateur.md` (section « Export OGS »).
 
+## OntoForge sur ton PC (sans installation)
+
+Windows : double-clic sur `OntoForge.exe` (dossier `dist/windows/`, Git LFS, construit à la demande par `deploy/pc/build_exe.py` ou le workflow « Build OntoForge.exe (Windows) ») : tout est embarqué, l'exemple AutoMaint s'ouvre prêt à interroger, rien n'est exposé au réseau. Linux / macOS : `./deploy/pc/ontoforge-pc.sh`. Mode d'emploi : `docs/guide/pc.md`.
+
 ## Démarrer (Docker)
 
 ```bash
@@ -19,6 +23,8 @@ Puis ouvrir http://localhost:8088 (port modifiable via ONTOFORGE_PORT dans .env)
 Assistant IA (optionnel) : copier `.env.example` en `.env`, mettre `ONTOFORGE_LLM_PROVIDER=anthropic` et renseigner `ANTHROPIC_API_KEY`. Sans clé, l'assistant tourne en mode `mock` (et les brouillons depuis CSV / SQL utilisent un analyseur déterministe). Fournisseurs possibles : `anthropic`, `openai_compat` (Azure OpenAI, vLLM, LM Studio…), `ollama`, `mock`.
 
 Comptes et partage (optionnel) : par défaut l'instance est mono-utilisateur, sans page de connexion, et n'écoute que ce poste. Pour activer les comptes, mettre dans `.env` `ONTOFORGE_AUTH=password`, `ONTOFORGE_SECRET_KEY` (32 caractères au moins), `ONTOFORGE_AUTH_USERS` (lignes `identifiant:hachage`, générées par `docker compose exec backend python -m ontoforge.auth hash --user prenom`, valeur entre apostrophes) et, au besoin, `ONTOFORGE_AUTH_ADMINS`. On obtient alors la page de connexion Krakie, des projets nominatifs que l'on partage en lecteur ou en éditeur, le panneau Administration › Comptes, la langue par compte et « Changer mon mot de passe » dans le menu du compte. Voir le guide, sections « Partager un projet » et « Administration des comptes ».
+
+Fonctions activées par défaut (L85, décision de Jerem le 20/12) : l'onglet « Devinette » de l'écran Requêtes et « une seule Krakie à la fois ». L'administrateur peut les couper dans `.env` avec `ONTOFORGE_AKINATOR=0` ou `ONTOFORGE_KRAKIE_UNIQUE=0` (`false`, `no` et `off` aussi).
 
 ## Parcours de démo (10 minutes)
 1. Projets : « Nouveau projet » depuis l'exemple automaint (maintenance automobile : 24 classes, shapes SHACL, données de test). Le tableau de bord s'ouvre et Krakie propose la prochaine action.

@@ -2,16 +2,19 @@
   "name": "qgi-workspace",
   "private": true,
   "version": "0.0.0",
-  "description": "QGI (nom de travail, D-L70-01 À CONFIRMER) : composant de requêtage de graphe extrait d'OntoForge. L72 : cœur TypeScript (packages/core).",
+  "description": "QGI (nom de travail, D-L70-01) : composant de requêtage de graphe extrait d'OntoForge. L72 : cœur TypeScript (packages/core) ; L83 : composant web <qgi-view> (packages/ui).",
   "workspaces": [
     "packages/core",
     "packages/ui",
     "packages/server"
   ],
   "scripts": {
-    "build": "npm run build -w packages/core",
-    "test": "npm test -w packages/core",
-    "size": "npm run size -w packages/core",
+    "build": "npm run build -w packages/core && npm run build -w packages/ui",
+    "test": "npm test -w packages/core && npm test -w packages/ui",
+    "test:core": "npm test -w packages/core",
+    "test:ui": "npm run build -w packages/core && npm test -w packages/ui",
+    "size": "npm run size -w packages/core && npm run size -w packages/ui",
+    "demo": "npm run demo -w packages/ui",
     "compare": "node tools/compare_ts_py.mjs"
   },
   "engines": {

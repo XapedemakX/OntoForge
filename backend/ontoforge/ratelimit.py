@@ -47,6 +47,8 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(_P + r"/query/nl$"), "assistant"),
     (re.compile(_P + r"/workshop/krakie/ai$"), "assistant"),   # L58 (§22.2) : rôles de Krakie avec IA
     (re.compile(_P + r"/reason$"), "reason"),
+    (re.compile(r"^/api/admin/llm-custom/projects/[^/]+/[^/]+/test$"), "assistant"),   # L90 : test d'un fournisseur par code (appel du modèle)
+    (re.compile(r"^/api/admin/llm-custom/packages/(install|install-uploads|upload|reset)$"), "heavy"),   # L90 : pip (processus fils)
     (re.compile(_P + r"/(import|dsl|analyze|shacl/generate|shacl/validate|store/load|store/validate|files/validate|files/diff|business-map/(suggest-zones|suggest-frames|layout))$"), "heavy"),
     (re.compile(_P + r"/import/schema/(preview|apply)$"), "heavy"),   # L48
     (re.compile(r"^/api/import/schema/preview$"), "heavy"),

@@ -2,6 +2,91 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L94: fixes from the second security review of the code provider (Dec 2026) {#l94-correctifs-secu-llm-code}
+
+- **SEC-L93-03**: without authentication, the PC-mode exception no longer opens on the `ONTOFORGE_LOCAL_PC_PORT` variable alone: the guard must actually be mounted by the launcher and the instance must listen on 127.0.0.1 only (never in a container).
+- **SEC-L93-02**: an address written with a letter from another script (Cyrillic "а" instead of "a") or a non-ASCII character can no longer be approved, in the code as in the settings; invisible blanks (U+2800, U+3164…) are flagged; the approval confirmation lists the code's addresses, host written as ASCII. An international domain is written in punycode (`xn--…`).
+- **SEC-L93-01**: the code can no longer delay or crash the server through the objects it receives (usage, cancellation); its errors stay masked.
+- **Low findings**: approval without the configuration fingerprint refused (422); identifiers with a trailing newline refused; stronger approval signature (earlier approvals must be made again); wider secret setting names (`key`, `auth`, `pass`, `cookie`, `jwt`…); at most 4 concurrent calls per project; configurable execution log archives.
+- Decisions D-L94-01 to 07. Detail: `journal/L94/rapport.md`.
+
+## L93: fixes from the security review of the code provider (Dec 2026) {#l93-correctifs-secu-llm-code}
+
+- **SEC-L90-01**: on an instance **without authentication**, code providers are refused even with `ONTOFORGE_CUSTOM_LLM=1`, except in PC mode (address and origin guard) or with the override `ONTOFORGE_CUSTOM_LLM_ALLOW_NOAUTH=1`; the screen explains it and a warning is written at startup.
+- **SEC-L90-05**: code that holds invisible, bidirectional or control characters, a non-ASCII identifier or a line over 500 characters can be neither approved nor run; the editor makes these characters visible; approval takes two steps (full fingerprints, number of lines, variables, settings, scope, "I have reviewed" box).
+- **SEC-L90-10**: the approval also covers the configuration (variables read, settings, model, timeout, scope) and is signed by the instance: changing one of them, or ticking the "scope" box, requires a new approval; renaming does not.
+- **SEC-L90-02, 09, 04**: errors from the code stay bounded by the timeout and masked; deeply nested code gives a clear diagnostic (no more error 500); declared usage is bounded.
+- **SEC-L90-06, 07**: pip, Python and network proxy variables cannot be declared; a secret is refused in the settings; wider masking.
+- **SEC-L90-03, 08, 11**: an approval withdrawal is never undone by a simultaneous action; admin log written after the save and execution log (who, when, which provider, no content); at most 2 simultaneous calls per provider, automatic switch-off after 3 timeouts in a row.
+- Decisions D-L93-01 to 07. Details: `journal/L93/rapport.md`.
+
+## L90: code-based custom LLM provider (Dec 2026) {#l90-llm-code}
+
+- **Jerem's request (20/12)**: write the code of an LLM provider in Python (AWS Bedrock, Lambda function…) and add the packages it needs. Inspiration: Curiosity's code provider.
+- **New** (Settings > LLM > "Code providers (project)", administrators): Python editor, templates (minimal, OpenAI-compatible, Bedrock, Lambda), "Test the provider" with compilation diagnostics, SHA-256 fingerprint approval, activation, "Provider scope: let the other project members use it" checkbox. Instance packages: install from a list or import `.whl` wheels only (fingerprint shown; index hashes checked by pip and shown).
+- **Tied to the project**: the provider follows the project (sharing, `.krk` export by the owner or an administrator) and serves **only in that project**, even for an account with access to other projects. Imported, shared or changed code stays **inactive** until an administrator of the instance has read and approved it (SHA-256 fingerprint).
+- **Identifier derived from the name**: accents are stripped ("Écho" gives `echo`) for new providers and endpoints; existing identifiers do not change.
+- **Off by default**: `ONTOFORGE_CUSTOM_LLM=1` turns it on. The code runs inside the server, with no sandbox: an independent security review was made, fixes in L93. Decisions D-L90-01 to 08. Details: `journal/L90/rapport.md`.
+
+## L92: fixes from the second L91 security review (Dec 2026) {#l92-correctifs-secu-pc}
+
+- **SEC-L91-08**: in PC mode, any API request (`/api/…`, reads included) sent from another website (`Sec-Fetch-Site` `cross-site` or `same-site`) is refused (403); an `/api/` websocket from another origin is closed. The OntoForge page still opens from a link; curl and scripts (without these headers) are unchanged.
+- **SEC-L91-09**: the PC launcher also ignores inherited `ONTOFORGE_CORS_ORIGINS`, `ONTOFORGE_ALLOW_PUBLIC_NOAUTH` and `ONTOFORGE_PROXY_HOPS`.
+- **SEC-L91-10**: the guard port accepts ASCII digits only; the project identifier of the landing URL is checked as a whole.
+- SEC-L91-04 and 06, and the publishing hardenings R1 and R2, stay open until the first publication (D-L92-02, D-L92-03).
+- Detail: `journal/L92/rapport.md`.
+
+## L89: fixes from the L86/L87 security review (Dec 2026) {#l89-correctifs-secu}
+
+- **SEC-L87-01**: the search's accent-folding pattern merges any run of spaces and typed signs into a single element; ordinary searches return the same results.
+- **SEC-L87-02**: a backslash followed by "u" in a value is searched as typed, never re-read as an encoded character.
+- **SEC-L87-04**: an unknown word longer than 200 characters is bounded at analysis (same bound as "Resume as guided sentence"): truncated with the note "Not taken into account… the result may be wider", refused for "equals". No more error when resuming as a guided sentence.
+- **SEC-L87-03** stays open, by Jerem's decision.
+- **Name property on a specificity tie**: decided by IRI order, the same in every language.
+- Detail: `journal/L89/rapport.md`.
+
+## L88: three search fixes (Dec 2026) {#l88-corrections-requete}
+
+- **"mann" found nothing in French**: a class's name property was picked by the alphabetical order of labels, hence by language ("nom affiché" before "nom de la marque"). A brand was searched in `displayName` (inherited from Party) instead of `brandName` (the brand's own). The pick is now the name-like attribute **most specific to the class**, in every language; with no more specific attribute (garage, customer) nothing changes.
+- **Guided checklist**: a ticked value missing from the proposed list was shown by the end of its IRI (`brand_renault`); it now shows the individual's label ("Renault").
+- **"equals" (test `test_equals_is_anchored_and_folded`)**: not a regression. Since L86 the filter is `equals` + case and accents ignored (readable in the guided editor) instead of `regex`; the SPARQL is still the anchored `REGEX(STR(?v), "^…$", "i")`. The test expected the old kind: it now checks the kind, the anchoring in the SPARQL and the rows (case, accents; prefix and suffix refused).
+- Detail: `journal/L88/rapport.md`.
+
+## L91: OntoForge on your PC (Dec 2026) {#l91-pc}
+
+- **Security (L91 review, SEC-L91-01 to 03 fixed)**: in PC mode the API refuses any `Host` other than `127.0.0.1`, `localhost`, `[::1]` with the instance port (protection against DNS rebinding), any write from another origin (different `Origin`, cross-site `Sec-Fetch-Site`), and closes `/docs`; the browser is opened on an address rebuilt from the checked port (no longer read from `instance.json`); the stop signal no longer follows a symbolic link; Java is looked up by absolute path or in a PATH without relative entries. SEC-L91-04 to 06 (build chain) stay open until the first publication.
+- **Distribution**: no zip; the `OntoForge.exe` folder goes into `dist/windows/` through Git LFS, only when the manual workflow is run with `commit_to_repo` (decision D-L91-06). The publication script never pushes an LFS pointer.
+
+- **New**: a local version with no account and no Internet, with an example ready to query. Windows: `OntoForge.exe` (double-click, bundles everything: no Python, no Docker). Linux and macOS: `deploy/pc/ontoforge-pc.sh`. Built on demand, nothing is published. How-to: the "OntoForge on your PC" guide.
+- Listens on **127.0.0.1 only**, free port from 8088, no telemetry; data in a single folder (`~/OntoForge`, backup by copy); clean stop (window, `q`, Ctrl+C or `--stop`), without killing any other process.
+- Opens the project **AutoMaint (exemple sur ce PC)** on the Queries screen, with the demo data loaded in the local triplestore. Same features as the online version (Guess game and single Krakie included).
+- Code: the isolated child processes (SHACL, queries, inference) now run on Windows and inside the executable (`childproc.py`); Linux is unchanged. On Windows the memory and CPU caps are not applied (the delay is). A minimal Java (Temurin 21, jlink) is **bundled** for the HermiT reasoner, found before any system Java.
+- **Not tested here**: a real Windows machine (the `.exe` is built on Windows: `deploy/pc/build_exe.py` or the "Build OntoForge.exe" workflow). Unsigned executable: SmartScreen warning expected. Tested on Linux: same PyInstaller packaging, recipe `tools/recette/l91_pc.py`.
+## L87: mixed values (Dec 2026) {#l87-valeurs-mixtes}
+
+- **Jerem's decision (20/12, D-L86-01 A)**: when a sentence mixes values **known** to the graph (loaded individuals, e.g. "renault") and **unknown** words, the known ones are read as exact individuals and only the unknown ones remain a text search ("contains", case and accents ignored). Before, everything went through text.
+- **What changes**: "... made by renault or zorglub" = "Brand is one of Renault" OR "name contains 'zorglub'". **"renault" no longer finds "Renault Trucks" in this mixed case** (accepted consequence); "renault" alone already found only Renault.
+- **Unchanged**: unresolved homonyms (no automatic choice, text for everything), a word that is both a value and a class (the class wins), a source that is too slow (text for everything), the loading threshold.
+- The guided search writes: "Brand is one of Renault or display name contains 'zorglub'". Details: `journal/L87/rapport.md`.
+## L86: no more accent pattern in the guided search (Dec 2026) {#l86-regex-guidee}
+
+- **Jerem's finding (20/12)**: after "Continue as guided sentence" / "Go to guided search", a word typed in the free search showed up as a "matches the expression" criterion with an unreadable accent pattern (`z[̀-ͯ]*[oôöóòõ]…`). Checked on the current version (with the L75 individuals): values known in the graph did go through `VALUES` (no REGEX), but three cases still showed the pattern.
+- **Fixed**: a single text value (word unknown to the graph, text attribute value, quoted text, unresolved homonyms) becomes a "contains" criterion (or "equals" with `=`) with the typed text and the "case and accents ignored" mark. The SPARQL does not change by a single byte. A non-textual property keeps the old filter.
+- **Fixed**: the guided sentence writes the label of the recognised individual ("Brand is one of Citroën"), not the tail of its IRI (`brand_citroen`).
+- **Fixed**: "Go to guided search" no longer opens the analysis of an older, shorter sentence (recent typing, a choice that has just changed): it re-runs the analysis of the current sentence and waits for it.
+- **Still a REGEX, on purpose**: a word that is not a known individual (the case- and accent-insensitive REGEX is then the only possible search), and a list mixing known and unknown values (D-L75-01: the whole filter stays text rather than lose a word). Observed, not fixed: a word that is both a value and a class name ("… made by engine") is read as a class; in quotes it is read as a value.
+- QGI core: same change in `parse.ts` (fixtures regenerated, 0 TypeScript / Python gaps). Decision D-L86-01 (TO CONFIRM). Details: `journal/L86/rapport.md`.
+## L85: Guess it and single Krakie on by default (Dec 2026) {#l85-drapeaux-actifs}
+
+- **Guess it** (L77) and **one Krakie at a time** (L81) are approved by Jerem and on for everyone since 20 Dec: no flag needed to see them.
+- The administrator can still turn them off: `ONTOFORGE_AKINATOR=0` or `ONTOFORGE_KRAKIE_UNIQUE=0` (`false`, `no`, `off` too); variable absent or empty = on. Turned off, behaviour is as before (no Guess it tab, Krakie in all her places).
+- At start-up the app waits for both settings before showing (800 ms at most): no Krakie that appears then folds, no tab that pops in afterwards.
+- Decisions D-L77-01 and D-L81-01 completed ("on by default, Jerem's decision on 20 Dec").
+
+## L84: QGI contract 0.4.0 (Dec 2026) {#l84-qgi-0-4-0}
+
+- Nothing changes in OntoForge's screens. The route `GET /api/projects/{pid}/query/qgi-config` returns `contract_version: "0.4.0"` and no longer contains `endpoint_policy`: the endpoint allow-list stays in the instance configuration (server side) and, on the browser side, comes from the host (L83 security review, SEC-L83-01). Details: `docs/qgi/CHANGELOG.en.md`.
+
 ## L81: one Krakie at a time, prototype (Dec 2026) {#l81-krakie-unique}
 
 - **Single Krakie** (experimental, off by default, enabled with `ONTOFORGE_KRAKIE_UNIQUE=1`): Krakie shows up in a single place on screen at a time, by priority (tour and games, conversation, status, suggestion, empty state, access button, illustrations).

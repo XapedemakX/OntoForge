@@ -26,13 +26,23 @@ export async function step(pid: string, cls: string, answers: AnswerIn[], lang: 
 }
 
 let flag: Promise<boolean> | null = null
-/** Drapeau serveur (ONTOFORGE_AKINATOR) : l'onglet n'existe pas tant que le serveur ne l'active pas. */
+let flagValue: boolean | null = null
+/**
+ * Drapeau serveur ONTOFORGE_AKINATOR (actif par défaut depuis L85, coupable par `=0`). Un seul appel par chargement de page,
+ * lancé dès l'ouverture de session (KrakiePresenceProvider) ; toute erreur (réseau, 401, 404) vaut « éteint ».
+ */
+export function fetchAkinatorFlag(): Promise<boolean> {
+  flag ??= request('/api/features/akinator').then(o => (o.ok ? o.res.json().then((j: { enabled?: boolean }) => j?.enabled === true) : false))
+    .catch(() => false).then(v => (flagValue = v))
+  return flag
+}
+
+/** L'onglet n'existe que si le serveur l'active ; valeur déjà connue reprise au montage (pas d'onglet qui apparaît après coup). */
 export function useAkinatorEnabled(): boolean {
-  const [on, setOn] = useState(false)
+  const [on, setOn] = useState(() => flagValue ?? false)
   useEffect(() => {
-    flag ??= request('/api/features/akinator').then(o => (o.ok ? o.res.json().then((j: { enabled?: boolean }) => !!j.enabled) : false)).catch(() => false)
     let live = true
-    void flag.then(v => { if (live) setOn(v) })
+    void fetchAkinatorFlag().then(v => { if (live) setOn(v) })
     return () => { live = false }
   }, [])
   return on

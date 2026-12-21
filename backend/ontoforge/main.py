@@ -25,9 +25,11 @@ from .shacl.validate import ShaclBusyError
 def create_app() -> FastAPI:
     cfg = load_config()  # lève AuthConfigError si la configuration est dangereuse : le serveur ne démarre pas
     pub = public()
+    from . import localguard
+    pc_port = localguard.guard_port() if not cfg.enabled else None   # L91 : mode « sur ton PC » (sans authentification)
     # /docs et /openapi.json décrivent toute l'API : fermés sur une instance publique
-    app = FastAPI(title="OntoForge API", version=VERSION, docs_url=None if pub else "/docs",
-                  redoc_url=None if pub else "/redoc", openapi_url=None if pub else "/openapi.json")
+    app = FastAPI(title="OntoForge API", version=VERSION, docs_url=None if (pub or pc_port) else "/docs",
+                  redoc_url=None if (pub or pc_port) else "/redoc", openapi_url=None if (pub or pc_port) else "/openapi.json")
     app.state.auth = cfg
     accounts = AccountDirectory(cfg)   # L42 : comptes de la configuration + magasin d'interface
     app.state.accounts = accounts
@@ -50,6 +52,10 @@ def create_app() -> FastAPI:
     if pub or cfg.enabled or static is not None:
         app.add_middleware(security.SecurityHeaders)
     app.add_middleware(security.BodyLimit, max_bytes=security.max_body_bytes())
+    if pc_port:   # SEC-L91-01 : Host / Origin / Sec-Fetch-Site (voir localguard.py)
+        app.add_middleware(localguard.LocalGuard, port=pc_port)
+    # L94 (SEC-L93-03) : état EN PROCESSUS lu par api/system.custom_llm_blocked (garde montée ET écoute en boucle locale)
+    localguard.mark_mounted(pc_port or None, hardening.listens_on_loopback() if pc_port else False)
     try:   # L74 : configuration d'instance du requêtage lue au démarrage ; ne lève jamais (entrées invalides ignorées, avertissements)
         from .queries import instance_config
         instance_config.current()

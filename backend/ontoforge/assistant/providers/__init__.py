@@ -17,11 +17,16 @@ PROVIDERS = {"anthropic": AnthropicProvider, "openai_compat": OpenAICompatProvid
 
 
 def from_config(cfg) -> Provider:
+    if cfg.kind == "custom_code":   # L90 : fournisseur par code (lié à un projet) ; résolu avec ses contrôles par ``llmcustom.resolve``
+        raise LLMError("Un fournisseur par code se résout par son identifiant « custom:<projet>:<id> ».")
     return PROVIDERS[cfg.kind](cfg)
 
 
 def get_provider(provider_id: Optional[str] = None) -> Provider:
     from ...settings import store
+    if provider_id and provider_id.startswith("custom:"):   # L90 (D-L90-07) : fournisseur par code d'un projet
+        from ...llmcustom.resolve import resolve
+        return resolve(provider_id)
     if provider_id or store.exists():
         s = store.load()
         pid = provider_id or s.default_provider_id

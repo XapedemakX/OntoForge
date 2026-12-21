@@ -28,3 +28,11 @@ site-dist/
 tools/site/archives/
 tools/site/*.local.*
 journal/L79/site/app-raw/
+dist-pc/
+build-pc/
+jre-pc/
+
+# L91 : dist/windows/ est suivi (Git LFS) alors que les autres dossiers dist/ sont des sorties de build
+!/dist/
+!/dist/windows/
+!/dist/windows/**

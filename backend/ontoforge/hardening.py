@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -39,11 +40,9 @@ def _is_loopback(host: str) -> bool:
     return h.startswith(LOOPBACK)
 
 
-def exposure_warning(env: Mapping[str, str], auth_enabled: bool, argv: Optional[list[str]] = None) -> Optional[str]:
-    """Message si l'instance écoute hors de la boucle locale sans authentification. ``ONTOFORGE_BIND_HOST`` est l'adresse publiée par
-    docker compose (127.0.0.1 par défaut) ; hors conteneur, l'option ``--host`` d'uvicorn est lue."""
-    if auth_enabled:
-        return None
+def listen_host(env: Mapping[str, str], argv: Optional[list[str]] = None) -> str:
+    """Adresse d'écoute déclarée : ``ONTOFORGE_BIND_HOST`` (publiée par docker compose), sinon, hors conteneur, l'option ``--host``
+    d'uvicorn ; ``""`` si rien n'est déclaré (uvicorn écoute alors 127.0.0.1)."""
     host = str(env.get("ONTOFORGE_BIND_HOST", "") or "").strip()
     if not host and not os.path.exists("/.dockerenv"):
         a = argv if argv is not None else sys.argv
@@ -52,6 +51,38 @@ def exposure_warning(env: Mapping[str, str], auth_enabled: bool, argv: Optional[
                 host = a[i + 1]
             elif x.startswith("--host="):
                 host = x.split("=", 1)[1]
+    return host
+
+
+def in_container() -> bool:
+    return os.path.exists("/.dockerenv")
+
+
+_LOOPBACK_EXACT = re.compile(r"(?:127(?:\.[0-9]{1,3}){3}|localhost|::1|\[::1\])")
+
+
+def listens_on_loopback(env: Optional[Mapping[str, str]] = None, argv: Optional[list[str]] = None) -> bool:
+    """L94 (SEC-L93-03) : vrai si l'instance n'écoute que la boucle locale : hors conteneur, et adresse déclarée absente (défaut
+    d'uvicorn : 127.0.0.1) ou exactement une adresse de boucle locale (« 127.0.0.1.evil » ou « localhost:80 » ne passent pas)."""
+    if in_container():
+        return False
+    e = os.environ if env is None else env
+    raw = [str(e.get("ONTOFORGE_BIND_HOST", "") or "").strip()]
+    a = argv if argv is not None else sys.argv
+    for i, x in enumerate(a):   # TOUTES les occurrences de --host (uvicorn retient la dernière ; on exige qu'aucune ne sorte)
+        if x == "--host" and i + 1 < len(a):
+            raw.append(str(a[i + 1]).strip())
+        elif x.startswith("--host="):
+            raw.append(x.split("=", 1)[1].strip())
+    return all(not h or _LOOPBACK_EXACT.fullmatch(h.lower()) for h in raw)
+
+
+def exposure_warning(env: Mapping[str, str], auth_enabled: bool, argv: Optional[list[str]] = None) -> Optional[str]:
+    """Message si l'instance écoute hors de la boucle locale sans authentification. ``ONTOFORGE_BIND_HOST`` est l'adresse publiée par
+    docker compose (127.0.0.1 par défaut) ; hors conteneur, l'option ``--host`` d'uvicorn est lue."""
+    if auth_enabled:
+        return None
+    host = listen_host(env, argv)
     if host and not _is_loopback(host):
         return (f"L'instance écoute sur {host} (hors de cette machine) SANS authentification : toute personne qui atteint ce port peut lire et "
                 "modifier les projets et utiliser les clés enregistrées. Activez ONTOFORGE_AUTH=password (voir le guide, section "
@@ -80,7 +111,9 @@ def egress_warning(env: Mapping[str, str], pub: bool) -> Optional[str]:
 
 def startup_checks(cfg: Any, pub: bool, env: Optional[Mapping[str, str]] = None) -> list[str]:
     e = os.environ if env is None else env
-    msgs = [m for m in (exposure_warning(e, bool(getattr(cfg, "enabled", False))), env_file_warning(), egress_warning(e, pub)) if m]
+    from .api.system import custom_llm_warning   # L93 (SEC-L90-01) : fournisseurs par code sans authentification
+    msgs = [m for m in (exposure_warning(e, bool(getattr(cfg, "enabled", False))), env_file_warning(), egress_warning(e, pub),
+                        custom_llm_warning() if env is None else "") if m]
     for m in msgs:
         log.warning(m)
         print("[ontoforge] ATTENTION : " + m, file=sys.stderr, flush=True)

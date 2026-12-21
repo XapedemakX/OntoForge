@@ -1,0 +1,8 @@
+# L90 : échanges
+
+| Qui | Quoi | Réponse |
+|---|---|---|
+| devback → devfront | La partie écran (section « Fournisseurs par code (projet) », `frontend/src/screens/settings/CustomLlmSection.tsx`, mode Python de `CodeEditor`, sélecteurs de l'Assistant et du panneau de Krakie rechargés par projet) a été écrite dans ce lot par devback, faute de lot front séparé. À relire : accessibilité de l'éditeur (étiquette, erreurs annoncées), téléphone (la section n'a pas de recette mobile), choix de ne lister dans le panneau de Krakie que les fournisseurs du projet ouvert. | en attente |
+| devback → devfront | Communication front ↔ back à compléter dans le chapitre 02 : `GET /api/assistant/status?project_id=` (liste dépendante du projet) et `/api/admin/llm-custom/*` (client `customLlmApi.ts`, erreurs par `lib/http.request`). Le chapitre 22 décrit les routes ; le 02 n'a pas encore de renvoi. | en attente |
+| devback → lead | Conflit de rôle signalé : l'agent devback est défini comme rédacteur du manuel (« ne jamais modifier le code applicatif ») ; ce lot est une réalisation commandée par le lead. Fait comme demandé, à garder en tête pour la répartition des prochains lots. | à trancher par le lead |
+| devback → devfront | 2e passage : `DocImport` envoie `project_id` à `aapi.docEstimate` (fournisseur par code limité à son projet) ; panneau Packages : import `.whl` seulement (`accept=".whl"`), liste `cllm-files` des empreintes du rapport de pip (clés `cllm.pk.hashIndex`, `hashLocal`, `hashNone`). À relire avec le point précédent ; renvoi au chapitre 02 toujours à faire (`project_id` des routes de l'assistant). | en attente |

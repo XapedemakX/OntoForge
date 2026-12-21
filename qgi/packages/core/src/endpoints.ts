@@ -93,12 +93,17 @@ export class EndpointRegistry {
   }
 
   /** Valide puis construit le registre. Options : `allowUserUrls` = option d'administration de l'hôte (jamais de l'utilisateur
-   * final) pour accepter une URL hors configuration, si `endpoint_policy.user_urls` est vrai. */
-  static from(config: EndpointsConfig | unknown, opts: { allowUserUrls?: boolean } = {}): { registry: EndpointRegistry | null; issues: ConfigIssue[] } {
+   * final) pour accepter une URL hors configuration, si la politique a `user_urls` vrai ; `policy` (0.4.0, SEC-L83-01) = politique
+   * d'endpoints fournie par l'HÔTE (adaptateur `endpointPolicy`). Avec `policy` (même `{}`), `config.endpoint_policy` est refusée :
+   * une configuration venue d'un attribut HTML ne peut pas élargir sa propre liste blanche. Sans `policy` (appel direct du cœur par
+   * l'hôte, objet de confiance), `config.endpoint_policy` est lue comme avant. */
+  static from(config: EndpointsConfig | unknown, opts: { allowUserUrls?: boolean; policy?: EndpointPolicy | null } = {}): { registry: EndpointRegistry | null; issues: ConfigIssue[] } {
     const issues: ConfigIssue[] = []
     const add = (path: string, message: string) => issues.push({ path, message })
     if (!isObj(config)) return { registry: null, issues: [{ path: '', message: 'configuration : objet attendu' }] }
-    const pol = config.endpoint_policy === undefined ? {} : config.endpoint_policy
+    const hostPolicy = opts.policy !== undefined
+    if (hostPolicy && config.endpoint_policy !== undefined) add('/endpoint_policy', 'politique d’endpoints fixée par l’hôte (adaptateur endpointPolicy), jamais par la configuration')
+    const pol = hostPolicy ? (opts.policy ?? {}) : config.endpoint_policy === undefined ? {} : config.endpoint_policy
     if (!isObj(pol)) add('/endpoint_policy', 'objet attendu')
     const policy = (isObj(pol) ? pol : {}) as EndpointPolicy
     const allowed = Array.isArray(policy.allowed_hosts) ? policy.allowed_hosts : []
@@ -176,6 +181,7 @@ export class EndpointRegistry {
       if (!p) err('/url', 'URL http(s) sans identifiant attendue')
       else if (isLiteralInternalHost(p.host)) err('/url', 'adresse interne refusée')
       else if (!hostAllowed(p, allowed)) err('/url', 'hôte absent de endpoint_policy.allowed_hosts')
+      else if (typeof raw.auth_ref === 'string' && p.scheme !== 'https') err('/auth_ref', 'un identifiant (auth_ref) exige une URL https:// (jamais en clair)') // SEC-L84-03, parité avec auth_transport_ok
       else url = raw.url as string
     } else if (raw.kind === 'host') {
       if (raw.url !== undefined) err('/url', 'un endpoint « host » n’a pas d’URL')

@@ -109,7 +109,7 @@ test('clavier et annonces : bascule ET/OU, ajout, retrait, déplacement annoncé
 })
 
 test('reprise d\'une phrase libre : l\'arbre ET/OU est préféré ; anciennes requêtes rechargées sans arbre', () => {
-  assert.match(src('screens/queries/SearchBar.tsx'), /onGuided\(view\.guided_tree \?\? view\.guided!\)/)
+  assert.match(src('screens/queries/SearchBar.tsx'), /onGuided\(\(a\.guided_tree \?\? a\.guided\) as Guided\)/)   // L86 : via toGuidedFrom(view | analyse à jour)
   const m = src('screens/queries/model.ts')
   assert.match(m, /if \(isFlat\(g\)\) for \(const it of g\.items \?\? \[\]\) filters\.push\(it\.filter!\)/)
   assert.match(m, /\.\.\.\(Object\.keys\(logic\)\.length \? \{ logic \} : \{\}\)/)            // pas de clé `logic` pour une requête linéaire

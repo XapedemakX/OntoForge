@@ -185,9 +185,12 @@ def test_unknown_word_in_a_complete_set_falls_back_without_asking(vocab):
     assert "REGEX" in a.sparql and a.wanted == []
 
 
-def test_mixed_known_and_unknown_uses_the_text_search_for_all(vocab):
+def test_mixed_known_and_unknown_reads_known_as_individuals_and_unknown_as_text(vocab):
+    """L87 (D-L86-01 A, révise D-L75-01) : « renault » connue = individu exact ; « zorglub » inconnue = texte (contient)."""
     a = search.parse("vehicle model made by renault or zorglub", vocab.with_individuals({BR: brands(("renault", "Renault"))}), "en")
-    assert "REGEX" in a.sparql and "VALUES" not in a.sparql and not [n for n in a.notes_detail if n["code"] == "individual_resolved"]
+    assert "am:brand_renault" in a.sparql and "REGEX" in a.sparql and "VALUES" not in a.sparql
+    assert a.sparql.count("REGEX") == 1 and "renault" not in a.sparql.split("REGEX")[1].lower().replace("am:brand_renault", "")
+    assert [n["code"] for n in a.notes_detail if n["code"] == "individual_resolved"] == ["individual_resolved"]
 
 
 def test_ambiguity_is_never_guessed_and_a_pick_settles_it(vocab):

@@ -10,12 +10,12 @@
  */
 import { GuidedError, QgiError } from './errors.js'
 import { CONSTANTS } from './generated/constants.js'
-import { cmpTuple, cpLen, cpSlice, cps, isDecimal, isSpace, isWordLetter, pyFloat, pyInt, pyStrip, sortedBy, sortedStr } from './py.js'
+import { cmpStr, cmpTuple, cpLen, cpSlice, cps, isDecimal, isSpace, isWordLetter, pyFloat, pyInt, pyStrip, sortedBy, sortedStr } from './py.js'
 import {
   AND_AS_OR, ANALYSIS, NEG, RDFS, STOP, TYPO, XSD, accentRegex, anyOf, asciiWords, fold, localName, osa, splitCamel, stem,
   termKey, tolerance,
 } from './text.js'
-import { type Cond, type Filter, type QueryTree, type SelectItem, type Step, toSparql } from './tree.js'
+import { MAX_LOGIC_NODES, MAX_LOGIC_VALUE, type Cond, type Filter, type QueryTree, type SelectItem, type Step, textish, toSparql } from './tree.js'
 import { Vocabulary, individualKey } from './vocabulary.js'
 
 export const MAX_TEXT = ANALYSIS.max_text
@@ -23,7 +23,7 @@ export const MAX_TOKENS = ANALYSIS.max_tokens
 export const MAX_NGRAM = ANALYSIS.max_ngram
 export const MAX_VOCAB = ANALYSIS.max_vocabulary
 export const LIVE_LIMIT = 200
-export const CONTRACT_VERSION = '0.3.0'
+export const CONTRACT_VERSION = '0.4.0'
 
 // --------------------------------------------------------------------------------------------- types publics
 
@@ -343,11 +343,49 @@ export function varFor(name: string, taken: Set<string>): string {
   return cand
 }
 
-/** Attribut « nom » d'une classe (`paths._name_prop`). */
+/** Distance de `c` à chacune de ses classes (elle-même 0, parent direct 1, …) (`paths._depths`). */
+function depths(sg: Vocabulary, c: string): Map<string, number> {
+  const out = new Map<string, number>([[c, 0]])
+  let frontier = [c]
+  let d = 0
+  while (frontier.length) {
+    d += 1
+    const nxt: string[] = []
+    for (const x of frontier) {
+      for (const p of sg.classes.get(x)?.parents ?? []) {
+        if (!out.has(p)) { out.set(p, d); nxt.push(p) }
+      }
+    }
+    frontier = nxt
+  }
+  return out
+}
+
+/** L88 : distance entre la classe et le domaine déclaré de l'attribut (`paths._domain_distance`). */
+function domainDistance(sg: Vocabulary, dp: Map<string, number>, iri: string): number {
+  const a = sg.attributes.get(iri)
+  const dom = a?.domain?.length ? a.domain : a?.effective_domain?.all_of ?? []
+  let best = 99
+  for (const x of dom) { const k = dp.get(x); if (k !== undefined && k < best) best = k }
+  return best
+}
+
+/** Attribut « nom » d'une classe (`paths._name_prop`). L88 : parmi les attributs au nom évocateur, le plus propre à la classe d'abord
+ *  (`brandName` de Brand avant `displayName` hérité de Party), à distance égale l'ordre de l'IRI, point de code (L89, D-L89-05). */
 export function nameProp(sg: Vocabulary, c: string, prefer: string | null = null): string {
   const props = sg.forClass(c).data_properties.filter((d) => d.value_kind === 'text')
   if (prefer && props.some((d) => d.iri === prefer)) return prefer
-  for (const d of props) if (!d.synthetic && NAMEISH.test(localName(d.iri))) return d.iri
+  const named = props.filter((d) => !d.synthetic && NAMEISH.test(localName(d.iri)))
+  if (named.length) {
+    const dp = depths(sg, c)
+    let best = named[0]
+    let bd = domainDistance(sg, dp, best.iri)
+    for (const d of named.slice(1)) {
+      const k = domainDistance(sg, dp, d.iri)
+      if (k < bd || (k === bd && cmpStr(d.iri, best.iri) < 0)) { best = d; bd = k }   // L89 : égalité = plus petit IRI (point de code)
+    }
+    return best.iri
+  }
   return props.find((d) => !d.synthetic)?.iri ?? RDFS + 'label'
 }
 
@@ -421,6 +459,7 @@ class State {
   notes: Note[] = []
   text: string[] = []
   widened = false
+  mixed: Record<string, Cond> = {}   // L87 : variable -> groupe racine des valeurs mixtes
   alts: [Filter, string[], boolean][] = []
   wanted: { class: string; terms: string[] }[] = []
   choices: Analysis['individual_choices'] = []
@@ -640,8 +679,8 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         if (groups.length && !(lastUsed + 1 >= toks.length || toks[lastUsed + 1].kind === 'sep')) groups = []
         if (groups.length) {
           const texts = groups.map((gr) => groupValue(toks, gr)[1])
-          if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks)) {
-            textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), texts)
+          if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks, nameProp(sg, e.iri as string), !neg)) {
+            textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), texts, false, sg)
           }
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
@@ -740,11 +779,12 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           if (vals.every(([iri]) => iri)) {
             filters.push(filt(nv, 'in_values', { values: vals.map(([iri]) => iri as string), is_iri: true }))
             markValues(toks, groups, lastUsed)
-          } else if (individualFilter(a, sg, filters, toks, groups, lastUsed, nv, targetC, vals.map(([, txt]) => txt), picks)) {
-            // L75 : valeurs reconnues comme individus de la portée (VALUES), plus d'expression régulière
+          } else if (individualFilter(a, sg, filters, toks, groups, lastUsed, nv, targetC, vals.map(([, txt]) => txt), picks,
+            targetC ? nameProp(sg, targetC) : RDFS + 'label', !neg)) {
+            // L75 : valeurs reconnues comme individus de la portée (VALUES) ; L87 : mixte = connues exactes OU inconnues en texte
           } else {
             const prop = targetC ? nameProp(sg, targetC) : RDFS + 'label'
-            textFilter(a, filters, toks, groups, lastUsed, nv, prop, vals.map(([, txt]) => txt))
+            textFilter(a, filters, toks, groups, lastUsed, nv, prop, vals.map(([, txt]) => txt), false, sg)
           }
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
@@ -823,7 +863,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         }
       } else if (nj < toks.length && toks[nj].kind === 'quoted' && toks[nj].key) {
         const [groups, connAnd, lastUsed] = valueGroups(toks, g, nj)
-        textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]), op === 'eq')
+        textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]), op === 'eq', sg)
         if (connAnd && groups.length > 1) a.note('and_read_as_or')
         for (const x of used) {
           if (toks[x].role === 'stop' || toks[x].role === 'operator' || toks[x].role === 'unknown') {
@@ -855,7 +895,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         }
       } else if (vk === 'text' && valueGroups(toks, g)[0].length) {
         const [groups, connAnd, lastUsed] = valueGroups(toks, g)
-        textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]))
+        textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]), false, sg)
         mark(g, 'filter')
         if (connAnd && groups.length > 1) a.note('and_read_as_or')
         while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
@@ -901,10 +941,13 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     if (t.kind === 'quoted' && t.use === null && t.key) {
       const [v, c] = placed[placed.length - 1][1] ? placed[placed.length - 1] : placed[0]
       const prop = c ? nameProp(sg, c) : RDFS + 'label'
-      const pat = accentRegex(t.key)
-      if (pat) {
-        const exact = i > 0 && toks[i - 1].kind === 'op' && toks[i - 1].key === '='
-        filters.push(filt(v, 'regex', { property_iri: prop, value: exact ? `^${pat}$` : pat }))
+      const exact = i > 0 && toks[i - 1].kind === 'op' && toks[i - 1].key === '='
+      const key = clipValue(a, t.key, exact)   // L89 : bornée dès l'analyse (SEC-L87-04)
+      const pat = key === null ? '' : accentRegex(key)
+      if (key === null) {
+        // « égal à » d'une valeur trop longue : refusée, note déjà posée
+      } else if (pat) {
+        filters.push(textValueFilter(sg, v, prop, key, pat, exact))
         t.use = 'filter'
         if (exact) toks[i - 1].use = 'filter'
       } else {
@@ -919,7 +962,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     select = [...placed.filter(([v]) => !negVars.has(v)).map(([v]) => ({ var: v, property_iri: null, label: false })), ...select]
   }
   a.guided = { root: { var: root.var, class_iri: root.class_iri }, steps, filters, select, order_by: [], limit, offset: null,
-    distinct: true, subclasses: false, label_lang: null, logic: {} }
+    distinct: true, subclasses: false, label_lang: null, logic: a.mixed }
   if (!(limit >= 1 && limit <= 10000)) throw new QgiError('invalid-query', `limit doit être compris entre 1 et 10000`)
   a.sparql = toSparql(a.guided, sg, sg.prefixes)
   finish(a, toks)
@@ -1008,8 +1051,35 @@ function surfaceChoice(toks: Tok[], i: number, cands: Entry[], onto: Vocabulary)
   return null
 }
 
+/** L86 : filtre d'UNE valeur de texte ; voir `search._text_value_filter` (référence). Le texte tapé, avec le repli de casse et
+ *  d'accents (`fold`), donne en SPARQL le même REGEX que l'ancien filtre `regex` ; propriété non textuelle : filtre `regex` d'avant. */
+function textValueFilter(onto: Vocabulary | null, v: string, prop: string, text: string, pat: string, exact: boolean): Filter {
+  const cand = filt(v, exact ? 'equals' : 'text_contains', { property_iri: prop, value: text, fold: true })
+  if (onto !== null && textish(cand, [text], onto)) return cand
+  return filt(v, 'regex', { property_iri: prop, value: exact ? `^${pat}$` : pat })
+}
+
+/** L89 (SEC-L87-04, D-L89-04) : voir `search._clip_value` (référence) : borne `MAX_LOGIC_VALUE` dès l'analyse ; « contient » tronqué avec note
+ *  `result_widened`, « égal à » refusé (null). */
+function clipValue(a: State, tx: string, exact: boolean): string | null {
+  if (cpLen(tx) <= MAX_LOGIC_VALUE) return tx
+  const terms = [cpSlice(tx, 0, 30)]
+  if (!a.notes.some((n) => n.code === 'result_widened' && JSON.stringify((n.params as { terms?: string[] }).terms) === JSON.stringify(terms))) {
+    a.note('result_widened', { terms })
+  }
+  a.widened = true
+  return exact ? null : cpSlice(tx, 0, MAX_LOGIC_VALUE)
+}
+
 function textFilter(a: State, filters: Filter[], toks: Tok[], groups: number[][], last: number, v: string, prop: string,
-  texts: string[], exact = false): void {
+  rawTexts: string[], exact = false, onto: Vocabulary | null = null): void {
+  // L89 (SEC-L87-04, D-L89-04) : valeur bornée dès l'analyse (`search._clip_value`)
+  const clipped = rawTexts.map((tx) => clipValue(a, tx, exact))
+  groups.forEach((gr, x) => {
+    if (clipped[x] === null) for (const y of gr) toks[y].role = 'unknown'
+  })
+  groups = groups.filter((_, x) => clipped[x] !== null)
+  const texts = clipped.filter((c): c is string => c !== null)
   const keep: [number[], string][] = []
   groups.forEach((gr, x) => {
     if (accentRegex(texts[x])) keep.push([gr, texts[x]])
@@ -1022,16 +1092,22 @@ function textFilter(a: State, filters: Filter[], toks: Tok[], groups: number[][]
     }
   })
   if (!keep.length) return
-  const pat = anyOf(keep.map(([, tx]) => tx))
-  const f = filt(v, 'regex', { property_iri: prop, value: exact ? `^${pat}$` : pat })
+  let f: Filter
+  if (keep.length === 1) {   // L86 : une seule valeur = « contient » / « égal à » lisible (texte tapé), même REGEX en SPARQL
+    f = textValueFilter(onto, v, prop, keep[0][1], accentRegex(keep[0][1]), exact)
+  } else {
+    const pat = anyOf(keep.map(([, tx]) => tx))
+    f = filt(v, 'regex', { property_iri: prop, value: exact ? `^${pat}$` : pat })
+  }
   filters.push(f)
   a.alts.push([f, keep.map(([, tx]) => tx), exact])
   markValues(toks, keep.map(([gr]) => gr), last)
 }
 
-/** L75 : rapproche chaque valeur tapée des individus CHARGÉS de la classe attendue ; voir `search._individual_filter` (référence). */
+/** L75 : rapproche chaque valeur tapée des individus CHARGÉS de la classe attendue ; voir `search._individual_filter` (référence).
+ *  L87 : valeurs mixtes (connues + inconnues d'un ensemble complet ou déjà cherché) : voir `mixedFilter`. */
 function individualFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[], groups: number[][], last: number, varName: string,
-  cls: string | null, texts: string[], picks?: Record<string, string>): boolean {
+  cls: string | null, texts: string[], picks?: Record<string, string>, prop: string | null = null, allowMixed = true): boolean {
   if (!cls || !texts.length) return false
   const keys = texts.map((tx) => individualKey(tx))
   const entry = v.loadedSet(cls)
@@ -1042,6 +1118,7 @@ function individualFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[
     return false
   }
   const picked: ({ iri: string; label: string } | null)[] = []
+  let blocked = false
   texts.forEach((tx, i) => {
     const k = keys[i]
     let cands = k ? v.individualCandidates(cls, tx) : []
@@ -1054,17 +1131,30 @@ function individualFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[
     else {
       picked.push(null)
       if (cands.length > 1) {
+        blocked = true
         a.choices.push({ text: cpSlice(tx, 0, 300), key: k, class: cls, candidates: cands.slice(0, 20) })
         a.note('ambiguous_individual', { text: cpSlice(tx, 0, 300), count: cands.length })
-      } else if (k && !entry.complete && !(entry.looked_up ?? []).includes(k)) want(a, cls, [tx])
+      } else if (k && !entry.complete && !(entry.looked_up ?? []).includes(k)) {
+        blocked = true
+        want(a, cls, [tx])
+      }
     }
   })
-  if (!picked.every((c) => c !== null)) return false
+  if (!picked.every((c) => c !== null)) {
+    if (blocked || !allowMixed || !picked.some((c) => c !== null) || prop === null) return false
+    return mixedFilter(a, v, filters, toks, groups, last, varName, prop, texts, picked)
+  }
   const iris = Array.from(new Set(picked.map((c) => (c as { iri: string }).iri))).slice(0, CONSTANTS.individuals.max_resolved_values)
   filters.push(filt(varName, 'in_values', { values: iris, is_iri: true, as_values: true }))
   markValues(toks, groups, last)
+  markResolved(a, toks, groups, picked, texts)
+  return true
+}
+
+function markResolved(a: State, toks: Tok[], groups: number[][], picked: ({ iri: string; label: string } | null)[], texts: string[]): void {
   groups.forEach((gr, i) => {
-    const c = picked[i] as { iri: string; label: string }
+    const c = picked[i]
+    if (c === null) return
     for (const x of gr) {
       toks[x].role = 'value'
       toks[x].iri = c.iri
@@ -1072,6 +1162,42 @@ function individualFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[
     }
     a.note('individual_resolved', { text: cpSlice(texts[i], 0, 300), label: cpSlice(c.label, 0, 300) })
   })
+}
+
+/** L87 : voir `search._mixed_filter` (référence) : groupe OU « l'un de (IRI connues) » + un « contient » par mot inconnu. */
+function mixedFilter(a: State, v: Vocabulary, filters: Filter[], toks: Tok[], groups: number[][], last: number, varName: string,
+  prop: string, texts: string[], picked: ({ iri: string; label: string } | null)[]): boolean {
+  const unknown: [number[], string][] = []
+  groups.forEach((gr, i) => {
+    if (picked[i] === null) unknown.push([gr, texts[i]])
+  })
+  const maxNodes = MAX_LOGIC_NODES - 4
+  if (unknown.length > Math.floor(maxNodes / 2) || unknown.some(([, tx]) => cpLen(tx) > MAX_LOGIC_VALUE)) return false
+  const searchable = unknown.filter(([, tx]) => accentRegex(tx))
+  for (const [gr, tx] of unknown) {
+    if (!accentRegex(tx)) {
+      a.note('value_not_searchable', { value: cpSlice(tx, 0, 30) })
+      a.widened = true
+      for (const x of gr) toks[x].role = 'unknown'
+    }
+  }
+  const iris = Array.from(new Set(picked.filter((c) => c !== null).map((c) => (c as { iri: string }).iri))).slice(0, CONSTANTS.individuals.max_resolved_values)
+  const known = groups.filter((_, i) => picked[i] !== null)
+  if (!searchable.length) {
+    filters.push(filt(varName, 'in_values', { values: iris, is_iri: true, as_values: true }))
+    markValues(toks, known, last)
+    markResolved(a, toks, groups, picked, texts)
+    return true
+  }
+  const cond = (extra: Partial<Cond>): Cond => ({ type: 'group', ops: [], items: [], negate: false, filter: null, path: [], where: null, ...extra })
+  const items = [cond({ type: 'filter', filter: filt(varName, 'in_values', { values: iris, is_iri: true }) }),
+    ...searchable.map(([, tx]) => cond({ type: 'filter', filter: textValueFilter(v, varName, prop, tx, accentRegex(tx), false) }))]
+  if (!(varName in a.mixed)) a.mixed[varName] = cond({ type: 'group' })
+  const grp = a.mixed[varName]
+  grp.items.push(cond({ type: 'group', ops: items.slice(1).map(() => 'or' as const), items }))
+  grp.ops = grp.items.slice(1).map(() => 'and' as const)
+  markValues(toks, [...known, ...searchable.map(([gr]) => gr)], last)
+  markResolved(a, toks, groups, picked, texts)
   return true
 }
 
@@ -1137,7 +1263,7 @@ function finish(a: State, toks: Tok[]): void {
  */
 export function logicTree(g: QueryTree | null, alts: [Filter, string[], boolean][]): QueryTree | null {
   if (g === null) return null
-  const logic: Record<string, Cond> = {}
+  const logic: Record<string, Cond> = JSON.parse(JSON.stringify(g.logic ?? {}))   // L87 : valeurs mixtes déjà en groupe OU
   let keep: Filter[] = []
   const cond = (extra: Partial<Cond>): Cond => ({ type: 'group', ops: [], items: [], negate: false, filter: null, path: [], where: null, ...extra })
   for (const f of g.filters) {

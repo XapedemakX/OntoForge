@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QGI : démonstration autonome de &lt;qgi-view&gt;</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <header class="demo-head">
+    <h1 id="demo-title">QGI : démonstration autonome</h1>
+    <p id="demo-intro" class="demo-note">Vocabulaire d’exemple automaint, exécuteur simulé : il rejoue les comptes et la première colonne des jeux de tests communs (qgi/fixtures) ; une requête hors de ces jeux rend un tableau vide. Aucune requête ne sort de cette page.</p>
+    <form class="demo-controls" id="controls">
+      <label>Langue / Language
+        <select id="lang" name="lang"><option value="fr">français</option><option value="en">English</option></select></label>
+      <label>Thème / Theme
+        <select id="scheme" name="scheme"><option value="auto">auto</option><option value="light">clair / light</option><option value="dark">sombre / dark</option></select></label>
+      <label>Scénario / Scenario
+        <select id="scenario" name="scenario"><option value="default">normal</option><option value="ambiguous">individus ambigus</option><option value="hostile">contenus hostiles</option></select></label>
+    </form>
+  </header>
+  <p id="probe" class="demo-probe">Paragraphe témoin de la page hôte (ses styles ne doivent pas changer).</p>
+  <main id="main"></main>
+  <section class="demo-log" aria-labelledby="log-title">
+    <h2 id="log-title">Événements qgi-* reçus par la page</h2>
+    <ol id="log"></ol>
+  </section>
+</body>
+</html>

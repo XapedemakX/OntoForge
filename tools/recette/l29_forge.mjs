@@ -91,7 +91,11 @@ try {
     await act.click(); await sleep(400)
     log('3b tableau de bord : forge pendant la génération', (await page.locator('[data-tour="dash-next"] img').first().getAttribute('data-pose')) === 'forge')
     await page.waitForSelector('.toast.with-krakie', { timeout: 10000 })
-    log('3c tableau de bord : toast avec trophée', (await page.locator('.toast.with-krakie img').getAttribute('data-pose')) === 'trophee')
+    // L85 : « Krakie unique » actif par défaut. Allumé, la Krakie du toast (rôle « decor ») cède la place à celle du tableau de bord
+    // (« status ») et se replie en icône trophée (même boîte, même sens) ; coupé (ONTOFORGE_KRAKIE_UNIQUE=0), image comme avant.
+    const unique = await page.evaluate(() => document.documentElement.dataset.krakieUnique === '1')
+    const t = await page.locator('.toast.with-krakie [data-pose]').first().evaluate(el => ({ pose: el.getAttribute('data-pose'), k: el.getAttribute('data-krakie'), icon: !!el.querySelector('.fa-trophy') }))
+    log(`3c tableau de bord : toast avec trophée (${unique ? 'Krakie unique : icône trophée' : 'image de Krakie'})`, t.pose === 'trophee' && (unique ? t.k === 'off' && t.icon : t.k === 'on'), JSON.stringify(t))
     log('3d tableau de bord : Krakie tient le trophée', (await page.locator('[data-tour="dash-next"] img').first().getAttribute('data-pose')) === 'trophee')
     await page.screenshot({ path: path.join(SHOTS, '05-tableau-trophee.png') })
     await page.waitForFunction(() => !document.querySelector('.toast.with-krakie'), null, { timeout: 6000 })

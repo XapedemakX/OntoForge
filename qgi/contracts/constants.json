@@ -1,5 +1,5 @@
 {
- "contract_version": "0.3.0",
+ "contract_version": "0.4.0",
  "description": "Constantes partagées par la référence Python (backend/ontoforge/queries) et le futur cœur TypeScript de QGI. Copie servie par le paquet Python : backend/ontoforge/queries/qgi_constants.json (identique octet pour octet, vérifié par backend/tests/test_l71_vocabulary_reference.py). Écarts connus avec l'écran actuel d'OntoForge : journal/L71/ecarts-ui-serveur.md.",
  "typo": {
   "max_typos_by_length": [

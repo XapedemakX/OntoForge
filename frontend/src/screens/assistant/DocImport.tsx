@@ -43,7 +43,7 @@ export function DocImport({ p, setP, provider, onClose, initialFile, compact, on
     if (!file) return
     let live = true
     setOk(false)
-    aapi.docEstimate({ name: file.name, pages: file.pages }, provider).then(x => { if (live) setPlan(x) }).catch(e => { if (live) { setPlan(null); setErr(msg(e)) } })
+    aapi.docEstimate({ name: file.name, pages: file.pages }, provider, p.id).then(x => { if (live) setPlan(x) }).catch(e => { if (live) { setPlan(null); setErr(msg(e)) } })
     return () => { live = false }
   }, [file, provider])
 

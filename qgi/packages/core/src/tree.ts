@@ -44,6 +44,8 @@ export const MAX_LIMIT = LOGIC_BOUNDS.max_limit
 export const MAX_LOGIC_DEPTH = LOGIC_BOUNDS.max_logic_depth
 export const MAX_LOGIC_NODES = LOGIC_BOUNDS.max_logic_nodes
 export const MAX_PATH_HOPS = LOGIC_BOUNDS.max_path_hops
+const HEX = /^[0-9a-fA-F]$/
+const u4 = (ch: string): string => '\\u' + (ch.codePointAt(0) as number).toString(16).padStart(4, '0')
 export const MAX_LOGIC_VALUE = LOGIC_BOUNDS.max_logic_value_chars
 export const MAX_LOGIC_VALUES = LOGIC_BOUNDS.max_logic_values
 /** Garde de profondeur de la lecture d'un arbre (avant la validation, qui borne à 3 niveaux) : pas de débordement de pile. */
@@ -341,19 +343,30 @@ export class Terms {
     return `${best[0]}:${best[1]}`
   }
 
-  /** Littéral chaîne SPARQL : \\ " \n \r \t échappés, autres caractères de contrôle en \uXXXX. */
+  /** Littéral chaîne SPARQL (`_Terms.string`). L89 (SEC-L87-02, D-L89-02) : un « u » / « U » qui suit un antislash est écrit `\u0075` /
+   *  `\u0055`, de même que les chiffres hexadécimaux qui le suivent et ceux qui suivent un échappement de contrôle (rdflib avale
+   *  jusqu'à 8 chiffres derrière `\uXXXX`). Autres contrôles en `\uXXXX`. Jena : À VÉRIFIER. */
   static string(s: string): string {
+    const cs = Array.from(s)
     let out = '"'
-    for (const ch of s) {
-      if (ch === '\\') out += '\\\\'
-      else if (ch === '"') out += '\\"'
+    let pending = false
+    for (let i = 0; i < cs.length; i++) {
+      const ch = cs[i]
+      if (pending && HEX.test(ch)) { out += u4(ch); continue }
+      pending = false
+      if (ch === '\\') {
+        out += '\\\\'
+        if (i + 1 < cs.length && (cs[i + 1] === 'u' || cs[i + 1] === 'U')) {
+          out += u4(cs[i + 1])
+          i++
+          pending = true
+        }
+      } else if (ch === '"') out += '\\"'
       else if (ch === '\n') out += '\\n'
       else if (ch === '\r') out += '\\r'
       else if (ch === '\t') out += '\\t'
-      else {
-        const c = ch.codePointAt(0) as number
-        out += c < 0x20 ? '\\u' + c.toString(16).padStart(4, '0') : ch
-      }
+      else if ((ch.codePointAt(0) as number) < 0x20) { out += u4(ch); pending = true }
+      else out += ch
     }
     return out + '"'
   }
@@ -727,7 +740,7 @@ export function validDate(y: number, m: number, d: number): boolean {
   return d <= days
 }
 
-function textish(f: Filter, vals: Json[], onto: Vocabulary | null): boolean {
+export function textish(f: Filter, vals: Json[], onto: Vocabulary | null): boolean {
   if (f.is_iri || f.datatype || f.lang || !vals.every((x) => typeof x === 'string')) return false
   if (onto !== null && f.property_iri !== null && onto.attributes.has(f.property_iri)) {
     const r = onto.attributeRanges(f.property_iri)

@@ -1,5 +1,6 @@
-// L77 : recette du prototype « Devinette » (Akinator). Backend jetable (ONTOFORGE_AKINATOR=1), front buildé, ports uniques, démo automaint.
-// Parcours : drapeau éteint -> pas d'onglet ; drapeau allumé -> onglet ; retrouver model_clio puis model_yaris_h par questions (oracle qui
+// L77 : recette de la « Devinette » (Akinator). Backends jetables, front buildé, ports uniques, démo automaint. Depuis L85 la Devinette est
+// active par défaut : APRÈS = ONTOFORGE_AKINATOR vide (défaut), COUPÉ = ONTOFORGE_AKINATOR=0.
+// Parcours : drapeau coupé -> pas d'onglet ; défaut -> onglet, présent dès l'affichage de l'écran (pas d'onglet qui surgit) ; retrouver model_clio puis model_yaris_h par questions (oracle qui
 // connaît l'élément) ; « je ne sais pas », retour, modification d'une réponse, aucun candidat, SPARQL, reprise en phrase guidée ;
 // clavier ; captures (clair / sombre, bureau / mobile, fr / en).
 // Usage : cd frontend && npm run build && cd .. && BACKEND_PORT=8977 FRONT_PORT=4977 OFF_BACKEND_PORT=8978 OFF_FRONT_PORT=4978 node tools/recette/l77_akinator.mjs
@@ -27,7 +28,7 @@ function boot(bp, fp, flag) {
     { cwd: path.join(ROOT, 'backend'), env: { ...process.env, ONTOFORGE_DATA: data, ONTOFORGE_LOCAL_STORE_DIR: path.join(data, 'ls'), ONTOFORGE_LLM_PROVIDER: 'mock', ONTOFORGE_QUERY_CONFIG: '', ONTOFORGE_RATE_LIMIT: '0', ONTOFORGE_AKINATOR: flag } })
   run('npx', ['vite', 'preview', '--port', String(fp), '--strictPort'], { cwd: path.join(ROOT, 'frontend'), env: { ...process.env, ONTOFORGE_API: `http://127.0.0.1:${bp}` } })
 }
-boot(BP, FP, '1'); boot(OBP, OFP, '')
+boot(BP, FP, ''); boot(OBP, OFP, '0')
 const J = { 'content-type': 'application/json' }
 for (const u of [`http://127.0.0.1:${BP}/api/health`, `http://127.0.0.1:${FP}`, `http://127.0.0.1:${OBP}/api/health`, `http://127.0.0.1:${OFP}`]) for (let i = 0; i < 80; i++) { try { if ((await fetch(u)).ok) break } catch {} await sleep(500) }
 async function project(bp) {
@@ -83,16 +84,20 @@ async function play(page, f, shot) {
   return asked
 }
 try {
-  // ---- drapeau éteint : aucun onglet ----------------------------------------------------------------------------------------
+  // ---- drapeau par défaut / coupé ------------------------------------------------------------------------------------------
+  { const dOn = (await (await fetch(`${on.B}/features/akinator`)).json()).enabled, dOff = (await (await fetch(`${off.B}/features/akinator`)).json()).enabled
+    ok('drapeau : actif par défaut (variable vide), coupé par ONTOFORGE_AKINATOR=0', dOn === true && dOff === false, `défaut=${dOn} coupé=${dOff}`) }
   { const { ctx, page } = await open(off, OFP); await sleep(800)
-    ok('drapeau éteint : pas d\'onglet Devinette, onglets existants intacts', (await tab(page, 'fr').count()) === 0 && (await page.locator('.qmode button').count()) === 3)
+    ok('drapeau coupé : pas d\'onglet Devinette, onglets existants intacts', (await tab(page, 'fr').count()) === 0 && (await page.locator('.qmode button').count()) === 3)
     const r = await fetch(`${off.B}/projects/${off.pid}/query/akinator/step`, { method: 'POST', headers: J, body: JSON.stringify({ class: AM + 'VehicleModel', endpoint: { kind: 'local' } }) })
-    ok('drapeau éteint : la route répond 404', r.status === 404)
+    ok('drapeau coupé : la route répond 404', r.status === 404)
     await ctx.close() }
   // ---- retrouver model_clio puis model_yaris_h --------------------------------------------------------------------------------
   for (const [dark, lang, id] of [[false, 'fr', 'model_clio'], [true, 'en', 'model_yaris_h']]) {
     const th = dark ? 'sombre' : 'clair'
     const { ctx, page } = await open(on, FP, { lang, dark })
+    const first = await page.locator('.qmode button').count()
+    ok(`onglet présent dès l'affichage de l'écran (${lang}) : aucun onglet qui surgit après coup`, first === 4, `onglets=${first}`)
     await page.waitForSelector('.qmode button:nth-child(4)', { timeout: 10000 }).catch(() => {})
     ok(`onglet présent (${lang})`, (await tab(page, lang).count()) === 1 && (await page.locator('.qmode button').count()) === 4)
     await tab(page, lang).click(); await page.waitForSelector('[data-testid=ak-start]')

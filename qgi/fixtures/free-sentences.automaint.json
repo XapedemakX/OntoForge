@@ -114,13 +114,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "Renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -265,13 +265,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*",
+      "value": "Toyota",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -2694,13 +2694,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "[cç][̀-ͯ]*[iîïíì][̀-ͯ]*t[̀-ͯ]*r[̀-ͯ]*(œ|[oôöóòõ][̀-ͯ]*[eéèêë][̀-ͯ]*)[nñ][̀-ͯ]*",
+      "value": "citroen",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -2845,13 +2845,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "[cç][̀-ͯ]*[iîïíì][̀-ͯ]*t[̀-ͯ]*r[̀-ͯ]*(œ|[oôöóòõ][̀-ͯ]*[eéèêë][̀-ͯ]*)[nñ][̀-ͯ]*",
+      "value": "CITROËN",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -2970,13 +2970,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*",
+      "value": "Toyota",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -4015,13 +4015,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*",
+      "value": "Toyota",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -4660,13 +4660,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "Renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -5191,13 +5191,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "[cç][̀-ͯ]*[iîïíì][̀-ͯ]*t[̀-ͯ]*r[̀-ͯ]*(œ|[oôöóòõ][̀-ͯ]*[eéèêë][̀-ͯ]*)[nñ][̀-ͯ]*",
+      "value": "citroen",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -5306,13 +5306,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "[cç][̀-ͯ]*[iîïíì][̀-ͯ]*t[̀-ͯ]*r[̀-ͯ]*(œ|[oôöóòõ][̀-ͯ]*[eéèêë][̀-ͯ]*)[nñ][̀-ͯ]*",
+      "value": "CITROËN",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -6357,13 +6357,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#registrationNumber",
-      "value": "[aàâäáã][̀-ͯ]*\\s+[uùûüú][̀-ͯ]*0041b[̀-ͯ]*",
+      "value": "a u0041b",
       "value2": null,
       "values": [],
       "var": "vehicle"
@@ -6488,13 +6488,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "Renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -6882,13 +6882,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#registrationNumber",
-      "value": "[eéèêë][̀-ͯ]*",
+      "value": "é",
       "value2": null,
       "values": [],
       "var": "vehicle"
@@ -7086,13 +7086,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "s[̀-ͯ]*[eéèêë][̀-ͯ]*l[̀-ͯ]*[eéèêë][̀-ͯ]*[cç][̀-ͯ]*t[̀-ͯ]*\\s+w[̀-ͯ]*h[̀-ͯ]*[eéèêë][̀-ͯ]*r[̀-ͯ]*[eéèêë][̀-ͯ]*",
+      "value": "SELECT WHERE",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -7246,13 +7246,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "b[̀-ͯ]*",
+      "value": "b",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -7406,13 +7406,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*\\s+[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "R nault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -7688,9 +7688,9 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
@@ -8318,13 +8318,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -8492,13 +8492,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -10340,13 +10340,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*",
+      "value": "Ren\\",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -11664,13 +11664,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "equals",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "^r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*$",
+      "value": "Renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -12246,6 +12246,1050 @@
      {
       "end": 5,
       "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 10,
+      "end_utf16": 10,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 11,
+      "start_utf16": 11,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 15,
+      "end_utf16": 15,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "a",
+      "use": null
+     },
+     {
+      "end": 29,
+      "end_utf16": 29,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 28,
+      "start_utf16": 28,
+      "text": "z",
+      "use": "filter"
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 30,
+      "start_utf16": 30,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 39,
+      "end_utf16": 39,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 33,
+      "start_utf16": 33,
+      "text": "Toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": false
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "expected_by_test": null,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*(z[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*).*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nvar set1 = Q().StartAt(N.Brand.Type)\n    .Out(N.VehicleModel.Type, E.HasVehicleModel)\n    .AsEnumerable().Select(n => n.UID).ToHashSet();  // À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Where(n => set1.Contains(n.UID))  // À VÉRIFIER : n.UID\n    .Take(200)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*(z[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*).*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] Edge MADE_BY sans reverse : nom Curiosity du sens retour à définir.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l68-others-33",
+   "lang": "en",
+   "origin": "backend/tests/test_l68_search_or.py::OTHERS",
+   "review_case": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(z[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "model made by a . . . . . . z or Toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(z[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "z",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "Toyota",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic_counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "result_widened",
+      "params": {
+       "terms": [
+        "wwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+       ]
+      },
+      "text": "Non pris en compte : wwwwwwwwwwwwwwwwwwwwwwwwwwwwww. Le résultat peut être plus large que la question."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 10,
+      "end_utf16": 10,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 11,
+      "start_utf16": 11,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 264,
+      "end_utf16": 264,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "use": "filter"
+     },
+     {
+      "end": 267,
+      "end_utf16": 267,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 265,
+      "start_utf16": 265,
+      "text": "or",
+      "use": "filter"
+     },
+     {
+      "end": 274,
+      "end_utf16": 274,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 268,
+      "start_utf16": 268,
+      "text": "Toyota",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": true
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   },
+   "expected_by_test": null,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*(w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*).*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nvar set1 = Q().StartAt(N.Brand.Type)\n    .Out(N.VehicleModel.Type, E.HasVehicleModel)\n    .AsEnumerable().Select(n => n.UID).ToHashSet();  // À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Where(n => set1.Contains(n.UID))  // À VÉRIFIER : n.UID\n    .Take(200)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*(w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*).*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] Edge MADE_BY sans reverse : nom Curiosity du sens retour à définir.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l68-others-34",
+   "lang": "en",
+   "origin": "backend/tests/test_l68_search_or.py::OTHERS",
+   "review_case": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"(w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "model made by wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww or Toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": false,
+      "is_iri": false,
+      "kind": "regex",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "(w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*w[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {
+     "brand": {
+      "filter": null,
+      "items": [
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       },
+       {
+        "filter": {
+         "as_values": false,
+         "case_insensitive": true,
+         "datatype": null,
+         "fold": true,
+         "is_iri": false,
+         "kind": "text_contains",
+         "lang": null,
+         "negate": false,
+         "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+         "value": "Toyota",
+         "value2": null,
+         "values": [],
+         "var": "brand"
+        },
+        "items": [],
+        "negate": false,
+        "ops": [],
+        "path": [],
+        "type": "filter",
+        "where": null
+       }
+      ],
+      "negate": false,
+      "ops": [
+       "or"
+      ],
+      "path": [],
+      "type": "group",
+      "where": null
+     }
+    },
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic_counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 1,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_yaris_h"
+    ],
+    "rows": 1,
+    "truncated": false
+   }
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "result_widened",
+      "params": {
+       "terms": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       ]
+      },
+      "text": "Non pris en compte : xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Le résultat peut être plus large que la question."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "label": "Brand",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "brand",
+      "use": "root"
+     },
+     {
+      "end": 7,
+      "end_utf16": 7,
+      "iri": null,
+      "label": null,
+      "role": "operator",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "=",
+      "use": null
+     },
+     {
+      "end": 259,
+      "end_utf16": 259,
+      "iri": null,
+      "label": null,
+      "role": "unknown",
+      "start": 9,
+      "start_utf16": 9,
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "use": null
+     }
+    ],
+    "unmatched": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "widened": true
+   },
+   "counts": {
+    "columns": [
+     "brand"
+    ],
+    "distinct_first_column": 14,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#brand_bosch",
+     "https://w3id.org/ontoforge/automaint#brand_brembo",
+     "https://w3id.org/ontoforge/automaint#brand_citroen",
+     "https://w3id.org/ontoforge/automaint#brand_dacia",
+     "https://w3id.org/ontoforge/automaint#brand_denso",
+     "https://w3id.org/ontoforge/automaint#brand_hyundai",
+     "https://w3id.org/ontoforge/automaint#brand_mann_filter",
+     "https://w3id.org/ontoforge/automaint#brand_michelin",
+     "https://w3id.org/ontoforge/automaint#brand_ngk",
+     "https://w3id.org/ontoforge/automaint#brand_peugeot",
+     "https://w3id.org/ontoforge/automaint#brand_renault",
+     "https://w3id.org/ontoforge/automaint#brand_toyota",
+     "https://w3id.org/ontoforge/automaint#brand_valeo",
+     "https://w3id.org/ontoforge/automaint#brand_varta"
+    ],
+    "rows": 14,
+    "truncated": false
+   },
+   "expected_by_test": null,
+   "host_outputs": {
+    "status": "complete",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (brand:Brand)\nRETURN DISTINCT brand.Uri AS brand\nLIMIT 200",
+      "graphql": "query {\n  brands(first: 200) {\n    Uri\n  }\n}",
+      "lossy": false,
+      "notes": [
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Brand.Type)\n    .Take(200)\n    .Emit(\"N\");",
+      "query_api_status": "ok",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (brand:Brand)\nRETURN DISTINCT brand.uri AS brand\nLIMIT 200",
+      "graphql": "query {\n  brands(first: 200) {\n    brandName\n  }\n}",
+      "lossy": false,
+      "notes": [],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l68-others-35",
+   "lang": "en",
+   "origin": "backend/tests/test_l68_search_or.py::OTHERS",
+   "review_case": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand\nWHERE {\n  ?brand a am:Brand .\n}\nLIMIT 200\n",
+   "text": "brand = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+   "tree": {
+    "distinct": true,
+    "filters": [],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+     "var": "brand"
+    },
+    "select": [],
+    "steps": [],
+    "subclasses": false
+   },
+   "tree_logic": null,
+   "tree_logic_counts": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "result_widened",
+      "params": {
+       "terms": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       ]
+      },
+      "text": "Non pris en compte : xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Le résultat peut être plus large que la question."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "label": "Brand",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "brand",
+      "use": "root"
+     },
+     {
+      "end": 257,
+      "end_utf16": 257,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 7,
+      "start_utf16": 7,
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "use": "filter"
+     }
+    ],
+    "unmatched": [],
+    "widened": true
+   },
+   "counts": {
+    "columns": [
+     "brand"
+    ],
+    "distinct_first_column": 0,
+    "first_column_values": [],
+    "rows": 0,
+    "truncated": false
+   },
+   "expected_by_test": null,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*.*'\nRETURN DISTINCT brand.Uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nreturn Q().StartAt(N.Brand.Type)\n    .Take(200)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*.*'\nRETURN DISTINCT brand.uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l68-others-36",
+   "lang": "en",
+   "origin": "backend/tests/test_l68_search_or.py::OTHERS",
+   "review_case": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand\nWHERE {\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*x[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "brand \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": true,
+      "is_iri": false,
+      "kind": "text_contains",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+     "var": "brand"
+    },
+    "select": [],
+    "steps": [],
+    "subclasses": false
+   },
+   "tree_logic": null,
+   "tree_logic_counts": null
+  },
+  {
+   "analysis": {
+    "notes": [
+     {
+      "code": "backslash_u_replaced",
+      "params": {},
+      "text": "Antislash devant « u » remplacé par une espace (séquence non portable)."
+     },
+     {
+      "code": "number_without_attribute",
+      "params": {
+       "number": "0041"
+      },
+      "text": "Nombre « 0041 » sans attribut devant : ignoré."
+     },
+     {
+      "code": "result_widened",
+      "params": {
+       "terms": [
+        "b",
+        "Toyota"
+       ]
+      },
+      "text": "Non pris en compte : b, Toyota. Le résultat peut être plus large que la question."
+     }
+    ],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
+      "iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+      "label": "Vehicle model",
+      "role": "class",
+      "start": 0,
+      "start_utf16": 0,
+      "text": "model",
+      "use": "root"
+     },
+     {
+      "end": 10,
+      "end_utf16": 10,
+      "iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "label": "made by",
+      "role": "relation",
+      "start": 6,
+      "start_utf16": 6,
+      "text": "made",
+      "use": "step"
+     },
+     {
+      "end": 13,
+      "end_utf16": 13,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 11,
+      "start_utf16": 11,
+      "text": "by",
+      "use": null
+     },
+     {
+      "end": 15,
+      "end_utf16": 15,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 14,
+      "start_utf16": 14,
+      "text": "a",
+      "use": null
+     },
+     {
+      "end": 17,
+      "end_utf16": 17,
+      "iri": null,
+      "label": null,
+      "role": "text",
+      "start": 16,
+      "start_utf16": 16,
+      "text": "u",
+      "use": "filter"
+     },
+     {
+      "end": 21,
+      "end_utf16": 21,
+      "iri": null,
+      "label": null,
+      "role": "unknown",
+      "start": 17,
+      "start_utf16": 17,
+      "text": "0041",
+      "use": null
+     },
+     {
+      "end": 22,
+      "end_utf16": 22,
+      "iri": null,
+      "label": null,
+      "role": "unknown",
+      "start": 21,
+      "start_utf16": 21,
+      "text": "b",
+      "use": null
+     },
+     {
+      "end": 25,
+      "end_utf16": 25,
+      "iri": null,
+      "label": null,
+      "role": "stop",
+      "start": 23,
+      "start_utf16": 23,
+      "text": "or",
+      "use": null
+     },
+     {
+      "end": 32,
+      "end_utf16": 32,
+      "iri": null,
+      "label": null,
+      "role": "unknown",
+      "start": 26,
+      "start_utf16": 26,
+      "text": "Toyota",
+      "use": null
+     }
+    ],
+    "unmatched": [
+     "b",
+     "Toyota"
+    ],
+    "widened": true
+   },
+   "counts": {
+    "columns": [
+     "vehicleModel",
+     "brand"
+    ],
+    "distinct_first_column": 5,
+    "first_column_values": [
+     "https://w3id.org/ontoforge/automaint#model_clio",
+     "https://w3id.org/ontoforge/automaint#model_e208",
+     "https://w3id.org/ontoforge/automaint#model_ioniq_h",
+     "https://w3id.org/ontoforge/automaint#model_megane_e",
+     "https://w3id.org/ontoforge/automaint#model_p308"
+    ],
+    "rows": 5,
+    "truncated": false
+   },
+   "expected_by_test": null,
+   "host_outputs": {
+    "status": "partial",
+    "translations": {
+     "curiosity": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*[uùûüú][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats.",
+       "[info] Cible Curiosity : noms de relations Cypher dérivés des edges par la convention N01 (UPPER_SNAKE)."
+      ],
+      "query_api": "// Curiosity Query API — pseudo-code C# (À VÉRIFIER : https://docs.curiosity.ai/workspace-build/apis-and-customization/custom-endpoints/graph-query-language)\n// N.<Type>.Type / N.<Type>.<Champ> / E.<Edge> : constantes du schéma généré (Schema/Nodes, Edges) — À VÉRIFIER\nvar set1 = Q().StartAt(N.Brand.Type)\n    .Out(N.VehicleModel.Type, E.HasVehicleModel)\n    .AsEnumerable().Select(n => n.UID).ToHashSet();  // À VÉRIFIER\nreturn Q().StartAt(N.VehicleModel.Type)\n    .Where(n => set1.Contains(n.UID))  // À VÉRIFIER : n.UID\n    .Take(200)\n    .Emit(\"N\");\n// Traduction partielle : voir les notes [curiosity].",
+      "query_api_status": "partial",
+      "supported": true,
+      "warnings": []
+     },
+     "neo4j": {
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*[uùûüú][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "graphql": null,
+      "lossy": false,
+      "notes": [
+       "[info] REGEX : SPARQL cherche une sous-chaîne, Cypher =~ teste la chaîne entière → motif encadré de .*",
+       "[curiosity] FILTER non traduit en Query API (expression Builtin_STR) : filtrer en C# après la traversée.",
+       "[curiosity] Edge MADE_BY sans reverse : nom Curiosity du sens retour à définir.",
+       "[curiosity] La Query API renvoie les nœuds de fin de traversée : les colonnes ?brand se lisent sur les voisins en C# (pas de tuples).",
+       "[graphql] Pas de requête GraphQL : lecture non simple (FILTER) — le schéma généré n'expose ni filtres ni agrégats."
+      ],
+      "supported": true,
+      "warnings": []
+     }
+    }
+   },
+   "id": "l68-others-37",
+   "lang": "en",
+   "origin": "backend/tests/test_l68_search_or.py::OTHERS",
+   "review_case": null,
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"[uùûüú][̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "text": "model made by a\\u0041b or Toyota",
+   "tree": {
+    "distinct": true,
+    "filters": [
+     {
+      "as_values": false,
+      "case_insensitive": true,
+      "datatype": null,
+      "fold": true,
+      "is_iri": false,
+      "kind": "text_contains",
+      "lang": null,
+      "negate": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "u",
+      "value2": null,
+      "values": [],
+      "var": "brand"
+     }
+    ],
+    "label_lang": null,
+    "limit": 200,
+    "logic": {},
+    "offset": null,
+    "order_by": [],
+    "root": {
+     "class_iri": "https://w3id.org/ontoforge/automaint#VehicleModel",
+     "var": "vehicleModel"
+    },
+    "select": [],
+    "steps": [
+     {
+      "from_var": "vehicleModel",
+      "inverse": false,
+      "negated": false,
+      "optional": false,
+      "property_iri": "https://w3id.org/ontoforge/automaint#madeBy",
+      "to_class_iri": "https://w3id.org/ontoforge/automaint#Brand",
+      "to_var": "brand"
+     }
+    ],
+    "subclasses": false
+   },
+   "tree_logic": null,
+   "tree_logic_counts": null
+  },
+  {
+   "analysis": {
+    "notes": [],
+    "tokens": [
+     {
+      "end": 5,
+      "end_utf16": 5,
       "iri": null,
       "label": null,
       "role": "stop",
@@ -12375,13 +13419,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -12505,7 +13549,7 @@
     "status": "partial",
     "translations": {
      "curiosity": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.DisplayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -12521,7 +13565,7 @@
       "warnings": []
      },
      "neo4j": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.displayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -12540,7 +13584,7 @@
    "lang": "fr",
    "origin": "backend/tests/test_l67_search_tolerance.py",
    "review_case": null,
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:displayName ?brand_displayName .\n  FILTER((REGEX(STR(?brand_displayName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
    "text": "Which models are built by Renault?",
    "tree": {
     "distinct": true,
@@ -12549,13 +13593,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
-      "property_iri": "https://w3id.org/ontoforge/automaint#displayName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "Renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -12679,7 +13723,7 @@
     "status": "partial",
     "translations": {
      "curiosity": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.DisplayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -12695,7 +13739,7 @@
       "warnings": []
      },
      "neo4j": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.displayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -12714,7 +13758,7 @@
    "lang": "fr",
    "origin": "backend/tests/test_l67_search_tolerance.py",
    "review_case": null,
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:displayName ?brand_displayName .\n  FILTER((REGEX(STR(?brand_displayName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
    "text": "quels modèles sont fabriqués par renault ?",
    "tree": {
     "distinct": true,
@@ -12723,13 +13767,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
-      "property_iri": "https://w3id.org/ontoforge/automaint#displayName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -12897,13 +13941,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
       "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "value": "RENAULT",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -13409,7 +14453,7 @@
     "status": "partial",
     "translations": {
      "curiosity": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.DisplayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -13425,7 +14469,7 @@
       "warnings": []
      },
      "neo4j": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.displayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -13444,7 +14488,7 @@
    "lang": "fr",
    "origin": "backend/tests/test_l67_search_tolerance.py",
    "review_case": null,
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:displayName ?brand_displayName .\n  FILTER((REGEX(STR(?brand_displayName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
    "text": "quels modèles sont fabriqués par ren",
    "tree": {
     "distinct": true,
@@ -13453,13 +14497,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
-      "property_iri": "https://w3id.org/ontoforge/automaint#displayName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "ren",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -13583,7 +14627,7 @@
     "status": "partial",
     "translations": {
      "curiosity": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.DisplayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.BrandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.Uri AS vehicleModel, brand.Uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -13599,7 +14643,7 @@
       "warnings": []
      },
      "neo4j": {
-      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.displayName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
+      "cypher": "MATCH (vehicleModel:VehicleModel)-[:MADE_BY]->(brand:Brand)\nWHERE toString(brand.brandName) =~ '(?i).*r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*.*'\nRETURN DISTINCT vehicleModel.uri AS vehicleModel, brand.uri AS brand\nLIMIT 200",
       "graphql": null,
       "lossy": false,
       "notes": [
@@ -13618,7 +14662,7 @@
    "lang": "fr",
    "origin": "backend/tests/test_l67_search_tolerance.py",
    "review_case": null,
-   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:displayName ?brand_displayName .\n  FILTER((REGEX(STR(?brand_displayName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+   "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?vehicleModel ?brand\nWHERE {\n  ?vehicleModel a am:VehicleModel .\n  ?vehicleModel am:madeBy ?brand .\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
    "text": "quels modèles sont fabriqués par renault",
    "tree": {
     "distinct": true,
@@ -13627,13 +14671,13 @@
       "as_values": false,
       "case_insensitive": true,
       "datatype": null,
-      "fold": false,
+      "fold": true,
       "is_iri": false,
-      "kind": "regex",
+      "kind": "text_contains",
       "lang": null,
       "negate": false,
-      "property_iri": "https://w3id.org/ontoforge/automaint#displayName",
-      "value": "r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*",
+      "property_iri": "https://w3id.org/ontoforge/automaint#brandName",
+      "value": "renault",
       "value2": null,
       "values": [],
       "var": "brand"
@@ -14089,7 +15133,7 @@
    "tree_logic_counts": null
   }
  ],
- "contract_version": "0.3.0",
+ "contract_version": "0.4.0",
  "dataset": "automaint + automaint-demo-data",
  "default_free_query": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nSELECT ?s ?p ?o WHERE {\n  ?s a am:Brand .\n  ?s ?p ?o .\n} LIMIT 10\n",
  "kind": "free-sentences",

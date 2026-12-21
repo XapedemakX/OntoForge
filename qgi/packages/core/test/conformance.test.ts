@@ -21,11 +21,11 @@ test('le manifeste annonce les fichiers rejoués ici', () => {
   assert.equal(manifest.files['guided-trees.automaint.json'].cases, guided.cases.length)
   assert.equal(manifest.files['predefined-queries.automaint.json'].cases, predefined.cases.length)
   assert.equal(manifest.files['individuals.automaint.json'].cases, individuals.cases.length)
-  assert.equal(free.cases.length, 73)
+  assert.equal(free.cases.length, 78)
   assert.equal(guided.cases.length, 17)
 })
 
-describe('phrases libres (73)', () => {
+describe('phrases libres (78)', () => {
   for (const c of free.cases) {
     test(`${c.id} ${JSON.stringify(c.text)}`, () => {
       const a = parse(c.text, vocab, { lang: c.lang })

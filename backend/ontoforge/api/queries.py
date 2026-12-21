@@ -363,8 +363,10 @@ def natural_language(pid: str, body: NLRequest) -> Any:
     p = load_project(pid)
     if not body.question.strip():
         raise HTTPException(status_code=422, detail="La question est vide.")
+    from ..llmcustom.resolve import project_scope
     try:
-        prov = get_provider(body.provider_id) if body.provider_id else get_provider()
+        with project_scope(pid):   # L90 : un fournisseur par code ne sert que dans son projet
+            prov = get_provider(body.provider_id) if body.provider_id else get_provider()
     except LLMError as exc:
         if body.provider_id:
             raise HTTPException(status_code=404, detail=str(exc)) from None
@@ -808,14 +810,15 @@ def _log_run(pid: str, qid: str, eid: str) -> None:
 
 @router.get("/query/qgi-config")
 def qgi_config(pid: str) -> Any:
-    """Fragment de configuration QGI (``config.schema.json``) pour un composant en mode « adaptateur d'exécution par proxy » :
+    """Fragment de configuration QGI (``config.schema.json``, contrat 0.4.0) pour un composant en mode « adaptateur d'exécution par proxy » :
     endpoints vus du navigateur (tous ``kind: host``, exécutés par ce serveur ; ni URL, ni en-tête, ni ``auth_ref``), endpoint par
     défaut et requêtes prédéfinies visibles pour ce projet et ce rôle, au format ``predefined-queries.schema.json`` (le cœur peut
     les valider et les lier pour un aperçu ; l'exécution passe toujours par ``POST /query/predefined/{qid}/run``, qui relie côté serveur)."""
     load_project(pid)
     cfg, entries, _ = _visible_entries(pid)
-    out: dict[str, Any] = {"contract_version": "0.2.0", "read_only": True,
-                           "endpoint_policy": {"allowed_hosts": [], "user_urls": False, "deny_private_networks": True}}
+    # contrat 0.4.0 (L84, SEC-L83-01) : plus d'``endpoint_policy`` dans la configuration du composant ; tous les endpoints vus du
+    # navigateur sont ``kind: host`` (exécutés ici), la politique de l'hôte côté navigateur est donc vide (adaptateur ``endpointPolicy`` absent)
+    out: dict[str, Any] = {"contract_version": "0.4.0", "read_only": True}
     if cfg.endpoints:
         out["endpoints"] = [{"id": e.id, "labels": dict(e.labels), "kind": "host", "provider": "ontoforge",
                              "max_rows": min(e.max_rows, instance_config.server_max_rows()),

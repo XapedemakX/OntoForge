@@ -1,0 +1,105 @@
+{
+ "at": "2026-12-21T07:46:32.186Z",
+ "results": [
+  {
+   "id": "section-visible-drapeau-allume",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "enregistre-non-approuve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "test-erreur-syntaxe",
+   "ok": true,
+   "detail": "Échec de la connexion — Erreur de syntaxe : '(' was never closedligne 2 : Erreur de syntaxe : '(' was never closed"
+  },
+  {
+   "id": "test-execute-complete-et-stream",
+   "ok": true,
+   "detail": "Connexion réussie · 20 ms — Fournisseur par code exécuté en 20 ms (complete puis stream).Réponse : OK pingFlux : 2 morceau(x), 7 caractère(s)Limites déclarées :"
+  },
+  {
+   "id": "code-trompeur-approbation-impossible",
+   "ok": true,
+   "detail": "messages else \"\")[:200]    return Provider() ligne 1 : caractère Unicode bidirectionnel U+202E : le code affiché ne sera"
+  },
+  {
+   "id": "confirmation-empreintes",
+   "ok": true,
+   "detail": "Approuver le code affiché ci-dessus18 ligne(s) de code, relues dans l'éditeurEmpreinte du code (SHA-256) : 246dbc533e50dcb41b98222728691a9564602f4de22e7b63beac7"
+  },
+  {
+   "id": "confirmation-adresses",
+   "ok": true,
+   "detail": "Adresses du code et des réglages (hôte en ASCII ; un sosie apparaît en xn--…) : aucune"
+  },
+  {
+   "id": "approuve-et-actif",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "portee-a-reapprouver",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "reapprobation-apres-portee",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "api-approuve-partage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "adresse-sosie-refusee",
+   "ok": true,
+   "detail": "422 xn--pi-6kc.example.org"
+  },
+  {
+   "id": "approbation-sans-empreinte-refusee",
+   "ok": true,
+   "detail": "422"
+  },
+  {
+   "id": "selecteur-assistant",
+   "ok": true,
+   "detail": " | mock | custom:recette-l90-d00381:echo-de-recette"
+  },
+  {
+   "id": "modification-invalide-approbation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "tableau-a-reapprouver",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "drapeau-eteint-section-absente",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "sans-authentification-refuse",
+   "ok": true,
+   "detail": "404  Fournisseurs par code refusés : cette instance n'a pas d'authentification (ONTO"
+  },
+  {
+   "id": "mode-pc-variable-seule-ferme",
+   "ok": true,
+   "detail": "{\"enabled\":false,\"blocked\":\"noauth\"}"
+  },
+  {
+   "id": "mode-pc-garde-montee-ouvert",
+   "ok": true,
+   "detail": "{\"enabled\":true}"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
-// L81 : prototype « Krakie unique ». Règle de priorité (une seule présence), ancienneté à rang égal, post-it exemptés (« note »),
+// L81 : « Krakie unique » (actif par défaut depuis L85, coupable par ONTOFORGE_KRAKIE_UNIQUE=0). Règle de priorité (une seule présence), ancienneté à rang égal, post-it exemptés (« note »),
 // logo sans Krakie quand le drapeau est allumé, repli sobre
-// (même boîte, sens gardé), drapeau éteint par défaut, rôles posés aux bons endroits, accessibilité (mouvement réduit, aucune annonce ajoutée).
+// (même boîte, sens gardé), drapeau : seul { enabled: true } allume côté client (erreur = éteint, délai dépassé = défaut serveur allumé), rôles posés aux bons endroits, accessibilité (mouvement réduit, aucune annonce ajoutée).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -54,13 +54,16 @@ test('repli : icône de même sens, taille lisible et bornée', () => {
   assert.equal(fallbackIconPx(13), 14); assert.equal(fallbackIconPx(44), 20); assert.equal(fallbackIconPx(144), 40)
 })
 
-test('drapeau : seul { enabled: true } allume ; éteint par défaut côté client', () => {
+test('drapeau : seul { enabled: true } allume ; erreur = éteint ; délai dépassé = défaut serveur (allumé, L85)', () => {
   assert.equal(flagFrom({ enabled: true }), true)
   for (const j of [null, undefined, {}, { enabled: 'true' }, { enabled: 1 }, { enabled: false }, 'x']) assert.equal(flagFrom(j), false)
   const p = src('krakie/Presence.tsx')
   assert.match(p, /\/api\/features\/krakie-unique/)
   assert.match(p, /createContext<Ctx>\(\{ enabled: false/)
   assert.match(p, /catch\(\(\) => false\)/)
+  assert.match(p, /setEnabled\(e => e \?\? true\)/, 'au-delà de 800 ms : valeur par défaut du serveur (allumé), pas de Krakie multiple puis repliée')
+  assert.match(p, /if \(enabled == null\) return <div className="auth-boot"/, 'enfants rendus seulement quand le drapeau est connu (pas de clignotement)')
+  assert.match(p, /Promise\.all\(\[fetchKrakieUnique\(\), fetchAkinatorFlag\(\)\]\)/, 'drapeau de la Devinette lu pendant la même attente')
   assert.match(p, /return managed \? win : true/, 'éteint ou exemptée : la Krakie s\'affiche comme avant')
   assert.match(p, /!isExempt\(role\)/)
   assert.match(p, /useLayoutEffect/, 'décision avant la première peinture (pas de flash)')

@@ -288,6 +288,10 @@ def test_qgi_config_fragment_conforms_to_contract(env):
     c, pid, _ = env
     js = c.get(f"/api/projects/{pid}/query/qgi-config").json()
     assert schema_lite.validate(js, "urn:qgi:contracts:config") == []
+    # L84 (contrat 0.4.0, SEC-L83-01) : la politique d'endpoints ne voyage plus dans la configuration du composant
+    assert js["contract_version"] == "0.4.0" and "endpoint_policy" not in js
+    assert schema_lite.validate({"contract_version": "0.4.0", "endpoint_policy": {}}, "urn:qgi:contracts:config") != []
+    assert schema_lite.validate({"allowed_hosts": ["a.example"]}, "urn:qgi:contracts:config#/$defs/endpoint_policy") == []
     assert all(e["kind"] == "host" and "url" not in e and "auth_ref" not in e for e in js["endpoints"])
     assert {q["id"] for q in js["predefined_queries"]["queries"]} == {"brands", "models_by_brand", "vehicles_by_fuel", "repair_orders_since"}
     assert "sparql.example.org" not in json.dumps(js)

@@ -5,6 +5,7 @@ import { ClassChip } from './ClassChip'
 import { fold, rank } from '../../lib/vocabComplete'
 import { qapi, type InlineOrLocal, type OptionValue, type ClassSuggest, type DataSuggest, type FilterKind, type ObjSuggest, type RootClass, type Target } from './qapi'
 import { allNodes, entityFilter, isEntityFilter, localName, colId, defaultFilter, effectiveCols, isActive, mapNode, uid, varFor, walk, type QFilter, type QNode, type QState } from './model'
+import { rememberValueLabels, useValueLabelsVersion, valueLabel, checklistLabel } from './valueLabels'
 import { colsDefaultOpen, readColsPref, writeColsPref } from './colsPref'
 import { MAX_CONDS, MAX_DEPTH, MAX_HOPS, addTo, groupWithNext, isGroup, isRel, mapBox, mapCond, moveAt, newGroup, newRel, opAt, removeAt, stateCount, stateText, toggleOp, ungroupAt, type Box, type QCond, type QGroup, type QLeaf, type QRel, type SentenceWords } from './logic'
 
@@ -69,15 +70,15 @@ export function useWords(): SentenceWords {
   }), [t])
 }
 function Sentence({ state, sug }: { state: QState; sug: SugMap }) {
-  const t = useT(); const w0 = useWords()
-  const w = useMemo(() => ({ ...w0, label: (iri: string) => {
+  const t = useT(); const w0 = useWords(); const lv = useValueLabelsVersion()
+  const w = useMemo(() => ({ ...w0, valueLabel, label: (iri: string) => {
     for (const x of Object.values(sug)) {
       const r = ready(x); if (!r) continue
       const hit = [...r.outgoing, ...r.incoming, ...r.data_properties].find(o => o.iri === iri)
       if (hit) return hit.label
     }
     return undefined
-  } }), [w0, sug])
+  } }), [w0, sug, lv])   // eslint-disable-line react-hooks/exhaustive-deps
   const text = stateText(state, w)
   const [copied, setCopied] = useState(false)
   if (!text) return null
@@ -530,7 +531,7 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
 
 /* ---------- liste à cocher (valeurs séparées par des retours à la ligne) ---------- */
 export function ValueChecklist({ items, value, onChange, extra }: { items: { value: string; label: string }[]; value: string; onChange: (v: string) => void; extra?: React.ReactNode }) {
-  const t = useT()
+  const t = useT(); useValueLabelsVersion()   // L88 : relit la liste quand un libellé d'individu arrive
   const [q, setQ] = useState('')
   const sel = useMemo(() => new Set(value.split('\n').map(x => x.trim()).filter(Boolean)), [value])
   const shown = items.filter(i => !q.trim() || i.label.toLowerCase().includes(q.trim().toLowerCase()))
@@ -540,7 +541,7 @@ export function ValueChecklist({ items, value, onChange, extra }: { items: { val
     <div className="qchk">
       {items.length > 8 && <div className="qsearch sm"><Icon name="magnifying-glass" /><input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder={t('q.f.filterlist')} aria-label={t('q.f.filterlist')} /></div>}
       <div className="qchk-list" role="group" aria-label={t('q.f.list')}>
-        {[...orphan.map(v => ({ value: v, label: localName(v) })), ...shown].map(i => (
+        {[...orphan.map(v => ({ value: v, label: checklistLabel(v, localName(v)) })), ...shown].map(i => (
           <label key={i.value} className={`qchk-i ${sel.has(i.value) ? 'on' : ''}`}><input type="checkbox" checked={sel.has(i.value)} onChange={() => toggle(i.value)} />{i.label}</label>))}
         {shown.length === 0 && <span className="muted">{t('q.f.nomatch')}</span>}
       </div>
@@ -564,7 +565,7 @@ function EntityFilter({ f, node, ctx, onChange, onRemove, tools }: { f: QFilter;
       } else if (ok) setLive('idle')
       const seen = new Set<string>(); const all: { value: string; label: string }[] = []
       for (const v of [...known.filter(k => k.is_iri), ...extra]) if (!seen.has(v.value)) { seen.add(v.value); all.push({ value: v.value, label: v.label }) }
-      if (ok) setItems(all)
+      if (ok) { setItems(all); rememberValueLabels(all.map(x => [x.value, x.label] as const)) }
     })()
     return () => { ok = false }
   }, [ctx.pid, ctx.lang, ctx.endpointId, ctx.inline, node.classIri])

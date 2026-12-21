@@ -55,6 +55,7 @@ ANNEX: dict[str, str] = {
     "annex/releases-undone.json": "releases-undone.json",  # versions annulées, rétablissables
     "annex/queries.json": "queries.json",                 # requêtes sauvegardées
     "annex/data.ttl": "data.ttl",                         # données d'exemple copiées à la création depuis un exemple
+    "annex/llm-custom.json": "llm-custom.json",           # L90 : fournisseurs LLM par code, SANS approbation ni activation (D-L90-06)
 }
 BOARD = "workshop/board.json"     # workshop-board.json : post-it, groupes, traits, gommettes (frise = post-it « événement »)
 INBOX = "workshop/inbox.json"     # workshop-inbox.json : propositions, votes, réactions
@@ -350,8 +351,13 @@ def export_archive(p: Project, *, role: str = "owner", user: Optional[str] = Non
     proj = p if include_workshop else p.model_copy(update={"workshop": None})
     entries[PROJECT] = proj.model_dump_json(by_alias=True, indent=1).encode("utf-8")
     for path, name in ANNEX.items():
+        if name == "llm-custom.json" and role != "owner":   # L90 (D-L90-08) : code exporté par le propriétaire ou un administrateur seulement
+            continue
         raw = _annex_bytes(p.id, name)
         if raw is not None:
+            if name == "llm-custom.json":   # L90 : code et réglages non secrets ; approbation, activation et comptes retirés
+                from ..llmcustom import model as llm_custom
+                raw = llm_custom.export_bytes(raw)
             entries[path] = raw
     if include_workshop:
         raw = _annex_bytes(p.id, "workshop-board.json")
@@ -776,6 +782,9 @@ def _annex(path: str, raw: bytes) -> bytes:
         if len(rows) > 30:
             raise ValueError("plus de 30 versions")
         return json.dumps([r.model_dump(mode="json", exclude_unset=True) for r in rows], ensure_ascii=False, indent=1).encode("utf-8")
+    if name == "llm-custom.json":   # L90 : modèle complet, plafonds ; réécrit sans approbation et éteint (D-L90-06)
+        from ..llmcustom import model as llm_custom
+        return llm_custom.import_bytes(raw)
     if name == "queries.json":
         from ..queries.saved import SavedQuery
         rows = TypeAdapter(list[SavedQuery]).validate_json(raw)
@@ -883,6 +892,10 @@ def import_archive(raw: bytes, *, owner: Optional[str] = None, include_workshop:
         raise
     if b.local_files and not include_local_data:
         warnings.append({"code": "krk_local_data_skipped", "message": f"{len(b.local_files)} jeu(x) de données non rechargé(s) (option)."})
+    if "llm-custom.json" in b.annex:   # L90 (D-L90-06) : le code arrivé avec le projet reste inactif jusqu'à l'approbation d'un administrateur
+        warnings.append({"code": "krk_llm_custom_pending",
+                         "message": "Fournisseurs LLM par code importés INACTIFS : un administrateur de cette instance doit relire le code, "
+                                    "l'approuver puis l'activer (Paramètres > LLM)."})
     if pid != original:
         warnings.append({"code": "krk_id_changed", "message": f"Identifiant « {original[:80]} » déjà pris : nouveau projet « {pid} »."})
     return {"project": p, "warnings": warnings,

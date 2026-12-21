@@ -74,23 +74,12 @@
    ]
   },
   "endpoints": {
-   "description": "L71 : endpoints nommés. Sécurité : l'URL est fixée par l'hôte dans sa configuration (liste blanche endpoint_policy.allowed_hosts) ; l'utilisateur final ne saisit pas d'URL sauf option d'administration explicite (endpoint_policy.user_urls) ; aucun secret ici (auth_ref = NOM d'un identifiant que le proxy de l'hôte résout côté serveur) ; en-têtes d'authentification refusés ; lecture seule imposée et revalidée côté serveur ; URL internes refusées côté serveur après résolution DNS (SSRF). Voir docs/qgi/ARCHITECTURE.md, section Endpoints.",
+   "description": "L71 : endpoints nommés. Sécurité : l'URL est fixée par l'hôte dans sa configuration (liste blanche de la politique d'endpoints de l'hôte, $defs/endpoint_policy, adaptateur `endpointPolicy` depuis 0.4.0) ; l'utilisateur final ne saisit pas d'URL sauf option d'administration explicite (user_urls de cette politique) ; aucun secret ici (auth_ref = NOM d'un identifiant que le proxy de l'hôte résout côté serveur) ; en-têtes d'authentification refusés ; lecture seule imposée et revalidée côté serveur ; URL internes refusées côté serveur après résolution DNS (SSRF). Voir docs/qgi/ARCHITECTURE.md, section Endpoints.",
    "type": "array",
    "maxItems": 20,
    "items": { "$ref": "#/$defs/endpoint" }
   },
   "default_endpoint": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$", "description": "id d'un élément de endpoints (contrôlé au chargement)" },
-  "endpoint_policy": {
-   "type": "object",
-   "description": "L71 : règles fixées par l'hôte, jamais par l'utilisateur final.",
-   "properties": {
-    "allowed_hosts": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^(\\*\\.)?[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$" }, "default": [], "description": "noms d'hôte autorisés (« *.exemple.org » pour les sous-domaines) ; vide = seuls les endpoints de type host" },
-    "user_urls": { "type": "boolean", "default": false, "description": "option d'administration : autoriser la saisie d'une URL (toujours soumise à allowed_hosts et au contrôle SSRF du serveur)" },
-    "deny_private_networks": { "const": true, "default": true, "description": "refus côté serveur de localhost, plages privées et lien-local, adresses de métadonnées cloud (non désactivable en v1)" }
-   },
-   "additionalProperties": false,
-   "default": {}
-  },
   "languages": {
    "type": "object",
    "properties": {
@@ -156,6 +145,16 @@
  },
  "additionalProperties": false,
  "$defs": {
+  "endpoint_policy": {
+   "type": "object",
+   "description": "L71, déplacée en 0.4.0 (SEC-L83-01) : politique d'endpoints fixée par l'HÔTE, jamais par l'utilisateur final ni par la configuration du composant. Navigateur : adaptateur `endpointPolicy` du jeu d'adaptateurs nommé par `providers.executor` (le même que `auth`), voir adapters.md, section Politique d'endpoints. Serveur : configuration d'instance de l'hôte (OntoForge : backend/ontoforge/queries/instance_config.py, L74). Une configuration de composant qui porte encore `endpoint_policy` est refusée.",
+   "properties": {
+    "allowed_hosts": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^(\\*\\.)?[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$" }, "default": [], "description": "noms d'hôte autorisés (« *.exemple.org » pour les sous-domaines) ; vide = seuls les endpoints de type host" },
+    "user_urls": { "type": "boolean", "default": false, "description": "option d'administration : autoriser la saisie d'une URL (toujours soumise à allowed_hosts et au contrôle SSRF du serveur)" },
+    "deny_private_networks": { "const": true, "default": true, "description": "refus côté serveur de localhost, plages privées et lien-local, adresses de métadonnées cloud (non désactivable en v1)" }
+   },
+   "additionalProperties": false
+  },
   "endpoint": {
    "type": "object",
    "required": ["id", "labels", "kind"],

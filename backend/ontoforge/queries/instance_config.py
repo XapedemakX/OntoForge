@@ -594,7 +594,7 @@ def _build(data: Any, path: Path, ctx: _Ctx, now: str) -> InstanceConfig:
         ctx.warn("/contract_version", "contract_version manquant ou invalide (0.x.y attendu) ; lecture tentée")
     policy: dict[str, Any] = {"allowed_hosts": [], "user_urls": False, "deny_private_networks": True}
     if "endpoint_policy" in data:
-        errs = schema_lite.validate(data["endpoint_policy"], "urn:qgi:contracts:config#/properties/endpoint_policy")
+        errs = schema_lite.validate(data["endpoint_policy"], "urn:qgi:contracts:config#/$defs/endpoint_policy")
         if errs:
             ctx.warn("/endpoint_policy" + (errs[0][0] if errs[0][0] != "/" else ""),
                      f"politique ignorée (aucun hôte autorisé) : {errs[0][1]}")

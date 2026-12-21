@@ -54,8 +54,11 @@ def put_map(pid: str, source: Source = Query("ontology"), body: dict = Body(...)
 
 @router.post("/suggest-zones")
 def suggest_zones(pid: str, body: SuggestZonesIn = SuggestZonesIn(), source: Source = Query("ontology")) -> dict:
-    return _guard(svc.suggest_zones, load_project(pid), source, body.strategy, provider_id=body.provider_id, seed=body.seed,
-                  max_zones=body.max_zones, apply=body.apply)
+    from ..llmcustom.resolve import project_scope
+    p = load_project(pid)
+    with project_scope(pid):   # L90 : un fournisseur par code ne sert que dans son projet
+        return _guard(svc.suggest_zones, p, source, body.strategy, provider_id=body.provider_id, seed=body.seed,
+                      max_zones=body.max_zones, apply=body.apply)
 
 
 @router.post("/suggest-frames")

@@ -56,7 +56,7 @@ test('couleurs : titre de catégorie = couleur du mot « Forge », pastille et s
   const bgN = tok(t, '--num-bg'), inkN = tok(t, '--num-ink')
   for (const bg of ['#14213d', '#0d172a']) { assert.ok(cr(bgN, bg) >= 3, 'pastille / menu'); }
   assert.ok(cr(bgN, inkN) >= 4.5, 'chiffre / pastille')
-  assert.ok(cr(bgN, pieuvre) < 3 && cr(bgN, '#f2a900') < 3 || bgN !== pieuvre, 'pastille distincte')
+  assert.ok(cr(bgN, pieuvre) < 3 && cr(bgN, '#b7e3df') < 3 || bgN !== pieuvre, 'pastille distincte')
   const kLight = tok(t, '--krakie'), kDark = /--krakie:\s*(#[0-9a-fA-F]{6})/g; const all = [...t.matchAll(kDark)].map(m => m[1])
   assert.equal(all.length, 3)
   for (const bg of ['#f2f4f7', '#ffffff']) assert.ok(cr(kLight, bg) >= 3, `séparateur clair sur ${bg}`)

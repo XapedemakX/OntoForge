@@ -1133,6 +1133,31 @@ Current account, for any signed-in account (routes under `/api/auth`, which chec
 
 `GET /api/auth/session` adds `must_change`, `source` and `lang` (the account's language). While `must_change` is true, every other `/api` route answers 403 `password_change_required`.
 
+### Code-based LLM providers — `/api/admin/llm-custom` (L90) {#fournisseurs-code-api}
+
+Reserved to administrators (403 `admin_only`) and to the flag `ONTOFORGE_CUSTOM_LLM=1` (404 otherwise). On an instance without authentication, 404 as well unless the PC-mode guard is actually mounted with loopback listening (L94: the `ONTOFORGE_LOCAL_PC_PORT` variable alone is not enough) or `ONTOFORGE_CUSTOM_LLM_ALLOW_NOAUTH=1` is set (L93). `GET /api/features/custom-llm` → `{enabled}`, plus `blocked: "noauth"` in that case (any account). Manual: `docs/dev/22-fournisseur-llm-code.en.md`.
+
+| Method | Path | Role |
+|---|---|---|
+| GET | `/templates` | templates `{templates:{echo, openai_compat, bedrock, lambda}, factory}` |
+| POST | `/diagnostics` | `{code}` → `{diagnostics:[{severity, line, col, message}], sha256}`; compilation only, no execution |
+| GET | `/projects/{project}` | `{providers:[admin view + usage], limits}`; the view holds the code, `sha256`, `fingerprint` (configuration fingerprint, L93), `code_lines`, `approved`, `approval` (`sha256`, `config`, `by`, `at`; never the signature), `env` and `env_present` (presence, never the value), `addresses` (L94: addresses of the code's strings and of the settings, `{url, host, ascii_host, non_ascii, line | setting}`) |
+| POST | `/projects/{project}` | `{name, id?, model?, code, env?, extra?, shared?, timeout_s?}` → 201; never approved nor enabled at creation; 422 literal key, refused variable name (`ONTOFORGE_*`, `PIP_*`, `PYTHON*`, `*_PROXY`) or secret setting in `extra`, 413 code too long, 409 more than 10 providers |
+| PUT | `/projects/{project}/{id}` | same fields; a changed code, variable, setting, model, timeout or scope voids the approval (L93); the name does not |
+| DELETE | `/projects/{project}/{id}` | deletes |
+| POST | `/projects/{project}/{id}/test` | optional body `{code?, model?, env?, extra?, timeout_s?}` (editor draft, executed); without `code`, the saved code only runs if approved → `{ok, executed, diagnostics, sample?, stream?, limits?, usage?, message, latency_ms}` |
+| POST | `/projects/{project}/{id}/approve` | `{sha256, fingerprint}` (both required since L94: 422 without `fingerprint`): must equal the fingerprints of the saved code and configuration (409 otherwise, or if one changes during the approval); 422 if a diagnostic is in error (including deceptive code, L93) |
+| POST | `/projects/{project}/{id}/revoke` | withdraws the approval |
+| POST | `/projects/{project}/{id}/enable` | `{enabled: bool}`; 409 if not approved |
+| GET | `/packages` | `{requirements, uploads:[{name, sha256, size, by, at}], installed:[{name, version}], last, busy, upload_max}` |
+| POST | `/packages/install` | `{requirements: [..]}`: PyPI names with optional version (422 otherwise), wheels only; pip checks each file's hash when the index gives it; `last.files:[{name, version, file, sha256, hash_from_index}]`; 409 if an installation is running |
+| POST | `/packages/upload` | multipart `file` (.whl only; 422 for a source archive) → `{name, sha256, size, ...}`; 413 beyond 50 MB |
+| POST | `/packages/install-uploads` | `{names: [..]}`: offline installation of uploaded files (fingerprint checked again) |
+| DELETE | `/packages/uploads/{name}` | removes an uploaded file |
+| POST | `/packages/reset` | empties the installed packages |
+
+Use: `GET /api/assistant/status?project_id=<pid>` adds to `providers` the project's code providers (`{id: "custom:<pid>:<id>", name, kind: "custom_code", model, configured, project, default: false}`) that the account may see; this `id` is passed as `provider_id` to the assistant and Krakie AI routes **of the same project** (request `project_id`, path `pid`; `POST /api/assistant/document/estimate` accepts `project_id` for this); elsewhere, or without a project, refused with "only serves in its own project". `.krk` export: entry `annex/llm-custom.json` for the project owner or an administrator only, without approval nor activation; import: warning `krk_llm_custom_pending`.
+
 ### Released versions and header — `/api/projects/{pid}/releases`, `/metadata` (L49) {#versions-publiees-api}
 
 | Method | Path | Role |

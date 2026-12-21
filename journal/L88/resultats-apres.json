@@ -1,0 +1,45 @@
+{
+ "mann": {
+  "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand\nWHERE {\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((REGEX(STR(?brand_brandName), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\")))\n}\nLIMIT 200\n",
+  "rows": 1,
+  "names": "https://w3id.org/ontoforge/automaint#brand_mann_filter"
+ },
+ "mannGuide": {
+  "sentence": "Je cherche Marque dont nom de marque contient « mann »",
+  "checks": [],
+  "rows": [
+   "nom de marque | contient"
+  ]
+ },
+ "liste": {
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou Marque est l'un de Toyota",
+  "checks": [
+   "Renault",
+   "Bosch",
+   "Brembo",
+   "Citroën",
+   "Dacia",
+   "Denso",
+   "Hyundai",
+   "Mann-Filter",
+   "Michelin",
+   "NGK",
+   "Peugeot",
+   "Toyota",
+   "Bosch",
+   "Brembo",
+   "Citroën",
+   "Dacia",
+   "Denso",
+   "Hyundai",
+   "Mann-Filter",
+   "Michelin",
+   "NGK",
+   "Peugeot"
+  ],
+  "rows": [
+   "",
+   ""
+  ]
+ }
+}

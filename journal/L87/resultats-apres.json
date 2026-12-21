@@ -1,0 +1,203 @@
+[
+ {
+  "id": "m1-renault-inconnu",
+  "source": "local",
+  "text": "vehicle model made by renault or mann",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "brands": [
+   "Renault"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m1-renault-inconnu",
+  "source": "nommé",
+  "text": "vehicle model made by renault or mann",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m1-renault-inconnu",
+  "source": "temporaire",
+  "text": "vehicle model made by renault or mann",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m2-deux-connues-une-inconnue",
+  "source": "local",
+  "text": "vehicle model made by renault or toyota or mann",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault, am:brand_toyota)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "brands": [
+   "Toyota",
+   "Renault"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault, Toyota ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m3-tout-connu",
+  "source": "local",
+  "text": "vehicle model made by renault or toyota",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . VALUES ?brand { am:brand_renault am:brand_toyota } } LIMIT 200 ",
+  "barKind": "values",
+  "choices": 0,
+  "brands": [
+   "Toyota",
+   "Renault"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou Marque est l'un de Toyota",
+  "rows": [
+   "",
+   ""
+  ],
+  "guidedKind": "values",
+  "motifAffiche": false
+ },
+ {
+  "id": "m4-tout-inconnu",
+  "source": "local",
+  "text": "vehicle model made by mann or zorglub",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . ?brand am:displayName ?brand_displayName . FILTER((REGEX(STR(?brand_displayName), \"(m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*|z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*)\", \"i\"))) } LIMIT 200 ",
+  "barKind": "texte",
+  "choices": 0,
+  "brands": [],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont nom affiché contient « mann » ou nom affiché contient « zorglub »",
+  "rows": [
+   "nom affiché | contient | mann",
+   "nom affiché | contient | zorglub"
+  ],
+  "guidedKind": "texte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m5-homonyme-et-connu",
+  "source": "local",
+  "text": "vehicle model made by renault or toyota",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . ?brand am:displayName ?brand_displayName . FILTER((REGEX(STR(?brand_displayName), \"(r[̀-ͯ]*[eéèêë][̀-ͯ]*[nñ][̀-ͯ]*[aàâäáã][̀-ͯ]*[uùûüú][̀-ͯ]*l[̀-ͯ]*t[̀-ͯ]*|t[̀-ͯ]*[oôöóòõ][̀-ͯ]*[yÿý][̀-ͯ]*[oôöóòõ][̀-ͯ]*t[̀-ͯ]*[aàâäáã][̀-ͯ]*)\", \"i\"))) } LIMIT 200 ",
+  "barKind": "texte",
+  "choices": 2,
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont nom affiché contient « renault » ou nom affiché contient « toyota »",
+  "rows": [
+   "nom affiché | contient | renault",
+   "nom affiché | contient | toyota"
+  ],
+  "guidedKind": "texte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m5b-homonyme-choisi-et-inconnu",
+  "source": "local",
+  "text": "vehicle model made by renault or mann",
+  "choices": 2,
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m6-seuil-depasse",
+  "source": "local",
+  "text": "vehicle model made by toyota or mann",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_toyota)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"m[̀-ͯ]*[aàâäáã][̀-ͯ]*[nñ][̀-ͯ]*[nñ][̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Toyota ou nom affiché contient « mann »",
+  "rows": [
+   "",
+   "nom affiché | contient | mann"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m7-renault-trucks-exclu",
+  "source": "local",
+  "text": "vehicle model made by renault or zorglub",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"z[̀-ͯ]*[oôöóòõ][̀-ͯ]*r[̀-ͯ]*g[̀-ͯ]*l[̀-ͯ]*[uùûüú][̀-ͯ]*b[̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "brands": [
+   "Renault"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « zorglub »",
+  "rows": [
+   "",
+   "nom affiché | contient | zorglub"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m8-inconnue-qui-correspond",
+  "source": "local",
+  "text": "vehicle model made by renault or trucks",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . FILTER(((?brand IN (am:brand_renault)) || EXISTS { ?brand am:displayName ?displayName_1 . FILTER((REGEX(STR(?displayName_1), \"t[̀-ͯ]*r[̀-ͯ]*[uùûüú][̀-ͯ]*[cç][̀-ͯ]*k[̀-ͯ]*s[̀-ͯ]*\", \"i\"))) })) } LIMIT 200 ",
+  "barKind": "mixte",
+  "choices": 0,
+  "brands": [
+   "Renault",
+   "Renault Trucks"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault ou nom affiché contient « trucks »",
+  "rows": [
+   "",
+   "nom affiché | contient | trucks"
+  ],
+  "guidedKind": "mixte",
+  "motifAffiche": false
+ },
+ {
+  "id": "m9-connue-seule-exacte",
+  "source": "local",
+  "text": "vehicle model made by renault",
+  "bar": "1 2 3 4 5 6 7 8 9 10 11 12 13 PREFIX am: <https://w3id.org/ontoforge/automaint#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT DISTINCT ?vehicleModel ?brand WHERE { ?vehicleModel a am:VehicleModel . ?vehicleModel am:madeBy ?brand . ?brand a am:Brand . VALUES ?brand { am:brand_renault } } LIMIT 200 ",
+  "barKind": "values",
+  "choices": 0,
+  "brands": [
+   "Renault"
+  ],
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont Marque est l'un de Renault",
+  "rows": [
+   ""
+  ],
+  "guidedKind": "values",
+  "motifAffiche": false
+ }
+]

@@ -17,7 +17,7 @@ import { cpLen } from './py.js'
 import { type PredefinedDocument, check, MAX_FILE_BYTES } from './predefined.js'
 import type { Vocabulary } from './vocabulary.js'
 import { PredefinedRegistry, type RegistryOptions, type LoadIssue } from './registry.js'
-import { EndpointRegistry, type ConfigIssue } from './endpoints.js'
+import { EndpointRegistry, type ConfigIssue, type EndpointPolicy } from './endpoints.js'
 
 export type SchemaKind = 'vocabulary' | 'query-tree' | 'analysis' | 'predefined-queries' | 'config' | 'events'
 export interface SchemaError { path: string; keyword: string; message: string }
@@ -288,7 +288,7 @@ export function loadPredefinedRegistry(input: unknown, opts: Omit<RegistryOption
 }
 
 /** Registre d'endpoints d'une configuration validée par config.schema.json puis par le registre (liste blanche, défaut connu). */
-export function loadEndpointRegistry(config: unknown, opts: { allowUserUrls?: boolean } = {}): { registry: EndpointRegistry | null; issues: ConfigIssue[] } {
+export function loadEndpointRegistry(config: unknown, opts: { allowUserUrls?: boolean; policy?: EndpointPolicy | null } = {}): { registry: EndpointRegistry | null; issues: ConfigIssue[] } {
   const se = validate('config', config)
   if (se.length) return { registry: null, issues: se.map((e) => ({ path: e.path, message: e.message })) }
   return EndpointRegistry.from(config, opts)

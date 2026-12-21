@@ -30,14 +30,16 @@ async function call<T>(method: string, path: string, body?: unknown, form?: Form
   return r.json() as Promise<T>
 }
 export const aapi = {
-  status: () => call<AStatus>('GET', '/assistant/status'),
+  /** L90 : avec un projet, la liste ajoute ses fournisseurs par code utilisables par ce compte (portée, approbation). */
+  status: (projectId?: string) => call<AStatus>('GET', '/assistant/status' + (projectId ? '?project_id=' + encodeURIComponent(projectId) : '')),
   upload: (file: File) => { const f = new FormData(); f.append('file', file); return call<UploadedFile>('POST', '/assistant/upload', undefined, f) },
   chat: (project_id: string, messages: { role: 'user' | 'assistant'; content: string }[], provider_id: string | undefined, attachments: { name: string; kind: FileKind; content: string }[]) =>
     call<ChatReply>('POST', '/assistant/chat', { project_id, messages, provider_id, attachments: attachments.length ? attachments : undefined }),
   shapes: (project_id: string, provider_id?: string) => call<{ proposal: ShapesModel; explanation: string }>('POST', '/assistant/shapes', { project_id, provider_id }),
   explain: (project_id: string, target: Target, finding_id: string, provider_id?: string) => call<{ text: string }>('POST', '/assistant/explain', { project_id, target, finding_id, provider_id }),
   docUpload: (file: File) => { const f = new FormData(); f.append('file', file); return call<DocFile>('POST', '/assistant/document/upload', undefined, f) },
-  docEstimate: (document: { name: string; pages: DocPage[] }, provider_id?: string) => call<DocPlan>('POST', '/assistant/document/estimate', { document, provider_id: provider_id || undefined }),
+  /** L90 : project_id requis pour un fournisseur par code (il ne sert que dans son projet). */
+  docEstimate: (document: { name: string; pages: DocPage[] }, provider_id?: string, project_id?: string) => call<DocPlan>('POST', '/assistant/document/estimate', { document, provider_id: provider_id || undefined, project_id: project_id || undefined }),
   docDraft: (project_id: string, document: { name: string; pages: DocPage[] }, provider_id: string | undefined, confirm_hosted: boolean) =>
     call<DocDraft>('POST', '/assistant/document/draft', { project_id, document, provider_id: provider_id || undefined, confirm_hosted }),
 }

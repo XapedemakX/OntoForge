@@ -1,4 +1,4 @@
-# Proxy d'exécution de l'hôte : contrat HTTP de référence (OntoForge, L74, contrat 0.2.0, À CONFIRMER) {#host-proxy}
+# Proxy d'exécution de l'hôte : contrat HTTP de référence (OntoForge, L74, contrat 0.4.0, À CONFIRMER) {#host-proxy}
 
 Le cœur QGI (`qgi/packages/core`) tient le registre des requêtes prédéfinies, le registre des endpoints et sait lier des paramètres (`bind`) et contrôler un document (`check`). Dans un navigateur, il ne peut pas garantir : le contrôle SSRF après résolution DNS, le secret d'un endpoint, la lecture seule et les bornes face à un client modifié. Un hôte qui expose ses endpoints au composant le fait donc par un **proxy d'exécution** côté serveur ; le composant l'utilise par un `Executor` « proxy » (`qgi/contracts/adapters.md`, section Executor). OntoForge est l'hôte de référence : routes ci-dessous, implémentation `backend/ontoforge/api/queries.py`, `backend/ontoforge/queries/named_endpoints.py`, `backend/ontoforge/queries/instance_config.py` ; tests `backend/tests/test_l74_predefined_routes.py`, `backend/tests/test_l74_ssrf.py`.
 
@@ -10,7 +10,7 @@ Préfixe des routes chez OntoForge : `/api/projects/{pid}` (le projet fournit le
 |---|---|
 | Liste blanche | l'endpoint est désigné par son `id`, jamais par une URL ; inconnu : 404 `not-configured` |
 | Secrets | `auth_ref` résolu côté serveur (variable d'environnement ou gestionnaire de secrets) ; ni URL, ni hôte, ni en-tête, ni nom de secret dans les réponses ; aucun en-tête accepté du client |
-| SSRF | `http` / `https` seulement, hôte dans `endpoint_policy.allowed_hosts`, résolution DNS unique, TOUTES les adresses contrôlées (privées, bouclage, lien-local, métadonnées cloud, IPv6 et IPv4 encapsulées, écritures numériques détournées), connexion sur l'adresse contrôlée (rebinding), redirections refusées ; au chargement ET à chaque appel |
+| SSRF | `http` / `https` seulement, hôte dans `endpoint_policy.allowed_hosts` de la configuration d'instance du serveur (`config.schema.json`, `$defs/endpoint_policy`), résolution DNS unique, TOUTES les adresses contrôlées (privées, bouclage, lien-local, métadonnées cloud, IPv6 et IPv4 encapsulées, écritures numériques détournées), connexion sur l'adresse contrôlée (rebinding), redirections refusées ; au chargement ET à chaque appel |
 | Lecture seule | requête analysée par le serveur ; mise à jour et `SERVICE` : 403 `read-only` ; SELECT et ASK exécutées, CONSTRUCT et DESCRIBE : 422 `invalid-query` |
 | Liaison | requête prédéfinie : le serveur relie lui-même les valeurs (`predefined.bind`, même algorithme que le cœur) ; il n'exécute jamais un SPARQL lié par le navigateur pour une requête prédéfinie |
 | Bornes | lignes `min(limit, limite de l'arbre, max_rows de l'endpoint, plafond serveur)`, `LIMIT` forcé (une ligne de plus pour `truncated`) ; délai et taille de réponse plafonnés ; débit limité (429 `rate-limited`) |
@@ -20,7 +20,7 @@ Préfixe des routes chez OntoForge : `/api/projects/{pid}` (le projet fournit le
 
 ### Fragment de configuration {#qgi-config}
 
-`GET …/query/qgi-config` → objet conforme à `config.schema.json` : `contract_version`, `read_only: true`, `endpoint_policy` (vide côté navigateur), `endpoints` (chacun `kind: "host"`, `provider: "ontoforge"`, `labels`, `max_rows` et `timeout_s` déjà plafonnés ; ni `url` ni `auth_ref`), `default_endpoint`, `predefined_queries` (document `predefined-queries.schema.json` réduit aux requêtes visibles pour ce projet et ce rôle). Clés absentes quand rien n'est configuré. Le cœur peut charger ce fragment dans ses registres tel quel.
+`GET …/query/qgi-config` → objet conforme à `config.schema.json` : `contract_version` (`0.4.0`), `read_only: true`, `endpoints` (chacun `kind: "host"`, `provider: "ontoforge"`, `labels`, `max_rows` et `timeout_s` déjà plafonnés ; ni `url` ni `auth_ref`), `default_endpoint`, `predefined_queries` (document `predefined-queries.schema.json` réduit aux requêtes visibles pour ce projet et ce rôle). Clés absentes quand rien n'est configuré. Le cœur peut charger ce fragment dans ses registres tel quel. Contrat 0.4.0 (L84, SEC-L83-01) : plus de clé `endpoint_policy` ; tous les endpoints vus du navigateur étant `kind: host`, l'hôte n'enregistre pas d'adaptateur `endpointPolicy` (liste vide), voir `adapters.md`, section Politique d'endpoints.
 
 ### Liste pour l'écran {#liste}
 
@@ -47,6 +47,17 @@ Préfixe des routes chez OntoForge : `/api/projects/{pid}` (le projet fournit le
 ### Exécution d'un SPARQL ou d'un arbre {#run}
 
 `POST …/query/run` avec `{"sparql": "…"}` OU `{"guided": <arbre query-tree>}`, `"config_endpoint": "<id>"`, `"limit": n`. Même réponse (sans `predefined_id`). Le serveur revalide lecture seule et bornes : c'est l'`Executor` proxy du composant pour la recherche libre, la phrase guidée et le SPARQL libre.
+
+### Individus d'une classe {#individuals}
+
+`GET …/query/individuals?class=<IRI>&q=<début>&limit=20&lang=fr|en&refresh=false` (variante sans corps, aucun secret dans l'URL : `local=true` pour le triplestore local, `endpoint_id=…` pour un endpoint enregistré, `config_endpoint=<id>` pour un endpoint nommé) ou `POST …/query/individuals` avec le même contenu en JSON (`class`, `q`, `limit` de 1 à 50, `lang`, `refresh`, `endpoint_id`, `endpoint`, `config_endpoint`). C'est l'adaptateur `VocabularyProvider.individuals` du composant (L75, contrat 0.3.0). Réponse 200 :
+
+```json
+{ "class": "https://…#Brand", "items": [{"iri": "…", "label": "Renault"}], "total": 12, "loaded": 12,
+  "complete": true, "truncated": false, "cached": false, "threshold": 20000 }
+```
+
+`complete: false` : la classe dépasse le seuil de chargement complet (`threshold`, 20 000 par défaut) ; seuls les individus qui commencent par `q` sont renvoyés (20 au plus). Mêmes garanties que `…/query/run` : projet lisible, classe connue (404 sinon), lecture seule revalidée, bornes de lignes et de délai, SSRF strict, débit `heavy`. `config_endpoint` exclut `endpoint` et `endpoint_id` (422) ; sur un endpoint nommé à identifiant serveur, la route est refusée (403) tant que le SPARQL libre n'y est pas autorisé. Ensemble mis en cache par compte, projet, source et classe (15 min) ; `refresh=true` le recharge. Le journal ne garde ni libellé ni valeur.
 
 ## Erreurs {#erreurs}
 

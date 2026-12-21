@@ -1,6 +1,7 @@
-"""Prototype « Devinette » (L77, D-L77-01 À CONFIRMER par Jerem) : route de calcul de la question suivante.
+"""« Devinette » (L77, D-L77-01) : route de calcul de la question suivante.
 
-Derrière un drapeau (``ONTOFORGE_AKINATOR=1``, éteint par défaut) : éteint, la route et l'indicateur répondent 404 / ``enabled: false``.
+Active par défaut depuis L85 (décision de Jerem le 20/12) ; ``ONTOFORGE_AKINATOR=0`` (ou ``false``, ``no``, ``off``) la coupe :
+la route répond alors 404 et l'indicateur ``enabled: false``.
 Mêmes contrôles que ``/query/run`` et ``/query/individuals`` : projet lisible, classe connue, source choisie (triplestore local,
 endpoint enregistré, temporaire ou nommé), requêtes libres refusées sur un endpoint à identifiant serveur (S-03), lecture seule revalidée
 par l'exécuteur, bornes de lignes et de délai, SSRF strict, débit « heavy ». Aucune valeur de réponse n'entre dans du SPARQL :
@@ -8,7 +9,6 @@ les réponses sont comparées en Python ; seul le SPARQL « équivalent » est r
 """
 from __future__ import annotations
 
-import os
 from typing import Any, Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException
@@ -17,13 +17,14 @@ from pydantic import BaseModel, Field
 from ..queries import akinator as ak, akinator_load as akl, builder, endpoint as ep_mod, individuals as ind_mod, instance_config
 from ..queries.builder import GuidedError, GuidedQuery
 from ._common import load_shared
+from .system import flag_enabled
 from . import queries as q
 
 router = APIRouter(prefix="/api", tags=["akinator"])
 
 
 def enabled() -> bool:
-    return os.environ.get("ONTOFORGE_AKINATOR", "").strip().lower() in ("1", "true", "yes", "on")
+    return flag_enabled("ONTOFORGE_AKINATOR")
 
 
 class QIn(BaseModel):
@@ -56,7 +57,7 @@ def feature() -> dict[str, Any]:
 @router.post("/projects/{pid}/query/akinator/step")
 def akinator_step(pid: str, body: StepRequest) -> Any:
     if not enabled():
-        raise HTTPException(status_code=404, detail="Fonctionnalité expérimentale non activée sur cette instance.")
+        raise HTTPException(status_code=404, detail="Devinette désactivée sur cette instance.")
     p = load_shared(pid)
     lang = q._lang(body.lang)
     v = q._vocabulary(pid, lang)

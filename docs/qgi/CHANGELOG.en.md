@@ -1,11 +1,61 @@
 # QGI changelog {#qgi-changelog}
 
-Versions of the `@qgi/core` package (name TO BE CONFIRMED, D-L72-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
+Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
+
+## @qgi/core (L89, Dec 2026) {#core-l89}
+
+Parity with the Python reference after fixes SEC-L87-01, SEC-L87-02 and SEC-L87-04: `accentRegex` (`text.ts`) merges each run of separators into one element; `Terms.string` (`tree.ts`) writes "u" / "U" after a backslash (and the hex digits that follow) as `\u00XX`; `textFilter` and the quoted value (`parse.ts`) bound values to `MAX_LOGIC_VALUE` (`result_widened` note, "equals" refused); `nameProp` breaks distance ties by IRI order. Fixtures regenerated, `compare_ts_py.mjs`: 0 unexpected difference. Contracts unchanged (no new note code).
+
+## @qgi/core (L88, Dec 2026) {#core-l88}
+
+`nameProp` (`parse.ts`) and `paths._name_prop` (Python) now rank name-like attributes by the distance between the class and the attribute's declared domain (the class's own first, then inherited), no longer by label order, hence language. On a tie, the previous order. `free-sentences.automaint.json` fixtures regenerated (`brandName` instead of `displayName` for brands in French); `compare_ts_py.mjs`: 0 unexpected difference. Contracts unchanged.
+
+## Contracts 0.4.0, @qgi/ui (L84, Dec. 2026) {#ui-l84}
+
+Component additions and fixes from the two L83 reviews (security, findings SEC-L83-01 to 06; mobile: `journal/L83/revue-mobile.md`). The component is still on its branch, unpublished; OntoForge unchanged except the `GET …/query/qgi-config` route.
+
+- Contracts 0.4.0 (SEC-L83-01): the endpoint policy comes from the host (`endpointPolicy` adapter, read from the executor's set); `endpoint_policy` leaves the component configuration for `$defs/endpoint_policy`; a configuration that carries it is refused (`/endpoint_policy`); the `AuthProvider` must check `ctx.origin`. `EndpointRegistry.from(…, { policy })` in the core. `GET …/query/qgi-config` no longer returns `endpoint_policy`. Fixtures regenerated (0.4.0, content unchanged).
+- Core: `queryForm` refuses `SERVICE`, `SERVICE SILENT`, `FROM`, `FROM NAMED` and `\u` / `\U` escapes outside strings (SEC-L83-03); `stepsToLogic`, `sparqlHints`; `guard` check in `qgi/tools/compare_ts_py.mjs` (intended gap: `FROM`, accepted by OntoForge's local triplestore).
+- Component: CodeMirror 6 SPARQL editor, results kept while typing, "Go to guided search", library (`store`), host outputs (`translator`), suggested values, graph preview; full, lite and split builds (choice TO BE CONFIRMED, D-L84-01).
+- Security: theme tokens allow-listed by grammar (SEC-L83-02), column headers cleaned and bounded (SEC-L83-04), invisible and bidirectional marks filtered (SEC-L83-05), demo server robust to malformed escapes (SEC-L83-06); the review's attack tests are active.
+- Phone: nothing overflows at 320 px, results as cards, suggestions above the keyboard, focus kept in guided search, namesakes told apart, field edges at 3:1 (`--qgi-border-strong`), editor at 16 px, folded settings, sticky run bar, word roles as text, short tabs, "Try again".
+- Second security review (SEC-L84-01 to 03): `queryForm` no longer lets a bare word followed by a dot hide `SERVICE` or `FROM` (queries added to the tests and the `guard` check); `safeText` now also bounds the graph IRIs and labels, suggested values, library names and host-output notes, and its filter covers the remaining invisible marks (ZWNJ and ZWJ kept); the core refuses `auth_ref` outside `https:`; documentation: integrity of the split bundle's editor fragment, scheme of `ctx.origin`; the demo's `?bundle=` uses `Object.hasOwn`.
+- Tests: core 290, component 106; acceptance run `tools/recette/l84_qgi_view.mjs` (37 checks).
+
+## @qgi/ui 0.1.0: `<qgi-view>` web component (L83, Dec. 2026) {#ui-0-1-0}
+
+First version of the component, unpublished (private package in `qgi/packages/ui`, name TO BE CONFIRMED, D-L83-01). Contracts unchanged (0.3.0); core unchanged.
+
+- `<qgi-view>` element: open Shadow DOM, React 18 bundled (`dist/qgi-view.js`), constructed stylesheet, configuration through a JSON attribute or a property validated by `config.schema.json`, adapters registered by name (`registerAdapters`), `qgi-*` events (`bubbles`, `composed`), `open({ text | tree | sparql })` method.
+- Free bar (keyboard autocompletion, reading of the sentence, "try:", notes), results in a table, live or on demand, individuals on demand (L75) with the choice of an ambiguous individual.
+- Guided search: AND / OR at every join, groups, NOT, conditions on a linked class, "is one of", collapsible columns remembered, sorting, limit; the 17 L69 trees, reopened, give the same SPARQL character for character.
+- Reduced free SPARQL (text area, read only), predefined queries (grouped list, form), named endpoints.
+- `--qgi-*` theme (closed list, filtered values) light / dark / auto, own SVG icons, fr / en i18n, 44 px targets, reduced motion.
+- Standalone demo page (simulated executor built from the fixtures), 47 tests, Playwright acceptance run `tools/recette/l83_qgi_view.mjs`.
+- OntoForge is not migrated: its Queries screen is unchanged.
+
+## L87: mixed values (Dec 2026) {#l87}
+
+- Contracts still at 0.3.0, **no schema change**: the core (`parse.ts`) files mixed values (known + unknown) in `tree.logic[var]`: an OR group of simple criteria (`in_values` on the known IRIs, `text_contains` + `fold` per unknown word). The contract does not allow this mix inside a single filter; a group of two kinds of criteria represents it without changing it. `logicTree` reuses the existing group. `individuals` fixtures regenerated (1 case changes, 5 added), `compare_ts_py.mjs`: 0 gaps.
+## L86: display of a single text value (Dec 2026) {#l86}
+
+- Contracts still at 0.3.0: the core (`parse.ts`) files a SINGLE text value as a `text_contains` / `equals` criterion with `fold` and the typed text (instead of a `regex` carrying the accent pattern); the produced SPARQL is byte-for-byte identical. `free-sentences` and `individuals` fixtures regenerated (33 filters change shape), `compare_ts_py.mjs`: 0 gaps.
+
+## Documentation and screen, no contract change (L76 to L82, Dec. 2026) {#l76-l82}
+
+- Contracts still at 0.3.0, `@qgi/core` still at 0.1.0: no change of behaviour, contract or fixture.
+- L76: top-level AND / OR and collapsible columns in OntoForge's Queries screen (`frontend/src/screens/queries/Builder.tsx`); L77: Guess-it tab (OntoForge backend and screen, not extracted into QGI, a lead); L78 unrelated to QGI.
+- L82: documentation brought up to date (contract version 0.3.0, fixture `individuals.automaint.json`, progress status in `docs/qgi/ARCHITECTURE.en.md`, status of the `ui` and `server` packages, extraction order, core sizes and test count: 277). Work package L83 (`<qgi-view>`) is in progress.
+
+## OntoForge host: predefined queries and named endpoints (L74, Dec. 2026) {#hote-l74}
+
+- Instance configuration file, whitelisted named endpoints, strict SSRF, `/query/predefined*` routes and `GET /query/qgi-config`, HTTP contract of the execution proxy `qgi/contracts/host-proxy.en.md`, example `qgi/contracts/examples/ontoforge-instance.automaint.yaml`.
+- Contracts unchanged (0.2.0 at the time): the proxy's HTTP contract is a document, not a versioned schema.
 
 ## Contracts 0.3.0 and @qgi/core (L75, Dec. 2026) {#core-l75}
 
 - Vocabulary: `individuals` (individuals of a class loaded on demand: `items`, `total`, `complete`, `looked_up`); analysis: `individual_requests`, `individual_choices`, notes `individual_resolved` and `ambiguous_individual`; tree: `as_values` (`VALUES` rendering); events `qgi-individuals-loaded` and `qgi-individual-ambiguous`; constants `individuals` (20,000 threshold, prefix `LIMIT` 20); adapter `VocabularyProvider.individuals`.
-- Core: `Vocabulary.withIndividuals`, `individualKey`, `parse(…, { picks })`; fixtures `individuals.automaint.json` (22 cases) replayed character for character, TS / Python property test extended.
+- Core: `Vocabulary.withIndividuals`, `parse(…, { picks })` (`individualKey` exists in `vocabulary.ts` but is not re-exported by the `@qgi/core` entry point); fixtures `individuals.automaint.json` (22 cases) replayed character for character, TS / Python property test extended.
 - Compatible change (optional fields, minor): a 0.2.0 document is still accepted.
 
 ## @qgi/core 0.1.0 (L72, Dec. 2026) {#core-0-1-0}

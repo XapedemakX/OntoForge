@@ -31,7 +31,7 @@ CONTRACTS = QGI / "contracts"
 FIXTURES = QGI / "fixtures"
 DOCS = ROOT / "docs" / "qgi"
 SCHEMAS = ["query-tree", "vocabulary", "config", "events", "analysis", "predefined-queries"]
-VERSION = "0.3.0"   # L71, L75 (individus chargés à la demande)
+VERSION = "0.4.0"   # L71, L75 (individus chargés à la demande), L84 (politique d'endpoints fournie par l'hôte, SEC-L83-01)
 AM = "https://w3id.org/ontoforge/automaint#"
 
 sys.path.insert(0, str(QGI / "tools"))
@@ -234,7 +234,7 @@ def test_monorepo_skeleton_has_no_functional_code_and_no_license():
     for p in ("core", "ui", "server"):
         d = QGI / "packages" / p
         assert (d / "README.md").exists() and (d / "package.json").exists()
-        if p == "core":  # le coeur est livré par L72 (D-L72-01)
+        if p in ("core", "ui"):  # le coeur est livré par L72 (D-L72-01), le composant <qgi-view> par L83
             continue
         code = [f for f in d.rglob("*") if f.suffix in (".ts", ".tsx", ".js", ".mjs", ".py") and not {"node_modules", "dist", "build-test"} & set(f.parts)]
         assert not code, f"code fonctionnel interdit en L70 : {code}"

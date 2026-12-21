@@ -1,0 +1,55 @@
+{
+ "at": "2026-12-20T20:13:22.324Z",
+ "results": [
+  {
+   "id": "section-visible-drapeau-allume",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "enregistre-non-approuve",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "test-erreur-syntaxe",
+   "ok": true,
+   "detail": "Échec de la connexion — Erreur de syntaxe : '(' was never closedligne 2 : Erreur de syntaxe : '(' was never closed"
+  },
+  {
+   "id": "test-execute-complete-et-stream",
+   "ok": true,
+   "detail": "Connexion réussie · 13 ms — Fournisseur par code exécuté en 13 ms (complete puis stream).Réponse : OK pingFlux : 2 morceau(x), 7 caractère(s)Limites déclarées :"
+  },
+  {
+   "id": "approuve-et-actif",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "api-approuve-partage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "selecteur-assistant",
+   "ok": true,
+   "detail": " | mock | custom:recette-l90-c145a6:echo-de-recette"
+  },
+  {
+   "id": "modification-invalide-approbation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "tableau-a-reapprouver",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "drapeau-eteint-section-absente",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

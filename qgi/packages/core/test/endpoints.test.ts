@@ -14,7 +14,11 @@ import { loadEndpointRegistry, loadPredefinedRegistry } from '../dist/schema.js'
 import { readJson, vocab } from './helpers.js'
 
 const SECRET = 'S3CRET-token-ne-doit-jamais-sortir'
-const CONFIG = readJson('contracts/examples/config.endpoints.json')
+/** 0.4.0 (SEC-L83-01) : la configuration d'exemple ne porte plus de liste blanche ; celle de l'hôte (adaptateur endpointPolicy) est
+ * ajoutée ici pour les appels directs du cœur (objet de confiance), et passée en option `policy` au chargement validé. */
+const EXAMPLE_CONFIG = readJson('contracts/examples/config.endpoints.json')
+const POLICY = { allowed_hosts: ['sparql.example.org'], user_urls: false, deny_private_networks: true as const }
+const CONFIG = { ...EXAMPLE_CONFIG, endpoint_policy: POLICY }
 const EXAMPLE = readJson('contracts/examples/predefined-queries.example.json')
 
 interface Hit { path: string; method: string; headers: IncomingMessage['headers']; query: string }
@@ -139,7 +143,7 @@ describe('lecture seule et LIMIT (avant tout appel réseau)', () => {
 
 describe('registre d’endpoints (config.endpoints.json)', () => {
   test('exemple accepté, liste sans URL ni nom d’identifiant, défaut', () => {
-    const { registry, issues } = loadEndpointRegistry(CONFIG)
+    const { registry, issues } = loadEndpointRegistry(EXAMPLE_CONFIG, { policy: POLICY })
     assert.deepEqual(issues, [])
     assert.deepEqual(registry!.list('en'), [
       { id: 'catalogue', label: 'Public catalogue', kind: 'sparql-http', default: true },
@@ -180,6 +184,17 @@ describe('registre d’endpoints (config.endpoints.json)', () => {
     assert.throws(() => admin.adHoc('https://evil.example.net/q'), (e: any) => e.code === 'not-configured')
     const noPolicy = EndpointRegistry.from(CONFIG, { allowUserUrls: true }).registry!
     assert.throws(() => noPolicy.adHoc('https://sparql.example.org/other'), (e: any) => e.code === 'not-configured')
+  })
+  test('0.4.0 : politique de l’hôte (option policy) ; une liste blanche portée par la configuration est alors refusée', () => {
+    assert.ok(loadEndpointRegistry(CONFIG).issues.length > 0) // schéma 0.4.0 : endpoint_policy hors configuration
+    const r = EndpointRegistry.from(CONFIG, { policy: POLICY })
+    assert.equal(r.registry, null)
+    assert.ok(r.issues.some((i) => i.path === '/endpoint_policy'))
+    // politique vide de l'hôte : endpoint sparql-http refusé (seuls les endpoints host passent)
+    assert.equal(EndpointRegistry.from(EXAMPLE_CONFIG, { policy: {} }).registry, null)
+    assert.equal(EndpointRegistry.from(EXAMPLE_CONFIG, { policy: null }).registry, null)
+    const hostOnly = { endpoints: [EXAMPLE_CONFIG.endpoints[1]] }
+    assert.ok(EndpointRegistry.from(hostOnly, { policy: {} }).registry)
   })
   test('adresses internes littérales', () => {
     for (const h of ['localhost', '127.0.0.1', '2130706433', '0x7f.0.0.1', '017700000001', '10.0.0.1', 'a.localhost', 'metadata.google.internal']) {

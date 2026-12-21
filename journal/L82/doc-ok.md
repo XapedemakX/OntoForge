@@ -1,0 +1,1 @@
+Lot L82 : la documentation de QGI reflète l état réel au 20/12/2026 (contrats 0.3.0, cœur 277 tests, L74 à L77, L83 en cours). Vérifié : npm test, export_fixtures --check, test_l70_qgi, test_docs_bilingual. Voir rapport.md.

@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from ._common import check_target, decode, dump, load_project, service
 from .analysis import run_analysis
+from ..llmcustom.resolve import project_scope   # L90 : fournisseur par code limité à son projet
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 SERVICE = "assistant.service"
@@ -63,8 +64,14 @@ class ExplainRequest(BaseModel):
 
 
 @router.get("/status")
-def status() -> Any:
-    return dump(service(SERVICE, "status")())
+def status(project_id: Optional[str] = Query(default=None, max_length=120)) -> Any:
+    out = dump(service(SERVICE, "status")())
+    if project_id and isinstance(out, dict):   # L90 : fournisseurs par code du projet (portée et droits : llmcustom.resolve.listing)
+        from ..llmcustom.resolve import listing
+        custom = listing(project_id)
+        if custom:
+            out["providers"] = [*(out.get("providers") or []), *[{**c, "default": False} for c in custom]]
+    return out
 
 
 @router.post("/draft")
@@ -78,7 +85,8 @@ def draft(body: DraftRequest) -> Any:
 def shapes(body: ShapesRequest) -> Any:
     fn = service(SERVICE, "propose_shapes")
     p = load_project(body.project_id)
-    return dump(fn(p.onto, p.shapes, body.provider_id))
+    with project_scope(body.project_id):   # L90 : un fournisseur par code ne sert que dans son projet
+        return dump(fn(p.onto, p.shapes, body.provider_id))
 
 
 @router.post("/explain")
@@ -90,7 +98,8 @@ def explain(body: ExplainRequest) -> Any:
     finding = next((f for f in pg.findings if f.id == body.finding_id), None)
     if finding is None:
         raise HTTPException(status_code=404, detail=f"Constat « {body.finding_id} » introuvable")
-    res = fn(finding, body.target, p.onto, body.provider_id)
+    with project_scope(body.project_id):
+        res = fn(finding, body.target, p.onto, body.provider_id)
     return {"text": res} if isinstance(res, str) else dump(res)
 
 
@@ -106,8 +115,10 @@ def chat(body: ChatRequest) -> Any:
     atts = [a.model_dump() for a in body.attachments]
     if body.context is not None:  # L16 : assistant global, conscient de l'écran, qui propose des actions
         from ..assistant import agent
-        return dump(agent.run(p, [m.model_dump() for m in body.messages], body.context, body.provider_id, atts))
-    res = dump(fn(p, [m.model_dump() for m in body.messages], body.provider_id, atts))
+        with project_scope(body.project_id):
+            return dump(agent.run(p, [m.model_dump() for m in body.messages], body.context, body.provider_id, atts))
+    with project_scope(body.project_id):
+        res = dump(fn(p, [m.model_dump() for m in body.messages], body.provider_id, atts))
     if isinstance(res, dict):
         res.setdefault("actions", [{"kind": "proposal", "payload": {"proposal": res["proposal"]}, "summary": "Proposition d'ontologie"}]
                        if res.get("proposal") else [])
@@ -191,6 +202,7 @@ class DocPayload(BaseModel):
 class DocEstimateRequest(BaseModel):
     document: DocPayload
     provider_id: Optional[str] = None
+    project_id: Optional[str] = None   # L90 : projet ouvert (accès vérifié) ; requis pour un fournisseur par code de ce projet
 
 
 class DocDraftRequest(BaseModel):
@@ -248,7 +260,10 @@ async def document_upload(file: UploadFile = File(...)) -> Any:
 def document_estimate(body: DocEstimateRequest) -> Any:
     """Nombre d'appels et taille envoyée, et si le fournisseur est hébergé (avertissement de confidentialité) ; n'envoie rien."""
     from ..assistant import docdraft, service
-    return docdraft.plan(_doc_of(body.document), service._provider(body.provider_id))
+    if body.project_id is not None:
+        load_project(body.project_id)   # accès en lecture ; sinon « introuvable »
+    with project_scope(body.project_id):
+        return docdraft.plan(_doc_of(body.document), service._provider(body.provider_id))
 
 
 @router.post("/document/draft")
@@ -257,4 +272,5 @@ def document_draft(body: DocDraftRequest) -> Any:
     from ..assistant import docdraft, service
     from ..localize import ui_lang
     p = load_project(body.project_id)
-    return dump(docdraft.draft_document(p, _doc_of(body.document), service._provider(body.provider_id), ui_lang(), body.confirm_hosted))
+    with project_scope(body.project_id):
+        return dump(docdraft.draft_document(p, _doc_of(body.document), service._provider(body.provider_id), ui_lang(), body.confirm_hosted))

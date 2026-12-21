@@ -1,0 +1,82 @@
+# L91 : construit « OntoForge sur ton PC » (dossier OntoForge.exe) sur un runner Windows. Déclenchement MANUEL seulement ; aucun secret.
+# Publication OFF par défaut : sans cocher « commit_to_repo », rien n'est committé (le dossier est seulement vérifié et joint à l'exécution).
+# Avec « commit_to_repo » : le dossier est committé dans dist/windows/ via Git LFS, sur la branche « branch » (pas sur main), puis Jerem fusionne.
+# Non exécuté lors du lot (pas de Windows disponible) : À VÉRIFIER au premier lancement (versions d'actions, push LFS avec le jeton du workflow,
+# quotas Git LFS de GitHub). L'exécutable n'est PAS signé : SmartScreen affichera un avertissement (voir docs/guide/pc.md).
+name: Build OntoForge.exe (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_to_repo:
+        description: "Committer le dossier construit dans dist/windows/ (Git LFS) sur la branche ci-dessous"
+        type: boolean
+        default: false
+      branch:
+        description: "Branche de destination (jamais main)"
+        type: string
+        default: "build/windows-exe"
+
+# Lecture seule partout ; l'écriture n'est donnée qu'au job, car un seul pas (« Committer ») pousse, et seulement si commit_to_repo est coché.
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    name: OntoForge.exe (PyInstaller)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Dépendances
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -c backend/constraints.txt "backend[reasoner]" -r deploy/pc/requirements-build.txt
+      - name: Java minimal pour HermiT (Temurin 21, SHA-256 vérifié, jlink)
+        shell: pwsh
+        run: python deploy/pc/make_jre.py --out jre-pc
+      - name: Construction
+        shell: pwsh
+        run: python deploy/pc/build_exe.py --jre jre-pc
+      - name: Contrôle des ressources embarquées
+        shell: pwsh
+        run: ./dist-pc/OntoForge/OntoForge.exe --check
+      - name: Recette (démarrage, requête, HermiT, arrêt)
+        shell: pwsh
+        run: python tools/recette/l91_pc.py --exe dist-pc/OntoForge/OntoForge.exe --reason
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: OntoForge-pc-windows
+          path: dist-pc/OntoForge
+          if-no-files-found: error
+      - name: Committer dans dist/windows (Git LFS) — seulement si commit_to_repo
+        if: ${{ inputs.commit_to_repo }}
+        shell: pwsh
+        env:
+          TARGET_BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if ($env:TARGET_BRANCH -notmatch '^[A-Za-z0-9._/-]+$' -or $env:TARGET_BRANCH -in @('main','master')) { throw "Branche refusée : $env:TARGET_BRANCH" }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git lfs install --local
+          git checkout -B $env:TARGET_BRANCH
+          Get-ChildItem dist/windows -Force | Where-Object { $_.Name -ne 'LISEZMOI.md' } | Remove-Item -Recurse -Force
+          Copy-Item -Path dist-pc/OntoForge/* -Destination dist/windows -Recurse -Force
+          git add dist/windows
+          git commit -m "Windows : dossier OntoForge.exe construit par le workflow ($env:RUN_URL)" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+          git push "https://x-access-token:$($env:GH_TOKEN)@github.com/$($env:REPO).git" "HEAD:refs/heads/$($env:TARGET_BRANCH)" --force-with-lease

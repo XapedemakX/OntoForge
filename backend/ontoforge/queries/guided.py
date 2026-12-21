@@ -68,6 +68,7 @@ LogicOp = Literal["and", "or"]
 MAX_LOGIC_DEPTH = _BOUNDS["max_logic_depth"]      # D-L69-01 (À CONFIRMER) : profondeur d'imbrication (groupe racine = 1, sous-groupe ou classe liée = +1)
 MAX_LOGIC_NODES = _BOUNDS["max_logic_nodes"]     # critères + groupes + conditions liées, toutes variables confondues
 MAX_PATH_HOPS = _BOUNDS["max_path_hops"]        # longueur du chemin d'une condition sur une classe liée
+_HEX = frozenset("0123456789abcdefABCDEF")
 MAX_LOGIC_VALUE = _BOUNDS["max_logic_value_chars"]    # caractères par valeur d'un critère combiné
 MAX_LOGIC_VALUES = _BOUNDS["max_logic_values"]   # valeurs d'une liste « est l'un de » dans un critère combiné
 
@@ -276,9 +277,40 @@ class _Terms:
 
     @staticmethod
     def string(s: str) -> str:
-        out = s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
-        out = "".join(c if ord(c) >= 0x20 else f"\\u{ord(c):04x}" for c in out)
-        return '"' + out + '"'
+        """Littéral chaîne SPARQL. L89 (SEC-L87-02, D-L89-02) : rdflib relit `\\uXXXX` / `\\UXXXXXXXX` même derrière un antislash doublé
+        (et avale jusqu'à 8 chiffres hexadécimaux) : la valeur cherchée n'était pas celle saisie. Un « u » / « U » qui suit un antislash est donc écrit
+        `\\u0075` / `\\u0055`, de même que les chiffres hexadécimaux qui le suivent et ceux qui suivent un échappement de contrôle ; un
+        moteur conforme (§19.2 : échappements lus avant l'analyse) lit la même chaîne. Jena : À VÉRIFIER."""
+        out: list[str] = []
+        pending = False   # le dernier élément émis est un `\\uXXXX` : un chiffre hexadécimal suivant serait avalé
+        i, n = 0, len(s)
+        while i < n:
+            c = s[i]
+            i += 1
+            if pending and c in _HEX:
+                out.append(f"\\u{ord(c):04x}")
+                continue
+            pending = False
+            if c == "\\":
+                out.append("\\\\")
+                if i < n and s[i] in "uU":
+                    out.append(f"\\u{ord(s[i]):04x}")
+                    i += 1
+                    pending = True
+            elif c == '"':
+                out.append('\\"')
+            elif c == "\n":
+                out.append("\\n")
+            elif c == "\r":
+                out.append("\\r")
+            elif c == "\t":
+                out.append("\\t")
+            elif ord(c) < 0x20:
+                out.append(f"\\u{ord(c):04x}")
+                pending = True
+            else:
+                out.append(c)
+        return '"' + "".join(out) + '"'
 
     def literal(self, v: Any, lang: Optional[str] = None, datatype: Optional[str] = None) -> str:
         if isinstance(v, bool):

@@ -89,8 +89,9 @@ jobs:
 
   # L72 : cœur TypeScript de QGI (qgi/packages/core). Conformance aux fixtures, schémas, sécurité, autocomplétion ; les tests
   # qui comparent au Python d'OntoForge (propriété, exécution des SPARQL produits) utilisent le backend installé ici.
+  # L83 : `npm test` enchaîne aussi les tests du composant <qgi-view> (qgi/packages/ui : contrats, sécurité, bundle).
   qgi-core:
-    name: QGI cœur TypeScript (node --test)
+    name: QGI cœur TypeScript et composant <qgi-view> (node --test)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

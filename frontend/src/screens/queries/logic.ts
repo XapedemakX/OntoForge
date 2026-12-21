@@ -185,12 +185,12 @@ export function condFromG(c: GCond, labelOf: (iri: string) => string, mkLeaf: (f
 
 /* ---------- phrase lisible (D-L69-01 : forme À CONFIRMER) ---------- */
 
-export interface Words { and: string; or: string; not: string; whose: string; contains: string; equals: string; matches: string; lang: string; between: string; to: string; atLeast: string; atMost: string; oneOf: string; is: string; yes: string; no: string; noneOf: string; then: string; quote?: [string, string]; /** libellé à jour d'une propriété (suggestions chargées), sinon celui gardé dans l'état */ label?: (iri: string) => string | undefined }
+export interface Words { and: string; or: string; not: string; whose: string; contains: string; equals: string; matches: string; lang: string; between: string; to: string; atLeast: string; atMost: string; oneOf: string; is: string; yes: string; no: string; noneOf: string; then: string; quote?: [string, string]; /** libellé à jour d'une propriété (suggestions chargées), sinon celui gardé dans l'état */ label?: (iri: string) => string | undefined; /** L86 : libellé d'un individu déjà vu (sinon la fin de l'IRI) */ valueLabel?: (iri: string) => string | undefined }
 
 const fmt = (v: string) => (/^https?:|^urn:/.test(v) ? v.replace(/^.*[#/]/, '') : v)
 export function leafText(f: QFilter, w: Words, subject: string): string {
   const p = f.prop ? w.label?.(f.prop) || f.propLabel || fmt(f.prop) : subject
-  const list = () => f.value.split('\n').map(x => x.trim()).filter(Boolean).map(fmt).join(', ')
+  const list = () => f.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => w.valueLabel?.(x) ?? fmt(x)).join(', ')
   const [qo, qc] = w.quote ?? ['« ', ' »']
   let s: string
   switch (f.kind) {

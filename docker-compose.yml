@@ -28,8 +28,8 @@ services:
       ONTOFORGE_SECRET_KEY: ${ONTOFORGE_SECRET_KEY:-}
       ONTOFORGE_SECRET_FILE: /keys/master.key   # clé maître hors du volume des données (SEC-13)
       ONTOFORGE_BIND_HOST: ${ONTOFORGE_BIND:-127.0.0.1}   # sert à l'avertissement de démarrage si l'instance est ouverte sans authentification
-      ONTOFORGE_AKINATOR: ${ONTOFORGE_AKINATOR:-}   # L77 : prototype « Devinette » (1 pour l'activer ; éteint par défaut)
-      ONTOFORGE_KRAKIE_UNIQUE: ${ONTOFORGE_KRAKIE_UNIQUE:-}   # L81 : prototype « Krakie unique » (1 pour l'activer ; éteint par défaut)
+      ONTOFORGE_AKINATOR: ${ONTOFORGE_AKINATOR:-}   # L77 « Devinette » : active par défaut (L85) ; 0, false, no ou off la coupe
+      ONTOFORGE_KRAKIE_UNIQUE: ${ONTOFORGE_KRAKIE_UNIQUE:-}   # L81 « Krakie unique » : active par défaut (L85) ; 0, false, no ou off la coupe
       ONTOFORGE_PROXY_HOPS: "1"   # nginx renseigne X-Forwarded-For : limitation de débit par adresse de client
     volumes: [ontoforge-data:/data, ontoforge-keys:/keys]
     healthcheck:

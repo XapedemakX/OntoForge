@@ -132,7 +132,7 @@ BODY_PROJECT_ROUTES: dict[tuple[str, str], str] = {
 
 # Routes sans projet : ouvertes à tout compte connecté (les réglages, eux, sont réservés aux administrateurs en écriture).
 NO_PROJECT: set[tuple[str, str]] = {
-    ("GET", "/api/health"), ("GET", "/api/features/akinator"), ("GET", "/api/features/krakie-unique"), ("GET", "/api/samples"), ("GET", "/api/standards"), ("GET", "/api/icons"),
+    ("GET", "/api/health"), ("GET", "/api/features/akinator"), ("GET", "/api/features/krakie-unique"), ("GET", "/api/features/custom-llm"), ("GET", "/api/samples"), ("GET", "/api/standards"), ("GET", "/api/icons"),
     ("GET", "/api/auth/session"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/password"), ("PUT", "/api/auth/preferences"),   # L42 : le garde d'authentification les laisse passer, ils contrôlent la session eux-mêmes
     ("GET", "/api/projects"), ("POST", "/api/projects"),

@@ -1,0 +1,4 @@
+# L91 : l'exécutable Windows (dossier OntoForge.exe + ses fichiers, jamais de zip) vit dans dist/windows/ via Git LFS.
+# Le LISEZMOI reste un texte ordinaire. Aucun binaire n'est committé sans déclenchement manuel du workflow « Build OntoForge.exe (Windows) ».
+dist/windows/** filter=lfs diff=lfs merge=lfs -text
+dist/windows/LISEZMOI.md !filter !diff !merge text

@@ -2,7 +2,7 @@
 
 Headless core of the QGI query component (package name `@qgi/core` TO BE CONFIRMED by Jerem, D-L72-01). It reads a JSON vocabulary, analyses a free sentence, produces a query tree and SPARQL 1.1, offers autocompletion suggestions, manages predefined queries (registry, parameter form, typed binding) and configurable endpoints (registry, allow-list), and provides a default SPARQL 1.1 Protocol executor. ESM and TypeScript types, no runtime dependency, no DOM: it runs in a browser, under Node (20 or later) and in Electron. Only the executor makes network calls, to the configured endpoints and through an injectable `fetch` function.
 
-It is the port of OntoForge's Python reference (`backend/ontoforge/queries/`), validated character for character by the shared test set `qgi/fixtures/` (73 sentences, 17 trees, default free query, 29 bindings and 2 load checks of predefined queries). The reference is authoritative: a difference is a defect of the core.
+It is the port of OntoForge's Python reference (`backend/ontoforge/queries/`), validated character for character by the shared test set `qgi/fixtures/` (73 sentences, 17 trees, default free query, 29 bindings and 2 load checks of predefined queries, 22 cases of individuals loaded on demand since L75, contracts 0.3.0). The reference is authoritative: a difference is a defect of the core.
 
 ## Installation and build {#installation}
 
@@ -11,7 +11,7 @@ From `qgi/` (npm workspace):
 ```bash
 npm ci            # development dependencies: typescript 5.6.3, esbuild 0.21.5, @types/node 22.20.8
 npm run build     # check of generated files, then tsc -> packages/core/dist (ESM JS + .d.ts)
-npm test          # build, then node --test (conformance, schemas, security, autocompletion, comparison with Python)
+npm test          # build, then node --test: 277 tests (conformance, schemas, security, autocompletion, endpoints, execution, file reading, comparison with Python)
 npm run size      # bundled and minified size (esbuild), then gzip
 ```
 
@@ -40,8 +40,8 @@ On the automaint vocabulary (`qgi/fixtures/vocabulary.automaint.json`), the sent
 
 | Function or class | Role | Python reference |
 |---|---|---|
-| `new Vocabulary(doc, lang?, limits?)`, `Vocabulary.fromJSON(text)` | read-only indexed view, list order kept; `withLang`, `label`, `up`, `down`, `applies` (true, false or null = undetermined), `targetClasses`, `forClass` | `vocabulary.py::Vocabulary` |
-| `parse(text, vocab, { lang, msgLang, limit })` | free sentence analysis (shape of `analysis.schema.json`); an invalid IRI in the vocabulary gives an `analysis_error` note, like the route | `search.py::parse`, `api/queries.py::_parse` |
+| `new Vocabulary(doc, lang?, limits?)`, `Vocabulary.fromJSON(text)` | read-only indexed view, list order kept; `withLang`, `label`, `up`, `down`, `applies` (true, false or null = undetermined), `targetClasses`, `forClass`; L75: `withIndividuals(sets)` adds the individuals of a class loaded on demand (new view, the original is not modified) | `vocabulary.py::Vocabulary` |
+| `parse(text, vocab, { lang, msgLang, limit, picks })` | free sentence analysis (shape of `analysis.schema.json`); L75: `individual_requests` (classes whose individuals must be loaded), `individual_choices` (ambiguities) and `picks` (user choices: word key to IRI);  an invalid IRI in the vocabulary gives an `analysis_error` note, like the route | `search.py::parse`, `api/queries.py::_parse` |
 | `tokenize(text)` | raw tokens (code points) | `search.py::tokenize` |
 | `readTree`, `validateTree`, `validateStructure`, `lowerLogic` | reading with defaults, validation and bounds, lowering of AND groups | `guided.py` |
 | `toSparql(tree, vocab?, prefixes?)` | SPARQL 1.1 rendering, character for character | `guided.py::to_sparql` |
@@ -51,7 +51,7 @@ On the automaint vocabulary (`qgi/fixtures/vocabulary.automaint.json`), the sent
 | `checkPredefined`, `bindPredefined`, `whereBrace`, `resolvePointer` | predefined queries: checks beyond the schema, typed binding | `predefined.py` |
 | `fold`, `stem`, `osa`, `tolerance`, `accentRegex`, `anyOf` | folding, stemming, edit distance (explicit cap), accent-insensitive patterns | `search.py` |
 | `PredefinedRegistry.from(doc, { vocab, endpoints })`: `list`, `facets`, `autoRun`, `form`, `bind`, `run` | predefined query registry: filtered list (group, tag, language), multilingual labels, parameter form described as data, binding and execution by `id` | `predefined.py` |
-| `EndpointRegistry.from(config, { allowUserUrls })`: `get`, `list`, `allows`, `adHoc` | named endpoint registry (`endpoints`, `default_endpoint`, `endpoint_policy`): allow-list, default, URL outside the configuration only with the administration option | `config.schema.json` |
+| `EndpointRegistry.from(config, { allowUserUrls, policy })`: `get`, `list`, `allows`, `adHoc` | named endpoint registry (`endpoints`, `default_endpoint`): allow-list, default, URL outside the configuration only with the administration option; 0.4.0 (SEC-L83-01): `policy` = the host's policy, `config.endpoint_policy` is then refused (without `policy`, a trusted host object, read as before) | `config.schema.json` |
 | `new SparqlHttpExecutor(endpoints, { fetch, auth, hosts })`: `run`, `forEndpoint` | SPARQL 1.1 Protocol executor (`Executor` adapter) | `endpoint.py::query_form`, `force_limit` |
 | `queryForm`, `forceLimit` | read-only access (query form), LIMIT cap | `endpoint.py` |
 | `@qgi/core/schema`: `validate`, `validateVocabulary`, `validateQueryTree`, `validateConfig`, `validateAnalysis`, `validateEvent`, `loadPredefined`, `loadPredefinedRegistry`, `loadEndpointRegistry` | validation by the contract schemas; strict loading (size, schema, checks) | `jsonschema`, `predefined.py::check` |
@@ -107,7 +107,7 @@ await queries.run('models_by_brand', { brand: 'Toyota' }, executor)   // columns
 
 | Guarantee | Where |
 |---|---|
-| Read-only: SELECT, ASK, CONSTRUCT, DESCRIBE; an update keyword is refused wherever it is (after a comment, a PREFIX or a ";"); no network call in that case | `queryForm` |
+| Read-only: SELECT, ASK, CONSTRUCT, DESCRIBE; an update keyword is refused wherever it is (after a comment, a PREFIX or a ";"); L84 (SEC-L83-03): `SERVICE`, `SERVICE SILENT`, `FROM`, `FROM NAMED` refused (`read-only`, `SERVICE` message identical to the backend's), `\u` / `\U` escapes outside strings or yielding a delimiter inside a string refused (`invalid-query`); no network call in that case | `queryForm` |
 | Endpoint taken from the configuration; host in `allowed_hosts` (port included); literal internal addresses or addresses written in digits refused; typed URL only with the `allowUserUrls` administration option and `endpoint_policy.user_urls` | `EndpointRegistry` |
 | Maximum delay (the endpoint's, 300 s at most) through AbortController; cancellation by the caller | `SparqlHttpExecutor.run` |
 | LIMIT capped at `max_rows + 1` (5,000 at most), truncation reported even if the endpoint ignores the LIMIT | `forceLimit`, `run` |
@@ -137,12 +137,12 @@ Lead (not delivered in L72): a reference proxy for Node (`qgi/packages/server`) 
 
 ## Size {#taille}
 
-Measured on 2026-12-15 with `npm run size` (esbuild 0.21.5, minified, ESM):
+Measured on 2026-12-20 with `npm run size` (esbuild 0.21.5, minified, ESM):
 
 | Entry point | Minified | gzip |
 |---|---|---|
-| `@qgi/core` | 86.9 KiB | 31.4 KiB |
-| `@qgi/core/schema` (embedded schemas included) | 87.8 KiB | 27.3 KiB |
+| `@qgi/core` | 90.9 KiB | 32.8 KiB |
+| `@qgi/core/schema` (embedded schemas included) | 93.6 KiB | 28.8 KiB |
 
 ## Known differences with the reference {#ecarts}
 

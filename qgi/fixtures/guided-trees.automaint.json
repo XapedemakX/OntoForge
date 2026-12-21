@@ -2220,7 +2220,7 @@
    }
   }
  ],
- "contract_version": "0.3.0",
+ "contract_version": "0.4.0",
  "dataset": "automaint + automaint-demo-data",
  "kind": "guided-trees",
  "row_semantics": "voir free-sentences"

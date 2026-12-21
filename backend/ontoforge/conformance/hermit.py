@@ -92,6 +92,18 @@ def configured_memory() -> int:
     return max(128, _env_number("ONTOFORGE_HERMIT_MAX_MB", DEFAULT_MAX_MB, int))
 
 
+def _which_java(name: str) -> str:
+    """SEC-L91-03 : résolution sûre de l'exécutable Java. Un nom contenant un séparateur doit être un chemin ABSOLU vers un fichier exécutable ;
+    un nom nu est cherché dans le PATH privé de ses entrées vides ou relatives (donc jamais dans le dossier courant) et, sous Windows, sans
+    le dossier courant implicite."""
+    if os.path.dirname(name) or (os.altsep and os.altsep in name):
+        return name if os.path.isabs(name) and os.path.isfile(name) and os.access(name, os.X_OK) else ""
+    if os.name == "nt":
+        os.environ.setdefault("NoDefaultCurrentDirectoryInExePath", "1")
+    safe = os.pathsep.join(d for d in os.environ.get("PATH", os.defpath).split(os.pathsep) if d and os.path.isabs(d))
+    return shutil.which(name, path=safe) or ""
+
+
 def locate() -> Setup:
     """Retrouve Java et le jar HermiT d'owlready2 ; lève HermitUnavailable sinon."""
     try:
@@ -103,7 +115,7 @@ def locate() -> Setup:
     if not os.path.isfile(jar):
         raise HermitUnavailable("owlready2", "HermiT.jar absent de owlready2")
     java = os.environ.get("ONTOFORGE_JAVA") or getattr(owlready2, "JAVA_EXE", None) or "java"
-    java = shutil.which(java) or ""
+    java = _which_java(java)
     if not java:
         raise HermitUnavailable("java", "exécutable java introuvable dans le PATH")
     try:
@@ -402,14 +414,15 @@ def compare(g: rdflib.Graph, parsed: dict[str, Any]) -> dict[str, Any]:
 # ---- exécution ---------------------------------------------------------------------------------------------------
 def _run_java(cmd: list[str], timeout: float) -> tuple[Optional[int], str, str, bool]:
     """(code, stdout, stderr, timed_out). Le processus Java (et ses enfants) est tué à l'expiration."""
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
+    kw: dict[str, Any] = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if os.name == "nt" else {"start_new_session": True}   # L91 : Windows sans sessions POSIX
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", **kw)
     try:
         out, err = p.communicate(timeout=timeout)
         return p.returncode, out, err, False
     except subprocess.TimeoutExpired:
         try:
             os.killpg(p.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
+        except (ProcessLookupError, PermissionError, AttributeError):   # AttributeError : pas de killpg sous Windows (L91)
             p.kill()
         try:
             out, err = p.communicate(timeout=5)

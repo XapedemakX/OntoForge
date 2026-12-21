@@ -43,7 +43,7 @@ from .config import AuthConfig
 log = logging.getLogger("ontoforge.auth")
 
 MIN_PASSWORD = 10          # règle existante (python -m ontoforge.auth hash)
-LOGIN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}$")
+LOGIN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,63}\Z")   # \Z (L94, SEC-L93-05) : « $ » accepte un saut de ligne final
 RESERVED = {"local", "krakie", "agent"}   # SEC-L57-02 : « krakie » est réservé à la collègue virtuelle de l'atelier (D-L57-02)
 LANGS = ("fr", "en")
 AUDIT_MAX = 1000            # lignes du journal courant avant rotation

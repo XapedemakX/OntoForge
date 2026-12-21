@@ -5,6 +5,7 @@ import { useT } from '../../i18n'
 import { CodeEditor } from '../../ui'
 import { useVocab, searchApi, type SearchAnalysis, type SearchToken, type IndividualChoice } from '../../lib/vocabApi'
 import { useVocabCombo, VocabList } from '../../lib/VocabCombo'
+import { rememberValueLabels } from './valueLabels'
 import { clampDelay, currentWord, DELAY_MAX, DELAY_MIN, DELAY_STEP, expectedIndividualClass, individualCacheKey, individualItems, iriTail, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead, type VocabItem } from '../../lib/vocabComplete'
 import { Results } from './Results'
 import { qapi, type Guided, type InlineOrLocal, type NlResult, type RunResult, type StoreStats } from './qapi'
@@ -41,6 +42,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   const indCache = useRef(new Map<string, VocabItem[]>())
   const [picks, setPicks] = useState<Record<string, string>>({})
   const refreshNext = useRef(false)
+  const anKey = useRef('')   // L86 : phrase, choix et source de l'analyse affichée (`an`)
   const items = useMemo(() => (indItems.length ? [...indItems, ...baseItems] : baseItems), [indItems, baseItems])
   const combo = useVocabCombo({ items, value: text, setValue: setText, ref })
   useEffect(() => saveLivePrefs(prefs), [prefs])
@@ -51,9 +53,9 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   useEffect(() => { indCache.current.clear(); setIndItems([]); setPicks({}) }, [pid, epKey])
 
   /** Analyse (et exécution si `run`) ; la requête précédente est annulée. */
-  const go = useCallback(async (q: string, run: boolean) => {
+  const go = useCallback(async (q: string, run: boolean): Promise<Analysis | null> => {
     ctl.current?.abort()
-    if (!q.trim()) { setAn(null); setRes(null); setRunErr(null); setErr(null); return }
+    if (!q.trim()) { setAn(null); setRes(null); setRunErr(null); setErr(null); return null }
     const c = new AbortController(); ctl.current = c
     setBusy(true); setErr(null)
     try {
@@ -62,15 +64,17 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
       refreshNext.current = false
       const body = { text: q.slice(0, MAX), lang, ...ep, ...(Object.keys(picks).length ? { picks } : {}), ...(refresh ? { refresh_individuals: true } : {}) }
       const a = run ? await searchApi.live<Guided, RunResult>(pid, body, c.signal) : await searchApi.parse<Guided, RunResult>(pid, body, c.signal)
-      if (c.signal.aborted) return
-      setAn({ ...a, text: q })
+      if (c.signal.aborted) return null
+      setAn({ ...a, text: q }); anKey.current = JSON.stringify([q, picks, ep])
       if (run) {
         setRan(true); setRes(a.result ?? null); setRunErr(a.run_error ? a.run_error.message : null)
         if (a.guided && !a.widened && a.result && a.result.rows.length > 0) setGood({ an: { ...a, text: q }, res: a.result })
       }
+      return { ...a, text: q }
     } catch (e) {
-      if ((e as Error).name === 'AbortError' || c.signal.aborted) return
+      if ((e as Error).name === 'AbortError' || c.signal.aborted) return null
       setErr((e as ApiError).message)
+      return null
     } finally { if (!c.signal.aborted) setBusy(false) }
   }, [pid, lang, epKey, picksKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,6 +102,19 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
     }, 200)
     return () => { window.clearTimeout(h); c.abort() }
   }, [text, an]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** L86 : l'arbre guidé vient d'une analyse qui correspond à la phrase, aux choix et à la source d'AUJOURD'HUI. Sinon (frappe récente, réponse
+   *  pas encore arrivée, choix qui vient de changer), on relance l'analyse et on attend : jamais l'arbre d'une phrase plus courte (« … ren »
+   *  qui n'est encore qu'un motif), et le serveur a eu le temps de charger les individus. */
+  const toGuidedFrom = (a: Analysis | null) => {
+    if (!a?.guided) return
+    const tokens = a.tokens.filter(k => k.role === 'value' && k.iri && k.label)
+    rememberValueLabels(tokens.map(k => [k.iri as string, k.label as string] as const))
+    onGuided((a.guided_tree ?? a.guided) as Guided)
+  }
+  const toGuided = async () => {
+    const fresh = an && !busy && anKey.current === JSON.stringify([text, picks, ep])
+    toGuidedFrom(fresh ? an : await go(text, prefs.live))
+  }
   const refreshIndividuals = () => { indCache.current.clear(); setIndItems([]); refreshNext.current = true; void go(text, prefs.live) }
   // triplestore local sans données : le dire (et proposer la démo) plutôt qu'un tableau vide muet
   const emptyLocal = source.local && !!res && res.rows.length === 0
@@ -125,7 +142,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           <VocabList combo={combo} />
         </div>
         <Button variant="primary" icon="play" type="submit" disabled={!text.trim()}>{t('q.run')}</Button>
-        <Button icon="diagram-project" disabled={!text.trim() || !an?.guided} onClick={() => { const g = an?.guided_tree ?? an?.guided; if (g) onGuided(g) }} data-testid="qs-ai">{t('qs.goGuided')}</Button>
+        <Button icon="diagram-project" disabled={!text.trim() || !an?.guided} onClick={() => void toGuided()} data-testid="qs-ai">{t('qs.goGuided')}</Button>
       </form>
       <div className="qs-opts">
         <label className="qt"><input type="checkbox" checked={prefs.live} onChange={e => setPrefs(p => ({ ...p, live: e.target.checked }))} data-testid="qs-live" />{t('qs.live')}</label>
@@ -161,7 +178,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           </div>
           <div className="qs-code">
             <div className="qcode-hd"><b>SPARQL</b><span className="grow" />
-              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => onGuided(view.guided_tree ?? view.guided!)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
+              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => toGuidedFrom(view)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
               <Button size="sm" icon="pen" onClick={() => onSparql(view.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button></div>
             <div className="qs-code-ed" data-testid="qs-sparql"><CodeEditor key={view.sparql.length + view.sparql.slice(-40)} value={view.sparql} readOnly filename="q.sparql" /></div>
           </div>

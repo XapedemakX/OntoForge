@@ -33,3 +33,5 @@ export { queryForm, forceLimit, MAX_QUERY_CHARS, type QueryForm as SparqlForm } 
 export { PredefinedRegistry, MAX_OPTIONS, type QuerySummary, type QueryForm, type FormField, type FieldInput, type RegistryOptions,
   type LoadIssue } from './registry.js'
 export { pickLabel, type Labels } from './labels.js'
+export { stepsToLogic, type LogicForm } from './logicform.js'
+export { sparqlHints, SPARQL_KEYWORDS, type SparqlHint, type SparqlHintType } from './sparqlhints.js'

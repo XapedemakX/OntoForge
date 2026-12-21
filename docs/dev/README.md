@@ -29,6 +29,7 @@ Ce manuel décrit comment OntoForge est codé : où vit chaque fonction, quelles
 | 19 | [Atelier métier](19-atelier-metier.md) | séances, glossaire, questions, scribe unique, promotion vers OWL, flux en direct, contributions, mur Data Therapy, fiche de règle, Krakie animateur et IA, exports Word et PDF, archive .krk |
 | 20 | [Atelier : déroulé, cycle de vie, pause, instantanés, demandes](20-atelier-seance-demandes.md) | statut de séance et garde d'écriture, déroulé souple, cycle de vie optionnel, instantanés, droits de l'IA, marqueur ≠, demandes des participants (L60, L61) |
 | 21 | [Atelier, écrans : séance, déroulé, demandes](21-atelier-ecrans-seance-demandes.md) | bandeaux, tiroir de séance, éditeur de déroulé, cycle de vie, panneau et volet des demandes, vue projetée |
+| 22 | [Fournisseur LLM par code](22-fournisseur-llm-code.md) | code Python d'un fournisseur lié au projet, exécution dans le serveur, approbation par empreinte, packages, drapeau (L90) |
 
 Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
@@ -55,7 +56,7 @@ Chaque chapitre existe aussi en anglais (`NN-sujet.en.md`, mêmes ancres).
 
 - Plan de chaque chapitre : rôle ; fichiers et responsabilités ; flux (schéma Mermaid) ; librairies avec version exacte et raison ; structures clés ; décisions (D-xxx) ; pièges ; « comment ajouter… ».
 - Citer le code : un chemin depuis la racine du dépôt entre backquotes, par exemple `backend/ontoforge/ratelimit.py`. Un symbole se cite `chemin::symbole` (fonction, classe ou constante de module ; `chemin::Classe.méthode` pour un membre ; `chemin::objet.membre` en TypeScript). Pas de numéros de ligne (ils bougent).
-- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 21 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
+- Contrôle automatique : `backend/tests/test_dev_docs.py` vérifie que chaque chemin cité existe, que chaque `chemin::symbole` existe dans le fichier, que les titres et ancres `{#id}` sont identiques en fr et en, que les liens internes sont valides, que les 22 chapitres existent et qu'aucun renvoi à un fichier du dossier des audits de sécurité ni aucun secret n'apparaît. Les blocs de code ne sont pas contrôlés.
 - Exemples : un chemin ou symbole qui n'existe pas encore (fichier à créer, nom hypothétique) se préfixe par `exemple:` dans les backquotes (`exemple:frontend/src/screens/Nouveau.tsx`) ; les motifs contenant `<n>`, `*`, `…`, `{x}` ou une espace ne sont pas contrôlés non plus.
 - Ancres : chaque titre de niveau 1 ou 2 porte une ancre `{#id}` ; l'ancre ne se traduit pas. Les liens internes visent ces ancres (`02-communication-front-back.md#if-match`).
 - Ce qui n'est pas vérifié est marqué `À CONFIRMER` et listé au §5 [Points ouverts](#points-ouverts) ; une API externe non confirmée dans le code est marquée `À VÉRIFIER`.

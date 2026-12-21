@@ -2,9 +2,30 @@
 
 QGI (query graph interface, nom de travail, décision D-L70-01 À CONFIRMER) est la vue « Requêtes » d'OntoForge rendue indépendante : barre libre en langage naturel avec autocomplétion et résultats en direct, phrase guidée (ET / OU / NON, conditions liées), éditeur SPARQL libre, requêtes prédéfinies, bibliothèque de requêtes ; il produit un arbre de requête et du SPARQL. La traduction vers Cypher et Curiosity n'est pas une fonction du composant : elle reste dans OntoForge (décision de Jerem, 2026-12-15, [périmètre](#perimetre)). OntoForge reste le premier client et garde **une seule source** : le composant extrait remplacera l'écran actuel, il ne s'y ajoutera pas.
 
-Statut : L70 a posé le cadrage ; L71 a rendu la référence Python pilotée par le seul vocabulaire JSON (`backend/ontoforge/queries/vocabulary.py`, `backend/ontoforge/queries/guided.py`) et ajouté au contrat les requêtes prédéfinies et les endpoints configurables ; **L72 a livré le cœur TypeScript** (`qgi/packages/core`, [section dédiée](#coeur-ts)), qui rejoue toutes les fixtures au caractère près. L'implémentation de référence reste `backend/ontoforge/queries/` (chapitre [09 du manuel](../dev/09-requetes.md)) : elle fait foi en cas d'écart. Les écrans d'OntoForge (`frontend/src/screens/queries/`) ne consomment pas encore le paquet (lot ultérieur). Les contrats sont dans `qgi/contracts/`, le jeu de tests communs dans `qgi/fixtures/`, l'inventaire de ce qu'il faut couper dans [COUPLAGE.md](COUPLAGE.md).
+Statut au 20/12/2026 (détail : [État d'avancement](#avancement)) : L70 a posé le cadrage ; L71 a rendu la référence Python pilotée par le seul vocabulaire JSON (`backend/ontoforge/queries/vocabulary.py`, `backend/ontoforge/queries/guided.py`) et ajouté au contrat les requêtes prédéfinies et les endpoints configurables ; **L72 a livré le cœur TypeScript** (`qgi/packages/core`, [section dédiée](#coeur-ts)), qui rejoue toutes les fixtures au caractère près ; L74 et L75 ont ajouté chez OntoForge les requêtes prédéfinies, les endpoints nommés et les individus chargés à la demande (contrats 0.3.0) ; **L83 et L84 ont livré le composant web `<qgi-view>`** (`qgi/packages/ui`, [section dédiée](#composant-l83)), construit sur le cœur, avec sa page de démonstration autonome (contrat 0.4.0 en L84). L'implémentation de référence reste `backend/ontoforge/queries/` (chapitre [09 du manuel](../dev/09-requetes.md)) : elle fait foi en cas d'écart. Les écrans d'OntoForge (`frontend/src/screens/queries/`) ne consomment encore ni le cœur ni le composant : leur migration est une décision séparée (D-L83-01). Les contrats sont dans `qgi/contracts/`, le jeu de tests communs dans `qgi/fixtures/`, l'inventaire de ce qu'il faut couper dans [COUPLAGE.md](COUPLAGE.md).
 
 Sources lues : `backend/ontoforge/api/queries.py`, `backend/ontoforge/queries/search.py`, `backend/ontoforge/queries/builder.py`, `backend/ontoforge/queries/endpoint.py`, `backend/ontoforge/queries/translate.py`, `backend/ontoforge/ratelimit.py`, `backend/ontoforge/collab/routes.py`, `frontend/src/screens/queries/index.tsx`, `frontend/src/lib/vocabComplete.ts`, `frontend/src/lib/http.ts`, `frontend/src/CodeEditor.tsx`.
+
+## État d'avancement {#avancement}
+
+Relevé au 20/12/2026, vérifié contre le code, les contrats (`qgi/contracts/constants.json` : `contract_version` 0.4.0), les fixtures (`qgi/fixtures/manifest.json`) et `cd qgi && npm test` (cœur : 290 tests ; composant : 106 tests ; aucun `todo`).
+
+| Étape | Lot | État | Contenu et preuve |
+|---|---|---|---|
+| Cadrage, contrats 0.1.0, fixtures | L70 | fait | schémas JSON, jeu de tests communs généré par `qgi/tools/export_fixtures.py`, test de péremption `backend/tests/test_l70_qgi.py` |
+| Référence Python pilotée par le vocabulaire | L71 | fait | `backend/ontoforge/queries/vocabulary.py`, `guided.py`, `predefined.py` ; contrats 0.2.0 (requêtes prédéfinies, endpoints) |
+| Cœur TypeScript `@qgi/core` 0.1.0 | L72 | fait | `qgi/packages/core`, 290 tests (277 à la livraison, 290 après L86), rejoue les fixtures au caractère près, comparé à Python par `qgi/tools/compare_ts_py.mjs` ; 90,9 Kio minifié, 32,8 Kio gzip |
+| Requêtes prédéfinies, endpoints nommés, configuration d'instance | L74 | fait (chez OntoForge) | `backend/ontoforge/queries/instance_config.py`, `named_endpoints.py`, routes de `backend/ontoforge/api/queries.py`, écran `frontend/src/screens/queries/Predefined.tsx`, contrat HTTP `qgi/contracts/host-proxy.md` ; le cœur fournit les registres et l'exécuteur depuis L72 |
+| Individus chargés à la demande | L75 | fait | contrats 0.3.0, `backend/ontoforge/queries/individuals.py`, `individuals_load.py`, cœur (`Vocabulary.withIndividuals`, `parse(…, { picks })`), fixtures `individuals.automaint.json` (22 cas) |
+| ET / OU du plus haut niveau, colonnes repliables | L76 | fait (écran d'OntoForge seulement) | `frontend/src/screens/queries/Builder.tsx`, `colsPref.ts` ; aucun changement de contrat ni de cœur : l'arbre est celui de L69 (la sortie `tree_logic` de l'analyse, ET / OU reconstruit par la barre libre, est inchangée) |
+| Devinette (prototype « Akinator ») | L77 | backend et écran d'OntoForge seulement, pas extraite dans QGI | `backend/ontoforge/queries/akinator.py`, `akinator_load.py`, `frontend/src/screens/queries/akinator/`, drapeau `ONTOFORGE_AKINATOR` (actif par défaut depuis L85) ; piste : la logique de choix est pure et portable en TypeScript, à décider après avis de Jerem (`lots/L77.md`) |
+| Export OGS | L78 | sans lien avec QGI | export Neo4j, voir le journal d'OntoForge |
+| Repli texte lisible de la recherche guidée | L86 | fait (cœur et écran) | `qgi/packages/core/src/parse.ts`, `tree.ts` : une valeur de texte devient un critère « contient » avec le texte tapé, jamais un motif d'accents ; fixtures régénérées, 0 écart TypeScript / Python ; décision D-L86-01 (À CONFIRMER) |
+| Drapeaux Devinette et Krakie unique | L85 | fait (écran d'OntoForge seulement) | actifs par défaut depuis le 20/12, coupables par `ONTOFORGE_AKINATOR=0` et `ONTOFORGE_KRAKIE_UNIQUE=0` |
+| Composant `<qgi-view>` (`qgi/packages/ui`) | L83, L84 | fait (composant), montage dans OntoForge non fait | `qgi/packages/ui` (106 tests), contrat 0.4.0 (politique d'endpoints fournie par l'hôte), recettes `tools/recette/l83_qgi_view.mjs` et `l84_qgi_view.mjs` ; le composant reste sur sa branche et l'écran d'OntoForge n'est pas migré (D-L83-01, étape 7 de l'[ordre d'extraction](COUPLAGE.md#ordre)) |
+| Serveur autonome (`qgi/packages/server`) | | à venir | aucun code ; décision D-L70-01 (paquet Python ou service Node) |
+| Mode 100 % navigateur | | à venir | triplestore WASM À VÉRIFIER |
+| Ouverture et licence | | à venir | licence non choisie, [liste de contrôle](COUPLAGE.md#avant-ouverture) ; nom du composant et du paquet À CONFIRMER (D-L70-01, D-L72-01) |
 
 ## Couches {#couches}
 
@@ -67,9 +88,9 @@ Paquet `qgi/packages/core` (nom `@qgi/core` À CONFIRMER, D-L72-01) : ESM, types
 
 | Fichier | Rôle | Port de |
 |---|---|---|
-| `qgi/packages/core/src/vocabulary.ts` | vocabulaire indexé, domaines et portées effectifs (vrai, faux, indéterminé), navigation | `backend/ontoforge/queries/vocabulary.py` |
-| `qgi/packages/core/src/parse.ts` | jetons (automate écrit à la main), correspondances, chemins, notes, arbre, reconstruction ET / OU | `backend/ontoforge/queries/search.py`, `backend/ontoforge/queries/paths.py` |
-| `qgi/packages/core/src/tree.ts` | lecture d'un arbre avec valeurs par défaut, validation et bornes, rendu SPARQL | `backend/ontoforge/queries/guided.py` |
+| `qgi/packages/core/src/vocabulary.ts` | vocabulaire indexé, domaines et portées effectifs (vrai, faux, indéterminé), navigation, individus chargés à la demande (`withIndividuals`, L75) | `backend/ontoforge/queries/vocabulary.py` |
+| `qgi/packages/core/src/parse.ts` | jetons (automate écrit à la main), correspondances, chemins, notes, arbre, reconstruction ET / OU, résolution des individus et `picks` (L75) | `backend/ontoforge/queries/search.py`, `backend/ontoforge/queries/paths.py` |
+| `qgi/packages/core/src/tree.ts` | lecture d'un arbre avec valeurs par défaut, validation et bornes, rendu SPARQL (dont `VALUES` pour `as_values`, L75) | `backend/ontoforge/queries/guided.py` |
 | `qgi/packages/core/src/text.ts` | translittération, racinisation, distance d'édition unique à plafond explicite, motifs insensibles aux accents | `backend/ontoforge/core/names.py`, `backend/ontoforge/queries/search.py` |
 | `qgi/packages/core/src/complete.ts` | autocomplétion pure | `backend/ontoforge/queries/search.py`, `frontend/src/lib/vocabComplete.ts` |
 | `qgi/packages/core/src/predefined.ts` | requêtes prédéfinies : `check`, `bind`, accolade du groupe WHERE | `backend/ontoforge/queries/predefined.py` |
@@ -93,7 +114,7 @@ flowchart LR
   C --> R[Notes à codes]
 ```
 
-Validation : `qgi/packages/core/test/conformance.test.ts` rejoue toutes les fixtures (jetons et positions UTF-16, notes par code et paramètres, arbre, arbre ET / OU, SPARQL au caractère près, requête libre par défaut, liaisons et contrôles des requêtes prédéfinies) ; `qgi/tools/compare_ts_py.mjs` compare le cœur à la référence sur des entrées générées (phrases perturbées, arbres modifiés, liaisons, contrôles) ; `qgi/tools/check_ts_sparql.py` exécute le SPARQL produit par le cœur sur automaint et compare les comptes.
+Validation (290 tests, `cd qgi && npm test`) : `qgi/packages/core/test/conformance.test.ts` rejoue toutes les fixtures (jetons et positions UTF-16, notes par code et paramètres, arbre, arbre ET / OU, SPARQL au caractère près, requête libre par défaut, liaisons et contrôles des requêtes prédéfinies, individus chargés à la demande) ; `qgi/tools/compare_ts_py.mjs` compare le cœur à la référence sur des entrées générées (phrases perturbées, arbres modifiés, liaisons, contrôles) ; `qgi/tools/check_ts_sparql.py` exécute le SPARQL produit par le cœur sur automaint et compare les comptes.
 
 ### Intégration minimale {#integration}
 
@@ -107,12 +128,29 @@ Exemples complets : `qgi/packages/core/README.md`, section « Intégration minim
 
 ### Composant web {#composant}
 
-`qgi-ui` expose un élément personnalisé `<qgi-view>` (nom à confirmer ; un élément personnalisé doit contenir un tiret). Rendu dans un Shadow DOM ouvert, React 18 empaqueté dans un premier temps (code actuel), Preact ou Lit possibles ensuite sans changer le contrat.
+`qgi-ui` expose un élément personnalisé `<qgi-view>` (nom à confirmer ; un élément personnalisé doit contenir un tiret). **Livré en L83 et complété en L84** (section [Composant web livré](#composant-l83)). Choix de conception : Shadow DOM ouvert, React 18 empaqueté dans un premier temps (celui de l'écran actuel), Preact ou Lit possibles ensuite sans changer le contrat.
 
 - Entrées : attribut `config` (JSON conforme à `config.schema.json`) ou propriété `.config` ; adaptateurs enregistrés par l'hôte sous un nom (`qgi/contracts/adapters.md`).
 - Sorties : événements `qgi-*` (`events.schema.json`), `bubbles` et `composed`.
 - Thème : variables CSS publiques `--qgi-*` posées sur l'élément ; `config.theme.scheme` clair, sombre ou automatique.
 - Icônes : SVG embarqués. Les polices d'icônes posées sur le document (Font Awesome aujourd'hui, `frontend/src/kit/index.tsx::Icon`) ne traversent pas le Shadow DOM.
+
+### Composant web livré (L83) {#composant-l83}
+
+Paquet `qgi/packages/ui` (nom `@qgi/ui` À CONFIRMER, D-L83-01) : un module ES unique (`dist/qgi-view.js`, React 18 et le cœur empaquetés), mode d'emploi dans `qgi/packages/ui/README.md`. Il ne réimplémente aucune règle : analyse, arbre, SPARQL, autocomplétion, requêtes prédéfinies, endpoints et exécuteur viennent de `@qgi/core` ; l'édition guidée (`qgi/packages/ui/src/guided.ts`) ne fait que déplacer des nœuds de l'arbre du contrat.
+
+| Point | État en L83 |
+|---|---|
+| Modes | barre libre, recherche guidée (ET / OU à chaque jointure, groupes, NON, conditions liées, colonnes repliables), SPARQL libre réduit (zone de texte) |
+| Individus (L75) | chargés par l'adaptateur `VocabularyProvider.individuals`, relance unique, choix d'un individu ambigu |
+| Requêtes prédéfinies, endpoints | `PredefinedRegistry`, `EndpointRegistry`, `SparqlHttpExecutor` du cœur ; endpoint `host` confié à l'exécuteur enregistré sous son `provider` |
+| Contrats | configuration validée par `config.schema.json`, événements conformes à `events.schema.json` (vérifiés en test et en recette) |
+| Thème, i18n, accessibilité | liste fermée de variables `--qgi-*`, clair / sombre / auto ; catalogues fr / en `qgi.*` ; clavier, ARIA, cibles de 44 px, mouvement réduit |
+| Sécurité | aucun HTML injecté, aucune évaluation dynamique, CSP stricte possible (feuille construite), lecture seule avant tout appel |
+| Taille | 369,3 Kio minifiés, 116,8 Kio gzip (dont React 137,7 Kio et le cœur 138,9 Kio minifiés) ; L84 : complet 742,5 Kio (237,5 gzip), léger 415,8 Kio (130,2 gzip), découpé 415,0 + 325,1 Kio à la demande (D-L84-01 À CONFIRMER) |
+| Non livré | L84 a ajouté bibliothèque, sorties de l'hôte, aperçu en graphe, éditeur SPARQL CodeMirror, valeurs proposées et corrections des revues mobile et sécurité ; restent l'assistant et le montage dans OntoForge (plus tard, décision de Jerem du 20/12) |
+
+Validation : `qgi/packages/ui/test/` (47 tests, dont l'aller-retour des 17 arbres L69 au caractère près) ; recette `tools/recette/l83_qgi_view.mjs` sur la page de démonstration (`qgi/packages/ui/demo/`, exécuteur simulé à partir des fixtures).
 
 ### Adaptateurs {#adaptateurs}
 
@@ -207,6 +245,9 @@ Vocabulaire statique (fichier JSON), exécution par un triplestore compilé en W
 | `contract_version` des contrats | semver indépendant du paquet : majeure = champ retiré, renommé ou sens changé ; mineure = champ facultatif ajouté ; correctif = description ou exemple |
 | Compatibilité | un composant accepte tout document de même majeure ; il refuse une majeure inconnue avec une erreur `invalid-query` explicite |
 | Fixtures | régénérées dans le même commit que le changement de comportement ; un diff de fixture est relu comme du code |
+| Historique des contrats | 0.2.0 (L71) ; 0.3.0 (L75 : individus, champs facultatifs) ; 0.4.0 (L84, SEC-L83-01 : `endpoint_policy` retirée de la configuration du composant et déplacée dans `$defs`, fournie par l'hôte par l'adaptateur `endpointPolicy`). Champ retiré d'un document de configuration : rupture limitée à une configuration qui le portait (refusée avec le chemin `/endpoint_policy`), tout autre document 0.2.0 ou 0.3.0 reste lu ; mineure faute de v1 publiée (`0.x`) |
+
+Versions actuelles : contrats `0.4.0` (`qgi/contracts/constants.json`), paquets `@qgi/core` `0.1.0` (`qgi/packages/core/package.json`) et `@qgi/ui` `0.1.0` (`qgi/packages/ui/package.json`) ; `qgi-server` : `0.0.0`, sans code.
 
 `contract_version` est accepté (et ignoré) par `backend/ontoforge/queries/guided.py::GuidedQuery` (réexporté par `builder.py`), qui ignore les champs inconnus : une requête versionnée produit le même SPARQL (`backend/tests/test_l70_qgi.py::test_backend_accepts_a_versioned_tree_unchanged`).
 
@@ -250,7 +291,10 @@ Tests : `backend/tests/test_l71_predefined_queries.py` (schéma, documents refus
 | Menace | Parade dans le contrat | Parade côté serveur (obligatoire) |
 |---|---|---|
 | Secret exposé dans la page | aucun champ de secret ; en-têtes `Authorization`, `Cookie`, `X-Api-Key`… refusés ; identifiants dans l'URL refusés ; `auth_ref` n'est qu'un NOM | le proxy résout le nom en secret, côté serveur seulement |
-| URL choisie par l'utilisateur final | pas de saisie d'URL, sauf option d'administration `endpoint_policy.user_urls` | liste blanche `endpoint_policy.allowed_hosts` appliquée à chaque appel |
+| URL choisie par l'utilisateur final | pas de saisie d'URL, sauf option d'administration `user_urls` de la politique de l'hôte | liste blanche `allowed_hosts` appliquée à chaque appel |
+| Un mot nu suivi d'un point cachait `SERVICE` (SEC-L84-01), marques invisibles et libellés non filtrés dans le graphe, les valeurs, la bibliothèque et les sorties de l'hôte (SEC-L84-02), jeton envoyé sur un endpoint non `https:` (SEC-L84-03) | 0.4.0 : `scan` ne garde plus `.` dans un mot nu ; `safeText` partout et filtre étendu ; le cœur refuse `auth_ref` hors `https:` ; l'`AuthProvider` contrôle aussi le schéma de `ctx.origin` | `protocol.ts`, `results.ts`, `endpoints.ts` |
+| Liste blanche déclarée par la configuration elle-même (SEC-L83-01) | 0.4.0 : la politique vient de l'hôte (adaptateur `endpointPolicy`), une configuration qui porte `endpoint_policy` est refusée ; l'`AuthProvider` contrôle `ctx.origin` | configuration d'instance du serveur (`$defs/endpoint_policy`) |
+| Requête fédérée ou jeu de données par IRI (SEC-L83-03) | `SERVICE`, `FROM`, `FROM NAMED`, échappements `\u` hors chaîne refusés par `queryForm` du cœur | `SERVICE` refusé (403) par `localstore/runner.py::guard` |
 | SSRF | adresses internes littérales refusées (localhost, 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, IPv6 entre crochets, métadonnées cloud) | contrôle après résolution DNS, redirections comprises (OntoForge : `backend/ontoforge/netguard.py`) ; `deny_private_networks` non désactivable en v1 |
 | CORS | le composant n'appelle pas un endpoint tiers directement | le proxy de l'hôte est la seule origine de `connect-src` |
 | Mise à jour SPARQL | `read_only` constant | revalidation de la forme (SELECT, ASK) et des bornes même si le composant l'a fait (`backend/ontoforge/queries/endpoint.py::query_form`) |
@@ -353,7 +397,8 @@ sequenceDiagram
 | Quoi | individus de la classe ET de ses sous-classes ; libellés : `rdfs:label`, `skos:prefLabel`, `skos:altLabel`, attributs textuels « nom » de la classe |
 | Rapprochement | clé = ASCII, minuscules, suites de lettres et chiffres (« Mann-Filter » = « mann filter », « Citroen » = « Citroën ») ; égalité de clé, jamais de proximité |
 | Seuil | classe au plus `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` individus (20 000 par défaut, borné de 100 à 200 000) : chargement complet par pages de 1 000 ; au-delà : aucune page, recherche par préfixe par mot tapé (`LIMIT 20`, libellés les plus courts d'abord), mots déjà cherchés mémorisés (`looked_up`) |
-| Hybride | mot sans individu connu, ou mélange connu / inconnu : repli sur la regex actuelle, inchangé |
+| Hybride | mot sans individu connu : repli sur la regex actuelle, inchangé. **Mélange connu / inconnu (L87, D-L86-01 A, révise D-L75-01)** : les connues sont lues en individus exacts, seules les inconnues restent en texte ; un groupe OU de la variable (critère `in_values` sur les IRI connues OU un « contient » avec `fold` par mot inconnu), sans changer le contrat ; SPARQL : `FILTER(?v IN (…) \|\| EXISTS { … REGEX(…) })`. Inchangés : homonymes non tranchés, repli texte pour tout, source lente, seuil de chargement (mot pas encore cherché : chargé d'abord) |
+| Affichage du repli (L86) | une seule valeur de texte : critère « contient » (ou « égal à ») avec le texte tapé et `fold`, qui rend la même REGEX ; l'écran guidé n'affiche donc jamais le motif d'accents |
 | Ambiguïté | deux individus de même clé dans la classe : jamais devinée ; note `ambiguous_individual`, `individual_choices` (candidats), repli par texte ; l'écran propose le choix, renvoyé en `picks` (clé du mot, IRI) ; un choix hors candidats ne tranche rien |
 | SPARQL | filtre `in_values` avec `as_values` : `VALUES ?var { … }` dans le groupe de la variable ; dans l'arbre ET / OU, le même filtre redevient une expression ; IRI validées par `_Terms.iri` (aucun libellé n'entre dans le SPARQL) |
 | Cache | mémoire du serveur, borné (64 ensembles, 300 000 individus), clé (compte, projet, source, classe), durée de vie 15 min (ensemble vide : 30 s), signature du triplestore local ; détruit à la déconnexion, à la suppression du projet, ou par « Rafraîchir individus » (`refresh_individuals`, `refresh`) |
@@ -364,22 +409,32 @@ Contrat (0.3.0) : `vocabulary.schema.json` (`individuals`), `analysis.schema.jso
 
 Tests : `backend/tests/test_l75_individuals.py`, `frontend/tests/l75_individuals.test.mjs`, `qgi/packages/core/test/conformance.test.ts` et `property.test.ts`, recette `tools/recette/l75_individus.mjs`.
 
+## Confort de l'écran (L76) et Devinette (L77) {#l76-l77}
+
+Deux lots touchent l'écran Requêtes d'OntoForge sans toucher au contrat ni au cœur : les fixtures, `qgi/tools/compare_ts_py.mjs` et la référence Python n'ont pas changé pour eux.
+
+- **L76** (`lots/L76.md`, D-L76-01) : boutons « ET » / « OU » du plus haut niveau de la phrase guidée (`frontend/src/screens/queries/Builder.tsx`) ; zone « Colonnes, tri et limite » repliable, état mémorisé dans le navigateur (`frontend/src/screens/queries/colsPref.ts`, clé `ontoforge.q.cols.open.v1`) ; style du menu. L'arbre produit est celui de L69 (ET / OU à chaque jointure), donc déjà couvert par `query-tree.schema.json`.
+- **L77** (`lots/L77.md`, D-L77-01) : onglet « Devinette », active par défaut depuis L85 (coupable par `ONTOFORGE_AKINATOR=0`). La logique de choix (`backend/ontoforge/queries/akinator.py`) est pure ; elle n'est pas extraite dans QGI et n'a de sens dans le composant que si l'hôte fournit une table de candidats (vocabulaire et individus). Piste, à décider après avis de Jerem.
+
+L83 a livré `<qgi-view>` sans migrer l'écran d'OntoForge : ces éléments restent dans l'écran, en double avec le composant ([COUPLAGE.md](COUPLAGE.md#ecran)).
+
 ## Librairies {#librairies}
 
 Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.txt` (licences : [COUPLAGE.md](COUPLAGE.md#licences)).
 
 | Librairie | Version | Couche | Pourquoi |
 |---|---|---|---|
-| react, react-dom | 18.3.1 | qgi-ui | code actuel de l'écran ; Preact ou Lit possibles plus tard |
-| @codemirror/* | 6.x (view 6.43.14, state 6.7.6, autocomplete 6.20.4) | qgi-ui | éditeur SPARQL libre, coloration Cypher, autocomplétion |
-| cytoscape | 3.30.2 | qgi-ui | aperçu en graphe des résultats |
+| react, react-dom | 18.3.1 | qgi-ui | empaquetés dans `<qgi-view>` (L83) ; Preact ou Lit possibles plus tard |
+| @codemirror/* | 6.x (view 6.43.14, state 6.7.6, autocomplete 6.20.4) | écran d'OntoForge | éditeur SPARQL libre, coloration Cypher, autocomplétion ; non embarqué dans `<qgi-view>` en v1 (poids) |
+| cytoscape | 3.30.2 | écran d'OntoForge | aperçu en graphe des résultats ; non embarqué dans `<qgi-view>` en v1 |
 | rdflib | 7.1.1 | qgi-server | analyse et algèbre SPARQL pour la traduction et la lecture seule |
 | pyoxigraph | 0.5.13 | qgi-server | triplestore local (tests, démonstration côté serveur) |
 | fastapi | 0.133.0 | qgi-server | routes |
 | jsonschema | 4.26.0 (extra `dev` de `backend/pyproject.toml`, L71) | tests | validation des contrats ; références entre schémas par `referencing` |
 | typescript | 5.6.3 (développement, `qgi/packages/core/package.json`) | qgi-core | compilation et types ; même version que `frontend/package.json` |
-| esbuild | 0.21.5 (développement) | qgi-core | mesure de la taille empaquetée (`npm run size`) ; même version que celle du front |
-| @types/node | 22.20.8 (développement) | qgi-core | types des tests (`node:test`) |
+| esbuild | 0.21.5 (développement) | qgi-core, qgi-ui | mesure de la taille empaquetée (`npm run size`), bundle `dist/qgi-view.js` ; même version que celle du front |
+| @types/node | 22.20.8 (développement) | qgi-core, qgi-ui | types des tests (`node:test`) |
+| @types/react, @types/react-dom | 18.3.12, 18.3.1 (développement) | qgi-ui | types de React ; mêmes versions que `frontend/package.json` |
 
 ## Décisions {#decisions}
 
@@ -387,7 +442,14 @@ Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.
 - D-L71-01 (À CONFIRMER) : vocabulaire étendu (domaines et portées effectifs, types par classe), notes à codes, positions UTF-16, contrat 0.2.0, requêtes prédéfinies et endpoints.
 - D-L72-01 (À CONFIRMER) : nom du paquet `@qgi/core`, alignement écran / serveur (plafond de distance 2 ou 3, mots « mes » / « mon »), ce que le cœur retient, validateur de schémas interprété plutôt qu'ajv.
 - D-L74-01 (À CONFIRMER) : fichier de configuration d'instance, endpoints nommés en liste blanche, SSRF strict, `auth_ref` par variable d'environnement.
+- D-L87-01 (CONFIRMÉ sur le principe) : valeurs mixtes = connues en individus exacts + inconnues en texte (révise D-L75-01), groupe OU sans changement de contrat.
 - D-L75-01 (À CONFIRMER) : individus chargés à la demande guidés par la portée de la relation, seuil de 20 000, stratégie hybride (repli sur la regex), ambiguïtés non devinées, contrat 0.3.0.
+- D-L76-01 (confirmée par Jerem le 19/12) : confort des requêtes et du menu, turquoise de « Forge » pour le titre de catégorie.
+- D-L77-01 (confirmée par Jerem le 19/12) : onglet « Devinette », derrière `ONTOFORGE_AKINATOR`, Krakie comme personnage ; activée par défaut le 20/12 (décision de Jerem, L85) ; extraction dans QGI non décidée.
+- D-L83-01 (réponses de Jerem le 20/12) : composant `<qgi-view>` livré sans migration d'OntoForge ; bundle servi par chaque hôte ; composant laissé sur sa branche ; licence pas encore choisie ; migration de l'écran Requêtes plus tard ; nom du paquet `@qgi/ui` À CONFIRMER.
+- D-L84-01 (À CONFIRMER) : variante de bundle livrée par défaut (découpé recommandé).
+- D-L84-02 (confirmée sur le principe par Jerem le 20/12) : la politique d'endpoints vient de l'hôte par un adaptateur, contrat 0.4.0.
+- D-L86-01 (À CONFIRMER) : « Aller à la recherche guidée » écrit la valeur lisible, jamais un motif d'accents.
 - D-L65-01, D-L67-01, D-L68-01, D-L69-01 : comportement de la recherche libre et de la phrase guidée, repris tel quel.
 - D-018 : la traduction Curiosity reste du pseudo-code `À VÉRIFIER`.
 - D-L41-01 : messages d'erreur sans détail d'hôte, adresses sortantes filtrées.
@@ -399,7 +461,7 @@ Versions actuelles, reprises de `frontend/package.json` et `backend/constraints.
 - Positions des jetons : `start` / `end` en points de code (écrans actuels) et `start_utf16` / `end_utf16` pour JavaScript ; elles portent sur le texte normalisé NFC et tronqué à 300 caractères.
 - L'ordre des listes du vocabulaire départage certains choix (premier domaine, premier type d'un individu, autocomplétion) : un hôte qui trie son vocabulaire peut changer un résultat ambigu.
 - Les expressions régulières générées pour le repli d'accents utilisent des plages de marques combinantes ; elles doivent rester acceptées par rdflib, Oxigraph et le moteur cible (test L68 `test_every_generated_sparql_parses_in_rdflib_and_oxigraph`).
-- CodeMirror dans un Shadow DOM : passer la racine à l'éditeur (`EditorView`, option `root`) ; À VÉRIFIER au lot d'interface.
+- CodeMirror dans un Shadow DOM : passer la racine à l'éditeur (`EditorView`, option `root`) ; en L84 l'éditeur CodeMirror du composant tourne dans le Shadow DOM (`view.root`, `qgi/packages/ui/src/editor/sparql.ts`) ; zone de texte dans le bundle léger.
 - Le mode 100 % navigateur n'a ni droits ni plafond de débit : jamais de données réelles.
 - Cœur TypeScript : Node suit une version d'Unicode plus récente que Python (17 contre 15.1) ; un caractère attribué entre les deux est une lettre côté TypeScript seulement. JSON.parse ne distingue pas `1.0` de `1` : un nombre écrit `1.0` dans un arbre devient `1` dans le SPARQL du cœur.
 - Le cœur reproduit aussi les défauts de la référence (un mot non latin rapproché d'un libellé non latin quelconque, par exemple) : ils sont consignés dans `journal/L72/defauts.md` et se corrigent d'abord en Python, puis dans les fixtures et le cœur.

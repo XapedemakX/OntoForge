@@ -68,6 +68,9 @@ def _patch_provider(cur: Optional[ProviderConfig], patch: dict[str, Any], taken:
     d["key_unreadable"] = bool(cur and cur.key_unreadable and d["api_key"] == cur.api_key)
     if isinstance(d.get("base_url"), str):
         d["base_url"] = d["base_url"].strip() or None
+    if d.get("kind") == "custom_code":   # L90 : un fournisseur par code appartient à un projet (/api/admin/llm-custom)
+        raise HTTPException(status_code=422, detail="Un fournisseur par code se crée dans un projet (Paramètres > LLM > Fournisseurs par code), "
+                                                    "pas dans les fournisseurs de l'instance.")
     try:
         p = ProviderConfig.model_validate(d)
     except ValidationError as exc:

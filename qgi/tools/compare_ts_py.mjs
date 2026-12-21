@@ -272,6 +272,41 @@ export async function compareCheck(py, n, seed, vocab) {
   return diffs
 }
 
+/** L84 (SEC-L83-03) : contrôle de forme du cœur (queryForm) contre celui du triplestore local d'OntoForge (localstore/runner.py::guard) :
+ * même refus de SERVICE (403 / read-only, même message en tête), mêmes mises à jour refusées, mêmes requêtes acceptées. Écarts
+ * attendus : FROM / FROM NAMED et échappements \u hors chaîne, refusés par le cœur (il ne sait pas où part la requête), acceptés ou
+ * décodés par le triplestore local, qui n'a pas d'accès réseau. */
+export const GUARD_VECTORS = [
+  'SELECT * WHERE { ?s ?p ?o }', 'ASK { ?s ?p ?o }', 'SELECT ?service WHERE { ?service ?p ?o }', 'SELECT * WHERE { ?s ?p "SERVICE FROM" }',
+  'SELECT * WHERE { SERVICE <http://169.254.169.254/latest/meta-data/> { ?s ?p ?o } }', 'SELECT * WHERE { SERVICE SILENT <https://x.invalid/s> { ?s ?p ?o } }',
+  'select * where { service <https://x.invalid/s> { ?s ?p ?o } }', 'INSERT DATA { <urn:a> <urn:b> <urn:c> }', 'SELECT * WHERE { ?s ?p ?o } ; DROP ALL',
+  'SELECT * FROM <https://x.invalid/g> WHERE { ?s ?p ?o }', 'SELECT * FROM NAMED <https://x.invalid/g> WHERE { GRAPH ?g { ?s ?p ?o } }',
+  'SELECT * WHERE {?s ?p ?o} \\u0049NSERT DATA {}', 'SELECT * WHERE { ?s ?p "caf\\u00e9" }',
+  'SELECT * WHERE { ?s ?p true.SERVICE <http://e.example/> { ?a ?b ?c } }', 'SELECT * WHERE { ?s ?p false.SERVICE SILENT <http://e.example/> { ?a ?b ?c } }',
+]
+const EXPECTED_GUARD = (q) => (/\bFROM\b/.test(q.replace(/"[^"]*"/g, '')) ? 'FROM : refusé par le cœur, accepté par le triplestore local (sans réseau)'
+  : /\\u0049/.test(q) ? 'échappement \\u hors chaîne : refusé par le cœur (invalid-query), refusé autrement par la référence' : undefined)
+
+export async function compareGuard(py) {
+  const diffs = []
+  for (const q of GUARD_VECTORS) {
+    const p = await py.call({ op: 'guard', sparql: q })
+    let t
+    try { t = { form: core.queryForm(q) } } catch (e) { t = { code: e.code, error: e.message } }
+    const pyOk = typeof p.form === 'string'
+    const tsOk = typeof t.form === 'string'
+    let same = pyOk === tsOk
+    // SERVICE : même code (403 = read-only) et même début de message
+    if (same && !pyOk && /SERVICE/i.test(q.replace(/"[^"]*"/g, '')) && !/\?service/.test(q)) {
+      same = p.status === 403 && t.code === 'read-only' && p.error.startsWith(t.error.slice(0, -1))
+    }
+    if (!same || EXPECTED_GUARD(q)) {
+      if (!same || pyOk !== tsOk) diffs.push({ kind: 'guard', sparql: q, ts: t, py: p, expected: EXPECTED_GUARD(q) })
+    }
+  }
+  return diffs
+}
+
 export async function compareUnicode(py) {
   const u = await py.call({ op: 'unicode' })
   const { isAlpha, isDecimal, isSpace, isUpper, isWordChar, isAlnum } = await import(pathToFileURL(join(QGI, 'packages/core/dist/py.js')).href)
@@ -315,10 +350,11 @@ async function main() {
     trees: await compareTrees(py, Math.ceil(n / 3), seed + 1, vocab),
     bind: await compareBind(py, vocab),
     check: await compareCheck(py, Math.ceil(n / 3), seed + 2, vocab),
+    guard: await compareGuard(py),
   }
   if (process.argv.includes('--unicode')) report.unicode = await compareUnicode(py)
   py.stop()
-  const all = [...report.sentences, ...report.individuals, ...report.trees, ...report.bind, ...report.check]
+  const all = [...report.sentences, ...report.individuals, ...report.trees, ...report.bind, ...report.check, ...report.guard]
   const total = all.filter((d) => !d.expected).length
   const known = all.length - total
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 1))

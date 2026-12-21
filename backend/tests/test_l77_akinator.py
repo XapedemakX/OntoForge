@@ -293,13 +293,17 @@ def play(c, pid, cls, target):
     raise AssertionError
 
 
-def test_feature_flag_off_by_default_and_on_in_fixture(env):
+def test_feature_flag_on_by_default_and_can_be_cut(env):
     c, pid = env
-    assert c.get("/api/features/akinator").json() == {"enabled": True}
-    os.environ["ONTOFORGE_AKINATOR"] = "0"
+    os.environ.pop("ONTOFORGE_AKINATOR", None)   # absente : active par défaut (L85, décision de Jerem le 20/12)
     try:
-        assert c.get("/api/features/akinator").json() == {"enabled": False}
-        assert post(c, pid, "VehicleModel").status_code == 404
+        assert c.get("/api/features/akinator").json() == {"enabled": True}
+        assert post(c, pid, "VehicleModel").status_code == 200
+        for v in ("0", "false", "no", "off"):
+            os.environ["ONTOFORGE_AKINATOR"] = v
+            assert c.get("/api/features/akinator").json() == {"enabled": False}, v
+            r = post(c, pid, "VehicleModel")
+            assert r.status_code == 404 and "désactivée" in r.json()["detail"], v
     finally:
         os.environ["ONTOFORGE_AKINATOR"] = "1"
 

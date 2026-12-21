@@ -25,7 +25,7 @@ from ..core.iris import RDFS, XSD, local_name
 from ..core.names import to_ascii
 from . import paths as nl   # L71 : _Graph, _shortest, _var_for, _name_prop (purs) ; plus d'import de l'assistant
 from .constants import CONSTANTS, words
-from .guided import Cond, GuidedQuery, QFilter, Root, SelectItem, Step, to_sparql
+from .guided import MAX_LOGIC_NODES, MAX_LOGIC_VALUE, Cond, GuidedQuery, QFilter, Root, SelectItem, Step, _textish, to_sparql
 from .vocabulary import Vocabulary, individual_key
 
 _A = CONSTANTS["analysis"]
@@ -120,18 +120,51 @@ def accent_regex(text: str) -> str:
         if u.startswith("\x00"):
             out.append(u[1:])
         elif u == " ":
-            if out and out[-1] != "\\s+":
-                out.append("\\s+")
+            if out and out[-1] != _SEP_SPACE:
+                out.append(_SEP_SPACE)
         elif u == ".":
-            out.append(".")
+            out.append(_SEP_ANY)
         else:
             out.append(_cls(u))
         k += 1
-    while out and out[-1] in ("\\s+", "."):
+    while out and out[-1] in (_SEP_SPACE, _SEP_ANY):
         out.pop()
-    while out and out[0] in ("\\s+", "."):
+    while out and out[0] in (_SEP_SPACE, _SEP_ANY):
         out.pop(0)
-    return "".join(out) if any(x not in ("\\s+", ".") for x in out) else ""
+    if not out:
+        return ""
+    return _merge_separators(out, "".join(dict.fromkeys(u[1:] for u in units if u.startswith("\x00"))))
+
+
+# L89 (SEC-L87-01) : marqueurs internes des séparateurs (jamais émis tels quels)
+_SEP_SPACE, _SEP_ANY = "\x01", "\x02"
+_NOT_WORD = "0-9A-Za-z\u00c0-\u024f\u0300-\u036f"
+
+
+def _merge_separators(out: list[str], foreign: str) -> str:
+    """L89 (SEC-L87-01, D-L89-01) : une suite de séparateurs devient UN SEUL élément. Que des espaces : `\\s+`. Que des « . » : « . »
+    répétés (largeur fixe, sans ambiguïté). Mélange : une classe de « non-lettres » `{n,}` (n = nombre d'éléments tapés), jamais
+    `\\s+.\\s+` dont les parties se recouvrent. La classe exclut les lettres et chiffres ASCII, les lettres accentuées et marques
+    combinantes, et les lettres non latines tapées : elle ne recouvre donc jamais l'élément suivant (un `.{n,}` seul le ferait)."""
+    parts: list[str] = []
+    i = 0
+    while i < len(out):
+        if out[i] not in (_SEP_SPACE, _SEP_ANY):
+            parts.append(out[i])
+            i += 1
+            continue
+        j = i
+        while j < len(out) and out[j] in (_SEP_SPACE, _SEP_ANY):
+            j += 1
+        run = out[i:j]
+        if all(x == _SEP_SPACE for x in run):
+            parts.append("\\s+")
+        elif all(x == _SEP_ANY for x in run):
+            parts.append("." * len(run))
+        else:
+            parts.append("[^" + _NOT_WORD + foreign + "]{" + str(len(run)) + ",}")
+        i = j
+    return "".join(parts)
 
 
 def _cls(ch: str) -> str:
@@ -413,6 +446,7 @@ class Analysis:
         self.notes: list[str] = []
         self.text = ""
         self.widened = False   # R6 : une partie de la phrase n'est pas prise en compte : le résultat peut être plus large
+        self.mixed: dict[str, Cond] = {}   # L87 : variable -> groupe racine des valeurs mixtes (individus connus OU texte des inconnues)
         self.alts: list[tuple[QFilter, list[str], bool]] = []   # L69 : filtre « l'une des valeurs » -> (valeurs tapées, exact)
         self.msg_lang = "fr"
         self.wanted: list[dict[str, Any]] = []     # L75 : {class, terms} dont des individus chargés lèveraient un repli REGEX
@@ -582,8 +616,8 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     groups = []   # « customers owning … », « véhicules mis en … » : un verbe, pas une valeur
                 if groups:
                     texts = [_group_value(toks, gr)[1] for gr in groups]
-                    if not _individual_filter(a, sg, filters, toks, groups, last_used, v, e.iri, texts, picks):  # type: ignore[arg-type]
-                        _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), texts)  # type: ignore[arg-type]
+                    if not _individual_filter(a, sg, filters, toks, groups, last_used, v, e.iri, texts, picks, nl._name_prop(sg, e.iri), not neg):  # type: ignore[arg-type]
+                        _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), texts, onto=sg)  # type: ignore[arg-type]
                     if conn_and and len(groups) > 1:
                         a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
@@ -664,11 +698,12 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     if all(iri for iri, _ in vals):
                         filters.append(QFilter(var=nv, kind="in_values", values=[iri for iri, _ in vals], is_iri=True))
                         _mark_values(toks, groups, last_used)
-                    elif _individual_filter(a, sg, filters, toks, groups, last_used, nv, target_c, [txt for _, txt in vals], picks):
-                        pass   # L75 : valeurs reconnues comme individus de la portée (VALUES), plus d'expression régulière
+                    elif _individual_filter(a, sg, filters, toks, groups, last_used, nv, target_c, [txt for _, txt in vals], picks,
+                                            nl._name_prop(sg, target_c) if target_c else RDFS + "label", not neg):
+                        pass   # L75 : valeurs reconnues comme individus de la portée (VALUES) ; L87 : mixte = connues exactes OU inconnues en texte
                     else:
                         prop = nl._name_prop(sg, target_c) if target_c else RDFS + "label"
-                        _text_filter(a, M, filters, toks, groups, last_used, nv, prop, [txt for _, txt in vals])
+                        _text_filter(a, M, filters, toks, groups, last_used, nv, prop, [txt for _, txt in vals], onto=sg)
                     if conn_and and len(groups) > 1:
                         a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
@@ -742,7 +777,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
             elif nj < len(toks) and toks[nj].kind == "quoted" and toks[nj].key:
                 # R4/R8 : textes entre guillemets (un ou plusieurs, « or » entre eux) : même repli que les mots nus ; « = » : valeur entière
                 groups, conn_and, last_used = _value_groups(toks, g, start=nj)
-                _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups], exact=op == "eq")
+                _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups], exact=op == "eq", onto=sg)
                 if conn_and and len(groups) > 1:
                     a.note("and_read_as_or")
                 for x in used:
@@ -771,7 +806,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                         consumed.add(x)
             elif vk == "text" and _value_groups(toks, g)[0]:
                 groups, conn_and, last_used = _value_groups(toks, g)
-                _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups])
+                _text_filter(a, M, filters, toks, groups, last_used, v, p, [_group_value(toks, gr)[1] for gr in groups], onto=sg)
                 mark(g, "filter")
                 if conn_and and len(groups) > 1:
                     a.note("and_read_as_or")
@@ -814,10 +849,13 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
         if t.kind == "quoted" and t.use is None and t.key:
             v, c = placed[-1] if placed[-1][1] else placed[0]
             prop = nl._name_prop(sg, c) if c else RDFS + "label"
-            pat = accent_regex(t.key)
-            if pat:
-                exact = i > 0 and toks[i - 1].kind == "op" and toks[i - 1].key == "="   # « brand = "Renault" » : valeur entière
-                filters.append(QFilter(var=v, kind="regex", property_iri=prop, value=f"^{pat}$" if exact else pat))
+            exact = i > 0 and toks[i - 1].kind == "op" and toks[i - 1].key == "="   # « brand = "Renault" » : valeur entière
+            key = _clip_value(a, t.key, exact)   # L89 : bornée dès l'analyse (SEC-L87-04)
+            pat = accent_regex(key) if key is not None else ""
+            if key is None:
+                pass   # « égal à » d'une valeur trop longue : refusée, note déjà posée
+            elif pat:
+                filters.append(_text_value_filter(sg, v, prop, key, pat, exact))
                 t.use = "filter"
                 if exact:
                     toks[i - 1].use = "filter"
@@ -829,7 +867,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
             a.note("number_without_attribute", number=t.text)
     if select:
         select = [SelectItem(var=v) for v, _ in placed if v not in {s.to_var for s in steps if s.negated}] + select
-    a.guided = GuidedQuery(root=root, steps=steps, filters=filters, select=select, limit=limit)
+    a.guided = GuidedQuery(root=root, steps=steps, filters=filters, select=select, limit=limit, logic=a.mixed)
     a.sparql = to_sparql(a.guided, sg, sg.prefixes)
     _finish(a, toks, M)
     return a
@@ -939,9 +977,41 @@ def _surface_choice(toks: list[_Tok], i: int, cands: list, onto: Vocabulary) -> 
     return None
 
 
+def _text_value_filter(onto: Optional[Vocabulary], var: str, prop: str, text: str, pat: str, exact: bool) -> QFilter:
+    """L86 : filtre d'UNE valeur de texte. « contient » (ou « égal à » si `exact`) avec repli de casse et d'accents (`fold`) et le texte
+    tapé : l'éditeur guidé l'affiche tel quel, et ``guided._folded`` en tire le MÊME REGEX (même motif `accent_regex`, même drapeau)
+    que l'ancien filtre `regex`. Si la propriété n'est pas textuelle (``guided._textish``), ``_folded`` ne s'appliquerait pas et la
+    requête changerait : on garde alors le filtre `regex` d'avant, inchangé."""
+    cand = QFilter(var=var, kind="equals" if exact else "text_contains", property_iri=prop, value=text, fold=True)
+    if onto is not None and _textish(cand, [text], onto):
+        return cand
+    return QFilter(var=var, kind="regex", property_iri=prop, value=f"^{pat}$" if exact else pat)
+
+
+def _clip_value(a: "Analysis", tx: str, exact: bool = False) -> Optional[str]:
+    """L89 (SEC-L87-04, D-L89-04) : même borne que `validate_structure` (`MAX_LOGIC_VALUE`) dès l'analyse, pour que « Reprendre en phrase
+    guidée » ne reconstruise jamais un critère que l'arbre refuse. « contient » : tronqué (le résultat ne peut qu'être plus large : note
+    `result_widened` + `widened`) ; « égal à » : None (une valeur tronquée changerait le sens), jamais d'erreur."""
+    if len(tx) <= MAX_LOGIC_VALUE:
+        return tx
+    terms = [tx[:30]]
+    if not any(n["code"] == "result_widened" and n["params"].get("terms") == terms for n in a.notes_detail):
+        a.note("result_widened", terms=terms)
+    a.widened = True
+    return None if exact else tx[:MAX_LOGIC_VALUE]
+
+
 def _text_filter(a: "Analysis", M: dict, filters: list, toks: list[_Tok], groups: list[list[int]], last: int, var: str, prop: str,
-                 texts: list[str], exact: bool = False) -> None:
-    """Un seul filtre REGEX « l'une des valeurs » (R1, R3, R4) ; une valeur sans rien de cherchable n'est pas inventée (R6)."""
+                 texts: list[str], exact: bool = False, onto: Optional[Vocabulary] = None) -> None:
+    """Un seul filtre REGEX « l'une des valeurs » (R1, R3, R4) ; une valeur sans rien de cherchable n'est pas inventée (R6).
+    L89 (SEC-L87-04, D-L89-04) : une valeur de plus de `MAX_LOGIC_VALUE` caractères est tronquée dès l'analyse (refusée si « égal à »)."""
+    clipped = [_clip_value(a, tx, exact) for tx in texts]
+    for gr, c in zip(groups, clipped):
+        if c is None:
+            for x in gr:
+                toks[x].role = "unknown"
+    groups = [gr for gr, c in zip(groups, clipped) if c is not None]
+    texts = [c for c in clipped if c is not None]
     keep = [(gr, tx) for gr, tx in zip(groups, texts) if accent_regex(tx)]
     for gr, tx in zip(groups, texts):
         if not accent_regex(tx):
@@ -951,19 +1021,25 @@ def _text_filter(a: "Analysis", M: dict, filters: list, toks: list[_Tok], groups
                 toks[x].role = "unknown"
     if not keep:
         return
-    pat = any_of([tx for _, tx in keep])
-    f = QFilter(var=var, kind="regex", property_iri=prop, value=f"^{pat}$" if exact else pat)
+    if len(keep) == 1:   # L86 : une seule valeur = « contient » / « égal à » lisible (le texte tapé), jamais le motif d'accents
+        f = _text_value_filter(onto, var, prop, keep[0][1], accent_regex(keep[0][1]), exact)
+    else:
+        pat = any_of([tx for _, tx in keep])
+        f = QFilter(var=var, kind="regex", property_iri=prop, value=f"^{pat}$" if exact else pat)
     filters.append(f)
     a.alts.append((f, [tx for _, tx in keep], exact))
     _mark_values(toks, [gr for gr, _ in keep], last)
 
 
 def _individual_filter(a: "Analysis", v: Vocabulary, filters: list, toks: list[_Tok], groups: list[list[int]], last: int, var: str,
-                       cls: Optional[str], texts: list[str], picks: Optional[dict[str, str]]) -> bool:
+                       cls: Optional[str], texts: list[str], picks: Optional[dict[str, str]], prop: Optional[str] = None,
+                       allow_mixed: bool = True) -> bool:
     """L75 : rapproche chaque valeur tapée des individus CHARGÉS de la classe attendue (`cls`, portée de la relation ou classe citée).
     Tout reconnu sans ambiguïté : un filtre « l'une des valeurs » sur des IRI rendu par VALUES (vrai). Sinon (classe sans individus
-    chargés, mot inconnu, ambiguïté, valeur mixte) : faux et le repli REGEX habituel s'applique ; `a.wanted` dit quoi charger,
-    `a.choices` quelles ambiguïtés proposer. Jamais de devinette : deux individus de même libellé = choix, pas de repli sur le premier."""
+    chargés, ambiguïté, mot encore à chercher) : faux et le repli REGEX habituel s'applique ; `a.wanted` dit quoi charger,
+    `a.choices` quelles ambiguïtés proposer. Jamais de devinette : deux individus de même libellé = choix, pas de repli sur le premier.
+    L87 (D-L86-01 A, révise D-L75-01) : valeurs MIXTES (certaines connues, d'autres absentes d'un ensemble complet ou déjà cherchées) :
+    les connues sont lues en individus exacts et seules les inconnues restent en texte (voir `_mixed_filter`)."""
     if not cls or not texts:
         return False
     keys = [individual_key(tx) for tx in texts]
@@ -974,6 +1050,7 @@ def _individual_filter(a: "Analysis", v: Vocabulary, filters: list, toks: list[_
             _want(a, cls, terms)
         return False
     picked: list[Optional[dict[str, str]]] = []
+    blocked = False   # ambiguïté non tranchée ou mot pas encore cherché : le filtre n'est pas décidable, repli habituel
     for tx, k in zip(texts, keys):
         cands = v.individual_candidates(cls, tx) if k else []
         pk = (picks or {}).get(k)
@@ -985,19 +1062,62 @@ def _individual_filter(a: "Analysis", v: Vocabulary, filters: list, toks: list[_
         else:
             picked.append(None)
             if len(cands) > 1:
+                blocked = True
                 a.choices.append({"text": tx[:300], "key": k, "class": cls, "candidates": cands[:20]})
                 a.note("ambiguous_individual", text=tx[:300], count=len(cands))
             elif k and not entry.get("complete") and k not in entry.get("looked_up", []):
+                blocked = True
                 _want(a, cls, [tx])   # classe trop grande : ce mot n'a pas encore été cherché par préfixe
     if not all(picked):
-        return False
+        if blocked or not allow_mixed or not any(picked) or prop is None:
+            return False
+        return _mixed_filter(a, v, filters, toks, groups, last, var, prop, texts, picked)
     iris = list(dict.fromkeys(c["iri"] for c in picked if c))[: CONSTANTS["individuals"]["max_resolved_values"]]
     filters.append(QFilter(var=var, kind="in_values", values=iris, is_iri=True, as_values=True))
     _mark_values(toks, groups, last)
+    _mark_resolved(a, toks, groups, picked, texts)
+    return True
+
+
+def _mark_resolved(a: "Analysis", toks: list[_Tok], groups: list[list[int]], picked: list[Optional[dict[str, str]]], texts: list[str]) -> None:
     for gr, c, tx in zip(groups, picked, texts):
+        if c is None:
+            continue
         for x in gr:
             toks[x].role, toks[x].iri, toks[x].label = "value", c["iri"], c["label"]   # type: ignore[index]
-        a.note("individual_resolved", text=tx[:300], label=c["label"][:300])   # type: ignore[index]
+        a.note("individual_resolved", text=tx[:300], label=c["label"][:300])
+
+
+def _mixed_filter(a: "Analysis", v: Vocabulary, filters: list, toks: list[_Tok], groups: list[list[int]], last: int, var: str, prop: str,
+                  texts: list[str], picked: list[Optional[dict[str, str]]]) -> bool:
+    """L87 : un groupe « OU » de la variable : (un critère « l'un de » sur les IRI des individus connus) OU (un critère « contient »
+    par mot inconnu, casse et accents ignorés). Le contrat ne mélange pas les deux dans un même filtre : c'est un groupe de deux
+    sortes de critères simples, sans changer le contrat. Le SPARQL reste : FILTER(?v IN (IRI validées) || EXISTS { … REGEX(accent_regex) }),
+    borné par `validate_structure` (valeurs ≤ 200 caractères, ≤ 100 IRI, ≤ 40 nœuds). Hors bornes : repli habituel (False)."""
+    unknown = [(gr, tx) for gr, c, tx in zip(groups, picked, texts) if c is None]
+    max_nodes = MAX_LOGIC_NODES - 4
+    if len(unknown) > max_nodes // 2 or any(len(tx) > MAX_LOGIC_VALUE for _, tx in unknown):
+        return False
+    searchable = [(gr, tx) for gr, tx in unknown if accent_regex(tx)]
+    for gr, tx in unknown:
+        if not accent_regex(tx):   # rien de cherchable : jamais inventé (R6)
+            a.note("value_not_searchable", value=tx[:30])
+            a.widened = True
+            for x in gr:
+                toks[x].role = "unknown"
+    iris = list(dict.fromkeys(c["iri"] for c in picked if c))[: CONSTANTS["individuals"]["max_resolved_values"]]
+    if not searchable:   # les inconnues ne disent rien : il ne reste que les connues, comme avant L87 pour un ensemble connu
+        filters.append(QFilter(var=var, kind="in_values", values=iris, is_iri=True, as_values=True))
+        _mark_values(toks, [gr for gr, c in zip(groups, picked) if c is not None], last)
+        _mark_resolved(a, toks, groups, picked, texts)
+        return True
+    items = [Cond(type="filter", filter=QFilter(var=var, kind="in_values", values=iris, is_iri=True))]
+    items += [Cond(type="filter", filter=_text_value_filter(v, var, prop, tx, accent_regex(tx), False)) for _, tx in searchable]
+    grp = a.mixed.setdefault(var, Cond(type="group"))
+    grp.items.append(Cond(type="group", ops=["or"] * (len(items) - 1), items=items))
+    grp.ops = ["and"] * (len(grp.items) - 1)
+    _mark_values(toks, [gr for gr, c in zip(groups, picked) if c is not None] + [gr for gr, _ in searchable], last)
+    _mark_resolved(a, toks, groups, picked, texts)
     return True
 
 
@@ -1079,7 +1199,7 @@ def logic_tree(g: Optional[GuidedQuery], alts: list[tuple[QFilter, list[str], bo
     Résultat identique (même ensemble de lignes) ; None s'il n'y a aucun OU (la requête guidée linéaire suffit)."""
     if g is None:
         return None
-    logic: dict[str, Cond] = {}
+    logic: dict[str, Cond] = {var: grp.model_copy(deep=True) for var, grp in g.logic.items()}   # L87 : valeurs mixtes déjà en groupe OU
     keep: list[QFilter] = []
     for f in g.filters:
         src = next(((tx, ex) for x, tx, ex in alts if x is f), None)

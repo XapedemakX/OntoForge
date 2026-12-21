@@ -39,3 +39,12 @@
 }
 
 .set-retro { margin-top: var(--s5, 24px); font-size: var(--fs-xs); opacity: .55; text-align: center; }
+/* L90 : fournisseurs LLM par code */
+.cllm-editor { display: flex; min-height: 280px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; }
+.cllm-scope { display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
+.cllm-gov { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
+.cllm-diags { margin: 4px 0 0; padding-left: 18px; }
+.cllm-frozen { margin: 0; padding-left: 18px; columns: 2; }
+.cllm-out { max-height: 200px; overflow: auto; white-space: pre-wrap; background: var(--code-bg); padding: var(--s2); border-radius: var(--r-sm); }
+.cllm-gov > .set-chip { align-self: flex-start; }
+.cllm-files { margin: var(--s1) 0; padding-left: var(--s4); font-size: var(--fs-sm, .85em); overflow-wrap: anywhere; }

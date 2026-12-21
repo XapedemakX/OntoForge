@@ -1,7 +1,53 @@
 {
-  "name": "qgi-ui",
+  "name": "@qgi/ui",
+  "version": "0.1.0",
   "private": true,
-  "version": "0.0.0",
-  "description": "Composant web <qgi-view> (Shadow DOM, thème par variables CSS ; React empaqueté). Vide en L70.",
-  "type": "module"
+  "description": "Composant web <qgi-view> de QGI : barre libre en langage naturel, recherche guidée, SPARQL libre, résultats en tableau ; Shadow DOM, thème par variables --qgi-*, React empaqueté. Nom du paquet À CONFIRMER (D-L83-01).",
+  "type": "module",
+  "main": "./dist/qgi-view.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/qgi-view.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/qgi-view.js",
+    "dist/qgi-view.js.LEGAL.txt",
+    "dist/types",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:test && node --test build-test/test/*.test.js",
+    "size": "node scripts/size.mjs",
+    "demo": "node scripts/serve-demo.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.14",
+    "@lezer/highlight": "1.2.5",
+    "@qgi/core": "0.1.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "esbuild": "0.21.5",
+    "typescript": "5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

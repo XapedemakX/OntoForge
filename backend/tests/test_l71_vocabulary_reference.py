@@ -71,7 +71,7 @@ def _analysis(js: dict) -> dict:
 
 def test_free_sentences_replay_on_vocabulary_json_alone(vocab):
     cases = fx("free-sentences.automaint.json")["cases"]
-    assert len(cases) == 73
+    assert len(cases) == 78
     bad = []
     for c in cases:
         js = search.parse(c["text"], vocab, c["lang"], "fr").to_json()

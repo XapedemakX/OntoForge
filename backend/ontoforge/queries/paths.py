@@ -42,13 +42,44 @@ def _var_for(name: str, taken: set[str]) -> str:
     return cand
 
 
+def _depths(sg: Any, c: str) -> dict[str, int]:
+    """Distance de `c` à chacune de ses classes (elle-même 0, parent direct 1, …), largeur d'abord. {} si le vocabulaire ne le sait pas."""
+    classes = getattr(sg, "classes", None)
+    if not isinstance(classes, dict):
+        return {}
+    out, frontier, d = {c: 0}, [c], 0
+    while frontier:
+        d += 1
+        nxt = []
+        for x in frontier:
+            for p in (classes.get(x) or {}).get("parents", []):
+                if p not in out:
+                    out[p] = d
+                    nxt.append(p)
+        frontier = nxt
+    return out
+
+
+def _domain_distance(sg: Any, depths: dict[str, int], iri: str) -> int:
+    """L88 : distance entre la classe et le domaine déclaré de l'attribut (0 : propre à la classe, plus grand : hérité de plus haut)."""
+    a = (getattr(sg, "attributes", None) or {}).get(iri) or {}
+    dom = list(a.get("domain") or []) or list((a.get("effective_domain") or {}).get("all_of", []))
+    return min((depths[x] for x in dom if x in depths), default=99)
+
+
 def _name_prop(sg: Any, c: str, prefer: Optional[str] = None) -> Optional[str]:
+    """Attribut « nom » d'une classe. L88 : parmi les attributs au nom évocateur, le plus PROPRE à la classe d'abord (`brandName` de
+    Brand avant `displayName` hérité de Party) ; sans cela l'ordre alphabétique des libellés, donc la langue, décidait (« nom affiché » <
+    « nom de la marque » en français : « mann » cherché dans `displayName`, absent de certaines données). À distance égale, l'ordre
+    de `for_class` est gardé (comportement d'avant). L89 (D-L89-05) : à distance égale, l'ordre de l'IRI (point de code), stable quelle que
+    soit la langue des libellés ; ne dépend plus de l'ordre de `for_class`."""
     props = [d for d in sg.for_class(c)["data_properties"] if d["value_kind"] == "text"]
     if prefer and any(d["iri"] == prefer for d in props):
         return prefer
-    for d in props:
-        if not d.get("synthetic") and NAMEISH.search(local_name(d["iri"])):
-            return d["iri"]
+    depths = _depths(sg, c)
+    named = [d for d in props if not d.get("synthetic") and NAMEISH.search(local_name(d["iri"]))]
+    if named:
+        return min(named, key=lambda d: (_domain_distance(sg, depths, d["iri"]), d["iri"]))["iri"]   # égalité : plus petit IRI (L89)
     return next((d["iri"] for d in props if not d.get("synthetic")), RDFS + "label")
 
 

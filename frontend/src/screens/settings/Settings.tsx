@@ -5,6 +5,7 @@ import { onSettingsGoto, useAssistantContext } from '../../lib/assistantContext'
 import { settingsApi, errMsg, type SettingsView } from './settingsApi'
 import { ErrorLine } from './shared'
 import { LlmSection } from './LlmSection'
+import { CustomLlmSection } from './CustomLlmSection'
 import { LanguageSection } from './LanguageSection'
 import { DefaultsSection } from './DefaultsSection'
 import { EndpointsSection } from './EndpointsSection'
@@ -49,7 +50,7 @@ export function Settings() {
       {sec === 'display' && <DisplaySection />}
       {sec === 'display' ? null : !s ? (err ? <EmptyState pose="reflechit" title={t('common.error')} /> : <p className="muted">{t('common.loading')}</p>) : (
         <>
-          {sec === 'llm' && <LlmSection s={s} reload={reload} />}
+          {sec === 'llm' && <><LlmSection s={s} reload={reload} /><CustomLlmSection /></>}
           {sec === 'lang' && <LanguageSection s={s} reload={reload} />}
           {sec === 'defaults' && <DefaultsSection s={s} reload={reload} />}
           {sec === 'versions' && <VersionsSection key={JSON.stringify(s.versions)} s={s} reload={reload} />}

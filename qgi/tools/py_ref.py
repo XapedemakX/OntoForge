@@ -6,7 +6,7 @@ ligne en sortie. Utilisé par qgi/tools/compare_ts_py.mjs et par les tests du pa
 comparaisons si Python ou le backend ne sont pas installés.
 
 Requêtes : {"op": "parse", "text", "lang", "individuals"?, "picks"?} | {"op": "sparql", "tree"} | {"op": "bind", "entry", "values"} |
-{"op": "check", "doc", "endpoints"} | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"}.
+{"op": "check", "doc", "endpoints"} | {"op": "guard", "sparql"} (L84) | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"}.
 """
 from __future__ import annotations
 
@@ -105,6 +105,13 @@ def handle(req: dict[str, Any]) -> Any:
             return {"errors": [{"path": e.path, "message": e.message} for e in predefined.check(req["doc"], VOCAB, eps)]}
         except Exception as exc:  # noqa: BLE001
             return {"crash": type(exc).__name__}
+    if op == "guard":   # L84 (SEC-L83-03) : contrôle de forme du triplestore local d'OntoForge (localstore/runner.py::guard)
+        from ontoforge.localstore import runner as local_runner
+        from ontoforge.queries.endpoint import EndpointError
+        try:
+            return {"form": local_runner.guard(req["sparql"])}
+        except EndpointError as exc:
+            return {"status": exc.status, "error": str(exc)}
     if op == "schema":
         v = _validator(req["kind"])
         return {"valid": not any(True for _ in v.iter_errors(req["doc"]))}

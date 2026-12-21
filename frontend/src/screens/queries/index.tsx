@@ -15,7 +15,7 @@ import { sparqlVocab } from '../../lib/sparqlComplete'
 import { TempEndpointForm } from './TempEndpoint'
 import { LocalStorePanel } from './LocalStorePanel'
 import { Predefined } from './Predefined'
-import { Akinator } from './akinator/Akinator'   // L77 : prototype, derrière le drapeau serveur ONTOFORGE_AKINATOR
+import { Akinator } from './akinator/Akinator'   // L77 : drapeau serveur ONTOFORGE_AKINATOR, actif par défaut depuis L85
 import { useAkinatorEnabled } from './akinator/api'
 import { useAuth } from '../../auth/AuthGate'
 import { LOCAL, localMode, useLocalMode } from './localStore'

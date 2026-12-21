@@ -3,7 +3,7 @@ import type { VersionGap, VersionKey, VersionRow } from '../../api'
 // Client API des paramètres (L8 + endpoints SPARQL L15). Contrat : docs/CONTRACTS.md §4 et §6.
 // Les secrets ne sont jamais relus : seuls has_key / key_last4 / has_secret sont exposés.
 
-export type ProviderKind = 'anthropic' | 'openai_compat' | 'ollama' | 'mock'
+export type ProviderKind = 'anthropic' | 'openai_compat' | 'ollama' | 'mock' | 'custom_code'   // custom_code : L90, lié à un projet (jamais dans les réglages de l'instance)
 export interface ProviderView { id: string; name: string; kind: ProviderKind; base_url?: string | null; model: string; has_key: boolean; key_last4: string; key_unreadable: boolean; configured: boolean }
 export interface ProviderInput { name?: string; kind?: ProviderKind; base_url?: string | null; model?: string; api_key?: string | null }
 export type Lang = 'fr' | 'en'

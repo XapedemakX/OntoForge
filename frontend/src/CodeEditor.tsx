@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { EditorState, type Extension } from '@codemirror/state'
-import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightSpecialChars } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { setDiagnostics, lintGutter } from '@codemirror/lint'
@@ -10,6 +10,7 @@ import { sparql } from '@codemirror/legacy-modes/mode/sparql'
 import { turtle } from '@codemirror/legacy-modes/mode/turtle'
 import { javascript } from '@codemirror/legacy-modes/mode/javascript'
 import { yaml } from '@codemirror/legacy-modes/mode/yaml'
+import { python } from '@codemirror/legacy-modes/mode/python'
 import { tags as t } from '@lezer/highlight'
 import { autocompletion, completionKeymap, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import type { SparqlOption } from './lib/sparqlComplete'
@@ -29,6 +30,9 @@ const baseTheme = EditorView.theme({
   '.cm-cursor': { borderLeftColor: 'var(--ink)' }, '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--accent-soft) !important' },
   '.cm-content': { caretColor: 'var(--ink)' },
 })
+// L93 (SEC-L90-05) : caractères invisibles, de contrôle et bidirectionnels rendus visibles (pastille) dans tous les éditeurs ;
+// en plus de la liste par défaut de CodeMirror : marques bidi restantes et espaces Unicode autres que l'espace et les insécables.
+export const SPECIAL_CHARS = /[\u202a-\u202c\u2068\u2000-\u200a\u205f\u3000\u180e\u2060-\u2064\u2800\u3164\uffa0\u115f\u1160\u17b4\u17b5]/   // L94 (SEC-L93-02) : blancs Lo / So
 export function langFor(name: string): Extension[] {
   const ext = name.split('.').pop()?.toLowerCase() ?? ''
   if (ext === 'json') return [json()]
@@ -37,6 +41,7 @@ export function langFor(name: string): Extension[] {
   if (ext === 'ttl' || ext === 'turtle') return [StreamLanguage.define(turtle)]
   if (ext === 'js' || ext === 'ts' || ext === 'cs') return [StreamLanguage.define(javascript)]
   if (ext === 'yaml' || ext === 'yml') return [StreamLanguage.define(yaml)]
+  if (ext === 'py') return [StreamLanguage.define(python)]   // L90 : code des fournisseurs LLM par code
   return []
 }
 
@@ -61,7 +66,7 @@ export function CodeEditor({ value, onChange, filename = '', readOnly = false, e
       parent: host.current!,
       state: EditorState.create({
         doc: value,
-        extensions: [lineNumbers(), history(), keymap.of([...(completions ? completionKeymap : []), ...defaultKeymap, ...historyKeymap]), ...(completions && !readOnly ? [autocompletion({ override: [source], activateOnTyping: true })] : []), highlightActiveLine(), lintGutter(),
+        extensions: [lineNumbers(), highlightSpecialChars({ addSpecialChars: SPECIAL_CHARS }), history(), keymap.of([...(completions ? completionKeymap : []), ...defaultKeymap, ...historyKeymap]), ...(completions && !readOnly ? [autocompletion({ override: [source], activateOnTyping: true })] : []), highlightActiveLine(), lintGutter(),
           syntaxHighlighting(hl), baseTheme, EditorView.lineWrapping, ...langFor(filename),
           EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly),
           EditorView.updateListener.of(u => { if (u.docChanged) cb.current?.(u.state.doc.toString()) })],

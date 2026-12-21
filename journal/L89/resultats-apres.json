@@ -1,0 +1,21 @@
+{
+ "long": {
+  "status": 200,
+  "notes": [
+   "result_widened"
+  ]
+ },
+ "u": {
+  "status": 200,
+  "sparql": "PREFIX am: <https://w3id.org/ontoforge/automaint#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?brand\nWHERE {\n  ?brand a am:Brand .\n  ?brand am:brandName ?brand_brandName .\n  FILTER((STR(?brand_brandName) = \"\\\\\\u0075\\u0030\\u0030\\u0034\\u0031\"))\n}\nLIMIT 5\n"
+ },
+ "guide": {
+  "sentence": "Je cherche Modèle de véhicule ; qui fabriqué par Marque dont nom de marque contient « renault » ou nom de marque contient « toyota » ou nom de marque contient « wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww »",
+  "checks": [],
+  "rows": [
+   "nom de marque | contient",
+   "nom de marque | contient",
+   "nom de marque | contient"
+  ]
+ }
+}

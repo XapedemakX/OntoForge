@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { bindPredefined, parse, toSparql } from '../dist/index.js'
+import { bindPredefined, parse, stepsToLogic, toSparql } from '../dist/index.js'
 import { QGI, python, readJson, stopPython, vocab } from './helpers.js'
 
 test('SPARQL du cœur TS exécuté : comptes des fixtures', { timeout: 600_000 }, async (t) => {
@@ -19,6 +19,14 @@ test('SPARQL du cœur TS exécuté : comptes des fixtures', { timeout: 600_000 }
     const a = parse(c.text, vocab, { lang: c.lang })
     if (a.sparql && c.counts) out.push({ id: c.id, sparql: a.sparql, counts: c.counts })
     if (a.tree_logic && c.tree_logic_counts) out.push({ id: c.id + '/logic', sparql: toSparql(a.tree_logic, vocab), counts: c.tree_logic_counts })
+    // L84 : forme logic de la recherche guidée (stepsToLogic) : mêmes valeurs distinctes de la racine, racine seule en colonne
+    for (const [src, counts, tag] of [[a.tree_logic, c.tree_logic_counts, 'logic'], [a.tree, c.counts, 'tree']] as const) {
+      const r = src && counts && src.steps.length ? stepsToLogic(src) : null
+      if (!r || !r.tree.distinct || r.tree.select.length) continue
+      out.push({ id: `${c.id}/guided-${tag}`, sparql: toSparql(r.tree, vocab), counts: {
+        rows: counts.distinct_first_column, distinct_first_column: counts.distinct_first_column, first_column_values: counts.first_column_values,
+        truncated: false, columns: [r.tree.root.var] } })
+    }
   }
   for (const c of readJson('fixtures/guided-trees.automaint.json').cases) out.push({ id: c.id, sparql: toSparql(c.tree, vocab), counts: c.counts })
   const pq = readJson('fixtures/predefined-queries.automaint.json')

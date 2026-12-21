@@ -204,14 +204,39 @@ export function accentRegex(text: string): string {
     }
     if (u.startsWith('\x00')) out.push(u.slice(1))
     else if (u === ' ') {
-      if (out.length && out[out.length - 1] !== SP) out.push(SP)
-    } else if (u === '.') out.push('.')
+      if (out.length && out[out.length - 1] !== SEP_SPACE) out.push(SEP_SPACE)
+    } else if (u === '.') out.push(SEP_ANY)
     else out.push(cls(u))
     k++
   }
-  while (out.length && (out[out.length - 1] === SP || out[out.length - 1] === '.')) out.pop()
-  while (out.length && (out[0] === SP || out[0] === '.')) out.shift()
-  return out.some((x) => x !== SP && x !== '.') ? out.join('') : ''
+  while (out.length && (out[out.length - 1] === SEP_SPACE || out[out.length - 1] === SEP_ANY)) out.pop()
+  while (out.length && (out[0] === SEP_SPACE || out[0] === SEP_ANY)) out.shift()
+  if (!out.length) return ''
+  const foreign = Array.from(new Set(units.filter((u) => u.startsWith('\x00')).map((u) => u.slice(1)))).join('')
+  return mergeSeparators(out, foreign)
+}
+
+// L89 (SEC-L87-01) : marqueurs internes des séparateurs (jamais émis tels quels)
+const SEP_SPACE = '\x01'
+const SEP_ANY = '\x02'
+const NOT_WORD = '0-9A-Za-z\u00c0-\u024f\u0300-\u036f'
+
+/** Une suite de séparateurs devient UN SEUL élément (`search._merge_separators`, D-L89-01) : que des espaces `\s+`, que des « . » répétés,
+ *  sinon une classe de non-lettres `{n,}` qui ne recouvre jamais l'élément suivant (jamais `\s+.\s+`). */
+function mergeSeparators(out: string[], foreign: string): string {
+  let res = ''
+  let i = 0
+  while (i < out.length) {
+    if (out[i] !== SEP_SPACE && out[i] !== SEP_ANY) { res += out[i]; i++; continue }
+    let j = i
+    while (j < out.length && (out[j] === SEP_SPACE || out[j] === SEP_ANY)) j++
+    const run = out.slice(i, j)
+    if (run.every((x) => x === SEP_SPACE)) res += SP
+    else if (run.every((x) => x === SEP_ANY)) res += '.'.repeat(run.length)
+    else res += '[^' + NOT_WORD + foreign + ']{' + run.length + ',}'
+    i = j
+  }
+  return res
 }
 
 /** Motif « l'une des valeurs » : alternance de motifs `accentRegex` dédoublonnés. */

@@ -1133,6 +1133,31 @@ Compte courant, pour tout compte connecté (routes sous `/api/auth`, qui contrô
 
 `GET /api/auth/session` ajoute `must_change`, `source` et `lang` (langue du compte). Tant que `must_change` vaut vrai, toute autre route `/api` répond 403 `password_change_required`.
 
+### Fournisseurs LLM par code — `/api/admin/llm-custom` (L90) {#fournisseurs-code-api}
+
+Réservé aux administrateurs (403 `admin_only`) et au drapeau `ONTOFORGE_CUSTOM_LLM=1` (404 sinon). Sur une instance sans authentification, 404 aussi sauf garde du mode PC réellement montée avec une écoute en boucle locale (L94 : la variable `ONTOFORGE_LOCAL_PC_PORT` seule ne suffit pas) ou `ONTOFORGE_CUSTOM_LLM_ALLOW_NOAUTH=1` (L93). `GET /api/features/custom-llm` → `{enabled}`, plus `blocked: "noauth"` dans ce cas (tout compte). Manuel : `docs/dev/22-fournisseur-llm-code.md`.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/templates` | gabarits `{templates:{echo, openai_compat, bedrock, lambda}, factory}` |
+| POST | `/diagnostics` | `{code}` → `{diagnostics:[{severity, line, col, message}], sha256}` ; compilation seule, aucune exécution |
+| GET | `/projects/{project}` | `{providers:[vue administrateur + usage], limits}` ; la vue contient le code, `sha256`, `fingerprint` (empreinte de la configuration, L93), `code_lines`, `approved`, `approval` (`sha256`, `config`, `by`, `at` ; jamais la signature), `env` et `env_present` (présence, jamais la valeur), `addresses` (L94 : adresses des textes du code et des réglages, `{url, host, ascii_host, non_ascii, line | setting}`) |
+| POST | `/projects/{project}` | `{name, id?, model?, code, env?, extra?, shared?, timeout_s?}` → 201 ; jamais approuvé ni activé à la création ; 422 clé littérale, nom de variable refusé (`ONTOFORGE_*`, `PIP_*`, `PYTHON*`, `*_PROXY`) ou réglage secret dans `extra`, 413 code trop long, 409 plus de 10 fournisseurs |
+| PUT | `/projects/{project}/{id}` | mêmes champs ; un code, une variable, un réglage, le modèle, le délai ou la portée modifiés rendent l'approbation caduque (L93) ; le nom, non |
+| DELETE | `/projects/{project}/{id}` | supprime |
+| POST | `/projects/{project}/{id}/test` | corps facultatif `{code?, model?, env?, extra?, timeout_s?}` (brouillon de l'éditeur, exécuté) ; sans `code`, le code enregistré n'est exécuté que s'il est approuvé → `{ok, executed, diagnostics, sample?, stream?, limits?, usage?, message, latency_ms}` |
+| POST | `/projects/{project}/{id}/approve` | `{sha256, fingerprint}` (les deux obligatoires depuis L94 : 422 sans `fingerprint`) : doivent égaler les empreintes du code et de la configuration enregistrés (409 sinon, ou si l'un change pendant l'approbation) ; 422 si un diagnostic est en erreur (dont code trompeur, L93) |
+| POST | `/projects/{project}/{id}/revoke` | retire l'approbation |
+| POST | `/projects/{project}/{id}/enable` | `{enabled: bool}` ; 409 si non approuvé |
+| GET | `/packages` | `{requirements, uploads:[{name, sha256, size, by, at}], installed:[{name, version}], last, busy, upload_max}` |
+| POST | `/packages/install` | `{requirements: [..]}` : noms PyPI avec version facultative (422 sinon), roues seulement ; pip vérifie l'empreinte de chaque fichier quand l'index la donne ; `last.files:[{name, version, file, sha256, hash_from_index}]` ; 409 si une installation est en cours |
+| POST | `/packages/upload` | multipart `file` (.whl seulement ; 422 pour une archive source) → `{name, sha256, size, ...}` ; 413 au-delà de 50 Mo |
+| POST | `/packages/install-uploads` | `{names: [..]}` : installation hors réseau des fichiers téléversés (empreinte revérifiée) |
+| DELETE | `/packages/uploads/{name}` | retire un fichier téléversé |
+| POST | `/packages/reset` | vide les packages installés |
+
+Utilisation : `GET /api/assistant/status?project_id=<pid>` ajoute à `providers` les fournisseurs par code du projet (`{id: "custom:<pid>:<id>", name, kind: "custom_code", model, configured, project, default: false}`) que le compte peut voir ; cet `id` se passe en `provider_id` aux routes de l'assistant et de Krakie IA **du même projet** (`project_id` de la requête, `pid` du chemin ; `POST /api/assistant/document/estimate` accepte `project_id` pour cela) ; ailleurs, ou sans projet, refus « ne sert que dans son propre projet ». Export `.krk` : entrée `annex/llm-custom.json` pour le propriétaire du projet ou un administrateur seulement, sans approbation ni activation ; import : avertissement `krk_llm_custom_pending`.
+
 ### Versions publiées et en-tête — `/api/projects/{pid}/releases`, `/metadata` (L49) {#versions-publiees-api}
 
 | Méthode | Chemin | Rôle |

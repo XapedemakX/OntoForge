@@ -44,6 +44,8 @@ OTHERS = [
     "models made by a.*(b|c) or Toyota", "Model made by , or / and", "les vehicules de puissance superieure a 100", "œuvres ß æ",
     "Model made by Renault or Toyota, Peugeot / Dacia et Fiat", 'brand = "Renault"', "repair orders opened before 2025",
     "repair orders opened since 2025", "repair orders opened avant 2024",
+    "model made by a . . . . . . z or Toyota", "model made by " + "w" * 250 + " or Toyota", 'brand = "' + "x" * 250 + '"', 'brand "' + "x" * 250 + '"',
+    "model made by a\\u0041b or Toyota",   # L89 : SEC-L87-01 / 02 / 04, parité cœur TypeScript
 ]
 
 
@@ -141,9 +143,29 @@ def test_quoted_values_or_on_the_same_attribute(env):
 
 
 def test_equals_is_anchored_and_folded(env):
+    """L88 : depuis L86, « égal à » est un filtre `equals` + `fold` (lisible dans l'éditeur guidé) et non plus un `regex` brut ; la
+    garantie reste la même, vérifiée sur le SPARQL ET sur les lignes : motif ancré ^…$, casse et accents ignorés, jamais « contient »."""
     js = _live(env, 'brand = "renault"')
     f = js["guided"]["filters"][0]
-    assert f["kind"] == "regex" and f["value"].startswith("^") and f["value"].endswith("$") and _roots(js) == 1
+    assert f["kind"] == "equals" and f["fold"] is True and f["value"] == "renault" and _roots(js) == 1
+    pats = re.findall(r'REGEX\(STR\(\?\w+\), "((?:[^"\\]|\\.)*)", "i"\)', js["sparql"])
+    assert len(pats) == 1 and pats[0].startswith("^") and pats[0].endswith("$"), js["sparql"]     # ancrage
+    assert pats[0] == "^" + search.accent_regex("renault") + "$"                                    # même motif d'accents que la barre
+    for typed, n in (('brand = "RENAULT"', 1), ('brand = "Rénault"', 1), ('brand = "renaul"', 0), ('brand = "enault"', 0)):
+        js = _live(env, typed)       # casse et accents repliés ; préfixe ou suffixe seul refusé
+        assert len(js["result"]["rows"]) == n, (typed, js["sparql"])
+
+
+def test_name_property_is_the_most_specific_whatever_the_language(env):
+    """L88 : « mann » était cherché dans `displayName` (hérité de Party) en français, car l'ordre alphabétique des libellés (« nom affiché »
+    avant « nom de la marque ») décidait ; la propriété propre de la classe (`brandName`) passe avant, dans les deux langues."""
+    for text, lang in (("brand mann", "en"), ("marque mann", "fr"), ("vehicle model made by renault or mann", "en"),
+                       ("modèle de véhicule fabriqué par renault ou mann", "fr")):
+        js = _live(env, text, lang)
+        assert "am:brandName" in js["sparql"] and "am:displayName" not in js["sparql"], (text, js["sparql"])
+    assert _roots(_live(env, "marque mann", "fr")) == 1
+    assert _roots(_live(env, "brand mann", "en")) == 1
+    assert "am:displayName" in _live(env, "garage Toulouse", "fr")["sparql"]                         # sans propriété plus propre : inchangé
 
 
 def test_filters_target_the_relation_target(env):

@@ -8,6 +8,10 @@ OntoForge lets you design an OWL 2 / SHACL ontology, check its W3C conformance, 
 
 For the Neo4j target, OntoForge can **export** the schema in the open [Neo4j Ontology Graph Specification (OGS)](https://neo4j.com/docs/ontology-graph-spec/) format, version 3.0.0, Apache 2.0 licence, specification consulted on 19 December 2026. Export only (no import), alongside the Cypher DDL; losses are listed in the document. OntoForge is not affiliated with Neo4j. Guide: `docs/guide/utilisateur.en.md` (section "OGS export").
 
+## OntoForge on your PC (no install)
+
+Windows: double-click `OntoForge.exe` (folder `dist/windows/`, Git LFS, built on demand by `deploy/pc/build_exe.py` or the "Build OntoForge.exe (Windows)" workflow): everything is bundled, the AutoMaint example opens ready to query, nothing is exposed to the network. Linux / macOS: `./deploy/pc/ontoforge-pc.sh`. How-to: `docs/guide/pc.en.md`.
+
 ## Getting started (Docker)
 
 ```bash
@@ -19,6 +23,8 @@ Then open http://localhost:8088 (change the port with ONTOFORGE_PORT in .env). T
 AI assistant (optional): copy `.env.example` to `.env`, set `ONTOFORGE_LLM_PROVIDER=anthropic` and fill in `ANTHROPIC_API_KEY`. Without a key, the assistant runs in `mock` mode (and drafts from CSV / SQL use a deterministic analyser). Available providers: `anthropic`, `openai_compat` (Azure OpenAI, vLLM, LM Studio...), `ollama`, `mock`.
 
 Accounts and sharing (optional): by default the instance is single-user, with no sign-in page, and listens on this machine only. To turn accounts on, set in `.env` `ONTOFORGE_AUTH=password`, `ONTOFORGE_SECRET_KEY` (at least 32 characters), `ONTOFORGE_AUTH_USERS` (`login:hash` entries, produced by `docker compose exec backend python -m ontoforge.auth hash --user name`, value in single quotes) and, if needed, `ONTOFORGE_AUTH_ADMINS`. You then get the Krakie sign-in page, per-user projects shared as reader or editor, the Administration › Accounts panel, per-account language and "Change my password" in the account menu. See the guide, sections "Sharing a project" and "Account administration".
+
+Features on by default (L85, Jerem's decision on 20 Dec): the "Guess it" tab of the Queries screen and "one Krakie at a time". The administrator can turn them off in `.env` with `ONTOFORGE_AKINATOR=0` or `ONTOFORGE_KRAKIE_UNIQUE=0` (`false`, `no` and `off` too).
 
 ## Demo path (10 minutes)
 1. Projects: "New project" from the automaint sample (car maintenance: 24 classes, SHACL shapes, test data). The dashboard opens and Krakie suggests the next action.

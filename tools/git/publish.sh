@@ -41,6 +41,17 @@ trap 'rm -rf "$STAGE"' EXIT
 git -C "$SRC" archive HEAD | tar -x -C "$STAGE"
 rm -rf "$STAGE/ref" "$STAGE/journal/L18/video" "$STAGE/journal/securite"  # journal/securite : audits de vulnérabilités, jamais publiés (TEAM.md, agent secu)
 find "$STAGE" -type f -name '*.whl' -delete
+# L91 : dist/windows/ (exécutable Windows) est suivi par Git LFS. « git archive » n'y met que de petits fichiers « pointeurs » : on ne les publie
+# jamais (des pointeurs sans objets casseraient le dépôt public). Seul le LISEZMOI part ; les binaires du clone de publication sont conservés
+# tels quels (étape 3), ils n'y arrivent que par le workflow « Build OntoForge.exe (Windows) ».
+if [ -d "$STAGE/dist/windows" ]; then
+  find "$STAGE/dist/windows" -type f ! -name LISEZMOI.md -delete
+  find "$STAGE/dist/windows" -mindepth 1 -type d -empty -delete
+fi
+if grep -rl --exclude-dir=.git "^version https://git-lfs.github.com/spec/v1" "$STAGE" >/dev/null 2>&1; then
+  echo "Un pointeur Git LFS a été trouvé hors de dist/windows : publication refusée (les objets LFS ne sont pas poussés par ce script)." >&2
+  exit 1
+fi
 
 # 2. Recherche de secrets sur ce qui sera publié
 # Clés d'exemple connues des tests (littéraux exacts, jamais de motif large).
@@ -75,9 +86,17 @@ if [ "$fail" -ne 0 ]; then
 fi
 echo "Recherche de secrets : OK."
 
-# 3. Synchronisation dans le clone (tout sauf .git)
+# 3. Synchronisation dans le clone (tout sauf .git ; les fichiers de dist/windows déjà présents, hors LISEZMOI, sont conservés)
+KEEP="$(mktemp -d)"
+trap 'rm -rf "$STAGE" "$KEEP"' EXIT
+if [ -d "$PUB/dist/windows" ]; then
+  (cd "$PUB/dist/windows" && find . -type f ! -name LISEZMOI.md -exec cp --parents -a {} "$KEEP"/ \;)
+fi
 find "$PUB" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$STAGE"/. "$PUB"/
+if [ -n "$(ls -A "$KEEP" 2>/dev/null)" ]; then
+  mkdir -p "$PUB/dist/windows" && cp -a "$KEEP"/. "$PUB/dist/windows"/
+fi
 
 # 4. Commit
 git -C "$PUB" add -A

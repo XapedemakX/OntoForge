@@ -33,7 +33,7 @@ from typing import Any, Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "qgi" / "fixtures"
-CONTRACT_VERSION = "0.3.0"   # L71 : notes à codes, positions UTF-16, vocabulaire étendu, traductions -> host_outputs ; L75 : individus chargés à la demande
+CONTRACT_VERSION = "0.4.0"   # L71 : notes à codes, positions UTF-16, vocabulaire étendu, traductions -> host_outputs ; L75 : individus chargés à la demande ; L84 : politique d'endpoints fournie par l'hôte
 AM = "https://w3id.org/ontoforge/automaint#"
 
 for p in (ROOT / "backend", ROOT / "backend" / "tests"):
@@ -272,6 +272,11 @@ def individuals_cases(ref: _Ref, voc_doc: dict[str, Any]) -> dict[str, Any]:
         ("not-loaded", "vehicle model made by renault or toyota", "en", None, None),
         ("unknown-word-complete-set", "vehicle model made by zorglub", "en", "real", None),
         ("mixed-known-unknown", "vehicle model made by renault or zorglub", "en", "real", None),
+        ("mixed-two-known-one-unknown", "vehicle model made by renault or toyota or zorglub", "en", "real", None),   # L87
+        ("mixed-unknown-first", "vehicle model made by zorglub or toyota", "en", "real", None),
+        ("mixed-quoted-unknown", 'vehicle model made by renault or "zorglub inc"', "en", "real", None),
+        ("mixed-with-ambiguity", "vehicle model made by renault or zorglub", "en", "ambiguous", None),
+        ("mixed-ambiguity-picked", "vehicle model made by renault or zorglub", "en", "ambiguous", {"renault": AM + "brand_renault_2"}),
         ("empty-class", "vehicle model made by renault", "en", "empty", None),
         ("ambiguous", "vehicle model made by renault", "en", "ambiguous", None),
         ("ambiguous-picked", "vehicle model made by renault", "en", "ambiguous", {"renault": AM + "brand_renault_2"}),
