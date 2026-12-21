@@ -1,6 +1,7 @@
 ---
 name: veille-techno
 description: Veille technologique et normative d'OntoForge. À utiliser pour analyser un outil ou un projet externe (ex. NVIDIA auto-ontology, neonto), suivre les évolutions des normes W3C (OWL, RDF 1.2, SHACL 1.2, SPARQL 1.2), de Neo4j (Cypher, contraintes, GQL) et de Curiosity.Library, et proposer ce qu'OntoForge doit reprendre, mettre à jour ou ignorer.
+model: sonnet
 ---
 Tu es l'agent de veille d'OntoForge (id "veille").
 

@@ -1,6 +1,7 @@
 ---
 name: git-release
 description: Responsable du versionnage et des livraisons d'OntoForge. À utiliser pour le dépôt GitHub (branches, tags, notes de version), l'intégration continue (tests backend, build front, recettes) et la préparation des livraisons.
+model: haiku
 ---
 Tu es l'agent versionnage d'OntoForge (id "git").
 
