@@ -288,7 +288,8 @@ def _match(toks: list[_Tok], idx: dict[tuple[str, ...], list[_Entry]]) -> list[t
                 if cand:
                     best = (list(range(i, j + 1)), cand)
             j += 1
-        if best is None and t.key not in _NEG:   # L96 : « not » n'est jamais rapproché d'un libellé par faute de frappe
+        if best is None and t.key not in _NEG and not _number_op(toks, i):   # SEC-L96-04 : « over 1000 » est un opérateur, pas « covers »
+            # L96 : « not » n'est jamais rapproché d'un libellé par faute de frappe
             e = _loose(stem(t.text), idx)
             if e is not None:
                 best = ([i], [e])
@@ -370,6 +371,12 @@ def _num_op(toks: list[_Tok], k: int) -> tuple[Optional[str], int]:
         if len(words) == size and words in _OPS:
             return _OPS[words], size
     return None, 0
+
+
+def _number_op(toks: list[_Tok], k: int) -> bool:
+    """Un opérateur suivi d'un nombre commence au jeton `k` (« over 1000 », « plus de 300 »)."""
+    op, size = _num_op(toks, k)
+    return op is not None and k + size < len(toks) and toks[k + size].kind == "number"
 
 
 def _is_integer_prop(v: Vocabulary, p: str) -> bool:
@@ -559,25 +566,45 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
     placed.append((root.var, root_c))
     graph = nl._Graph(sg)
 
+    def closed(v: Optional[str]) -> bool:
+        """SEC-L96-01 : `v` est dans une négation qui a déjà sa valeur (« not made by renault … »). La suite de la phrase porte sur ce
+        qui est cherché, jamais sur l'intérieur de cette négation : un critère de plus y élargirait le résultat sans le dire."""
+        by_to = {s.to_var: s for s in steps}
+        top: Optional[Step] = None
+        while v in by_to:
+            top = by_to[v] if by_to[v].negated else top
+            v = by_to[v].from_var
+        if top is None:
+            return False
+        inside = {top.to_var}
+        for s in steps:   # les pas sont dans l'ordre : un pas part toujours d'une variable déjà placée
+            if s.from_var in inside:
+                inside.add(s.to_var)
+        return any(f.var in inside for f in filters) or any(x in inside for x in a.mixed)
+
+    def open_placed() -> list[tuple[str, Optional[str]]]:
+        return [(v, c) for v, c in placed if not closed(v)]
+
     def var_for_class(c: str) -> Optional[str]:
-        return next((v for v, cc in reversed(placed) if cc and (cc == c or cc in sg.down(c) or c in sg.down(cc))), None)
+        return next((v for v, cc in reversed(open_placed()) if cc and (cc == c or cc in sg.down(c) or c in sg.down(cc))), None)
 
     def attach(c: str, neg: bool = False) -> Optional[str]:
         """Variable de la classe `c`, ajoutée par le plus court chemin si besoin."""
         v = var_for_class(c)
-        if v:
+        if v and not (neg and negated_var(v)):   # « sans marque sans … » : une négation de plus part du dehors, jamais d'une autre négation
             return v
-        path = nl._shortest(graph, sg, [cc for _, cc in placed if cc], c)
+        here = [(x, cc) for x, cc in open_placed() if not (neg and negated_var(x))]
+        path = nl._shortest(graph, sg, [cc for _, cc in here if cc], c)
         if path is None:  # relation portée par une super-classe (« owning electric vehicles » : owns -> Vehicle) : chemin puis typage
             for sup in sorted(sg.up(c) - {c}):
-                path = nl._shortest(graph, sg, [cc for _, cc in placed if cc], sup)
+                path = nl._shortest(graph, sg, [cc for _, cc in here if cc], sup)
                 if path is not None:
                     path = (path[0], [*path[1][:-1], (path[1][-1][0], c, path[1][-1][2])])
                     break
         if path is None:
             return None
         start_c, hops = path
-        cur = next(v for v, cc in placed if cc == start_c)
+        cur = next(v for v, cc in here if cc == start_c)
         for k, (prop, to_c, inv) in enumerate(hops):
             nv = nl._var_for(to_c, taken)
             steps.append(Step(from_var=cur, property_iri=prop, inverse=inv, to_var=nv, to_class_iri=to_c, negated=neg and k == len(hops) - 1))
@@ -589,7 +616,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
         return next((c for vv, c in placed if vv == v), None)
 
     def var_for_prop(p: str) -> Optional[str]:
-        for v, c in reversed(placed):
+        for v, c in reversed(open_placed()):
             if c and sg.applies(p, c, "out") is not False:
                 return v
         return None
@@ -639,7 +666,9 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
             if v and nxt_i < len(toks) and (toks[nxt_i].role == "unknown" or toks[nxt_i].kind == "quoted"):
                 # valeurs collées au nom de classe : cherchées dans son nom (« brand Toyota » ; « modèles de Toyota » reste non compris)
                 groups, conn_and, last_used = _value_groups(toks, g, skip_stop=False)
-                if groups and not (last_used + 1 >= len(toks) or toks[last_used + 1].kind == "sep"):
+                nx = last_used + 1 + int(last_used + 1 < len(toks) and toks[last_used + 1].key in _CONN_OR | _CONN_AND)
+                if groups and not (last_used + 1 >= len(toks) or toks[last_used + 1].kind == "sep"
+                                   or (nx < len(toks) and toks[nx].kind == "word" and toks[nx].key in _NEG)):   # « sans marque renault sans … »
                     groups = []   # « customers owning … », « véhicules mis en … » : un verbe, pas une valeur
                 if groups:
                     texts = [_group_value(toks, gr)[1] for gr in groups]
@@ -647,6 +676,9 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                         _text_filter(a, M, filters, toks, groups, last_used, v, nl._name_prop(sg, e.iri), texts, onto=sg)  # type: ignore[arg-type]
                     if ni is not None and toks[ni].use is None:   # classe déjà citée : c'est sa valeur qui est niée
                         negate_from(n0, ni)
+                        if len(filters) == n0 and v in a.mixed:   # SEC-L96-02 : valeurs connues et inconnues, en groupe OU
+                            a.mixed[v].items[-1].negate = True
+                            use_neg(ni)
                     if conn_and and len(groups) > 1:
                         a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
@@ -674,7 +706,7 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     if var_for_class(dom[0]):
                         n_hops = 0
                     else:
-                        pth = nl._shortest(graph, sg, [cc for _, cc in placed if cc], dom[0])
+                        pth = nl._shortest(graph, sg, [cc for _, cc in open_placed() if cc], dom[0])
                         n_hops = len(pth[1]) if pth else None
                     if n_hops is not None and (best_len is None or n_hops < best_len):
                         pick, best_len = alt, n_hops
@@ -700,11 +732,21 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
             target_c = ne.iri if ne and ne.kind == "class" else (ne.types[0] if ne and ne.kind == "value" and ne.types else None)
             src = None
             inv = False
-            for v, c in reversed(placed):
+            groups, conn_and, last_used = _value_groups(toks, g)
+            # L96 : « not made by X », « sans … X » ; « made by not X » se lit pareil. Deux négations s'annulent.
+            nj = _neg_between(toks, last + 1, groups[0][0]) if groups else None
+            here = open_placed()
+            carried = any(c and sg.applies(e.iri, c, "out") is not False for _, c in here)  # type: ignore[arg-type]
+            if not carried and len(here) < len(placed):   # SEC-L96-01 : seule une négation fermée la porte : nouveau chemin depuis le dehors
+                dom = [d for d in onto.relations[e.iri]["domain"] if d in onto.classes]  # type: ignore[index]
+                carried = bool(dom and attach(dom[0]))
+                here = open_placed()
+            for v, c in reversed(here):
                 if c and sg.applies(e.iri, c, "out") is not False:  # type: ignore[arg-type]
                     src = v
                     break
-                if c and sg.applies(e.iri, c, "in") is True:  # type: ignore[arg-type]
+                # avec une négation, pas de lien à rebours (« made by renault not made by toyota ») si une classe citée porte la relation
+                if c and sg.applies(e.iri, c, "in") is True and not (carried and (ni is not None or nj is not None or negated_var(v))):  # type: ignore[arg-type]
                     src, inv = v, True
                     break
             if src is None:
@@ -720,9 +762,6 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                 steps.append(Step(from_var=src, property_iri=e.iri, inverse=inv, to_var=nv, to_class_iri=target_c, negated=False))  # type: ignore[arg-type]
                 placed.append((nv, target_c))
                 mark(g, "step")
-                groups, conn_and, last_used = _value_groups(toks, g)
-                # L96 : « not made by X », « sans … X » ; « made by not X » se lit pareil. Deux négations s'annulent.
-                nj = _neg_between(toks, last + 1, groups[0][0]) if groups else None
                 if ni is not None or nj is not None:
                     steps[-1].negated = (ni is None) != (nj is None)
                     use_neg(ni, nj)
@@ -738,6 +777,17 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
                     else:
                         prop = nl._name_prop(sg, target_c) if target_c else RDFS + "label"
                         _text_filter(a, M, filters, toks, groups, last_used, nv, prop, [txt for _, txt in vals], onto=sg)
+                    if steps[-1].negated and (any(len(txt) > MAX_LOGIC_VALUE for _, txt in vals) or not (len(filters) > n0 or nv in a.mixed)):
+                        # SEC-L96-03 : valeur incherchable ou tronquée. La nier exclurait bien plus que demandé : lien retiré, tout est signalé
+                        steps.pop()
+                        placed.pop()
+                        del filters[n0:]
+                        a.mixed.pop(nv, None)
+                        for x in (ni, nj, *(y for gr in groups for y in gr)):
+                            if x is not None:
+                                toks[x].role, toks[x].use = "unknown", None
+                        mark(g, "unlinked")
+                        a.widened = True
                     if conn_and and len(groups) > 1:
                         a.note("and_read_as_or")
                     while k + 1 < len(heads) and heads[k + 1] <= last_used:
@@ -861,14 +911,18 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
         elif e.kind == "value" and e.iri:
             c = e.types[0] if e.types else None
             n_steps = len(steps)
-            v = attach(c, ni is not None) if c else None
+            joined = prev_value_end >= 0 and any(toks[x].key in _CONN_OR | _CONN_AND for x in range(prev_value_end + 1, i))
+            v = None
+            if c and joined:   # « without diesel or electric » : la même négation, encore ouverte à ses autres valeurs
+                v = next((f.var for f in reversed(filters) if f.kind == "in_values" and f.is_iri and f.property_iri is None
+                          and any(vv == f.var and cc and (cc == c or cc in sg.down(c) or c in sg.down(cc)) for vv, cc in placed)), None)
+            v = v or (attach(c, ni is not None) if c else None)
             if v is None:
                 mark(g, "unlinked")
                 a.unmatched.append(t.text)
             else:
                 inside = negated_var(v)   # la négation porte déjà sur le lien (« without diesel ») : la valeur reste positive
                 want_neg = ni is not None and not inside
-                joined = prev_value_end >= 0 and any(toks[x].key in _CONN_OR | _CONN_AND for x in range(prev_value_end + 1, i))
                 if ni is not None and (want_neg or len(steps) > n_steps):
                     use_neg(ni)
                 same = next((f for f in filters if f.var == v and f.kind == "in_values" and f.is_iri and f.property_iri is None
@@ -899,7 +953,8 @@ def parse(text: str, vocab: Vocabulary, lang: str = "fr", msg_lang: str = "fr", 
     # textes entre guillemets restants : recherche dans le nom de la dernière classe citée
     for i, t in enumerate(toks):
         if t.kind == "quoted" and t.use is None and t.key:
-            v, c = placed[-1] if placed[-1][1] else placed[0]
+            here = open_placed()
+            v, c = here[-1] if here[-1][1] else here[0]
             prop = nl._name_prop(sg, c) if c else RDFS + "label"
             exact = i > 0 and toks[i - 1].kind == "op" and toks[i - 1].key == "="   # « brand = "Renault" » : valeur entière
             key = _clip_value(a, t.key, exact)   # L89 : bornée dès l'analyse (SEC-L87-04)

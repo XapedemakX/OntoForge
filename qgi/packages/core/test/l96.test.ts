@@ -36,3 +36,18 @@ test('D-L95-02 : « part of » entier est la relation du graphe', () => {
   const [, part, of] = run('Part part of').tokens
   assert.deepEqual([part.role, of.role, part.iri, of.iri], ['relation', 'relation', AM + 'partOf', AM + 'partOf'])
 })
+
+test('SEC-L96-01 : une négation qui a sa valeur est fermée, la suite porte sur ce qui est cherché', () => {
+  const two = run('Model not made by renault not made by toyota')
+  assert.equal(two.tree!.logic!.vehicleModel.items.length, 2)
+  assert.equal(two.sparql!.match(/NOT EXISTS/g)!.length, 2)
+  const mixed = run('Model not made by renault made by toyota')
+  assert.equal(mixed.tree!.steps.length, 1)
+  assert.equal(mixed.tree!.steps[0].from_var, 'vehicleModel')
+})
+
+test('SEC-L96-03 et 04 : valeur incherchable jamais niée ; « over 1000 » est un opérateur', () => {
+  const a = run('Model not made by "***"')
+  assert.ok(a.widened && a.unmatched.includes('not') && !a.sparql!.includes('NOT EXISTS'))
+  assert.ok(!run('vehicle mileage over 1000').sparql!.includes('covers'))
+})

@@ -253,7 +253,8 @@ function match(toks: Tok[], idx: Index, loose: Loose): [number[], Entry[]][] {
       j += 1
     }
     if (best === null) {
-      const e = NEG.has(t.key) ? null : loose(stem(t.text), null)   // L96 : « not » n'est jamais rapproché d'un libellé
+      // L96 : « not » n'est jamais rapproché d'un libellé ; SEC-L96-04 : « over 1000 » est un opérateur, pas « covers »
+      const e = NEG.has(t.key) || numberOp(toks, i) ? null : loose(stem(t.text), null)
       if (e !== null) best = [[i], [e]]
     } else if (!found.some(([, es]) => es[0].kind === 'class') && best[1].every((e) => e.kind !== 'class')
       && best[0].filter((x) => !STOP.has(toks[x].key)).length === 1) {
@@ -433,6 +434,12 @@ const INTEGER_TYPES = new Set(['integer', 'int', 'long', 'short', 'byte', 'nonNe
   'nonPositiveInteger', 'unsignedInt', 'unsignedLong'].map((n) => XSD + n))
 const IGNORABLE = new Set(Array.from('?!.,;:\'’"«»()-/|'))
 const FOUR_DIGITS = /^\p{Nd}{4}$/u
+
+/** Un opérateur suivi d'un nombre commence au jeton `k` (« over 1000 », « plus de 300 »). */
+function numberOp(toks: Tok[], k: number): boolean {
+  const [op, size] = numOp(toks, k)
+  return op !== null && k + size < toks.length && toks[k + size].kind === 'number'
+}
 
 function numOp(toks: Tok[], k: number): [string | null, number] {
   if (k < toks.length && toks[k].kind === 'op') return [SYM[toks[k].key], 1]
@@ -615,11 +622,23 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
   const root = { var: varFor(rootC, taken), class_iri: rootC as string | null }
   placed.push([root.var, rootC])
   const graph = new Graph(sg)
-  const placedClasses = () => placed.map(([, c]) => c).filter((c): c is string => Boolean(c))
+  /** SEC-L96-01 : `v` est dans une négation qui a déjà sa valeur (« not made by renault … »). La suite de la phrase porte sur ce qui
+   *  est cherché, jamais sur l'intérieur de cette négation : un critère de plus y élargirait le résultat sans le dire. */
+  const closed = (v: string): boolean => {
+    let top: Step | null = null
+    for (let s = steps.find((x) => x.to_var === v); s; s = steps.find((x) => x.to_var === (s as Step).from_var)) if (s.negated) top = s
+    if (top === null) return false
+    const inside = new Set<string>([top.to_var])
+    for (const s of steps) if (inside.has(s.from_var)) inside.add(s.to_var)   // un pas part toujours d'une variable déjà placée
+    return filters.some((f) => inside.has(f.var)) || Object.keys(a.mixed).some((x) => inside.has(x))
+  }
+  const openPlaced = (): [string, string | null][] => placed.filter(([v]) => !closed(v))
+  const placedClasses = () => openPlaced().map(([, c]) => c).filter((c): c is string => Boolean(c))
 
   const varForClass = (c: string): string | null => {
-    for (let x = placed.length - 1; x >= 0; x--) {
-      const [v, cc] = placed[x]
+    const here = openPlaced()
+    for (let x = here.length - 1; x >= 0; x--) {
+      const [v, cc] = here[x]
       if (cc && (cc === c || sg.down(c).has(cc) || sg.down(cc).has(c))) return v
     }
     return null
@@ -627,12 +646,14 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
 
   const attach = (c: string, neg = false): string | null => {
     const v = varForClass(c)
-    if (v) return v
-    let path = shortest(graph, sg, placedClasses(), c)
+    if (v && !(neg && negatedVar(v))) return v   // « sans marque sans … » : une négation de plus part du dehors, jamais d'une autre négation
+    const here = openPlaced().filter(([x]) => !(neg && negatedVar(x)))
+    const from = here.map(([, cc]) => cc).filter((cc): cc is string => Boolean(cc))
+    let path = shortest(graph, sg, from, c)
     if (path === null) {
       const ups = sortedStr([...sg.up(c)].filter((x) => x !== c))
       for (const sup of ups) {
-        path = shortest(graph, sg, placedClasses(), sup)
+        path = shortest(graph, sg, from, sup)
         if (path !== null) {
           const hops = path[1]
           const lastHop = hops[hops.length - 1]
@@ -643,7 +664,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     }
     if (path === null) return null
     const [startC, hops] = path
-    let cur = (placed.find(([, cc]) => cc === startC) as [string, string | null])[0]
+    let cur = (here.find(([, cc]) => cc === startC) as [string, string | null])[0]
     hops.forEach(([prop, toC, inv], k) => {
       const nv = varFor(toC, taken)
       steps.push({ from_var: cur, property_iri: prop, inverse: inv, to_var: nv, to_class_iri: toC, optional: false,
@@ -656,8 +677,9 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
 
   const placedClass = (v: string): string | null => placed.find(([vv]) => vv === v)?.[1] ?? null
   const varForProp = (p: string): string | null => {
-    for (let x = placed.length - 1; x >= 0; x--) {
-      const [v, c] = placed[x]
+    const here = openPlaced()
+    for (let x = here.length - 1; x >= 0; x--) {
+      const [v, c] = here[x]
       if (c && sg.applies(p, c, 'out') !== false) return v
     }
     return null
@@ -702,13 +724,21 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       const nxtI = last + 1
       if (v && nxtI < toks.length && (toks[nxtI].role === 'unknown' || toks[nxtI].kind === 'quoted')) {
         let [groups, connAnd, lastUsed] = valueGroups(toks, g, null, false)
-        if (groups.length && !(lastUsed + 1 >= toks.length || toks[lastUsed + 1].kind === 'sep')) groups = []
+        const nx = lastUsed + 1 + (lastUsed + 1 < toks.length && isConn(toks[lastUsed + 1].key) ? 1 : 0)
+        const negNext = nx < toks.length && toks[nx].kind === 'word' && NEG.has(toks[nx].key)   // « sans marque renault sans … »
+        if (groups.length && !(lastUsed + 1 >= toks.length || toks[lastUsed + 1].kind === 'sep' || negNext)) groups = []
         if (groups.length) {
           const texts = groups.map((gr) => groupValue(toks, gr)[1])
           if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks, nameProp(sg, e.iri as string))) {
             textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), texts, false, sg)
           }
-          if (ni !== null && toks[ni].use === null) negateFrom(n0, ni)   // classe déjà citée : c'est sa valeur qui est niée
+          if (ni !== null && toks[ni].use === null) {   // classe déjà citée : c'est sa valeur qui est niée
+            negateFrom(n0, ni)
+            if (filters.length === n0 && a.mixed[v]) {   // SEC-L96-02 : valeurs connues et inconnues, en groupe OU
+              a.mixed[v].items[a.mixed[v].items.length - 1].negate = true
+              useNeg(ni)
+            }
+          }
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
         }
@@ -773,13 +803,25 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       let targetC: string | null = ne && ne.kind === 'class' ? ne.iri : ne && ne.kind === 'value' && ne.types.length ? ne.types[0] : null
       let src: string | null = null
       let inv = false
-      for (let x = placed.length - 1; x >= 0; x--) {
-        const [v, c] = placed[x]
-        if (c && sg.applies(e.iri as string, c, 'out') !== false) {
+      const [groups, connAnd, lastUsed] = valueGroups(toks, g)
+      // L96 : « not made by X », « sans … X » ; « made by not X » se lit pareil. Deux négations s'annulent.
+      const nj = groups.length ? negBetween(toks, last + 1, groups[0][0]) : null
+      const relIri = e.iri as string
+      let here = openPlaced()
+      let carried = here.some(([, c]) => Boolean(c) && sg.applies(relIri, c as string, 'out') !== false)
+      if (!carried && here.length < placed.length) {   // SEC-L96-01 : seule une négation fermée la porte : nouveau chemin depuis le dehors
+        const dom = onto.declaredDomain(relIri, 'relation').filter((d) => onto.classes.has(d))
+        carried = dom.length > 0 && attach(dom[0]) !== null
+        here = openPlaced()
+      }
+      for (let x = here.length - 1; x >= 0; x--) {
+        const [v, c] = here[x]
+        if (c && sg.applies(relIri, c, 'out') !== false) {
           src = v
           break
         }
-        if (c && sg.applies(e.iri as string, c, 'in') === true) {
+        // avec une négation, pas de lien à rebours (« made by renault not made by toyota ») si une classe citée porte la relation
+        if (c && sg.applies(relIri, c, 'in') === true && !(carried && (ni !== null || nj !== null || negatedVar(v)))) {
           src = v
           inv = true
           break
@@ -800,9 +842,6 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         steps.push({ from_var: src, property_iri: e.iri as string, inverse: inv, to_var: nv, to_class_iri: targetC, optional: false, negated: false })
         placed.push([nv, targetC])
         mark(g, 'step')
-        const [groups, connAnd, lastUsed] = valueGroups(toks, g)
-        // L96 : « not made by X », « sans … X » ; « made by not X » se lit pareil. Deux négations s'annulent.
-        const nj = groups.length ? negBetween(toks, last + 1, groups[0][0]) : null
         if (ni !== null || nj !== null) {
           steps[steps.length - 1].negated = (ni === null) !== (nj === null)
           useNeg(ni, nj)
@@ -818,6 +857,21 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           } else {
             const prop = targetC ? nameProp(sg, targetC) : RDFS + 'label'
             textFilter(a, filters, toks, groups, lastUsed, nv, prop, vals.map(([, txt]) => txt), false, sg)
+          }
+          if (steps[steps.length - 1].negated && (vals.some(([, txt]) => cpLen(txt) > MAX_LOGIC_VALUE) || !(filters.length > n0 || a.mixed[nv]))) {
+            // SEC-L96-03 : valeur incherchable ou tronquée. La nier exclurait bien plus que demandé : lien retiré, tout est signalé
+            steps.pop()
+            placed.pop()
+            filters.splice(n0)
+            delete a.mixed[nv]
+            for (const x of [ni, nj, ...groups.flat()]) {
+              if (x !== null) {
+                toks[x].role = 'unknown'
+                toks[x].use = null
+              }
+            }
+            mark(g, 'unlinked')
+            a.widened = true
           }
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
@@ -947,13 +1001,19 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     } else if (e.kind === 'value' && e.iri) {
       const c = e.types.length ? e.types[0] : null
       const nSteps = steps.length
-      const v = c ? attach(c, ni !== null) : null
+      const joined = prevValueEnd >= 0 && range(prevValueEnd + 1, i).some((x) => isConn(toks[x].key))
+      let v: string | null = null
+      if (c && joined) {   // « without diesel or electric » : la même négation, encore ouverte à ses autres valeurs
+        const fits = (cc: string | null): boolean => Boolean(cc) && (cc === c || sg.down(c).has(cc as string) || sg.down(cc as string).has(c))
+        v = [...filters].reverse().find((f) => f.kind === 'in_values' && f.is_iri && f.property_iri === null
+          && placed.some(([vv, cc]) => vv === f.var && fits(cc)))?.var ?? null
+      }
+      v = v ?? (c ? attach(c, ni !== null) : null)
       if (v === null) {
         mark(g, 'unlinked')
         a.unmatched.push(t.text)
       } else {
         const wantNeg = ni !== null && !negatedVar(v)   // « without diesel » : la négation porte déjà sur le lien, la valeur reste positive
-        const joined = prevValueEnd >= 0 && range(prevValueEnd + 1, i).some((x) => isConn(toks[x].key))
         if (ni !== null && (wantNeg || steps.length > nSteps)) useNeg(ni)
         const same = filters.find((f) => f.var === v && f.kind === 'in_values' && f.is_iri && f.property_iri === null
           && (f.negate === wantNeg || (f.negate && joined)))
@@ -986,7 +1046,8 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
 
   toks.forEach((t, i) => {
     if (t.kind === 'quoted' && t.use === null && t.key) {
-      const [v, c] = placed[placed.length - 1][1] ? placed[placed.length - 1] : placed[0]
+      const here = openPlaced()
+      const [v, c] = here[here.length - 1][1] ? here[here.length - 1] : here[0]
       const prop = c ? nameProp(sg, c) : RDFS + 'label'
       const exact = i > 0 && toks[i - 1].kind === 'op' && toks[i - 1].key === '='
       const key = clipValue(a, t.key, exact)   // L89 : bornée dès l'analyse (SEC-L87-04)

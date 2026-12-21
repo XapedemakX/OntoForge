@@ -108,7 +108,6 @@ Counts are the distinct individuals of a type and of its subclasses, from the lo
 They are reported among the unrecognised words but not applied: "vehicles without VIN", "véhicules sans immatriculation" (negation before an attribute with no value), "Model made by renault not toyota" (second negated value), "isn't", "doesn't" (`journal/L96/defauts.md`).
 
 **Which sentences are misread?**
-- "mileage over 1000": "over" is matched, through typo tolerance, to the relation `covers`. The result is misleading and only the note about the number 1000 shows it. Try "> 1000" or "more than 1000" and check the SPARQL shown.
 - "that" is not a stop word ("which" is): it is reported as not recognised, with no effect on the result.
 - An unknown value of several words containing a stop word ("Renault Trucks de France") is cut at that word. Put it in quotes.
 

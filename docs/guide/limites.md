@@ -108,7 +108,6 @@ Les volumes comptent les individus distincts d'un type et de ses sous-classes, d
 Elles sont signalées dans les mots non reconnus, mais non appliquées : « vehicles without VIN », « véhicules sans immatriculation » (négation devant un attribut sans valeur), « Model made by renault not toyota » (seconde valeur niée), « isn't », « doesn't » (`journal/L96/defauts.md`).
 
 **Quelles phrases sont mal lues ?**
-- « mileage over 1000 » : « over » est rapproché par tolérance de frappe de la relation `covers`. Le résultat est trompeur et seule la note sur le nombre 1000 le laisse voir. Essayez « > 1000 » ou « plus de 1000 » et vérifiez le SPARQL affiché.
 - « that » n'est pas un mot vide (« which » l'est) : il est signalé « non reconnu », sans effet sur le résultat.
 - Une valeur inconnue de plusieurs mots contenant un mot vide (« Renault Trucks de France ») est coupée à ce mot. Mettez-la entre guillemets.
 

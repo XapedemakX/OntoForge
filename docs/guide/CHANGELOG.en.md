@@ -8,6 +8,7 @@ Format: by version, what changes for the user, then the detail per work package.
 - **A negation that is not applied is always reported** under the bar ("Not taken into account: not"), "pas" and "sans" included.
 - **Word that is both a class and a value**: "made by engine" looks for the brand "Engine", since the relation expects a brand. "has engine" stays the class.
 - **"part of" written in full** is the relation of the graph, highlighted as one block, when it can apply to the classes of the sentence.
+- **Sentences with several relations**: "not made by renault made by toyota" and "not made by renault not made by toyota" give the right result. "mileage over 1000" is read as a number, no longer as a relation. A value that cannot be searched is never negated: it is reported.
 - **Documentation checked** against the code (guide, API, architecture, dev, QGI, rules, skills); what was not checked is listed in `journal/L96/revue-doc.md`.
 - Decisions D-L96-01 to 04. Detail: `journal/L96/rapport.md`.
 

@@ -17,7 +17,7 @@ Même comportement dans la référence Python et le cœur TypeScript.
 | Vérification | Résultat |
 |---|---|
 | front : build et tests | OK ; 207 passés |
-| `qgi` : tests | cœur 310 passés ; ui 108 passés |
+| `qgi` : tests | cœur 312 passés ; ui 108 passés |
 | `compare_ts_py.mjs --n 1500`, graines 37 et 74 | 0 écart non attendu |
 | `export_fixtures.py --check` | fixtures à jour, aucune phrase positive modifiée |
 | recette navigateur `tools/recette/l96_negation.mjs` | 5/5, captures `journal/L96/screens/` |
@@ -25,6 +25,6 @@ Même comportement dans la référence Python et le cœur TypeScript.
 
 ## Points ouverts
 
-- **Relecture sécurité non faite.** Elle est d'usage quand l'analyse de phrase change. Le texte tapé suit le même chemin qu'avant vers le SPARQL (`guided.to_sparql`), sans nouvelle route ni nouveau droit, mais personne d'indépendant ne l'a vérifié.
+- Relecture sécurité faite le 21/12 : OK avec réserves, aucune faille ; SEC-L96-01 à 04 corrigés ensuite (`journal/L96/revue-securite.md`).
 - D-L96-03, précision à confirmer par Jerem : « Part part of vehicle » garde la classe Part, car `partOf` relie deux pièces.
 - Documentation vérifiée le même jour : `journal/L96/revue-doc.md`.

@@ -128,7 +128,7 @@ export function negationSentences(n, seed) {
   const VAL = ['renault', 'renault or toyota', 'renault or zorglub', 'zorglub or blurp', 'engine', 'renault or engine', '"renault"', '= "AB 1"', '1000', 'vehicle', 'brand', 'engine works', '']
   const out = []
   for (let k = 0; k < n; k++) {
-    let t = [pick(SUBJ), pick(NEGS), pick(PRED), r() < 0.2 ? pick(NEGS) : '', pick(VAL), r() < 0.25 ? `${pick(NEGS)} ${pick(PRED)} ${pick(VAL)}` : ''].filter(Boolean).join(' ')
+    let t = [pick(SUBJ), pick(NEGS), pick(PRED), r() < 0.2 ? pick(NEGS) : '', pick(VAL), r() < 0.5 ? `${pick(NEGS)} ${pick(PRED)} ${pick(VAL)}` : ''].filter(Boolean).join(' ')
     if (r() < 0.15) t = perturb(r, t)
     out.push([t, r() < 0.5 ? 'en' : 'fr', r() < 0.15 ? undefined : set(r() < 0.8), undefined])
   }

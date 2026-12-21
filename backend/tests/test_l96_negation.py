@@ -80,6 +80,49 @@ def test_negated_sentence_gives_the_complement(doc, graph, text, lang, out):
         assert rows(graph, to_sparql(tree, Vocabulary(doc).with_lang(lang), Vocabulary(doc).prefixes)) == ALL - out
 
 
+@pytest.mark.parametrize("text,lang,want", [
+    ("Model not made by renault not made by toyota", "en", ALL - {"renault", "toyota"}),
+    ("Model not made by renault and not made by toyota", "en", ALL - {"renault", "toyota"}),
+    ("modèles sans marque renault sans marque toyota", "fr", ALL - {"renault", "toyota"}),
+    ("modèles sans marque renault et sans marque toyota", "fr", ALL - {"renault", "toyota"}),
+    ("Model not made by renault made by toyota", "en", {"toyota"}),
+    ("Model made by toyota not made by renault", "en", {"toyota"}),
+    ("Model made by toyota made by not renault", "en", {"toyota"}),
+    ("Model not made by renault brand toyota", "en", {"toyota"}),
+    ("Model not made by renault not brand toyota", "en", ALL - {"renault", "toyota"}),
+    ("Model without brand renault or zorglub", "en", ALL - {"renault", "zorglub"}),
+    ("Vehicle without vehicle model made by renault made by toyota", "en", {"toyota"}),
+])
+def test_a_closed_negation_never_takes_the_rest_of_the_sentence(doc, graph, text, lang, want):
+    """SEC-L96-01 : la suite de la phrase porte sur ce qui est cherché, jamais sur l'intérieur d'une négation déjà remplie."""
+    a = search.parse(text, voc(doc), lang)
+    assert rows(graph, a.sparql) == want and not a.widened
+    tree = search.logic_tree(a.guided, a.alts)
+    if tree is not None:
+        validate_structure(tree)
+        assert rows(graph, to_sparql(tree, Vocabulary(doc).with_lang(lang), Vocabulary(doc).prefixes)) == want
+
+
+def test_negated_known_and_unknown_values_of_the_cited_class(doc):   # SEC-L96-02
+    g = Graph()
+    for k, lab in (("renault", "Renault"), ("toyota", "Toyota"), ("zorglub", "Zorglub Motors")):
+        g.add((NS["brand_" + k], RDF.type, NS.Brand))
+        g.add((NS["brand_" + k], NS.brandName, Literal(lab)))
+    a = search.parse("not Brand renault or zorglub", voc(doc), "en")
+    assert a.unmatched == [] and rows(g, a.sparql) == {"toyota"}
+
+
+@pytest.mark.parametrize("text", ['Model not made by "***"', 'Model not made by "' + "z" * 250 + '"'])
+def test_negated_value_that_cannot_be_searched_is_not_applied(doc, graph, text):   # SEC-L96-03
+    a = search.parse(text, voc(doc), "en")
+    assert rows(graph, a.sparql) == ALL and a.widened and "not" in a.unmatched
+
+
+def test_operator_word_before_a_number_is_not_a_relation(doc):   # SEC-L96-04
+    a = search.parse("vehicle mileage over 1000", voc(doc), "en")
+    assert "covers" not in a.sparql and all(t.role != "relation" for t in a.tokens)
+
+
 def test_double_negation_cancels(doc, graph):
     a = search.parse("Model not made by not renault", voc(doc), "en")
     assert rows(graph, a.sparql) == {"renault"}
