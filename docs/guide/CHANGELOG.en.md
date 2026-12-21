@@ -2,6 +2,12 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L98: website redesign (Dec 2026) {#l98-site}
+
+- The website no longer links to the repository nor invites visitors to install locally: the repository will not stay public.
+- The documentation useful to a visitor is hosted on the site (12 pages per language, taken from this guide), with new screenshots.
+- Details: `journal/L98/rapport.md`.
+
 ## L97: class-aware autocompletion, clean-up (Dec 2026) {#l97-autocompletion}
 
 - **Autocompletion takes the classes already written into account**: after "Part", "part" offers the relation "part of" first; after "Model", "ma" offers "made by" first. Right after a relation, what it expects comes first ("made by bra": Brand). What does not apply to the sentence is still offered, at the bottom of the list. Same rule in the query bar, the assistant input and `<qgi-view>`.

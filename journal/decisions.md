@@ -504,3 +504,7 @@ Décision de Jerem (21/12) : corriger SEC-L93-01 à 03 ; les faibles 04 à 07 da
 - **D-L97-02** — session, À CONFIRMER : seuil gzip du bundle léger et du bundle découpé de `<qgi-view>` porté de 135 à 138 Kio. La marge n'était plus que de 0,5 Kio et D-L97-01 en demande 1.
 - **D-L97-03** — Jerem : « Part part of vehicle » garde la classe Part, la relation partOf ne pouvant pas s'appliquer à un véhicule. Confirme D-L96-03.
 - **D-L97-04** — Jerem : tout le lot de nettoyage (code mort, imports, exclusions Docker et Cloud Run), avec la correction de la même relation affirmée deux fois et du script des captures ; suppression des 76 captures `journal/L54/site` it1 à it3b.
+
+## D-L98-01 (21/12, Jerem, lot L98) : site vitrine
+
+- **D-L98-01** — Jerem : le dépôt Git ne restera pas public. Le site n'y renvoie plus et n'invite plus à essayer en local ; la documentation visiteur est hébergée sur le site. Restent à décider : adresse de contact, lien vers l'instance en ligne, publication des articles, ouverture aux moteurs de recherche.

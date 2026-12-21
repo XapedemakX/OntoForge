@@ -2,6 +2,12 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L98 : refonte du site vitrine (déc. 2026) {#l98-site}
+
+- Le site n'a plus de lien vers le dépôt ni d'invitation à installer en local : le dépôt ne restera pas public.
+- La documentation utile à un visiteur est hébergée sur le site (12 pages par langue, tirées de ce guide), avec des captures refaites.
+- Détail : `journal/L98/rapport.md`.
+
 ## L97 : autocomplétion selon les classes, nettoyage (déc. 2026) {#l97-autocompletion}
 
 - **L'autocomplétion tient compte des classes déjà écrites** : après « Part », « part » propose d'abord la relation « part of » ; après « Model », « ma » propose d'abord « made by ». Juste après une relation, ce qu'elle attend passe devant (« made by bra » : Brand). Ce qui ne s'applique pas à la phrase reste proposé, en bas de liste. Même règle dans la barre des requêtes, la saisie de l'assistant et `<qgi-view>`.
