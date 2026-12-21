@@ -173,7 +173,7 @@ Measured on 2026-12-20 with `npm run size` (esbuild 0.21.5, minified, ESM, React
 | L84: `dist/qgi-view-lite.js` (without CodeMirror) | 415.8 KiB | 130.2 KiB | 112.7 KiB |
 | L84: `dist/split/qgi-view.js` + editor loaded on the first free SPARQL | 415.0 + 325.1 KiB | 129.9 + 106.1 KiB | 112.1 + 91.8 KiB |
 
-CodeMirror weighs about 325 KiB minified; the L84 additions other than the editor about 46 KiB. The variant shipped by default is TO BE CONFIRMED (D-L84-01). L83 breakdown: React and React DOM 137.7 KiB minified, the core and its schemas 138.9 KiB.
+CodeMirror weighs about 325 KiB minified; the L84 additions other than the editor about 46 KiB. The variant shipped by default is the full file (D-L84-01, confirmed by Jerem on 21 Dec). L83 breakdown: React and React DOM 137.7 KiB minified, the core and its schemas 138.9 KiB.
 
 ## Demo {#demo}
 
@@ -195,7 +195,7 @@ CodeMirror weighs about 325 KiB minified; the L84 additions other than the edito
 - D-L72-01: all the business logic in `@qgi/core`.
 - D-L75-01: individuals guided by the range, ambiguities never guessed.
 - D-L83-01 (Jerem's answers on 20/12): bundle served by each host; component left on its branch; no licence chosen yet; migration of OntoForge's Queries screen later (`journal/decisions.md`).
-- D-L84-01 (TO BE CONFIRMED): shipped bundle variant (full, lite or split), `journal/L84/rapport.md`.
+- D-L84-01 (confirmed 21 Dec): bundle variant shipped by default = full, `journal/L84/rapport.md`.
 - D-L84-02 (confirmed in principle by Jerem on 20/12): the endpoint policy comes from the host through an adapter, contract 0.4.0.
 
 ## Pitfalls and limits {#pieges}

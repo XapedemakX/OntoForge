@@ -107,6 +107,8 @@ L71 (D-L71-01): `parse(text, vocabulary, …)` and `vocab(vocabulary, …)` only
 
 L95 (D-L95-02): `search._extend_labels`, called just before `_finish`, extends each run of tokens of the same entity (same role, same IRI) with the neighbouring free stop words that continue one of its terms (labels, split local name, alternative labels), word by word through `stem`: "made BY", "fabriqués PAR", "HAS model". Before, `_key` removed these words from the index key and only "made" was coloured. Display only: query, notes and unmatched words unchanged (`test_extension_is_display_only`). Front: `screens/queries/readingSpans.ts` (and `qgi/packages/ui/src/reading.ts`) merges neighbouring tokens with the same role, IRI and use, separated by spaces, into one mark; UTF-16 positions when the API gives them. TypeScript port: `extendLabels` (`parse.ts`).
 
+L96: the negation (`constants.json`, `negation`) is looked for before the entity (`_neg_before`, stop words tolerated) and between a relation and its values (`_neg_between`). A negated step that carries criteria or other steps moves to `logic` as a negated related condition (`_nest_negations`), since a filter is meaningless on a negated variable; a bare negated step stays a `Step(negated=True)`. A negation word left free becomes "not recognised" in `_finish`. `_values_by_range` reads a class / individual word by the range of the relation (individuals to load are asked through `wanted`); `_full_labels` prefers the relation whose label is written in full. Limit: a negation before an attribute with no value ("vehicles without mileage") is not applied, it is reported.
+
 L68: `_value_groups`, `_group_value`, `any_of`, `sep` tokens; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` runs every acceptance sentence through rdflib and Oxigraph: add any new phrasing there.
 
 Pitfalls: token `start`/`end` positions refer to the analysed text, not the current input (the front keeps that text with the analysis); the "word of a multi-word label" fallback scans the whole index (fine up to a few thousand labels, À CONFIRMER beyond); `nl.FR_EN` is not used here (lexicon specific to the bundled sample).
@@ -184,6 +186,7 @@ Tab on by default since L85 (Jerem's decision on 20 Dec, D-L77-01); `ONTOFORGE_A
 - D-018: Curiosity translation is the second feature cut when time runs short; it stays `À VÉRIFIER` pseudo-code.
 - D-L15-01: Sparnatural-style guided querying (CONTRACTS §6).
 - D-L95-01: known values of one variable form a single "is one of" criterion; D-L95-02: multi-word label highlighted whole; D-L95-03: lighter Guess it, caps unchanged (see `journal/decisions.md`).
+- D-L96-01 to 03: negation in the free bar, class / individual word read by the range of the relation, relation label written in full.
 - D-L69-01: combined criteria in the guided sentence (AND by default, depth 3, NOT = "no value / no linked entity matches", form of the readable sentence) (À CONFIRMER).
 - D-L68-01: "either value" (or/ou/,/"/", and/et read as or) (À CONFIRMER).
 - D-L67-01: tolerant search, single entry point, local source by default, progressive results (À CONFIRMER).

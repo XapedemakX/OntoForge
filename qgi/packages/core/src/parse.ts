@@ -253,7 +253,7 @@ function match(toks: Tok[], idx: Index, loose: Loose): [number[], Entry[]][] {
       j += 1
     }
     if (best === null) {
-      const e = loose(stem(t.text), null)
+      const e = NEG.has(t.key) ? null : loose(stem(t.text), null)   // L96 : « not » n'est jamais rapproché d'un libellé
       if (e !== null) best = [[i], [e]]
     } else if (!found.some(([, es]) => es[0].kind === 'class') && best[1].every((e) => e.kind !== 'class')
       && best[0].filter((x) => !STOP.has(toks[x].key)).length === 1) {
@@ -532,7 +532,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
   a.tokens = toks
   const idx = sg.cached('qgi-index', () => buildIndex(sg))
   const loose = looseIn(idx)
-  match(toks, idx, loose).forEach(([pos, alts], g) => {
+  fullLabels(toks, match(toks, idx, loose), sg).forEach(([pos, alts], g) => {
     const e = alts[0]
     for (const p of pos) {
       const t = toks[p]
@@ -547,9 +547,10 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
   for (const t of toks) {
     if (!t.role) {
       t.role = t.kind === 'number' ? 'number' : t.kind === 'op' ? 'operator' : t.kind === 'quoted' ? 'text' : t.kind === 'sep' ? 'stop'
-        : STOP.has(t.key) ? 'stop' : 'unknown'
+        : STOP.has(t.key) || NEG.has(t.key) ? 'stop' : 'unknown'
     }
   }
+  valuesByRange(a, toks, sg)
 
   const heads: number[] = []
   const seenG = new Set<number>()
@@ -570,8 +571,8 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
 
   const taken = new Set<string>()
   const placed: [string, string | null][] = []
-  const steps: Step[] = []
-  const filters: Filter[] = []
+  let steps: Step[] = []
+  let filters: Filter[] = []
   let select: SelectItem[] = []
   const firstClass = heads.find((i) => (toks[i].entry as Entry).kind === 'class')
   let rootC: string | null = null
@@ -662,6 +663,27 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     return null
   }
 
+  /** `v` est à l'intérieur d'une négation (pas nié, ou pas qui en part). */
+  const negatedVar = (v: string | null): boolean => {
+    for (let s = steps.find((x) => x.to_var === v); s; s = steps.find((x) => x.to_var === (s as Step).from_var)) if (s.negated) return true
+    return false
+  }
+  const useNeg = (...xs: (number | null)[]): void => {
+    for (const x of xs) {
+      if (x !== null) {
+        toks[x].role = 'operator'
+        toks[x].use = 'filter'
+      }
+    }
+  }
+  /** L96 : les critères ajoutés depuis `n0` sont niés (« mileage not over 1000 », « registration not "AB" »). */
+  const negateFrom = (n0: number, ...xs: (number | null)[]): void => {
+    if (filters.length > n0) {
+      for (const f of filters.slice(n0)) f.negate = true
+      useNeg(...xs)
+    }
+  }
+
   const consumed = new Set<number>()
   let prevValueEnd = -1
   let k = 0
@@ -671,18 +693,22 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     let e = t.entry as Entry
     const g = t.group
     const last = lastOf(g)
-    const neg = i > 0 && NEG.has(toks[i - 1].key)
+    let ni = negBefore(toks, i)
+    const n0 = filters.length
     if (e.kind === 'class') {
-      const v = t.use === 'root' ? root.var : attach(e.iri as string, neg)
+      const nSteps = steps.length
+      const v = t.use === 'root' ? root.var : attach(e.iri as string, ni !== null)
+      if (steps.length > nSteps) useNeg(ni)   // sinon la classe est déjà citée : la négation n'a rien nié ici
       const nxtI = last + 1
       if (v && nxtI < toks.length && (toks[nxtI].role === 'unknown' || toks[nxtI].kind === 'quoted')) {
         let [groups, connAnd, lastUsed] = valueGroups(toks, g, null, false)
         if (groups.length && !(lastUsed + 1 >= toks.length || toks[lastUsed + 1].kind === 'sep')) groups = []
         if (groups.length) {
           const texts = groups.map((gr) => groupValue(toks, gr)[1])
-          if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks, nameProp(sg, e.iri as string), !neg)) {
+          if (!individualFilter(a, sg, filters, toks, groups, lastUsed, v, e.iri as string, texts, picks, nameProp(sg, e.iri as string))) {
             textFilter(a, filters, toks, groups, lastUsed, v, nameProp(sg, e.iri as string), texts, false, sg)
           }
+          if (ni !== null && toks[ni].use === null) negateFrom(n0, ni)   // classe déjà citée : c'est sa valeur qui est niée
           if (connAnd && groups.length > 1) a.note('and_read_as_or')
           while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
         }
@@ -771,17 +797,23 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           targetC = tg.restricted && direct.length ? direct[0] : null
         }
         const nv = varFor(targetC || (e.iri as string), taken)
-        steps.push({ from_var: src, property_iri: e.iri as string, inverse: inv, to_var: nv, to_class_iri: targetC, optional: false, negated: neg })
+        steps.push({ from_var: src, property_iri: e.iri as string, inverse: inv, to_var: nv, to_class_iri: targetC, optional: false, negated: false })
         placed.push([nv, targetC])
         mark(g, 'step')
         const [groups, connAnd, lastUsed] = valueGroups(toks, g)
+        // L96 : « not made by X », « sans … X » ; « made by not X » se lit pareil. Deux négations s'annulent.
+        const nj = groups.length ? negBetween(toks, last + 1, groups[0][0]) : null
+        if (ni !== null || nj !== null) {
+          steps[steps.length - 1].negated = (ni === null) !== (nj === null)
+          useNeg(ni, nj)
+        }
         if (groups.length) {
           const vals = groups.map((gr) => groupValue(toks, gr))
           if (vals.every(([iri]) => iri)) {
             filters.push(filt(nv, 'in_values', { values: vals.map(([iri]) => iri as string), is_iri: true }))
             markValues(toks, groups, lastUsed)
           } else if (individualFilter(a, sg, filters, toks, groups, lastUsed, nv, targetC, vals.map(([, txt]) => txt), picks,
-            targetC ? nameProp(sg, targetC) : RDFS + 'label', !neg)) {
+            targetC ? nameProp(sg, targetC) : RDFS + 'label')) {
             // L75 : valeurs reconnues comme individus de la portée (VALUES) ; L87 : mixte = connues exactes OU inconnues en texte
           } else {
             const prop = targetC ? nameProp(sg, targetC) : RDFS + 'label'
@@ -809,7 +841,11 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         continue
       }
       let j = last + 1
-      while (j < toks.length && toks[j].kind === 'word' && STOP.has(toks[j].key) && numOp(toks, j)[0] === null) j += 1
+      let nk: number | null = null   // négation entre l'attribut et sa valeur (« mileage not over 1000 »)
+      while (j < toks.length && toks[j].kind === 'word' && (STOP.has(toks[j].key) || NEG.has(toks[j].key)) && numOp(toks, j)[0] === null) {
+        if (NEG.has(toks[j].key)) nk = j
+        j += 1
+      }
       let [op, size] = numOp(toks, j)
       const vk = sg.attributeKind(p)
       let nj = j + size
@@ -832,6 +868,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           if (!broke) used = []
           used.push(...range(b + 1, i))
           nj = b
+          if (ni === null) ni = negBefore(toks, Math.min(b, ...used))   // « not over 1000 mileage »
         }
       }
       if (nj < toks.length && toks[nj].kind === 'number' && toks[nj].use === null) {
@@ -865,6 +902,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       } else if (nj < toks.length && toks[nj].kind === 'quoted' && toks[nj].key) {
         const [groups, connAnd, lastUsed] = valueGroups(toks, g, nj)
         textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]), op === 'eq', sg)
+        if ((ni === null) !== (nk === null)) negateFrom(n0, ni, nk)
         if (connAnd && groups.length > 1) a.note('and_read_as_or')
         for (const x of used) {
           if (toks[x].role === 'stop' || toks[x].role === 'operator' || toks[x].role === 'unknown') {
@@ -886,6 +924,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       if (f !== null) {
         f.var = v
         filters.push(f)
+        if ((ni === null) !== (nk === null)) negateFrom(n0, ni, nk)
         mark(g, 'filter')
         for (const x of used) {
           if (toks[x].role === 'unknown') toks[x].role = 'operator'
@@ -897,6 +936,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       } else if (vk === 'text' && valueGroups(toks, g)[0].length) {
         const [groups, connAnd, lastUsed] = valueGroups(toks, g)
         textFilter(a, filters, toks, groups, lastUsed, v, p, groups.map((gr) => groupValue(toks, gr)[1]), false, sg)
+        if ((ni === null) !== (nk === null)) negateFrom(n0, ni, nk)
         mark(g, 'filter')
         if (connAnd && groups.length > 1) a.note('and_read_as_or')
         while (k + 1 < heads.length && heads[k + 1] <= lastUsed) k += 1
@@ -906,12 +946,17 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       }
     } else if (e.kind === 'value' && e.iri) {
       const c = e.types.length ? e.types[0] : null
-      const v = c ? attach(c) : null
+      const nSteps = steps.length
+      const v = c ? attach(c, ni !== null) : null
       if (v === null) {
         mark(g, 'unlinked')
         a.unmatched.push(t.text)
       } else {
-        const same = filters.find((f) => f.var === v && f.kind === 'in_values' && f.is_iri && f.property_iri === null)
+        const wantNeg = ni !== null && !negatedVar(v)   // « without diesel » : la négation porte déjà sur le lien, la valeur reste positive
+        const joined = prevValueEnd >= 0 && range(prevValueEnd + 1, i).some((x) => isConn(toks[x].key))
+        if (ni !== null && (wantNeg || steps.length > nSteps)) useNeg(ni)
+        const same = filters.find((f) => f.var === v && f.kind === 'in_values' && f.is_iri && f.property_iri === null
+          && (f.negate === wantNeg || (f.negate && joined)))
         if (same !== undefined) {
           same.values.push(e.iri)
           if (i > 0 && range(prevValueEnd + 1, i).some((x) => CONN_AND.has(toks[x].key))) a.note('and_read_as_or')
@@ -921,7 +966,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
               toks[x].use = 'filter'
             }
           }
-        } else filters.push(filt(v, 'in_values', { values: [e.iri], is_iri: true }))
+        } else filters.push(filt(v, 'in_values', { values: [e.iri], is_iri: true, negate: wantNeg }))
         prevValueEnd = lastOf(g)
         mark(g, 'filter')
       }
@@ -932,6 +977,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         a.unmatched.push(t.text)
       } else {
         filters.push(filt(pv, 'equals', { property_iri: e.prop, value: e.value }))
+        if (ni !== null) negateFrom(n0, ni)
         mark(g, 'filter')
       }
     }
@@ -950,6 +996,8 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
       } else if (pat) {
         filters.push(textValueFilter(sg, v, prop, key, pat, exact))
         t.use = 'filter'
+        const ni = negBefore(toks, exact ? i - 1 : i)
+        if (ni !== null) negateFrom(filters.length - 1, ni)
         if (exact) toks[i - 1].use = 'filter'
       } else {
         a.note('value_not_searchable', { value: cpSlice(t.key, 0, 30) })
@@ -958,9 +1006,13 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
     }
   })
   for (const t of toks) if (t.kind === 'number' && t.use === null) a.note('number_without_attribute', { number: t.text })
+  const nested = nestNegations(steps, filters, a.mixed, a.alts)
+  steps = nested.steps
+  filters = nested.filters
   if (select.length) {
-    const negVars = new Set(steps.filter((s) => s.negated).map((s) => s.to_var))
-    select = [...placed.filter(([v]) => !negVars.has(v)).map(([v]) => ({ var: v, property_iri: null, label: false })), ...select]
+    const inner = new Set([...nested.inner, ...steps.filter((s) => s.negated).map((s) => s.to_var)])   // rien de nié ne peut être une colonne
+    select = [...placed.filter(([v]) => !inner.has(v)).map(([v]) => ({ var: v, property_iri: null, label: false })),
+      ...select.filter((s) => !inner.has(s.var))]
   }
   a.guided = { root: { var: root.var, class_iri: root.class_iri }, steps, filters, select, order_by: [], limit, offset: null,
     distinct: true, subclasses: false, label_lang: null, logic: a.mixed }
@@ -969,6 +1021,172 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
   extendLabels(toks, sg)
   finish(a, toks)
   return a
+}
+
+const newCond = (extra: Partial<Cond>): Cond => ({ type: 'group', ops: [], items: [], negate: false, filter: null, path: [], where: null, ...extra })
+
+/** L96 : mot de négation libre avant le jeton `i`, mots vides tolérés (« ne sont PAS fabriqués », « n'ont PAS de moteur »). */
+function negBefore(toks: Tok[], i: number): number | null {
+  for (let j = i - 1; j >= 0 && toks[j].kind === 'word' && toks[j].entry === null && toks[j].use === null; j--) {
+    if (NEG.has(toks[j].key)) return j
+    if (!STOP.has(toks[j].key) || isConn(toks[j].key)) return null
+  }
+  return null
+}
+
+function negBetween(toks: Tok[], start: number, end: number): number | null {
+  for (let x = start; x < end; x++) if (toks[x].kind === 'word' && toks[x].entry === null && NEG.has(toks[x].key)) return x
+  return null
+}
+
+/**
+ * L96 : un pas nié dont l'extrémité porte des critères ou d'autres pas (« not made by renault ») devient une condition liée niée de
+ * l'arbre logique (L69) : NOT EXISTS { le lien, ses critères }. Un pas nié sans critère reste linéaire.
+ */
+function nestNegations(steps: Step[], filters: Filter[], mixed: Record<string, Cond>, alts: [Filter, string[], boolean][]):
+  { steps: Step[]; filters: Filter[]; inner: Set<string> } {
+  const inner = new Set<string>()
+  const ands = (n: number) => Array.from({ length: Math.max(n - 1, 0) }, () => 'and' as const)
+  const cond = (s: Step): Cond => {
+    inner.add(s.to_var)
+    const items: Cond[] = []
+    for (const f of filters) {
+      if (f.var !== s.to_var) continue
+      const src = alts.find(([x]) => x === f)
+      if (src && src[1].length > 1) {
+        items.push(newCond({ negate: f.negate, ops: src[1].slice(1).map(() => 'or' as const), items: src[1].map((tx) => newCond({ type: 'filter',
+          filter: filt(f.var, src[2] ? 'equals' : 'text_contains', { property_iri: f.property_iri, value: tx, fold: true }) })) }))
+      } else items.push(newCond({ type: 'filter', filter: { ...f, as_values: false } }))
+    }
+    if (Object.hasOwn(mixed, s.to_var)) {
+      items.push(...mixed[s.to_var].items)
+      delete mixed[s.to_var]
+    }
+    for (const c of steps) if (c.from_var === s.to_var) items.push(cond(c))
+    let path = [{ property_iri: s.property_iri, inverse: s.inverse, to_class_iri: s.to_class_iri }]
+    let where: Cond | null = null
+    const only = items.length === 1 ? items[0] : null
+    if (only && only.type === 'related' && !only.negate && only.path.length < CONSTANTS.logic_bounds.max_path_hops) {
+      path = [...path, ...only.path]
+      where = only.where
+    } else if (only && only.type === 'group') where = only
+    else if (items.length) where = newCond({ ops: ands(items.length), items })
+    return newCond({ type: 'related', negate: s.negated, path, where })
+  }
+  const busy = new Set([...filters.map((f) => f.var), ...Object.keys(mixed), ...steps.map((s) => s.from_var)])
+  for (const s of steps.filter((x) => x.negated && busy.has(x.to_var))) {
+    if (inner.has(s.to_var)) continue
+    const c = cond(s)
+    if (!Object.hasOwn(mixed, s.from_var)) mixed[s.from_var] = newCond({})
+    const grp = mixed[s.from_var]
+    grp.items.push(c)
+    grp.ops = ands(grp.items.length)
+  }
+  return { steps: steps.filter((s) => !inner.has(s.to_var)), filters: filters.filter((f) => !inner.has(f.var)), inner }
+}
+
+/**
+ * L96 (D-L95-02, réponse de Jerem) : « part of » tapé en entier est la relation du graphe, pas la classe « Part » suivie d'un mot perdu,
+ * si une classe déjà citée porte la relation et si la classe qui suit, s'il y en a une, est dans sa portée.
+ */
+function fullLabels(toks: Tok[], found: [number[], Entry[]][], v: Vocabulary): [number[], Entry[]][] {
+  const out = found.slice()
+  found.forEach(([pos, es], m) => {
+    if (es[0].kind !== 'class') return
+    const before = out.slice(0, m).filter(([, x]) => x[0].kind === 'class').map(([, x]) => x[0].iri as string)
+    const nxt = m + 1 < found.length ? found[m + 1][1][0] : null
+    for (const e of es) {
+      if (e.kind !== 'relation' || !before.some((c) => v.applies(e.iri as string, c, 'out') === true)) continue
+      const ent = v.entity(e.iri as string)
+      if (!ent || !typedInFull(toks, pos, Vocabulary.terms(ent))) continue
+      if (nxt && nxt.kind === 'class' && v.applies(e.iri as string, nxt.iri as string, 'in') === false) continue
+      out[m] = [pos, [e, ...es.filter((x) => x !== e)]]
+      break
+    }
+  })
+  return out
+}
+
+/** Un des termes, mots vides compris, est écrit en entier autour des jetons `pos` (et compte plus de mots qu'eux). */
+function typedInFull(toks: Tok[], pos: number[], terms: Iterable<string>): boolean {
+  const run = pos.length
+  for (const term of terms) {
+    const sw = splitWords(term).map(stem)
+    for (let p = 0; p <= sw.length - run; p++) {
+      const lo = pos[0] - p
+      if (sw.length > run && lo >= 0 && lo + sw.length <= toks.length && sw.every((w, q) => {
+        const t = toks[lo + q]
+        return t.kind === 'word' && stem(t.text) === w && (pos.includes(lo + q) || STOP.has(t.key))
+      })) return true
+    }
+  }
+  return false
+}
+
+/**
+ * L96 (D-L86-01 B) : après une relation, un mot qui est à la fois une classe et un individu est lu selon la portée de la relation
+ * (« made by engine » : la marque « Engine »). La classe reste choisie si elle est dans la portée ou si aucun individu n'a ce nom.
+ */
+function valuesByRange(a: State, toks: Tok[], v: Vocabulary): void {
+  const lastIn = (g: number): number => toks.reduce((m, y, x) => (y.group === g ? x : m), -1)
+  toks.forEach((t, i) => {
+    if (t.entry === null || t.entry.kind !== 'relation' || (i > 0 && toks[i - 1].group === t.group)) return
+    const rels = surfaceRank(toks, i, t.alts.filter((x) => x.kind === 'relation'), v)
+    const tg = v.targetClasses((rels.length ? rels[0] : t.entry).iri as string, null)
+    const directs = tg.targets.filter((x) => x.direct).map((x) => x.iri)
+    const direct = directs.length ? directs : tg.targets.map((x) => x.iri)
+    if (!tg.restricted || !direct.length) return
+    let j = lastIn(t.group) + 1
+    let first = true
+    while (j < toks.length) {
+      const x = toks[j]
+      if (isConn(x.key) || (first && x.role === 'stop')) {
+        j += 1
+        continue
+      }
+      first = false
+      if (x.role === 'unknown' || (x.entry !== null && x.entry.kind === 'value')) {
+        j += 1
+        continue
+      }
+      const c = x.iri as string
+      if (x.entry === null || x.entry.kind !== 'class' || direct.some((d) => c === d || v.down(d).has(c) || v.down(c).has(d))) break
+      let end = lastIn(x.group) + 1
+      while (end < toks.length && toks[end].role === 'unknown') end += 1
+      const known = x.alts.find((z) => z.kind === 'value' && z.iri && z.types.some((ty) => direct.some((d) => v.down(d).has(ty))))
+      if (known) {
+        const g = x.group
+        for (const y of toks) {
+          if (y.group === g) {
+            y.role = 'value'
+            y.iri = known.iri
+            y.label = known.label
+            y.entry = known
+          }
+        }
+        j = end
+        continue
+      }
+      const span = toks.slice(j, end)
+      if (span.some((y) => STOP.has(y.key))) break
+      const text = span.map((y) => y.text).join(' ')
+      if (!v.individualCandidates(direct[0], text).length) {
+        const entry = v.loadedSet(direct[0])
+        const key = individualKey(text)
+        if (key && (!entry || (!entry.complete && !(entry.looked_up ?? []).includes(key)))) want(a, direct[0], [text])
+        break
+      }
+      for (const y of span) {
+        y.role = 'unknown'
+        y.iri = null
+        y.label = null
+        y.entry = null
+        y.group = -1
+        y.alts = []
+      }
+      j = end
+    }
+  })
 }
 
 function isIntegerProp(v: Vocabulary, p: string): boolean {
@@ -1294,6 +1512,7 @@ function extendLabels(toks: Tok[], v: Vocabulary): void {
 
 function finish(a: State, toks: Tok[]): void {
   for (const t of toks) {
+    if (t.kind === 'word' && NEG.has(t.key) && t.role === 'stop' && t.use === null) t.role = 'unknown'   // L96 : négation non appliquée, toujours dite
     if (t.role === 'unknown') a.unmatched.push(t.text)
     if (t.kind === 'number' && t.use === null) {
       t.role = 'unknown'
@@ -1335,7 +1554,7 @@ export function logicTree(g: QueryTree | null, alts: [Filter, string[], boolean]
       continue
     }
     if (!(f.var in logic)) logic[f.var] = cond({ type: 'group' })
-    logic[f.var].items.push(cond({ type: 'group', ops: alt.slice(1).map(() => 'or' as const), items: alt }))
+    logic[f.var].items.push(cond({ type: 'group', ops: alt.slice(1).map(() => 'or' as const), items: alt, negate: f.negate }))
   }
   if (!Object.keys(logic).length) return null
   const rest: Filter[] = []
@@ -1346,7 +1565,7 @@ export function logicTree(g: QueryTree | null, alts: [Filter, string[], boolean]
   keep = rest
   for (const grp of Object.values(logic)) {
     grp.ops = grp.items.slice(1).map(() => 'and' as const)
-    if (grp.items.length === 1 && grp.items[0].type === 'group') {
+    if (grp.items.length === 1 && grp.items[0].type === 'group' && !grp.items[0].negate) {
       const inner = grp.items[0]
       grp.items = inner.items
       grp.ops = inner.ops

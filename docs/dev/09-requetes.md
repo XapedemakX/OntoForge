@@ -107,6 +107,8 @@ L71 (D-L71-01) : `parse(texte, vocabulaire, …)` et `vocab(vocabulaire, …)` n
 
 L95 (D-L95-02) : `search._extend_labels`, appelé juste avant `_finish`, prolonge chaque suite de jetons d'une même entité (même rôle, même IRI) par les mots vides voisins encore libres qui continuent un de ses termes (libellés, nom local découpé, libellés alternatifs), mot à mot par `stem` : « made BY », « fabriqués PAR », « HAS model ». Avant, `_key` retirait ces mots de la clé d'index et seul « made » était coloré. Affichage seulement : requête, notes et mots non reconnus inchangés (`test_extension_is_display_only`). Front : `screens/queries/readingSpans.ts` (et `qgi/packages/ui/src/reading.ts`) fusionne les jetons voisins de même rôle, même IRI et même usage, séparés par des espaces, en une seule marque ; positions UTF-16 quand l'API les donne. Port TypeScript : `extendLabels` (`parse.ts`).
 
+L96 : la négation (`constants.json`, `negation`) est cherchée avant l'entité (`_neg_before`, mots vides tolérés) et entre une relation et ses valeurs (`_neg_between`). Un pas nié qui porte des critères ou d'autres pas passe dans `logic` comme condition liée niée (`_nest_negations`), car un filtre n'a pas de sens sur une variable niée ; un pas nié seul reste un `Step(negated=True)`. Un mot de négation resté libre devient « non reconnu » dans `_finish`. `_values_by_range` lit un mot classe / individu selon la portée de la relation (individus à charger demandés par `wanted`) ; `_full_labels` préfère la relation dont le libellé est écrit en entier. Limite : une négation devant un attribut sans valeur (« vehicles without mileage ») n'est pas appliquée, elle est signalée.
+
 L68 : `_value_groups`, `_group_value`, `any_of`, jetons `sep` ; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` fait passer chaque phrase des recettes par rdflib et Oxigraph : toute nouvelle tournure doit y être ajoutée.
 
 Pièges : les positions `start`/`end` des jetons portent sur le texte analysé, pas sur la saisie courante (le front garde ce texte avec l'analyse) ; le repli « un mot d'un libellé composé » parcourt tout l'index (acceptable jusqu'à quelques milliers de libellés, À CONFIRMER au-delà) ; `nl.FR_EN` n'est pas utilisé ici (lexique propre à l'exemple livré).
@@ -184,6 +186,7 @@ Onglet actif par défaut depuis L85 (décision de Jerem le 20/12, D-L77-01) ; `O
 - D-018 : la traduction Curiosity est la deuxième fonction coupée en cas de manque de temps ; elle reste du pseudo-code `À VÉRIFIER`.
 - D-L15-01 : requêtage guidé façon Sparnatural (CONTRACTS §6).
 - D-L95-01 : des valeurs connues d'une même variable forment un seul critère « est l'un de » ; D-L95-02 : libellé de plusieurs mots surligné en entier ; D-L95-03 : Devinette allégée, plafonds inchangés (voir `journal/decisions.md`).
+- D-L96-01 à 03 : négation dans la barre libre, mot classe / individu lu selon la portée de la relation, libellé de relation écrit en entier.
 - D-L69-01 : critères combinés de la phrase guidée (ET par défaut, profondeur 3, NON = « aucune valeur / aucune entité liée ne vérifie », forme de la phrase lisible) (À CONFIRMER).
 - D-L68-01 : « l'une des valeurs » (or/ou/,/« / », and/et lus comme or) (À CONFIRMER).
 - D-L67-01 : recherche tolérante, point d'entrée unique, source locale par défaut, résultats progressifs (À CONFIRMER).

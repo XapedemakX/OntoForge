@@ -2,6 +2,10 @@
 
 Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## @qgi/core and @qgi/ui (L96, Dec 2026) {#core-l96}
+
+Parity with the Python reference (D-L96-01 to 03). Constants: `negation` gains "pas", "non" and "not". `parse.ts`: `negBefore` / `negBetween` find the negation, `nestNegations` puts a negated step and its criteria in a negated related condition (`related`, `negate`), `valuesByRange` reads a class / individual word by the range of the relation, `fullLabels` prefers the relation whose label is written in full. Contracts unchanged. `compare_ts_py.mjs`: new `negations` family, 0 unexpected difference. D-L84-01 confirmed: `@qgi/ui` ships the full file `dist/qgi-view.js` by default (already the case, no build change).
+
 ## @qgi/core and @qgi/ui (L95, Dec 2026) {#core-l95}
 
 Parity with the Python reference (D-L95-01, D-L95-02): `logicTree` (`parse.ts`) keeps an `in_values` of several known individuals as ONE criterion of the variable's group (`as_values` false), instead of an OR of one-value criteria; `extendLabels` (`parse.ts`, after the analysis) gives the stop words that continue a label ("made BY") the entity's role. `@qgi/ui`: `reading.ts::readingSpans`, the sentence reading (`SearchMode.tsx`) highlights a multi-word label as one piece. Fixtures regenerated (`free-sentences`, `individuals`), `compare_ts_py.mjs`: 0 unexpected difference. Contracts unchanged (tokens and tree keep the same shape).

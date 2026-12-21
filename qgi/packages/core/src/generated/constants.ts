@@ -226,10 +226,13 @@ export const CONSTANTS = {
  },
  "negation": {
   "fr": [
-   "sans"
+   "sans",
+   "pas",
+   "non"
   ],
   "en": [
-   "without"
+   "without",
+   "not"
   ]
  },
  "logic_bounds": {

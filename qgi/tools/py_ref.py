@@ -35,8 +35,8 @@ def _parse(text: str, lang: str, individuals: dict[str, Any] | None = None, pick
     except GuidedError as exc:
         a = search.Analysis()
         a.msg_lang = "fr"
-        a.text = text
-        a.tokens = search.tokenize(text)
+        a.text = text[:search.MAX_TEXT]
+        a.tokens = search.tokenize(text[:search.MAX_TEXT])
         a.note("analysis_error", message=str(exc))
     js = a.to_json()
     return {"tokens": js["tokens"], "unmatched": js["unmatched"], "notes": js["notes_detail"], "widened": js["widened"],
