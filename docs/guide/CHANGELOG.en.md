@@ -2,6 +2,10 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L97: class-aware autocompletion, clean-up (in progress) {#l97-autocompletion}
+
+- **Autocompletion takes the classes already written into account**: after "Part", "part" offers the relation "part of" first; after "Model", "ma" offers "made by" first. Right after a relation, what it expects comes first ("made by bra": Brand). What does not apply to the sentence is still offered, at the bottom of the list. Same rule in the query bar, the assistant input and `<qgi-view>`.
+
 ## L96: negation and ambiguous words in search (Dec 2026) {#l96-negation}
 
 - **Negation works in the bar**: "Model without made by renault" no longer fails; "not made by renault" and "pas fabriqués par renault" no longer return the Renault models but all the others, including those with no brand recorded. Words understood: sans, pas, non, without, not; also with several values ("not made by renault or toyota") and on a number ("not more than 1000").

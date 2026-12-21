@@ -497,3 +497,10 @@ Décision de Jerem (21/12) : corriger SEC-L93-01 à 03 ; les faibles 04 à 07 da
 - **D-L96-02** — Jerem : « selon la relation » (D-L86-01 B). Un mot classe et individu est lu comme individu si la relation attend ce type d'individu et qu'un individu porte ce nom ; sinon la classe.
 - **D-L96-03** — Jerem (D-L95-02) : « Il faut se servir de l'autocomplétion, si of fait partie de partof une relation du graph on surligne le tout ». Le vocabulaire du graphe décide : un libellé de relation écrit en entier est cette relation, surlignée d'un bloc. Précision de la session, À CONFIRMER : seulement si la relation peut s'appliquer (« Part part of vehicle » reste la classe Part, car `partOf` relie deux pièces ; la lire comme relation donnerait un résultat vide).
 - **D-L96-04** — Jerem : « Complète » (D-L84-01). `dist/qgi-view.js` était déjà le fichier déclaré par le paquet : aucun changement de build.
+
+## D-L97-01 à D-L97-04 (21/12, Jerem, lot L97) : autocomplétion et nettoyage
+
+- **D-L97-01** — Jerem : « il faut que l'autocomplétion soit optimisée avec les classes ». Les relations et attributs qui partent d'une classe déjà écrite passent devant ; juste après une relation, ce qu'elle attend. Ce qui ne s'applique pas reste proposé, plus bas (choix de la session).
+- **D-L97-02** — session, À CONFIRMER : seuil gzip du bundle léger et du bundle découpé de `<qgi-view>` porté de 135 à 138 Kio. La marge n'était plus que de 0,5 Kio et D-L97-01 en demande 1.
+- **D-L97-03** — Jerem : « Part part of vehicle » garde la classe Part, la relation partOf ne pouvant pas s'appliquer à un véhicule. Confirme D-L96-03.
+- **D-L97-04** — Jerem : tout le lot de nettoyage (code mort, imports, exclusions Docker et Cloud Run), avec la correction de la même relation affirmée deux fois et du script des captures ; suppression des 76 captures `journal/L54/site` it1 à it3b.

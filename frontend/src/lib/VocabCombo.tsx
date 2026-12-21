@@ -1,7 +1,7 @@
 // L65 : combobox ARIA (motif « liste à compléter ») posé sur un champ ou une zone de texte existants.
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useT } from '../i18n'
-import { applySuggestion, currentWord, moveActive, rank, type Suggestion, type VocabItem } from './vocabComplete'
+import { applySuggestion, currentWord, moveActive, rank, vocabContext, type Suggestion, type VocabItem } from './vocabComplete'
 import './vocabCombo.css'
 
 const ICON: Record<string, string> = { class: 'fa-cube', relation: 'fa-arrow-right-long', attribute: 'fa-tag', value: 'fa-circle-dot', term: 'fa-book' }
@@ -16,8 +16,8 @@ export function useVocabCombo({ items, value, setValue, ref, enabled = true, max
   const [caret, setCaret] = useState(0)
   const [active, setActive] = useState(-1)
   const [closed, setClosed] = useState(false)
-  const word = currentWord(value, caret).word
-  const list: Suggestion[] = useMemo(() => (enabled && !closed ? rank(items, word, max) : []), [items, word, enabled, closed, max])
+  const cur = currentWord(value, caret), word = cur.word, before = value.slice(0, cur.start)
+  const list: Suggestion[] = useMemo(() => (enabled && !closed ? rank(items, word, max, 1, vocabContext(items, before)) : []), [items, word, before, enabled, closed, max])
   const open = list.length > 0
   useEffect(() => setActive(-1), [word])
 

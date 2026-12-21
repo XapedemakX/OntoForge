@@ -183,13 +183,30 @@ def _key(term: str) -> tuple[str, ...]:
 
 # ------------------------------------------------------------------------------------------ vocabulaire
 
+def _ends_spec(v: Vocabulary, p: str, side: str) -> Optional[list[list[str]]]:
+    """Effective domain / range as a list of unions, all of which must hold; None when undeclared or approximate."""
+    eff = v.effective(p, side)
+    if not eff["declared"] or eff["approximate"]:
+        return None
+    return [[x] for x in eff["all_of"]] + [list(u) for u in eff["any_of"]]
+
+
 def vocab(v: Vocabulary, lang: str = "fr") -> dict[str, Any]:
     """Entrées d'autocomplétion : classes, relations, attributs, valeurs connues (individus, ``sh:in``, DataOneOf)."""
     v = v.with_lang(lang)
     items: list[dict[str, Any]] = []
     for kind, coll in (("class", v.classes), ("relation", v.relations), ("attribute", v.attributes)):
         for iri, e in coll.items():
-            items.append({"kind": kind, "iri": iri, "label": v.label(iri), "terms": v.terms(e)})
+            item: dict[str, Any] = {"kind": kind, "iri": iri, "label": v.label(iri), "terms": v.terms(e)}
+            # L97: what the client needs to rank by the classes already typed
+            if kind == "class":
+                item["up"] = sorted(v.up(iri) - {iri})
+            else:
+                for key, side in (("dom", "domain"), ("rng", "range")):
+                    spec = _ends_spec(v, iri, side) if kind == "relation" or side == "domain" else None
+                    if spec is not None:
+                        item[key] = spec
+            items.append(item)
     for iri, ind in v.individuals.items():
         items.append({"kind": "value", "iri": iri, "label": v.label(iri), "terms": v.terms(ind), "of": ind.get("types", [])[:3]})
     for lit in v.literals:

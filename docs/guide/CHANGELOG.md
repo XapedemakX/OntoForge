@@ -2,6 +2,10 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L97 : autocomplétion selon les classes, nettoyage (en cours) {#l97-autocompletion}
+
+- **L'autocomplétion tient compte des classes déjà écrites** : après « Part », « part » propose d'abord la relation « part of » ; après « Model », « ma » propose d'abord « made by ». Juste après une relation, ce qu'elle attend passe devant (« made by bra » : Brand). Ce qui ne s'applique pas à la phrase reste proposé, en bas de liste. Même règle dans la barre des requêtes, la saisie de l'assistant et `<qgi-view>`.
+
 ## L96 : négation et mots ambigus dans la recherche (déc. 2026) {#l96-negation}
 
 - **La négation marche dans la barre** : « Model without made by renault » n'échoue plus, « not made by renault » et « pas fabriqués par renault » ne renvoient plus les modèles Renault mais tous les autres, y compris ceux dont la marque n'est pas renseignée. Mots compris : sans, pas, non, without, not ; aussi avec plusieurs valeurs (« not made by renault or toyota ») et sur un nombre (« not more than 1000 »).

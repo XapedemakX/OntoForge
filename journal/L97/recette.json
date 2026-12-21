@@ -1,0 +1,40 @@
+{
+ "part": [
+  "Part",
+  "Party",
+  "Part reference",
+  "part of",
+  "manufacturer part number",
+  "uses part reference",
+  "concerns part reference",
+  "made by"
+ ],
+ "Part part": [
+  "part of",
+  "Part",
+  "Party",
+  "Part reference",
+  "manufacturer part number",
+  "uses part reference",
+  "concerns part reference",
+  "made by"
+ ],
+ "Vehicle eng": [
+  "has engine",
+  "Engine",
+  "Internal combustion engine"
+ ],
+ "Model ma": [
+  "made by",
+  "Brand",
+  "Maintenance plan",
+  "maximum mileage",
+  "manufacturer part number",
+  "manufactured by",
+  "brand name"
+ ],
+ "Model made by bra": [
+  "Brand",
+  "brand name"
+ ]
+}

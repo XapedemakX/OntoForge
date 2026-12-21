@@ -4,7 +4,7 @@
  * Échap : fermer. Sans option active, Entrée garde son rôle (lancer la requête) et Tab passe au champ suivant.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
-import { applySuggestion, currentWord, fold, suggest, type Suggestion, type VocabItem } from '@qgi/core'
+import { applySuggestion, currentWord, fold, suggest, vocabContext, type Suggestion, type VocabItem } from '@qgi/core'
 import { useQgi } from './context.js'
 import { Icon } from './icons.js'
 
@@ -17,13 +17,15 @@ export function useCombo({ items, value, setValue, inputRef, max = 8 }: {
   const [caret, setCaret] = useState(0)
   const [active, setActive] = useState(-1)
   const [closed, setClosed] = useState(true)
-  const word = currentWord(value, caret).word
+  const cur = currentWord(value, caret)
+  const word = cur.word
+  const before = value.slice(0, cur.start)
   // une seule suggestion identique au mot déjà tapé n'apporte rien : la liste reste fermée
   const list: Suggestion[] = useMemo(() => {
     if (closed || !word) return []
-    const s = suggest(items, word, { max })
+    const s = suggest(items, word, { max, context: vocabContext(items, before) })
     return s.length === 1 && fold(s[0].item.label) === fold(word) ? [] : s
-  }, [items, word, closed, max])
+  }, [items, word, before, closed, max])
   const open = list.length > 0
   useEffect(() => setActive(-1), [word])
   const listId = `${uid}-sugg`

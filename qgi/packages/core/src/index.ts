@@ -17,7 +17,7 @@ export {
   type QueryTree, type Root, type Step, type Filter, type FilterKind, type Cond, type PathHop, type SelectItem, type OrderItem, type Json,
 } from './tree.js'
 export {
-  vocabItems, suggest, tryInstead, currentWord, applySuggestion, type VocabItem, type VocabKind, type Suggestion, type SuggestOptions,
+  vocabItems, suggest, tryInstead, currentWord, applySuggestion, type VocabItem, type VocabKind, type Suggestion, type SuggestOptions, vocabContext, contextFit, type VocabContext,
 } from './complete.js'
 export {
   check as checkPredefined, bind as bindPredefined, coerce as coerceParameter, whereBrace, resolvePointer, MAX_FILE_BYTES,
