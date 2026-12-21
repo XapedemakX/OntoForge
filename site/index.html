@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model your data, from ontology to property graph | OntoForge</title>
-<meta name="description" content="Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. Every loss is flagged and you arbitrate. Runs on your machine.">
+<meta name="description" content="Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. Every loss is flagged, you decide, and the reason is kept.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Model your data, from ontology to property graph | OntoForge">
-<meta property="og:description" content="Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. Every loss is flagged and you arbitrate. Runs on your machine.">
+<meta property="og:description" content="Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. Every loss is flagged, you decide, and the reason is kept.">
 <meta property="og:image" content="assets/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,6 @@
       <a href="features.html">Features</a>
       <a href="how-it-works.html">How it works</a>
       <a href="docs.html">Docs</a>
-      <a href="blog/index.html">Blog</a>
       <a href="about.html">About</a>
     </nav>
     <div class="tools">
@@ -56,128 +55,174 @@
   <section class="hero">
     <div class="wrap">
       <h1>Model your data, from ontology to property graph.</h1>
-      <p class="lead">Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model.</p>
-      <div class="actions"><a class="btn btn-primary" href="https://github.com/XapedemakX/ontoforge/blob/main/README.en.md" rel="noopener noreferrer">Try it locally</a><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md" rel="noopener noreferrer">Read the docs</a></div>
-      <p class="specs">OWL 2 · SHACL · 66 transposition rules · Curiosity and Neo4j</p>
+      <p class="lead">Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. OntoForge shows you what gets lost on the way, and you decide what to do about it.</p>
+      <div class="actions"><a class="btn btn-primary" href="how-it-works.html">See how it works</a><a class="btn btn-link" href="docs.html">Read the docs</a></div>
+      <p class="specs">OWL 2, SHACL, 66 transposition rules, Curiosity and Neo4j</p>
     </div>
     <div class="wrap wide-wrap">
       <figure class="shot hero-shot">
         <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/ontologie.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="OntoForge on the AutoMaint sample: the graphical editor with the class tree and graph (computer), or the arbitration of a lost finding (phone).">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
         </picture>
         <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/ontologie.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="OntoForge on the AutoMaint sample: the graphical editor with the class tree and graph (computer), or the arbitration of a lost finding (phone).">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
         </picture>
       </figure>
     </div>
   </section>
 
-  <section class="caps">
-    <div class="wrap">
-      <h2 class="section-title">One workbench, from first class to generated code.</h2>
-      <div class="cap">
-        <div class="cap-text">
-          <h3>Model</h3>
-          <p>Draw an OWL 2 ontology, or import RDF, SQL, CSV or JSON Schema.</p>
-        </div>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/carte-metier-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/carte-metier.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relations.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/carte-metier-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/carte-metier.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relations.">
-        </picture>
-      </figure>
-      </div>
-      <div class="cap">
-        <div class="cap-text">
-          <h3>Validate</h3>
-          <p>Check OWL 2 profiles, best practices and SHACL shapes.</p>
-        </div>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/conformite-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/conformite-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
-        </picture>
-      </figure>
-      </div>
-      <div class="cap">
-        <div class="cap-text">
-          <h3>Version</h3>
-          <p>Keep records, versions and the reason behind every decision.</p>
-        </div>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/exports-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/exports.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Exports screen: justification file to download and generated files with a code preview.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/exports-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/exports.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Exports screen: justification file to download and generated files with a code preview.">
-        </picture>
-      </figure>
-      </div>
-      <div class="cap">
-        <div class="cap-text">
-          <h3>Data Therapy</h3>
-          <p>A guided business workshop: experts name their terms and questions, and you promote them into the ontology.</p>
-        </div>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/workshop-projected-m.webp" width="720" height="1111">
-          <img src="assets/img/app/en/clair/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Projected view of a Data Therapy workshop on the AutoMaint sample: phase 4 of 8, a map of the things promoted so far, the term under discussion with its definition, a must-have question the model can answer, and participants' suggestions marked pending.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/workshop-projected-m.webp" width="720" height="1111">
-          <img src="assets/img/app/en/sombre/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Projected view of a Data Therapy workshop on the AutoMaint sample: phase 4 of 8, a map of the things promoted so far, the term under discussion with its definition, a must-have question the model can answer, and participants' suggestions marked pending.">
-        </picture>
-      </figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="transpose">
-    <div class="wrap">
-      <h2 class="section-title">Transpose, no silent loss.</h2>
-      <p class="lead center">Every loss is flagged. You arbitrate.</p>
-      <ul class="chips"><li class="auto"><b>Automatic.</b> Applied without asking you.</li><li class="review"><b>To arbitrate.</b> One option recommended, you decide.</li><li class="lost"><b>Lost.</b> No native equivalent, so you pick a compensation.</li></ul>
-    </div>
+  <section class="alt">
     <div class="wrap wide-wrap">
+      <div class="section-head"><h2>No silent loss.</h2><p class="lead">A property graph does not hold everything OWL can say. Each finding gets one of three levels.</p></div>
+      <ul class="ledger">
+        <li class="auto">
+          <div class="led-what"><p class="state">Automatic</p><h3>A class becomes a node type</h3><p>Applied without asking you.</p></div>
+          <div class="led-owl"><p class="led-label">In OWL</p><pre tabindex="0"><code>ex:Vehicle a owl:Class .</code></pre></div>
+          <dl class="led-to"><div><dt>Curiosity</dt><dd>a node type (C# class)</dd></div><div><dt>Neo4j</dt><dd>a label</dd></div></dl>
+          <a class="led-rule" href="docs/rules.html#c01-classe-type-de-noeud">Rule C01</a>
+        </li>
+        <li class="review">
+          <div class="led-what"><p class="state">To decide</p><h3>A class with two parents</h3><p>One option is recommended. You choose.</p></div>
+          <div class="led-owl"><p class="led-label">In OWL</p><pre tabindex="0"><code>ex:Hybrid a owl:Class ;
+  rdfs:subClassOf
+    ex:Petrol, ex:Electric .</code></pre></div>
+          <dl class="led-to"><div><dt>Curiosity</dt><dd>one main parent, the others become booleans</dd></div><div><dt>Neo4j</dt><dd>one label per parent</dd></div></dl>
+          <a class="led-rule" href="docs/rules.html#c03-heritage-multiple">Rule C03</a>
+        </li>
+        <li class="lost">
+          <div class="led-what"><p class="state">Lost</p><h3>A transitive relationship</h3><p>No native equivalent. You pick a compensation.</p></div>
+          <div class="led-owl"><p class="led-label">In OWL</p><pre tabindex="0"><code>ex:isComponentOf a
+  owl:TransitiveProperty .</code></pre></div>
+          <dl class="led-to"><div><dt>Curiosity</dt><dd>a derived edge, recomputed after ingestion</dd></div><div><dt>Neo4j</dt><dd>a variable-length query</dd></div></dl>
+          <a class="led-rule" href="docs/rules.html#o06-propriete-transitive">Rule O06</a>
+        </li>
+      </ul>
+      <p class="after"><a class="btn btn-link" href="docs/rules.html">See the 66 rules</a></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap wide-wrap split">
+      <div class="split-text"><h2>You decide, and the reason is kept.</h2><p>Findings are grouped by rule, with a recommended option for each target. Accept it or choose another one, and write why. Who decided, when and why goes into a justification file you can download.</p><a class="btn btn-link" href="docs/decisions.html">Review and decide</a></div>
       <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Analysis and decisions screen: counters of automatic, to-arbitrate and lost findings, then findings grouped by rule with the recommended option.">
+          <img src="assets/img/app/en/clair/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Analysis and decisions screen: 118 findings transposed automatically, 40 to decide, 1 lost. The lost finding is open, with its two options and the recommendation for Curiosity.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Analysis and decisions screen: counters of automatic, to-arbitrate and lost findings, then findings grouped by rule with the recommended option.">
+          <img src="assets/img/app/en/sombre/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Analysis and decisions screen: 118 findings transposed automatically, 40 to decide, 1 lost. The lost finding is open, with its two options and the recommendation for Curiosity.">
         </picture>
       </figure>
     </div>
   </section>
 
-  <section class="cta">
+  <section class="tight">
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>One workbench, four stages.</h2></div>
+      <ol class="stages">
+        <li>
+          <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/carte-metier-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/carte-metier.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relationships.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/carte-metier-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/carte-metier.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relationships.">
+        </picture>
+      </figure>
+          <h3><a href="docs/ontology-editor.html"><span aria-hidden="true">1</span> Design</a></h3>
+          <p>Draw classes and relationships, or import RDF, SQL, CSV or JSON Schema. The business map makes the model readable for everyone.</p>
+        </li>
+        <li>
+          <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+      </figure>
+          <h3><a href="docs/checks.html"><span aria-hidden="true">2</span> Check</a></h3>
+          <p>OWL 2 profiles, best practices, SHACL shapes, and an optional reasoner.</p>
+        </li>
+        <li>
+          <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/modele-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/modele.webp" width="1530" height="862" loading="lazy" decoding="async" alt="Target model for Curiosity: the 18 node types with their labels, key and properties, and the classes they come from.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/modele-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/modele.webp" width="1530" height="862" loading="lazy" decoding="async" alt="Target model for Curiosity: the 18 node types with their labels, key and properties, and the classes they come from.">
+        </picture>
+      </figure>
+          <h3><a href="docs/decisions.html"><span aria-hidden="true">3</span> Transpose</a></h3>
+          <p>The 66 rules compare the ontology with the target. You settle what needs a decision, then read the resulting model.</p>
+        </li>
+        <li>
+          <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/exports-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Exports screen: the list of generated files and the C# code of Schema.cs.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/exports-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Exports screen: the list of generated files and the C# code of Schema.cs.">
+        </picture>
+      </figure>
+          <h3><a href="docs/exports.html"><span aria-hidden="true">4</span> Generate</a></h3>
+          <p>Download the code for the target, the GraphQL schema and the transposition report.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text"><h2>Data Therapy</h2><p>A guided business workshop. Experts put their words and questions on a shared wall, the group agrees on definitions, and you promote what is ready into the ontology.</p><a class="btn btn-link" href="docs/data-therapy.html">Run a workshop</a></div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/workshop-projected-m.webp" width="720" height="726">
+          <img src="assets/img/app/en/clair/workshop-projected.webp" width="1600" height="875" loading="lazy" decoding="async" alt="Projected view of a workshop: sticky notes grouped into work order, vehicle and workshop slot, linked by named relationships, and an open question on the right.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/workshop-projected-m.webp" width="720" height="726">
+          <img src="assets/img/app/en/sombre/workshop-projected.webp" width="1600" height="875" loading="lazy" decoding="async" alt="Projected view of a workshop: sticky notes grouped into work order, vehicle and workshop slot, linked by named relationships, and an open question on the right.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>What you leave with</h2></div>
+      <div class="files">
+        <div><h3>For Curiosity</h3><ul><li><code>Schema.cs</code></li><li><code>Edges.cs</code></li><li><code>RegisterSchema.cs</code></li><li><code>Connector.cs</code></li></ul><p>Node types, edges, registration and connector, in C#.</p></div>
+        <div><h3>For Neo4j</h3><ul><li><code>schema.cypher</code></li><li><code>ingest.cypher</code></li><li><code>validation.cypher</code></li><li><code>model.mmd</code></li></ul><p>Constraints, ingestion and validation in Cypher, a diagram, and an export in the Neo4j OGS format.</p></div>
+        <div><h3>For both</h3><ul><li><code>schema.graphql</code></li><li><code>rapport-transposition.md</code></li></ul><p>A GraphQL schema and the report of what was transposed, compensated or lost.</p></div>
+      </div>
+      <p class="caveat">The generated C# has not been compiled yet, and the Cypher has not been run on a real database. <a href="limits.html">Known limits</a></p>
+    </div>
+  </section>
+
+  <section class="alt cta">
     <div class="wrap">
       <img class="cta-krakie" src="assets/krakie/contente.svg" alt="" width="80" height="80">
-      <h2>Try it on an example.</h2>
-      <p class="lead center">A sample project and a &quot;trap&quot; ontology covering all 66 rules are included. The demo takes about ten minutes.</p>
-      <div class="cmd" role="group" aria-label="docker compose"><span aria-hidden="true">$</span><code>docker compose up --build</code></div>
-      <div class="actions"><a class="btn btn-primary" href="https://github.com/XapedemakX/ontoforge/blob/main/README.en.md" rel="noopener noreferrer">Try it locally</a></div>
-      <p class="small-links"><a href="limits.html">Known limits</a> · <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a></p>
+      <h2>Look at it screen by screen.</h2>
+      <p class="lead center">The user guide covers each screen, from the first class to the generated files.</p>
+      <div class="actions"><a class="btn btn-primary" href="docs.html">Read the docs</a><a class="btn btn-link" href="features.html">See the features</a></div>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · no tracker, no cookie.</p>
+    <p>OntoForge. No tracker, no cookie.</p>
     <nav aria-label="Footer">
       <a href="features.html">Features</a>
       <a href="how-it-works.html">How it works</a>
@@ -185,12 +230,11 @@
       <a href="blog/index.html">Blog</a>
       <a href="about.html">About</a>
       <a href="limits.html">Known limits</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a>
       <a href="fr/index.html" hreflang="fr" lang="fr">Français</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"User guide","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md"},{"q":"Can I model an ontology in it?","a":"Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.","label":"The editor","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md#5-ontology-the-graphical-editor-ontologie-l-editeur-graphique"},{"q":"What gets lost from OWL to a property graph?","a":"Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.","label":"The 66 rules","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md"},{"q":"How do I try it?","a":"Run &quot;docker compose up --build&quot;, then open http://localhost:8088. It listens on your machine only.","label":"Try it locally","href":"https://github.com/XapedemakX/ontoforge/blob/main/README.en.md"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.en.md"}],"img":"assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"limits.html"}],"img":"assets/krakie/"}</script>
 <script src="assets/site.js" defer></script>
 <script src="assets/krakie.js" defer></script>
 </body>

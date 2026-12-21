@@ -11,15 +11,15 @@ Présenter un outil en quelques pages statiques, sans framework, hébergeable n'
 1. **Principes avant pixels** : regarder une référence de style, en tirer 5 à 7 principes abstraits (fond, typographie, couleurs, rythme des sections, visuels, appels à l'action), et noter ce qu'on fait autrement. Ne rien copier (logo, texte, image, nom, mise en page exacte). Exemple : `journal/L54/site/principes.md`.
 2. **Accueil d'abord** : en-tête (titre ≤ 8 mots, appui ≤ 25 mots, 1 bouton plein + 1 lien, capture du produit), rangée de 4 faits vérifiables, principe, parcours en étapes (une capture par étape), limites connues, appel final, pied de page court.
 3. **Chaque affirmation a une source dans le dépôt** ; pas de logos clients, de témoignages ni de chiffres de performance non prouvés. L'éditorialiste tient une table « Preuves ».
-4. **Premiers visuels tôt** : script Playwright qui ouvre `site/index.html` en `file://`, capture desktop 1440 et mobile 400, clair et sombre, page pleine + écran + mascotte ouverte, et échoue s'il voit une erreur JS, une requête non `file:` ou un débordement horizontal (`journal/L54/site/capture.mjs`). Forcer `loading=eager` et attendre les images avant la capture pleine page.
+4. **Premiers visuels tôt** : script Playwright qui ouvre `site/index.html` en `file://`, capture desktop 1440 et mobile 400, clair et sombre, page pleine + écran + mascotte ouverte, et échoue s'il voit une erreur JS, une requête non `file:` ou un débordement horizontal (`site/_src/verify.mjs`). Forcer `loading=eager` et attendre les images avant la capture pleine page.
 5. **Échanges** : poser au community manager les questions web (structure, appel à l'action, Open Graph, référencement) et à l'éditorialiste les textes ; lire le fichier d'échanges avant de figer une page.
 
 ## Structure du code (générateur sans dépendance)
 - `site/_src/config.mjs` : l'adresse du dépôt et des guides, **un seul endroit** à changer quand le dépôt déménage.
 - `site/_src/content.mjs` : tous les textes fr et en, mêmes clés (parité garantie par construction), repris de `docs/editorial/textes-site(.en).md`.
 - `site/_src/build.mjs` : gabarit commun, pages fr à la racine et en dans `en/`, article de blog depuis un Markdown d'edito (titres, listes, tableaux, blocs de code). Les HTML générés sont commités : `site/` s'ouvre sans build ni serveur.
-- `site/_src/images.py` : captures brutes de l'appli → WebP (`assets/img/app/<langue>/<clair|sombre>/`). `RAW_DIR` choisit le dossier brut (L79 : `journal/L79/site/app-raw`, écran Requêtes et panneau OGS) ; un nom absent de `USED` est ignoré.
-- Fonctionnalités : `features.groupShots` ([légende, capture, alt]) ajoute sous la grille une paire de captures avec `figcaption` (L79 : Interroger, Générer). Pour capturer un écran défilant de l'appli, faire défiler son conteneur, jamais le document (sinon le bandeau latéral se décale et laisse une bande vide).
+- `site/_src/images.py` : captures brutes de l'appli → WebP (`assets/img/app/<langue>/<clair|sombre>/`). `RAW_DIR` choisit le dossier brut, hors du dépôt (captures faites par `site/_src/captures.mjs`) ; un nom absent de `USED` est ignoré.
+- Pour capturer un écran défilant de l'appli, faire défiler son conteneur, jamais le document (sinon le bandeau latéral se décale et laisse une bande vide).
 - Données de la mascotte dans un `<script type="application/json">` de la page ; `krakie.js` ne contient aucun texte.
 
 ## Positionnement (leçon d'it1)
@@ -53,7 +53,7 @@ Présenter **tout l'atelier** avant la fonction phare : un site qui ne parle que
 - Dossier prêt à déposer, sans `_src/` : `SITE_URL=<adresse> node site/_src/build.mjs --out site-dist`. C'est un brouillon par défaut (`noindex`, `X-Robots-Tag`, `Disallow`) ; l'option explicite `--index` ouvre l'indexation, sur décision du propriétaire seulement. Le dossier `site-dist/` est ignoré par git.
 - `.htaccess` généré pour Apache mutualisé : `nosniff`, `Referrer-Policy`, `frame-ancestors` par l'en-tête CSP, `X-Frame-Options`, cache des images et polices, types MIME woff2 et webp, `ErrorDocument 404` vers une page 404 aux liens absolus sous le chemin de base, `_src` refusé, HSTS commenté avec l'explication (il vaut pour tout l'hôte). Chaque bloc est dans `<IfModule>`.
 - Sous un sous-dossier, `robots.txt` n'est pas lu par les moteurs (seul celui de la racine de l'hôte compte) : le brouillon repose sur `noindex` et `X-Robots-Tag`.
-- Recette sur le dossier produit : `SERVE_DIR=site-dist node journal/L54/site/capture.mjs` le sert sous `/ontoforge/` sur un port libre. Elle vérifie que les requêtes restent sur la même origine, que toute réponse est < 400, que la page 404 répond et que `_src` est refusé.
+- Recette sur le dossier produit : `node site/_src/verify.mjs site-dist --base /ontoforge/` le sert sur un port libre : liens, ancres, mots interdits, requêtes externes, débordement, contrastes, clavier.
 - Script de dépôt lancé par le propriétaire (`tools/site/deposer-site.ps1`, `.sh`) : construit, contrôle le contenu, archive une version datée, demande confirmation, dépose, puis vérifie en HTTPS. **Aucun identifiant chez les agents** : SFTP avec OpenSSH (le mot de passe est demandé par `sftp`, avec `-oBatchMode=no` avant `-b`), ou FTPS avec curl (`--ssl-reqd`, mot de passe lu sans écho et passé par `curl --config -` sur l'entrée standard, jamais en argument ni sur disque). FTP en clair refusé sans option explicite. Retour arrière par `-FromArchive`. Test de garde : `bash tools/site/test_deposer.sh` (faux `curl` et `sftp` qui enregistrent leurs arguments).
 
 ## Captures lisibles sur téléphone
@@ -67,11 +67,11 @@ Présenter **tout l'atelier** avant la fonction phare : un site qui ne parle que
 ## Fonction en cours de développement (L54b, atelier métier)
 - Ne jamais la présenter comme disponible : badge « In development / En cours de développement », visuels tirés des maquettes avec la légende « Preview: mock-up, not the final screen » sous le cadre, phrase au présent sur ce que l'atelier fera, sans date.
 - Sur l'accueil : une rangée de plus dans le bloc des capacités, pas une nouvelle section. Dans Fonctionnalités : un bloc à part, sous la grille.
-- `site/_src/previews.py` tire les aperçus des captures de maquettes (avec un recadrage pour téléphone) ; `shot(..., { preview })` les sert depuis `assets/img/preview/`. À la livraison : capturer l'appli, retirer `preview`, le badge et la légende.
+- À la livraison : capturer l'appli, retirer le badge et la légende.
 
 ## Ergonomie
 - Cibles tactiles d'au moins 44 px (boutons d'en-tête, liens du pied de page en `inline-block` avec marge interne), textes d'au moins 14 px.
-- En-tête : menu à bouton dès 900 px ; vérifier le français (libellés les plus longs) à 768, 820, 900, 960 et 1024 px (`capture.mjs` le contrôle).
+- En-tête : menu à bouton dès 960 px ; vérifier le français (libellés les plus longs) à 820, 960 et 1024 px.
 - Zone `aria-live` de la mascotte rendue vide dès le départ, pas créée cachée.
 - La recette reconstruit le site et échoue si les pages commitées ne correspondent plus aux sources.
 
@@ -82,10 +82,12 @@ Présenter **tout l'atelier** avant la fonction phare : un site qui ne parle que
 - Mascotte : bouton `aria-expanded`, panneau `role="region"`, réponses `aria-live="polite"`, Échap ferme et rend le focus, l'apparition de la réponse la fait défiler dans la vue (mobile). Pixel art : `image-rendering: pixelated`.
 - Typographie française : espace insécable avant `? : ; »` et après `«`, et dans les expressions à garder sur une ligne.
 - Tant que rien n'est publié : `robots.txt` `Disallow: /` et `meta robots noindex`.
-- Image Open Graph 1200×630 composée localement par Playwright (`journal/L54/site/og.mjs`) ; `og:image` devra devenir une URL absolue à la mise en ligne.
+- Image Open Graph 1200×630 composée localement par Playwright (`site/_src/og.mjs`) ; `og:image` devra devenir une URL absolue à la mise en ligne.
 
 ## Pièges rencontrés
 - `page.setContent` part de `about:blank` : les images `file://` ne se chargent pas. Écrire le HTML dans un fichier temporaire et `goto`.
 - Les captures du guide portent des repères numérotés : refusées par Jerem en it1, remplacées par des captures propres.
 - Captures pleine page : les images `lazy` restent blanches ; forcer `loading=eager`, faire défiler la page, puis `img.decode()` avant la capture.
-- Liens vers les guides sur GitHub : pas d'ancre `{#id}` (GitHub ne les reprend pas), lien vers le fichier seulement.
+- Ne jamais lier un dépôt qui peut se fermer : héberger la documentation utile sur le site. `site/_src/guide.mjs` la tire du guide par liste blanche de sections, retire les renvois internes (parenthèse, sinon phrase entière), et arrête la construction s'il en reste. Relire les coupes avec `--show-cuts` après chaque changement du guide.
+- Ne pas garder un motif interne trop large : `docs/` attrape aussi les adresses du site, `trap` attrape le mot anglais.
+- Diagramme à disposition aléatoire : recharger et garder la capture qui se chevauche le moins, ou montrer le tableau.

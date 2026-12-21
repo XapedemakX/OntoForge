@@ -1,9 +1,9 @@
-<!-- Copie du brouillon d'edito (lot/L54-voix eba14df, docs/editorial/articles/), notes de relecture retirées. Ne pas modifier ici : recopier après relecture. -->
+<!-- Copy of docs/editorial/articles/ without the front matter and the review notes. Edit both. -->
 # Ce qu'on perd en passant d'OWL à un property graph, et comment l'arbitrer
 
 Vous avez une ontologie OWL qui décrit un domaine avec soin. Vous devez en faire un modèle pour une base graphe. Une partie du travail est mécanique. Une autre partie ne l'est pas, et c'est celle qu'on oublie.
 
-Cet article suit un exemple : un petit domaine de maintenance automobile, celui de l'exemple *automaint* livré avec OntoForge. Les règles citées (`C03`, `C06`, `C07`, `O06`) sont celles du catalogue de transposition, expliquées une par une dans `docs/guide/regles.md`.
+Cet article suit un exemple : un petit domaine de maintenance automobile, celui de l'exemple *automaint* livré avec OntoForge. Les règles citées (`C03`, `C06`, `C07`, `O06`) sont celles du catalogue de transposition, expliquées une par une dans [les 66 règles](../docs/rules.html).
 
 ## Deux modèles, deux questions
 
@@ -94,6 +94,6 @@ Les pertes (`lost`) ne sont jamais reclassées d'office : une personne les arbit
 
 ## Ce que l'outil ne garantit pas encore
 
-Le code C# généré pour Curiosity n'a pas été compilé : l'environnement de construction n'avait pas de SDK .NET. Les appels incertains portent la mention `À VÉRIFIER`. Le Cypher Neo4j n'a pas été exécuté sur une base réelle. L'assistant IA n'a été éprouvé sur aucun vrai modèle. La liste complète est dans `docs/guide/limites.md`.
+Le code C# généré pour Curiosity n'a pas été compilé. Les appels incertains portent la mention `À VÉRIFIER`. Le Cypher Neo4j n'a pas été exécuté sur une base réelle. L'assistant IA n'a été éprouvé sur aucun vrai modèle. La liste complète est dans [les limites connues](../limits.html).
 
-Si vous essayez l'outil, le parcours de démonstration du README dure environ dix minutes et part de l'exemple *automaint*. L'ontologie « piège » (*trap*) exerce les 66 règles.
+Pour suivre le parcours écran par écran, lisez [le guide utilisateur](../docs/getting-started.html).

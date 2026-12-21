@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbitrage | Documentation OntoForge</title>
+<meta name="description" content="Guide utilisateur d'OntoForge : lire les constats des 66 règles, choisir une option, écrire la raison, exporter le dossier de justification.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Arbitrage | Documentation OntoForge">
+<meta property="og:description" content="Guide utilisateur d'OntoForge : lire les constats des 66 règles, choisir une option, écrire la raison, exporter le dossier de justification.">
+<meta property="og:image" content="../../assets/og-fr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge : capture de l'éditeur et Krakie, la mascotte.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="../../fr/docs/decisions.html">
+<link rel="alternate" hreflang="en" href="../../docs/decisions.html">
+<link rel="alternate" hreflang="x-default" href="../../docs/decisions.html">
+<link rel="icon" href="../../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../fr/index.html" aria-label="OntoForge, accueil">
+      <img src="../../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html" aria-current="page">Documentation</a>
+      <a href="../../fr/about.html">À propos</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../../docs/decisions.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Basculer le thème clair ou sombre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Pages de la documentation"><p>Guide utilisateur</p><ul><li><a href="../../fr/docs/getting-started.html">Premiers pas</a></li><li><a href="../../fr/docs/data-therapy.html">Data Therapy</a></li><li><a href="../../fr/docs/ontology-editor.html">Éditeur d'ontologie</a></li><li><a href="../../fr/docs/business-map.html">Carte métier</a></li><li><a href="../../fr/docs/checks.html">Contrôles</a></li><li><a href="../../fr/docs/decisions.html" aria-current="page">Arbitrage</a></li><li><a href="../../fr/docs/exports.html">Exports</a></li><li><a href="../../fr/docs/queries.html">Requêtes</a></li><li><a href="../../fr/docs/krakie.html">Krakie</a></li><li><a href="../../fr/docs/mobile.html">Téléphone et tablette</a></li></ul><p>Référence</p><ul><li><a href="../../fr/docs/rules.html">Les 66 règles de transposition</a></li><li><a href="../../fr/docs/glossary.html">Glossaire</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Pages de la documentation</summary><nav aria-label="Pages de la documentation"><p>Guide utilisateur</p><ul><li><a href="../../fr/docs/getting-started.html">Premiers pas</a></li><li><a href="../../fr/docs/data-therapy.html">Data Therapy</a></li><li><a href="../../fr/docs/ontology-editor.html">Éditeur d'ontologie</a></li><li><a href="../../fr/docs/business-map.html">Carte métier</a></li><li><a href="../../fr/docs/checks.html">Contrôles</a></li><li><a href="../../fr/docs/decisions.html" aria-current="page">Arbitrage</a></li><li><a href="../../fr/docs/exports.html">Exports</a></li><li><a href="../../fr/docs/queries.html">Requêtes</a></li><li><a href="../../fr/docs/krakie.html">Krakie</a></li><li><a href="../../fr/docs/mobile.html">Téléphone et tablette</a></li></ul><p>Référence</p><ul><li><a href="../../fr/docs/rules.html">Les 66 règles de transposition</a></li><li><a href="../../fr/docs/glossary.html">Glossaire</a></li></ul></nav></details>
+      <h1>Arbitrage</h1>
+      <nav class="toc" aria-label="Sur cette page"><p>Sur cette page</p><ul><li><a href="#analyse-arbitrage">Analyse &amp; arbitrage</a></li><li><a href="#modele-cible">Modèle cible</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../../assets/img/app/fr/clair/analyse-m.webp" width="720" height="1115">
+          <img src="../../assets/img/app/fr/clair/analyse.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Écran Analyse et arbitrage : 118 constats transposés automatiquement, 40 à arbitrer, 1 perdu. Le constat perdu est ouvert, avec ses deux options et la recommandation pour Curiosity.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../../assets/img/app/fr/sombre/analyse-m.webp" width="720" height="1115">
+          <img src="../../assets/img/app/fr/sombre/analyse.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Écran Analyse et arbitrage : 118 constats transposés automatiquement, 40 à arbitrer, 1 perdu. Le constat perdu est ouvert, avec ses deux options et la recommandation pour Curiosity.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <h2 id="analyse-arbitrage">Analyse &amp; arbitrage</h2>
+        <ol><li>Choisir la cible (Curiosity ou Neo4j) en haut&nbsp;; Réanalyser relance le moteur.</li><li>Synthèse&nbsp;: «&nbsp;transposés automatiquement&nbsp;», «&nbsp;à arbitrer&nbsp;», «&nbsp;perdus ou à risque&nbsp;», «&nbsp;arbitrés&nbsp;», «&nbsp;restants&nbsp;», avec une barre verte / orange / rouge.</li><li>Constats regroupés par règle (identifiant <code>C07</code>, titre, nombre de constats, progression <code>0/3 arbitrés</code>, option recommandée), et par racine de hiérarchie pour l'héritage (voir «&nbsp;Arbitrer par branche&nbsp;»). Les groupes Perdus puis À arbitrer sont en tête&nbsp;; les constats <code>auto</code> sont repliés. Filtre texte et case «&nbsp;Restants seulement&nbsp;».</li><li>Décider&nbsp;:<ul><li>«&nbsp;Appliquer la recommandation à toute la règle&nbsp;»&nbsp;: une seule décision groupée (<code>&quot;&lt;règle&gt;:*&quot;</code>)&nbsp;;</li><li>déplier la règle pour arbitrer constat par constat&nbsp;: chaque constat montre le sujet, la justification et les options avec leur impact&nbsp;;</li><li>«&nbsp;Accepter toutes les recommandations&nbsp;» en haut, puis affiner.</li></ul></li><li>Tant que vous n'avez pas décidé, la recommandation est appliquée&nbsp;: le modèle et les exports sont toujours complets, mais les points <code>review</code> et <code>lost</code> restent signalés dans le rapport.</li></ol>
+        <p>Les décisions sont enregistrées dans le projet par cible et rejouées à chaque ré-analyse&nbsp;: modifier l'ontologie ne fait pas perdre les choix déjà faits (les identifiants de constat sont stables&nbsp;: <code>&lt;règle&gt;:&lt;IRI du sujet&gt;</code>). Une décision vers une option inexistante pour la cible est ignorée et signalée (G02).</p>
+        <p>La cible Neo4j propose souvent d'autres recommandations (par exemple multi-labels pour l'héritage, <code>UNIQUE</code> / <code>NODE KEY</code> pour les clés).</p>
+        <p>Chaque règle est expliquée, avec exemple OWL et transposition par cible, dans <a href="rules.html">les 66 règles</a>. Le bouton Expliquer d'un constat demande à l'assistant de rédiger une explication (repli déterministe sans LLM).</p>
+        <h3 id="constats-sans-choix">Constats sans choix à faire</h3>
+        <p>Quand il n'y a rien à choisir, l'outil ne vous le demande pas&nbsp;: le constat passe en «&nbsp;automatique&nbsp;» et n'est plus compté dans «&nbsp;à arbitrer&nbsp;». C'est le cas quand l'option recommandée ne bloque rien et que l'autre option consiste seulement à abandonner la contrainte&nbsp;:</p>
+        <ul><li>facettes d'un datatype (<code>D09</code>), pour les deux cibles&nbsp;: une valeur absente n'est pas une violation (le connecteur Curiosity ne contrôle pas un scalaire numérique absent, qui vaut 0)&nbsp;;</li><li>cardinalité d'une relation (<code>O09</code>)&nbsp;: pour Neo4j, toujours (requête Cypher de détection, non bloquante)&nbsp;; pour Curiosity, seulement le «&nbsp;au plus n&nbsp;» et la propriété fonctionnelle, qui ne demandent aucune donnée de plus&nbsp;;</li><li>restriction sur une propriété de données (<code>D13</code>) et existence d'une relation (<code>O10</code>), pour Neo4j seulement&nbsp;: la contrainte devient une requête Cypher de détection qui ne bloque pas le chargement (le <code>IS NOT NULL</code> Enterprise reste à décommenter si vous le voulez).</li></ul>
+        <p>Pour Curiosity, <code>D13</code>, <code>O10</code> et les <code>O09</code> de type «&nbsp;exactement n&nbsp;» restent à arbitrer&nbsp;: le connecteur généré s'arrête avec le code 2 quand une validation échoue, et en OWL <code>some</code>, <code>min 1</code> ou <code>exactly 1</code> n'obligent pas à connaître la valeur. Exiger la donnée est un renforcement (rigueur du chargement contre tolérance aux jeux incomplets), donc un vrai choix. De même, «&nbsp;validation&nbsp;» reste un renforcement du monde ouvert, jamais une équivalence&nbsp;: le motif le rappelle. Le connecteur Curiosity lit ces bornes (<code>exactement n</code> = au moins n et au plus n&nbsp;; <code>au plus n</code>&nbsp;; <code>au moins n</code>)&nbsp;: elles produisent un contrôle réel, et non plus un «&nbsp;non vérifié&nbsp;».</p>
+        <p>Le motif s'affiche sous le constat («&nbsp;Sans choix à faire&nbsp;: …&nbsp;») et dans le dossier de justification. Sur l'exemple automaint, les constats à arbitrer passent de 48 à 19 pour Neo4j et de 42 à 41 pour Curiosity (les dix <code>O09</code> d'automaint sont des «&nbsp;exactement 1&nbsp;», donc des renforcements pour Curiosity)&nbsp;; en comptant une décision par groupe (une par racine de hiérarchie, une par règle), il en reste 8 pour Neo4j et 9 pour Curiosity.</p>
+        <p>Les constats perdus (<code>lost</code>) ne sont jamais reclassés&nbsp;: une perte est toujours arbitrée par une personne. Les règles à une seule option qui signalent un risque (par exemple <code>D10</code>, typage d'origine perdu) et les clés <code>K02</code> restent à revoir.</p>
+        <h3 id="arbitrer-par-branche">Arbitrer par branche et dire pourquoi</h3>
+        <ul><li>Par racine de hiérarchie&nbsp;: les constats d'héritage (<code>C02</code>, <code>C03</code>, <code>C04</code>, <code>C10</code>) sont regroupés par racine (Party, Engine, Vehicle sur automaint). «&nbsp;Appliquer la recommandation à toute la branche&nbsp;» décide d'un coup les constats non décidés de la branche&nbsp;; la ligne indique l'option appliquée à chaque règle. Déplié, «&nbsp;Imposer à toute la branche&nbsp;» applique à une règle l'option choisie, y compris sur les constats déjà décidés, même par un autre compte. Le geste est explicite et remplace l'auteur et la raison d'origine. Une décision par racine évite d'aplatir une branche et d'en garder une autre.</li><li>Pourquoi&nbsp;: chaque décision accepte une raison en une ligne (280 caractères au plus), saisie avant ou après le choix (Entrée ou «&nbsp;Enregistrer la raison&nbsp;»). Elle est liée à l'option qu'elle justifie&nbsp;: quand vous changez l'option d'un constat déjà décidé, le champ est vidé. Le compte et la date sont enregistrés avec la décision. Sur téléphone, les décisions n'ont pas de raison (le dossier affiche «&nbsp;—&nbsp;»). Une décision d'un ancien projet reste valable&nbsp;: elle apparaît sans raison, sans auteur ni date.</li><li>Droits&nbsp;: décider est réservé aux éditeurs et au propriétaire&nbsp;; un lecteur voit les décisions, leurs raisons et le dossier de justification.</li></ul>
+        <h3 id="dossier-de-justification">Dossier de justification</h3>
+        <p>Dans Exports, «&nbsp;Dossier de justification&nbsp;» télécharge, pour la cible choisie, un document HTML autonome ou un fichier Markdown&nbsp;: le modèle retenu, ce qui est perdu, ce qui est compensé (validations, matérialisations), les décisions humaines (qui, quand, pourquoi), les recommandations non suivies, ce qui reste à arbitrer et les constats reclassés sans choix à faire. Un lecteur du projet peut le télécharger. Le HTML ne contient aucun script ni aucune ressource distante, et tout texte venu de l'ontologie ou saisi est échappé. Les textes fixes suivent la langue de l'interface&nbsp;; les libellés de l'ontologie restent tels qu'ils sont.</p>
+        <h2 id="modele-cible">Modèle cible</h2>
+        <p>Diagramme du property graph obtenu&nbsp;: trait plein = relation du schéma, pointillé = relation dérivée (matérialisée), bordure tiretée = type abstrait&nbsp;; survol d'un nœud pour voir les noms de relations. Sous le diagramme, quatre onglets&nbsp;: Types de nœuds, Relations, Validations, Matérialisations. Cliquer un nœud ou une arête affiche ses détails dans le panneau de droite&nbsp;: labels, clé, discriminant, propriétés (requis, indexé), source OWL, cardinalité, inverse, symétrie.</p>
+        <p>En Neo4j, les nœuds portent plusieurs labels (l'héritage est conservé)&nbsp;; en Curiosity, un seul.</p>
+      </div>
+      <nav class="near" aria-label="Précédent / Suivant"><a class="prev" href="../../fr/docs/checks.html"><span>Précédent</span><b>Contrôles</b></a><a class="next" href="../../fr/docs/exports.html"><span>Suivant</span><b>Exports</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. Sans traceur ni cookie.</p>
+    <nav aria-label="Pied de page">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+      <a href="../../fr/limits.html">Limites connues</a>
+      <a href="../../docs/decisions.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Comment ça marche","href":"../../fr/how-it-works.html"},{"q":"Puis-je partir de données existantes&nbsp;?","a":"Oui. Importez du RDF, du SQL, du CSV ou du JSON Schema, regardez l'aperçu, puis modifiez l'ontologie sur le canevas.","label":"Premiers pas","href":"../../fr/docs/getting-started.html"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une relation transitive, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une arête dérivée ou une requête.","label":"Les 66 règles","href":"../../fr/docs/rules.html"},{"q":"Qu'est-ce que j'obtiens à la fin&nbsp;?","a":"Des fichiers C# pour Curiosity ou Cypher pour Neo4j, un schéma GraphQL, et un rapport de ce qui est transposé, compensé ou perdu.","label":"Les exports","href":"../../fr/docs/exports.html"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"../../fr/limits.html"}],"img":"../../assets/krakie/"}</script>
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/krakie.js" defer></script>
+</body>
+</html>

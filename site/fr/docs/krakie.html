@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krakie | Documentation OntoForge</title>
+<meta name="description" content="Guide utilisateur d'OntoForge : Krakie, l'assistante. Elle esquisse une ontologie depuis un document et propose des cartes que vous acceptez ou non.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Krakie | Documentation OntoForge">
+<meta property="og:description" content="Guide utilisateur d'OntoForge : Krakie, l'assistante. Elle esquisse une ontologie depuis un document et propose des cartes que vous acceptez ou non.">
+<meta property="og:image" content="../../assets/og-fr.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge : capture de l'éditeur et Krakie, la mascotte.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="fr" href="../../fr/docs/krakie.html">
+<link rel="alternate" hreflang="en" href="../../docs/krakie.html">
+<link rel="alternate" hreflang="x-default" href="../../docs/krakie.html">
+<link rel="icon" href="../../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../fr/index.html" aria-label="OntoForge, accueil">
+      <img src="../../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html" aria-current="page">Documentation</a>
+      <a href="../../fr/about.html">À propos</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../../docs/krakie.html" hreflang="en" lang="en" aria-label="English version">EN</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Basculer le thème clair ou sombre">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Pages de la documentation"><p>Guide utilisateur</p><ul><li><a href="../../fr/docs/getting-started.html">Premiers pas</a></li><li><a href="../../fr/docs/data-therapy.html">Data Therapy</a></li><li><a href="../../fr/docs/ontology-editor.html">Éditeur d'ontologie</a></li><li><a href="../../fr/docs/business-map.html">Carte métier</a></li><li><a href="../../fr/docs/checks.html">Contrôles</a></li><li><a href="../../fr/docs/decisions.html">Arbitrage</a></li><li><a href="../../fr/docs/exports.html">Exports</a></li><li><a href="../../fr/docs/queries.html">Requêtes</a></li><li><a href="../../fr/docs/krakie.html" aria-current="page">Krakie</a></li><li><a href="../../fr/docs/mobile.html">Téléphone et tablette</a></li></ul><p>Référence</p><ul><li><a href="../../fr/docs/rules.html">Les 66 règles de transposition</a></li><li><a href="../../fr/docs/glossary.html">Glossaire</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Pages de la documentation</summary><nav aria-label="Pages de la documentation"><p>Guide utilisateur</p><ul><li><a href="../../fr/docs/getting-started.html">Premiers pas</a></li><li><a href="../../fr/docs/data-therapy.html">Data Therapy</a></li><li><a href="../../fr/docs/ontology-editor.html">Éditeur d'ontologie</a></li><li><a href="../../fr/docs/business-map.html">Carte métier</a></li><li><a href="../../fr/docs/checks.html">Contrôles</a></li><li><a href="../../fr/docs/decisions.html">Arbitrage</a></li><li><a href="../../fr/docs/exports.html">Exports</a></li><li><a href="../../fr/docs/queries.html">Requêtes</a></li><li><a href="../../fr/docs/krakie.html" aria-current="page">Krakie</a></li><li><a href="../../fr/docs/mobile.html">Téléphone et tablette</a></li></ul><p>Référence</p><ul><li><a href="../../fr/docs/rules.html">Les 66 règles de transposition</a></li><li><a href="../../fr/docs/glossary.html">Glossaire</a></li></ul></nav></details>
+      <h1>Krakie</h1>
+      <nav class="toc" aria-label="Sur cette page"><p>Sur cette page</p><ul><li><a href="#amorcer-depuis-un-document">Amorcer depuis un document</a></li><li><a href="#krakie-l-assistant-global">Krakie, l'assistant global</a></li></ul></nav>
+      
+      <div class="prose">
+        <div id="assistant-plein-ecran">
+        <p>L'Assistant (menu «&nbsp;Outils&nbsp;») est une conversation par projet (historique conservé dans le navigateur, 80 messages), avec Krakie en avatar (elle réfléchit pendant l'appel, se réjouit d'une proposition, s'inquiète d'une erreur).</p>
+        <ul><li>Fournisseur&nbsp;: choisi dans la conversation (liste issue de Paramètres&nbsp;; le défaut est celui des Paramètres).</li><li>Dépôt de fichiers&nbsp;: glisser-déposer ou bouton&nbsp;; formats CSV, SQL, texte, Markdown (2 Mo maximum), avec aperçu (colonnes, tables, 20 premières lignes) et retrait possible.</li><li>Actions rapides&nbsp;: brouillon d'ontologie depuis le fichier&nbsp;; shapes (carte «&nbsp;Appliquer&nbsp;»&nbsp;: fusion avec les shapes existantes)&nbsp;; expliquer un constat&nbsp;; alignements SKOS / schema.org.</li><li>Proposition&nbsp;: affichée à droite en mini-graphe (vert = ajout, orange = modification, pointillé = existant) et en liste&nbsp;; ✓ / ✕ élément par élément, Tout accepter / Tout rejeter, Voir dans l'éditeur. L'acceptation passe par les mêmes opérations validées que l'éditeur (tout ou rien) et accepte d'abord les classes dont dépend un élément. Rien ne change dans l'ontologie avant votre acceptation. Sur mobile&nbsp;: onglets Conversation / Proposition.</li></ul>
+        </div>
+        <h2 id="amorcer-depuis-un-document">Amorcer depuis un document</h2>
+        <p>À partir d'un cahier des charges, d'une note ou d'un article, l'assistant propose un brouillon d'ontologie dont chaque élément cite son extrait source. Rien n'est appliqué tant que vous n'avez pas accepté.</p>
+        <ol><li>Dans l'Assistant, cliquez sur Amorcer depuis un document (dans le panneau Krakie&nbsp;: l'icône de fichier à côté de «&nbsp;Envoyer&nbsp;»), ou glissez un PDF dans la conversation. Pour essayer sans fichier, le lien Essayer avec le cahier des charges de démo charge d'un clic le PDF d'exemple. Formats&nbsp;: PDF à texte natif, <code>.txt</code>, <code>.md</code>.</li><li>L'outil lit le document sur place et affiche le nombre de pages, de caractères et d'appels prévus. Avec un fournisseur hébergé (Anthropic, compatible OpenAI), un avertissement de confidentialité apparaît et il faut cocher la confirmation avant l'envoi.</li><li>Lancer l'analyse. Le résultat commence par 5 à 10 questions de compétence tirées du document. Chacune porte un badge Couvert ou Non couvert&nbsp;: une question non couverte ne trouve aucun terme dans le brouillon, donc il manque probablement une classe ou une propriété.</li><li>La proposition est groupée en Classes, Relations et Propriétés de données, avec un compteur par groupe. Tous les éléments portent le sablier À confirmer. Cliquez sur un nom pour déplier son extrait source (phrase et page d'origine). Acceptez ✓ ou rejetez ✕ élément par élément, utilisez Tout accepter dans l'en-tête d'un groupe, ou celui du bas pour tout prendre. À partir de 8 éléments, un champ de filtre cherche dans les noms, détails et extraits. Le lint W3C est résumé au-dessus de la liste&nbsp;: les libellés absents dans l'autre langue (cas normal d'un document écrit dans une seule langue) forment une ligne d'information repliable, sans alerte&nbsp;; un vrai avertissement s'affiche en orange. L'aperçu du graphe est replié sous «&nbsp;Aperçu du graphe&nbsp;».</li><li>Voir dans l'éditeur&nbsp;: les éléments acceptés y sont, annulables comme n'importe quelle modification.</li></ol>
+        <p>Les longs documents sont découpés en morceaux, puis les propositions sont fusionnées&nbsp;: un même terme (accents, singulier ou pluriel) n'apparaît qu'une fois, et ce qui existe déjà dans l'ontologie n'est pas reproposé. Les éléments dont l'extrait est introuvable dans le document sont écartés avec un avertissement.</p>
+        <p>Sans LLM, un repli déterministe repère les termes en majuscule fréquents et les tournures «&nbsp;un X est un Y&nbsp;» ou «&nbsp;un X a un Y&nbsp;», en français et en anglais. Le brouillon est alors étiqueté Approximatif&nbsp;: il suffit pour une démonstration, relisez chaque extrait.</p>
+        <h2 id="krakie-l-assistant-global">Krakie, l'assistant global</h2>
+        <p>Krakie est présente sur tous les écrans du projet, en plus de l'écran plein écran ci-dessus, et sur l'écran Paramètres (voir Krakie dans les Paramètres).</p>
+        <ul><li>Ouvrir&nbsp;: bouton flottant en bas à droite, ou Ctrl+K (Cmd+K sur Mac). Le panneau latéral se redimensionne à la souris ou aux flèches gauche/droite sur la poignée&nbsp;; sous 900 px il passe en plein écran&nbsp;; il reste ouvert quand vous changez d'écran. Échap dans la zone de saisie le ferme.</li><li>Contexte&nbsp;: une ligne «&nbsp;Contexte&nbsp;: [écran] [sélection]&nbsp;» indique ce que Krakie voit. Elle reçoit l'écran, l'élément sélectionné (classe avec ses propriétés et restrictions, shape, propriété) et, dans Requêtes, la requête en cours. Vous pouvez retirer la sélection ou tout le contexte, puis le rétablir. Des puces de suggestions propres à l'écran remplissent la saisie. Les boutons Krakie des fiches (Vue liste, Shapes) ouvrent le panneau avec leur élément en contexte.</li><li>Cartes d'actions&nbsp;: Krakie ne modifie jamais rien seule. Sa réponse contient des cartes avec un aperçu en français. Appliquer exécute les opérations (même chemin validé que l'éditeur)&nbsp;; Annuler défait la modification, mais seulement tant que c'est la dernière. Selon la carte&nbsp;: Voir dans l'éditeur, Ouvrir dans Requêtes (la requête guidée est chargée dans le constructeur), shapes à appliquer. Une opération invalide ou une référence inconnue est retirée avec un avertissement&nbsp;: rien n'est inventé.</li><li>Conversation&nbsp;: partagée avec l'écran Assistant (même historique par projet). Vous choisissez le fournisseur dans le panneau.</li><li>Intentions comprises sans LLM, en français&nbsp;:<ul><li>«&nbsp;ajoute la classe X [sous Y] [avec une propriété p [en unité] [de type T]]&nbsp;»&nbsp;;</li><li>«&nbsp;ajoute la propriété p à X&nbsp;» («&nbsp;cette classe&nbsp;» = la sélection)&nbsp;;</li><li>«&nbsp;rends p obligatoire&nbsp;»&nbsp;;</li><li>«&nbsp;supprime X&nbsp;»&nbsp;;</li><li>«&nbsp;contrainte min / max / motif v sur p dans la shape S&nbsp;» (sur une propriété numérique ou date, min et max deviennent des bornes de valeur)&nbsp;;</li><li>«&nbsp;cherche / trouve / liste / combien …&nbsp;»&nbsp;: requête guidée proposée dans Requêtes&nbsp;;</li><li>«&nbsp;raisonne&nbsp;», «&nbsp;vérifie la cohérence&nbsp;», «&nbsp;run the reasoner&nbsp;»&nbsp;: lance HermiT et résume le résultat&nbsp;;</li><li>«&nbsp;ouvre les shapes / requêtes / l'éditeur / le tableau de bord / exports / analyse / conformité / paramètres&nbsp;»&nbsp;;</li><li>«&nbsp;aide&nbsp;», «&nbsp;doc&nbsp;», «&nbsp;comment ça marche ici&nbsp;»&nbsp;: carte Aide qui ouvre la section du guide de l'écran courant (voir Documentation intégrée et aide).</li></ul><p>Toute autre phrase retombe sur l'ancien chat.</p></li><li>Avec un fournisseur réel, le modèle propose des actions (opérations, proposition, shapes, requête guidée, navigation) validées de la même manière. Ce chemin n'a pas été éprouvé sur un vrai modèle.</li></ul>
+      </div>
+      <nav class="near" aria-label="Précédent / Suivant"><a class="prev" href="../../fr/docs/queries.html"><span>Précédent</span><b>Requêtes</b></a><a class="next" href="../../fr/docs/mobile.html"><span>Suivant</span><b>Téléphone et tablette</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. Sans traceur ni cookie.</p>
+    <nav aria-label="Pied de page">
+      <a href="../../fr/features.html">Fonctionnalités</a>
+      <a href="../../fr/how-it-works.html">Comment ça marche</a>
+      <a href="../../fr/docs.html">Documentation</a>
+      <a href="../../fr/blog/index.html">Blog</a>
+      <a href="../../fr/about.html">À propos</a>
+      <a href="../../fr/limits.html">Limites connues</a>
+      <a href="../../docs/krakie.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Comment ça marche","href":"../../fr/how-it-works.html"},{"q":"Puis-je partir de données existantes&nbsp;?","a":"Oui. Importez du RDF, du SQL, du CSV ou du JSON Schema, regardez l'aperçu, puis modifiez l'ontologie sur le canevas.","label":"Premiers pas","href":"../../fr/docs/getting-started.html"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une relation transitive, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une arête dérivée ou une requête.","label":"Les 66 règles","href":"../../fr/docs/rules.html"},{"q":"Qu'est-ce que j'obtiens à la fin&nbsp;?","a":"Des fichiers C# pour Curiosity ou Cypher pour Neo4j, un schéma GraphQL, et un rapport de ce qui est transposé, compensé ou perdu.","label":"Les exports","href":"../../fr/docs/exports.html"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"../../fr/limits.html"}],"img":"../../assets/krakie/"}</script>
+<script src="../../assets/site.js" defer></script>
+<script src="../../assets/krakie.js" defer></script>
+</body>
+</html>

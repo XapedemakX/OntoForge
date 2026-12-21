@@ -2,15 +2,40 @@
 
 Site statique, sans dépendance : anglais à la racine, français sous `fr/`. Les pages HTML sont générées depuis `_src/` et commitées, si bien que `site/index.html` s'ouvre directement dans un navigateur (`file://`), en mode brouillon.
 
-- Textes : `_src/content.mjs` (en et fr, mêmes clés). Adresse du dépôt et du site : `_src/config.mjs`.
+- Textes : `_src/content.mjs` (en et fr, mêmes clés), reflétés dans `docs/editorial/textes-site.en.md` et `textes-site.md`. Réglages : `_src/config.mjs`.
 - Régénérer le brouillon commité : `node site/_src/build.mjs`.
-- Captures de l'appli : `journal/L54/site/app-captures.mjs` et `workshop-captures.mjs`, puis `python3 -I site/_src/images.py`. Écran Requêtes (recherche guidée) et panneau OGS : `LANG_UI=fr node journal/L79/site/app-captures.mjs` (puis `en`), puis `RAW_DIR=journal/L79/site/app-raw python3 -I site/_src/images.py`.
-- Vérification : `node journal/L79/site/verify.mjs` (toutes les pages, en et fr, 1440, 820 et 400 px, clair et sombre : images, liens internes, erreurs JS, requêtes externes, débordement).
-- Recette : `node journal/L54/site/capture.mjs` (brouillon en `file://`) et `SERVE_DIR=site-dist node journal/L54/site/capture.mjs` (dossier à déposer, servi sous `/ontoforge/` sur un port local libre).
+- Vérifier : `node site/_src/verify.mjs` (ou `node site/_src/verify.mjs site-dist --base /ontoforge/`). Toutes les pages, en et fr : liens, ancres, mots interdits, titres, puis dans Chromium à 1440, 820, 400 et 340 px, en clair et en sombre : débordement, contrastes, images, erreurs, requêtes externes, clavier.
+
+## Règles de contenu
+
+- Aucun lien ni mention d'un dépôt de code, aucune promesse de code accessible, aucune invitation à installer l'outil. `verify.mjs` échoue si un de ces mots revient.
+- Pas d'adresse de contact, de tarif, de client ni de chiffre sans source dans le dépôt.
+- Les articles portent l'étiquette « Brouillon » et le blog n'est lié que dans le pied de page tant que `BLOG_DRAFT` vaut `true` dans `config.mjs`. Une fois les articles validés par Jerem, passer à `false` : l'étiquette disparaît et le blog revient dans le menu.
+
+## Documentation publiée
+
+Les pages `docs/*.html` et `fr/docs/*.html` sont tirées de `docs/guide/` (en lecture seule) par `_src/guide.mjs` :
+- seules les sections listées dans `DOC_PAGES` sont publiées : guide utilisateur par thème, 66 règles, glossaire ;
+- sont écartés : démarrage, sécurité, comptes, paramètres, architecture, API, contribution ;
+- les renvois internes (lots, décisions, fichiers, variables du serveur) sont retirés, avec la parenthèse ou la phrase qui les porte. `node site/_src/build.mjs --show-cuts` les liste : à relire après chaque changement du guide ;
+- la construction s'arrête s'il reste un renvoi interne, ou si une section listée a disparu du guide.
+
+La page « Limites connues » est écrite à la main dans `content.mjs` : `docs/guide/limites.md` cite trop de comptes rendus internes. La mettre à jour quand une limite change.
+
+## Captures
+
+```bash
+cd frontend && npm ci && npm run build && cd ..
+PYTHON=<python avec les dépendances du backend> RAW_DIR=<dossier de travail> node site/_src/captures.mjs
+RAW_DIR=<dossier de travail> python3 -I site/_src/images.py
+node site/_src/og.mjs
+```
+
+`captures.mjs` lance un backend jetable (ports 8961 et 4961, réponses simulées, données temporaires) et photographie l'exemple AutoMaint en anglais et en français, en clair et en sombre, sur ordinateur et sur téléphone. Un seul écran : `node site/_src/captures.mjs requete`. Les fichiers bruts restent hors du dépôt, les WebP remplacent ceux de `assets/img/app/`.
 
 ## Mettre en ligne sur un hébergement mutualisé
 
-Décision D-L54-04 : le site est servi à `https://www.ajlx.fr/ontoforge/`, sur l'hébergement mutualisé de Jerem. C'est Jerem qui dépose, depuis son PC Windows. Les agents ne manipulent aucun identifiant. La démo de l'appli reste sur `ontoforge.ajlx.fr`.
+Décision D-L54-04 : le site est servi à `https://www.ajlx.fr/ontoforge/`, sur l'hébergement mutualisé de Jerem. C'est Jerem qui dépose, depuis son PC Windows. Les agents ne manipulent aucun identifiant.
 
 ### La commande
 

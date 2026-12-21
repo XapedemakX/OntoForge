@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exports | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: the files generated for Curiosity and Neo4j, the OGS export, and how standard and target versions are tracked.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Exports | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: the files generated for Curiosity and Neo4j, the OGS export, and how standard and target versions are tracked.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/exports.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/exports.html">
+<link rel="alternate" hreflang="x-default" href="../docs/exports.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/exports.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html" aria-current="page">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html" aria-current="page">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Exports</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#export-ogs">OGS export (Neo4j Ontology Graph Specification)</a></li><li><a href="#versions-des-normes-et-des-cibles">Standard and target versions</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/clair/exports-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/clair/exports.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Exports screen: the list of generated files and the C# code of Schema.cs.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/sombre/exports-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/sombre/exports.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Exports screen: the list of generated files and the C# code of Schema.cs.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <div id="exports">
+        <p>The list of generated files is on the left and the content on the right (Copy, Download). Download the zip to get everything. Regenerate after a change.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Target</th><th scope="col">Files</th></tr></thead><tbody><tr><td>Curiosity</td><td><code>Schema.cs</code> (<code>[Node]</code>/<code>[Key]</code>/<code>[Property]</code> types), <code>Edges.cs</code> (forward/back edge pairs), <code>RegisterSchema.cs</code>, <code>Connector.cs</code> (idempotent ingestion), <code>README-curiosity.md</code></td></tr><tr><td>Neo4j</td><td><code>schema.cypher</code> (constraints and indexes), <code>ingest.cypher</code> (<code>MERGE</code>), <code>validation.cypher</code> (detection queries), <code>model.mmd</code> (Mermaid diagram), <code>README-neo4j.md</code>; plus the <a href="#export-ogs">OGS export</a> (<code>&lt;name&gt;.ogs.yaml</code> or <code>.json</code>)</td></tr><tr><td>Both</td><td><code>schema.graphql</code>, <code>README-graphql.md</code>, <code>rapport-transposition.md</code></td></tr></tbody></table></div>
+        <p>Read this before using the generated code:</p>
+        <ul><li>The Curiosity C# has not been compiled. Calls marked <code>À VÉRIFIER</code> need confirming on your version of <code>Curiosity.Library</code>.</li><li>The Cypher has not been run against a real database. Enterprise-only constraints (<code>NODE KEY</code>, <code>IS NOT NULL</code>, property types) are separated and commented out. In Community, uniqueness (<code>IS UNIQUE</code>) is offered instead.</li><li>For each finding, the transposition report lists what was lost, why, and the chosen compensation (application-side validation, query, materialisation).</li></ul>
+        </div>
+        <h2 id="export-ogs">OGS export (Neo4j Ontology Graph Specification)</h2>
+        <p>With the Neo4j target, an &quot;Neo4j Ontology Graph Specification (OGS) export&quot; panel appears under the justification file. Alongside the Cypher DDL, it produces the graph schema in Neo4j's open format (specification version 3.0.0): nodes and labels (ancestor labels as <code>implied</code>), relationships with cardinalities, typed properties, constraints (key, uniqueness, existence, type) and indexes, using <strong>the same names as <code>schema.cypher</code></strong>.</p>
+        <ol><li>Choose YAML (default) or JSON, then &quot;Generate OGS preview&quot;.</li><li>Read the <strong>warnings</strong>: &quot;Lost&quot; (no field in the format: sub-properties, disjointness, transitivity…), &quot;Approximated&quot; (descriptive cardinalities, inheritance without property copy, full-text split per label) and &quot;Good to know&quot;. The related findings stay in the transposition report; the same block is written in the document (<code>extensions.custom.ontoforge.warnings</code>).</li><li>Copy or download the document (<code>&lt;name&gt;.ogs.yaml</code> or <code>.ogs.json</code>).</li></ol>
+        <p>What the format does not carry (OWL, advanced SHACL, symmetric relationships) is described as custom data or left to the report. The export is read-only: it writes neither the project nor the generation history, so a reader can use it. The official JSON Schema is not included: the document is validated with a schema written by OntoForge, to be confirmed with an official validator (TO VERIFY).</p>
+        <p>Short example (excerpt):</p>
+        <pre tabindex="0"><code>schema: https://neo4j.com/docs/ontology-graph-spec/3.0.0/schema.json
+id: auto-maint
+nodes:
+  brand:
+    labels: {identifier: Brand, implied: [Organization, Party]}
+    constraints:
+      brand-key: {type: KEY, properties: [brandName], name: brand_node_key}
+relationships:
+  claim-garage:
+    type: CLAIM_GARAGE
+    from: {node: warranty-claim, min_count: 0, max_count: 1}
+    to: {node: garage}</code></pre>
+        <p>Specification: <a href="https://neo4j.com/docs/ontology-graph-spec/" rel="noopener noreferrer">Neo4j Ontology Graph Specification</a>, version 3.0.0, Apache 2.0 licence, consulted on 19/12/2026. OntoForge is not affiliated with Neo4j. OGS import: not available.</p>
+        <h2 id="versions-des-normes-et-des-cibles">Standard and target versions</h2>
+        <p>The Versions screen (Generate step) sets the versions the generators aim for: Neo4j, Cypher, Curiosity.Library, SHACL, SPARQL and RDF. Each version has a status taken from the bundled reference: recommended, supported, obsolete or end of support. Nothing is read from the Internet.</p>
+        <ul><li>Global default: Settings, Versions tab. A project that has set nothing follows it, including projects created before this setting existed. The factory values are Neo4j 5.26 (LTS), Cypher 5, Curiosity.Library 26.11.7740, SHACL 1.0, SPARQL 1.1 and RDF 1.1.</li><li>Per project: the selectors on the Versions screen. &quot;Global default&quot; resets a family to the default.</li><li>Effect on the files: for Neo4j, every query in <code>schema.cypher</code>, <code>ingest.cypher</code> and <code>validation.cypher</code> carries the prefix <code>CYPHER 25</code> (or <code>CYPHER 5</code> on a calendar-versioned database), because this prefix applies only to the query that follows it. Type or relationship constraints missing from an older version are not generated, and the file says so. For Curiosity, the Curiosity.Library version appears in the header of each C# file and in the <code>dotnet add package</code> command. The file headers and the transposition report recall the versions used.</li><li>SHACL 1.0: the 2017 W3C Recommendation is the only published version. &quot;SHACL 1.1&quot; does not officially exist. If a &quot;1.1&quot; value arrives (old setting, API), it is read as &quot;1.0&quot;.</li><li>SHACL 1.2: its features (<code>sh:values</code>, <code>sh:targetWhere</code>...) are listed, marked &quot;1.2&quot; and disabled. None is written to the exports.</li><li>What cannot be verified (compatibility of Curiosity.Library with your server, 4.4 syntax, the date of 2026.10.1) is marked <code>À VÉRIFIER</code>.</li></ul>
+        <p>Krakie answers &quot;which versions?&quot; (<code>quelles versions ?</code>) and offers an &quot;Open versions&quot; action. &quot;Update the versions&quot; (<code>mets à jour les versions</code>) offers to apply the recommended versions, which you confirm with &quot;Apply&quot; (undoable).</p>
+        <p>When you open a project that has an obsolete or end-of-support version, Krakie announces it once per session in a discreet bubble. &quot;Later&quot; is remembered for that project until the next update of the reference.</p>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/decisions.html"><span>Previous</span><b>Decisions</b></a><a class="next" href="../docs/queries.html"><span>Next</span><b>Queries</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/exports.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

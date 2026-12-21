@@ -5,7 +5,7 @@ Draft by the editorialist (`edito`), lot L54. English is the source language of 
 ## Positioning (28/11)
 OntoForge is first a modelling workbench: design, check, version and document an ontology or a data model. Arbitrated transposition to a property graph (Curiosity, Neo4j) is its strong point, not its only promise. A public text names modelling first and transposition second.
 
-Licence: none for now. Write "source code viewable on GitHub", never "open source" or "free software". Main button: "Try it locally".
+Licence: none for now. Never write "open source" or "free software", never mention a code repository or promise access to the code. Main button: "See how it works".
 
 ## In one sentence
 OntoForge talks like an engineer explaining a piece of work to a colleague: precise, patient, never a salesperson, and open about what does not work yet.
@@ -84,7 +84,7 @@ One factual sentence: what we know, what we do not, and a link to `docs/guide/li
    - After: 66 transposition rules, each documented with an OWL example.
 6. Call to action.
    - Before: Join the data modelling revolution today!
-   - After: Try it locally. Source code viewable on GitHub.
+   - After: See how it works.
 7. Social.
    - Before: Discover the 5 crucial secrets to mastering OWL!
    - After: An OWL class defined by its properties does not exist in a property graph. Three ways to rebuild it, and what each costs.
@@ -102,7 +102,7 @@ One factual sentence: what we know, what we do not, and a link to `docs/guide/li
 
 ## Équivalents français
 La traduction suit les mêmes règles. Points propres au français :
-- Positionnement : atelier de modélisation d'abord (concevoir, vérifier, versionner), transposition arbitrée comme point fort. Licence : « code source consultable sur GitHub », jamais « open source » ni « libre ». Bouton : « Essayer en local ».
+- Positionnement : atelier de modélisation d'abord (concevoir, vérifier, versionner), transposition arbitrée comme point fort. Licence : aucune pour l'instant, jamais « open source » ni « libre » ; le site ne cite pas de dépôt et ne promet pas de code accessible. Bouton : « Voir comment ça marche ».
 - Simplicité : titres courts, une phrase par capacité, 12 mots au plus par ligne de visuel.
 - Ton : direct, neutre, concret ; phrases de 25 mots au plus (le français est plus long que l'anglais) ; voix active ; « vous » sur le site et les articles, « on » toléré sur les réseaux.
 - À employer : transpose, classe, signale, recommande, génère, vérifie ; arbitrer, décider ; automatique, perdu, sans équivalent natif ; compensation (validation, requête de détection, matérialisation) ; vérifié, non vérifié, `À VÉRIFIER`.

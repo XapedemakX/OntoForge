@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: the four stages at a glance, creating and importing a project, SQL, CSV or JSON Schema import, sharing and the dashboard.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Getting started | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: the four stages at a glance, creating and importing a project, SQL, CSV or JSON Schema import, sharing and the dashboard.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/getting-started.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/getting-started.html">
+<link rel="alternate" hreflang="x-default" href="../docs/getting-started.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/getting-started.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html" aria-current="page">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html" aria-current="page">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Getting started</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#le-parcours-en-un-coup-d-oeil">The path at a glance</a></li><li><a href="#projets">Projects</a></li><li><a href="#tableau-de-bord">Dashboard</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <h2 id="le-parcours-en-un-coup-d-oeil">The path at a glance</h2>
+        <p>The left menu (per project) has four steps, then a &quot;Tools&quot; group. Settings is at the bottom, outside any project.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Step</th><th scope="col">Screen</th><th scope="col">What you do</th></tr></thead><tbody><tr><td>-</td><td>Dashboard</td><td>See where the project stands and follow the next action Krakie suggests.</td></tr><tr><td>1 Design</td><td>Data Therapy, Ontology (graphical editor), List view, Business map, Shapes, Files</td><td>Gather requirements; build the ontology on the canvas, in the inspector, with quick input or as text.</td></tr><tr><td>2 Check</td><td>Conformance, SHACL</td><td>OWL 2 profiles and best practices; shapes and data validation.</td></tr><tr><td>3 Transpose</td><td>Analysis &amp; decisions, Target model</td><td>Pick the target, decide, see the property graph.</td></tr><tr><td>4 Generate</td><td>Exports, Versions, Queries</td><td>Download the code and the report; set the target versions; query a SPARQL endpoint.</td></tr><tr><td>Tools</td><td>Assistant, Documentation</td><td>Conversation and proposals to accept; built-in guide.</td></tr></tbody></table></div>
+        <p>The header of every project screen holds the target choice (Curiosity / Neo4j), the active perimeter, the active SPARQL endpoint (&quot;No SPARQL endpoint&quot; otherwise) and the theme switch (system / light / dark). The badge on the &quot;Analysis &amp; decisions&quot; menu entry shows how many findings are still to decide. Between 701 and 900 px wide the menu becomes a drawer; on a phone it is replaced by tabs (see &quot;On phones and tablets&quot;). Below 768 px the graphical editor is read-only.</p>
+        <h2 id="projets">Projects</h2>
+        <p>The home screen (<code>#/</code>) lists the projects with a summary: classes, properties, shapes, last change and source files. You rename a project with the pencil icon and delete it after a confirmation.</p>
+        <ul><li>New project: a name, and either an empty project or an example.<ul><li>automaint: car maintenance (24 classes, SHACL shapes, test data). Use it to learn.</li><li>trap: the &quot;trap&quot; ontology that exercises the 66 transposition rules. Use it to test.</li></ul></li><li>Import: drop a file. Ontologies: Turtle, RDF/XML (Protégé export), JSON-LD, N-Triples, N3, TriG. SHACL shapes are recognised by their content. A CSV, SQL, text or Markdown file is passed to the assistant (ontology draft).</li></ul>
+        <h3 id="import-schema">Importing a SQL, CSV or JSON Schema schema</h3>
+        <p>No language model involved: the analysis is deterministic (the same file always gives the same result) and never runs against a database. Formats: PostgreSQL, MySQL / MariaDB and SQL Server DDL (<code>CREATE TABLE</code>, <code>ALTER TABLE</code>, enumerated types, comments), CSV (one file per class, delimiter detected), JSON Schema (<code>$defs</code>, local <code>$ref</code>, <code>allOf</code>, <code>oneOf</code>, <code>anyOf</code>).</p>
+        <ul><li>Where: drop the file on the Projects screen (&quot;See the import preview (no AI)&quot; button) or, inside a project, use the &quot;Import from a database or schema&quot; block of the dashboard. Only accounts that can write to the project can import into it.</li><li>Mandatory preview: nothing is written before &quot;Apply&quot;. The preview lists the classes, properties and relations produced, the decisions to make (association table: relation or class; foreign key that is also the primary key: relation or subclass; CSV <code>xxx_id</code> column), the notices and the ignored items (triggers, indexes, complex <code>CHECK</code>s, JSON Schema keywords with no OWL equivalent). Each class can be excluded.</li><li>Rules: table → class; primary key and non-null <code>UNIQUE</code> → <code>owl:hasKey</code>; foreign key → functional object property (minimum cardinality 1 if the columns are <code>NOT NULL</code>); simple <code>CHECK</code>s (value list, bounds, length) → enumeration and SHACL facets. Types without an OWL 2 equivalent (date, time, duration, year) are degraded with a notice, and dates must be completed to date-times at ingestion. Several <code>CHECK</code>s on a column are combined (intersection of values). SHACL shapes are generated at the same time.</li><li>Existing ontology: IRIs already present are never modified. If the project changed since the preview, applying is refused: rerun the preview. &quot;Undo&quot; reverts the import.</li><li>Limits: 2 MB per file (10 MB in total), 50 files, 400 tables, 1,024 columns per table, 8 seconds of computation. External JSON Schema references are never fetched.</li></ul>
+        <h3 id="archive-krk">Exporting or importing a complete project (.krk)</h3>
+        <p>To move a project from one instance to another, back it up or hand it over:</p>
+        <ul><li><strong>Export</strong>: on the project card, &quot;Export (.krk)&quot; downloads a <code>&lt;project&gt;.krk</code> archive. It holds everything useful: ontology, shapes, target and target versions, decisions and decision notes, perimeters, business map, graph layout, saved queries, published and undone versions, generation history, undo / redo journal, text typed in the file editor (comments included), sample data, data sets loaded in the local triplestore, and the complete Data Therapy workshop (sessions, participants, timers, glossary, questions, open points, rule sheets, source matrix, whiteboard with sticky notes, groups, links and dots, proposals and votes, settings, classification levels, the facilitator tips setting, Word and PDF export template with its logo).</li><li><strong>Import</strong>: on the Projects screen, &quot;Import a project (.krk)&quot; creates a <strong>new</strong> project, which belongs to you. No existing project is replaced; if the id is already taken, a new one is given. Untick &quot;with the Data Therapy workshop&quot; to take only the model. The workshop AI restarts off in the imported project (a warning says so): the BA turns it back on if wanted. Tip pacing (the last tip offered, the dismissed ones) is not kept.</li><li><strong>Not in the archive</strong>: sharing and its members (to set up again on the new instance), the activity log, the scribe's pen, accounts, instance settings and API keys, generated files (computed again). OntoForge does not keep the content of the files imported at the start: only the model drawn from them.</li><li><strong>Reader</strong>: a reader exports what they see. Krakie's bin, rejected sticky notes and the proposal queue stay reserved to the scribe, and other people's dots are anonymous.</li><li><strong>Refusals</strong>: an archive modified after export, damaged, too large, produced by a newer OntoForge version or holding an unexpected file is refused with a message saying why. If the instance cannot take the local data sets, &quot;Import without the local data sets&quot; takes everything else.</li></ul>
+        <h3 id="partager-un-projet">Sharing a project</h3>
+        <p>When authentication is on, projects belong to accounts.</p>
+        <ul><li><strong>Owner.</strong> Every project belongs to the account that creates it. The list only shows your projects and those shared with you, with the owner and a &quot;Shared&quot; (or &quot;Read-only&quot;) badge. A project you cannot access answers &quot;not found&quot;, as if it did not exist.</li><li><strong>Share.</strong> In the project header, the &quot;Share&quot; button opens the access panel: the list of accounts, an &quot;Account identifier&quot; field and a role. The identifier is the other account's sign-in name. If no account has that identifier, the panel answers &quot;No account with that identifier&quot;; the number of lookups is limited to 10 per minute.</li><li><strong>Roles.</strong> A <em>reader</em> views and exports the ontology and the shapes, and views the generation history, nothing more: action buttons are disabled, the header shows &quot;Read-only&quot; and the server refuses every write. A reader does not generate: generating writes the project's history, so the generate button is greyed out and the Exports screen explains why. An <em>editor</em> changes the project but can neither share nor delete it. The <em>owner</em> can do everything: change a role, remove an access, transfer ownership (the former owner stays an editor) and delete the project. An account can also leave a project shared with it.</li></ul>
+        <p>Working together, without real time:</p>
+        <ul><li><strong>Presence.</strong> The initials of the accounts currently on the project appear in the header. Each tab signals its presence about every 20 seconds; an account disappears after 60 seconds without a signal.</li><li><strong>Change by another account.</strong> When someone saves, a banner &quot;bob changed the project: reload to see their changes&quot; appears. The &quot;Reload&quot; button loads the latest version.</li><li><strong>Conflict.</strong> Every write carries the project version you loaded. If someone saved in the meantime, nothing is overwritten: a dialog explains it. &quot;Reload and reapply&quot; reloads the project and replays your last change when that is safe (ontology operations, decisions, scopes, saved queries, versions); otherwise it only reloads, and you redo the change on the new version.</li><li><strong>Activity.</strong> The dashboard shows the project log: who created, shared or changed it, and when.</li></ul>
+        <p>Other accounts use the providers without seeing them.</p>
+        <h2 id="tableau-de-bord">Dashboard</h2>
+        <ul><li>Krakie card: the next recommended action, based on the project state (empty ontology, OWL 2 DL gaps, no shapes, lost findings, findings to decide, missing or outdated generation, or &quot;all good&quot;). The button takes you to the screen concerned.</li><li>Four steps with their status (for example &quot;24 classes, 50 properties&quot;, &quot;OWL 2 DL: conformant · 11 shapes&quot;, &quot;48 to decide or lost (Neo4j)&quot;).</li><li>Remaining findings per target: auto / to decide / lost bars for Curiosity and Neo4j.</li><li>Latest generations: read from the server. A generation is &quot;outdated&quot; if the project has changed since.</li><li>Perimeters and shortcuts.</li></ul>
+        <p>Krakie reacts to the state of the project: she looks worried while lost findings remain, and happy once everything is decided.</p>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="next" href="../docs/data-therapy.html"><span>Next</span><b>Data Therapy</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/getting-started.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

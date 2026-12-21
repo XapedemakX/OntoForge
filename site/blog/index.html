@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog: ontologies, SHACL and property graphs | OntoForge</title>
-<meta name="description" content="In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost and how to arbitrate it. Drafts, not published yet.">
+<meta name="description" content="In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost on the way and how to decide what to do about it.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Blog: ontologies, SHACL and property graphs | OntoForge">
-<meta property="og:description" content="In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost and how to arbitrate it. Drafts, not published yet.">
+<meta property="og:description" content="In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost on the way and how to decide what to do about it.">
 <meta property="og:image" content="../assets/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,6 @@
       <a href="../features.html">Features</a>
       <a href="../how-it-works.html">How it works</a>
       <a href="../docs.html">Docs</a>
-      <a href="../blog/index.html" aria-current="page">Blog</a>
       <a href="../about.html">About</a>
     </nav>
     <div class="tools">
@@ -54,23 +53,23 @@
 </header>
 <main id="main">
   <section class="page-head">
-    <div class="wrap">
+    <div class="wrap narrow">
       <h1>Blog</h1>
-      <p class="lead">Nothing is published yet. The articles below are drafts.</p>
+      <p class="lead">Articles on ontologies and property graphs. These articles are drafts under review.</p>
     </div>
   </section>
   <section class="page-body">
     <div class="wrap narrow">
       <ul class="post-list">
-        <li><a href="../blog/what-you-lose-owl-to-property-graph.html"><span class="badge">Draft, not published</span><b>What you lose going from OWL to a property graph, and how to arbitrate it</b><span>P3 · Transpose and arbitrate · OntoForge team</span></a></li>
-        <li><a href="../blog/ogs-export-neo4j.html"><span class="badge">Draft, not published</span><b>The OGS export: what it is, what OntoForge does with it, what it leaves out</b><span>P4 · Curiosity and Neo4j · OntoForge team</span></a></li>
+        <li><a href="../blog/what-you-lose-owl-to-property-graph.html"><span class="badge">Draft</span><b>What you lose going from OWL to a property graph, and how to arbitrate it</b><span>Transpose and decide</span></a></li>
+        <li><a href="../blog/ogs-export-neo4j.html"><span class="badge">Draft</span><b>The OGS export: what it is, what OntoForge does with it, what it leaves out</b><span>Curiosity and Neo4j</span></a></li>
       </ul>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · no tracker, no cookie.</p>
+    <p>OntoForge. No tracker, no cookie.</p>
     <nav aria-label="Footer">
       <a href="../features.html">Features</a>
       <a href="../how-it-works.html">How it works</a>
@@ -78,12 +77,11 @@
       <a href="../blog/index.html">Blog</a>
       <a href="../about.html">About</a>
       <a href="../limits.html">Known limits</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a>
       <a href="../fr/blog/index.html" hreflang="fr" lang="fr">Français</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"User guide","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md"},{"q":"Can I model an ontology in it?","a":"Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.","label":"The editor","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md#5-ontology-the-graphical-editor-ontologie-l-editeur-graphique"},{"q":"What gets lost from OWL to a property graph?","a":"Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.","label":"The 66 rules","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md"},{"q":"How do I try it?","a":"Run &quot;docker compose up --build&quot;, then open http://localhost:8088. It listens on your machine only.","label":"Try it locally","href":"https://github.com/XapedemakX/ontoforge/blob/main/README.en.md"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.en.md"}],"img":"../assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
 <script src="../assets/site.js" defer></script>
 <script src="../assets/krakie.js" defer></script>
 </body>

@@ -1,15 +1,15 @@
-"""Convert raw app captures (journal/L54/site/app-raw, from app-captures.mjs) to WebP for the site:
-python3 -I site/_src/images.py   (RAW_DIR=journal/L79/site/app-raw for the L79 Query and OGS captures)
-- desktop <name>.png (1440x900) -> assets/img/app/<lang>/<theme>/<name>.webp
-- mobile m-<name>.png (400 css px at 2.26x) -> <name>-m.webp, cropped on the useful top part, served under 600 px"""
+"""Convert the raw captures of captures.mjs to WebP for the site:
+RAW_DIR=<work folder> python3 -I site/_src/images.py
+- desktop <name>.png (1280 css px wide at 1.25x) -> assets/img/app/<lang>/<theme>/<name>.webp
+- phone m-<name>.png (400 css px at 2.26x) -> <name>-m.webp, cropped on the useful top part, served under 600 px"""
 import os
 from pathlib import Path
 from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
-RAW, OUT = ROOT / os.environ.get('RAW_DIR', 'journal/L54/site/app-raw'), ROOT / 'site/assets/img/app'
+RAW, OUT = Path(os.environ['RAW_DIR']).resolve(), ROOT / 'site/assets/img/app'
 USED = {'ontologie', 'carte-metier', 'conformite', 'analyse', 'modele', 'exports', 'workshop-ba', 'workshop-projected', 'requete', 'ogs'}
 # Screens with no phone layout (business workshop, desktop and projector only): phone variant = crop of the desktop shot
-DESKTOP_CROP = {'workshop-projected': (958, 130, 1418, 840), 'workshop-ba': (410, 230, 1056, 662)}
+DESKTOP_CROP = {'workshop-projected': (40, 185, 640, 790), 'workshop-ba': (100, 440, 610, 985)}
 MOBILE_W, MOBILE_CROP_H = 720, 1400   # crop height in raw pixels (about 620 css px of the phone screen)
 total = 0
 for png in sorted(RAW.glob('*/*/*.png')):

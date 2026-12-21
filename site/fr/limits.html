@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Limites connues : ce qui n'est pas vérifié | OntoForge</title>
-<meta name="description" content="Ce qu'OntoForge n'a pas encore vérifié : le C# généré n'est pas compilé et le Cypher n'a pas été exécuté sur une base réelle. Voir la liste complète.">
+<meta name="description" content="Ce qu'OntoForge n'a pas encore vérifié, ce qu'un property graph ne sait pas porter et ce que l'outil ne fait pas : code généré, contrôles, requêtes, assistant.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Limites connues : ce qui n'est pas vérifié | OntoForge">
-<meta property="og:description" content="Ce qu'OntoForge n'a pas encore vérifié : le C# généré n'est pas compilé et le Cypher n'a pas été exécuté sur une base réelle. Voir la liste complète.">
+<meta property="og:description" content="Ce qu'OntoForge n'a pas encore vérifié, ce qu'un property graph ne sait pas porter et ce que l'outil ne fait pas : code généré, contrôles, requêtes, assistant.">
 <meta property="og:image" content="../assets/og-fr.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,6 @@
       <a href="../fr/features.html">Fonctionnalités</a>
       <a href="../fr/how-it-works.html">Comment ça marche</a>
       <a href="../fr/docs.html">Documentation</a>
-      <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
     </nav>
     <div class="tools">
@@ -54,25 +53,30 @@
 </header>
 <main id="main">
   <section class="page-head">
-    <div class="wrap">
+    <div class="wrap narrow">
       <h1>Limites connues</h1>
-      
+      <p class="lead">Ce qui n'est pas encore vérifié, ce qu'un property graph ne sait pas porter et ce que l'outil ne fait pas.</p>
     </div>
   </section>
   <section class="page-body">
     <div class="wrap narrow">
-      <ul class="checklist">
-        <li>Le C# généré n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.</li>
-        <li>L'export OGS (Neo4j Ontology Graph Specification) n'est pas encore validé contre le schéma officiel 3.0.0. C'est un export seul&nbsp;: il n'y a pas d'import OGS.</li>
-        <li>Les appels incertains sont marqués <code>À&nbsp;VÉRIFIER</code>.</li>
-      </ul>
-      <p class="mt-l"><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md" rel="noopener noreferrer">Toutes les limites</a></p>
+      <h2 class="group-title">Code généré</h2>
+      <ul class="checklist"><li>Le C# pour Curiosity n'a pas été compilé. Sa syntaxe est contrôlée, et les appels non confirmés portent la marque <code>À&nbsp;VÉRIFIER</code>.</li><li>Le Cypher pour Neo4j n'a pas été exécuté sur une base réelle. Les contraintes réservées à l'édition Enterprise sont rangées dans une section à part.</li><li>L'export OGS n'a pas été validé avec le schéma officiel 3.0.0. C'est un export seul&nbsp;: il n'y a pas d'import OGS.</li><li>Le schéma GraphQL est à vérifier avec votre version de la bibliothèque Neo4j. Pour Curiosity, c'est un contrat de lecture.</li></ul>
+      <h2 class="group-title">Transposition</h2>
+      <ul class="checklist"><li>Un constat perdu reste perdu. Une validation, une requête ou une matérialisation limite les dégâts, et le rapport dit laquelle s'applique.</li><li>Les classes définies, les axiomes généraux et les chaînes de propriétés sont des règles d'inférence. Un property graph n'en a pas l'équivalent.</li><li>Transposer un axiome en contrainte le durcit&nbsp;: OWL infère, un property graph contrôle. Le rapport le dit.</li><li>Neo4j n'a pas de type décimal exact. La valeur devient un flottant, ou du texte si vous la voulez exacte.</li></ul>
+      <h2 class="group-title">Contrôles</h2>
+      <ul class="checklist"><li>Les ontologies importées (<code>owl:imports</code>) ne sont pas téléchargées. Leurs termes sont gardés par adresse et signalés.</li><li>Les contrôles des profils EL, QL et RL reposent sur des listes qui restent à relire avec la spécification.</li><li>Le raisonneur HermiT dit si l'ontologie est cohérente. Il n'explique pas pourquoi elle ne l'est pas, et ne garantit ses résultats que pour OWL 2 DL.</li><li>Les formes générées depuis l'ontologie ne lui sont pas équivalentes. L'écran liste ce qu'elles ne reproduisent pas.</li></ul>
+      <h2 class="group-title">Requêtes</h2>
+      <ul class="checklist"><li>La recherche en mots simples ne compte pas, n'additionne pas et ne trie pas. Certaines négations sont listées comme non reconnues au lieu d'être appliquées.</li><li>Les traductions d'une requête en Cypher et en C# Curiosity sont à vérifier avant usage.</li><li>La Devinette fonctionne sur des classes de 5 000 individus au plus.</li></ul>
+      <h2 class="group-title">Assistante et atelier</h2>
+      <ul class="checklist"><li>L'assistante n'a été testée qu'avec des réponses simulées, pas avec un vrai modèle de langage.</li><li>Il n'y a pas de coédition en temps réel. Si deux personnes enregistrent en même temps, la seconde recharge d'abord le projet.</li><li>L'import du compte rendu dans Google Docs n'a pas été essayé.</li></ul>
+      <p class="after"><a class="btn btn-link" href="../fr/docs.html">Retour à la documentation</a></p>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · sans traceur ni cookie.</p>
+    <p>OntoForge. Sans traceur ni cookie.</p>
     <nav aria-label="Pied de page">
       <a href="../fr/features.html">Fonctionnalités</a>
       <a href="../fr/how-it-works.html">Comment ça marche</a>
@@ -80,12 +84,11 @@
       <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
       <a href="../fr/limits.html">Limites connues</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Code source consultable sur GitHub</a>
       <a href="../limits.html" hreflang="en" lang="en">English</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Guide utilisateur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md"},{"q":"Puis-je y modéliser une ontologie&nbsp;?","a":"Oui. Dessinez-la, ou importez du RDF, du SQL, du CSV ou du JSON Schema, puis vérifiez la conformité et les formes SHACL.","label":"L'éditeur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#5-ontologie--léditeur-graphique-ontologie-l-editeur-graphique"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une disjonction de classes, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une validation, une requête ou une matérialisation.","label":"Les 66 règles","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md"},{"q":"Comment l'essayer&nbsp;?","a":"Lancez «&nbsp;docker compose up --build&nbsp;», puis ouvrez http://localhost:8088. L'interface n'écoute que sur votre machine.","label":"Essayer en local","href":"https://github.com/XapedemakX/ontoforge#démarrer-docker"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md"}],"img":"../assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Comment ça marche","href":"../fr/how-it-works.html"},{"q":"Puis-je partir de données existantes&nbsp;?","a":"Oui. Importez du RDF, du SQL, du CSV ou du JSON Schema, regardez l'aperçu, puis modifiez l'ontologie sur le canevas.","label":"Premiers pas","href":"../fr/docs/getting-started.html"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une relation transitive, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une arête dérivée ou une requête.","label":"Les 66 règles","href":"../fr/docs/rules.html"},{"q":"Qu'est-ce que j'obtiens à la fin&nbsp;?","a":"Des fichiers C# pour Curiosity ou Cypher pour Neo4j, un schéma GraphQL, et un rapport de ce qui est transposé, compensé ou perdu.","label":"Les exports","href":"../fr/docs/exports.html"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"../fr/limits.html"}],"img":"../assets/krakie/"}</script>
 <script src="../assets/site.js" defer></script>
 <script src="../assets/krakie.js" defer></script>
 </body>
