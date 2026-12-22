@@ -38,3 +38,4 @@ export { sparqlHints, SPARQL_KEYWORDS, type SparqlHint, type SparqlHintType } fr
 export { openEndpoint, directUrl, type DirectOptions } from './direct.js'
 export { introspect, valueKind, prefixesFor, INIT_STEPS, INIT_QUERIES, type InitStep, type InitProgress, type InitReport, type InitWarning, type InitWarningCode, type IntrospectOptions } from './introspect.js'
 export { sparqlVocabulary, type ProviderOptions } from './provider.js'
+export { createSetup, readSetup, SETUP_VERSION, LIVE_MAX_LATENCY_MS, type Setup } from './setup.js'

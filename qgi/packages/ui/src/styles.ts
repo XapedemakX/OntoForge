@@ -49,6 +49,26 @@ input[type=range]{accent-color:var(--qgi-accent);border:0;padding:0;background:t
 .qgi-field>span,.qgi-field>label{font-size:.875rem;color:var(--qgi-muted);}
 .qgi-check{display:inline-flex;align-items:center;gap:8px;min-height:${T};cursor:pointer;}
 .qgi-panel{padding-top:4px;}
+.qgi-init{max-width:34rem;margin:24px auto;}
+.qgi-init-title{font-size:1.25rem;font-weight:650;margin:0 0 4px;}
+.qgi-init-bar{appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--qgi-surface-2);margin:12px 0 16px;display:block;}
+.qgi-init-bar::-webkit-progress-bar{background:var(--qgi-surface-2);}
+.qgi-init-bar::-webkit-progress-value{background:var(--qgi-accent);border-radius:4px;transition:inline-size .2s;}
+.qgi-init-bar::-moz-progress-bar{background:var(--qgi-accent);}
+.qgi-init-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;}
+.qgi-init-steps li{display:flex;gap:10px;align-items:center;}
+.qgi-init-steps li[data-state=next]{color:var(--qgi-muted);}
+.qgi-init-steps li[data-state=now]{font-weight:600;}
+.qgi-init-mark{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--qgi-border-strong);display:grid;place-items:center;font-size:12px;line-height:1;}
+li[data-state=done] .qgi-init-mark{background:var(--qgi-accent);border-color:var(--qgi-accent);color:var(--qgi-accent-ink);}
+li[data-state=now] .qgi-init-mark{border-color:var(--qgi-accent);border-width:6px;}
+.qgi-source{margin-top:16px;border-top:1px solid var(--qgi-border);color:var(--qgi-muted);font-size:.875rem;}
+.qgi-source>summary{min-height:${T};display:flex;align-items:center;cursor:pointer;}
+.qgi-source>summary::before{content:'▸';margin-right:8px;}
+.qgi-source[open]>summary::before{content:'▾';}
+.qgi-source-body p{margin:0 0 6px;}
+.qgi-source-body ul{margin:0 0 10px;padding-left:1.25rem;}
+@media (prefers-reduced-motion: reduce){.qgi-init-bar::-webkit-progress-value{transition:none;}}
 .qgi-bar{display:flex;gap:8px;align-items:stretch;}
 .qgi-combo{position:relative;flex:1 1 auto;display:flex;align-items:center;}
 .qgi-combo>.qgi-icon{position:absolute;left:10px;color:var(--qgi-muted);pointer-events:none;}

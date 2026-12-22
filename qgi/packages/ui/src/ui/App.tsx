@@ -3,7 +3,7 @@
  * registre d'endpoints, onglets des modes (`config.modes`), choix de l'endpoint, API publique (`open`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Vocabulary, stepsToLogic, vocabItems, type PredefinedRegistry, type VocabItem } from '@qgi/core'
+import { Vocabulary, stepsToLogic, vocabItems, type InitProgress, type PredefinedRegistry, type VocabItem } from '@qgi/core'
 import { loadPredefinedRegistry, validateVocabulary } from '@qgi/core/schema'
 import { getAdapter, registeredExecutors } from '../adapters.js'
 import type { ConfigIssue, Mode, ResolvedConfig } from '../config.js'
@@ -16,6 +16,7 @@ import { QgiContext, type Ctx } from './context.js'
 import { FreeMode } from './FreeMode.js'
 import { GuidedMode } from './GuidedMode.js'
 import { Icon } from './icons.js'
+import { InitScreen, SourceSummary } from './Init.js'
 import { Library } from './Library.js'
 import { Predefined } from './Predefined.js'
 import { SearchMode } from './SearchMode.js'
@@ -35,6 +36,7 @@ export function App({ cfg, issues, emit, uid, version, onApi }: {
   const [phase, setPhase] = useState<Phase>(cfg ? { kind: 'loading' } : { kind: 'error', code: 'config', issues })
   // C2 (revue mobile) : « Réessayer » après un échec du chargement du vocabulaire
   const [attempt, setAttempt] = useState(0)
+  const [progress, setProgress] = useState<InitProgress | null>(null)
   const provider = cfg ? getAdapter('vocabulary', cfg.providers.vocabulary) : null
   const runner = useMemo(() => (cfg ? new Runner({
     endpoints: cfg.endpoints, executor: getAdapter('executor', cfg.providers.executor), hosts: registeredExecutors(), auth: getAdapter('auth', cfg.providers.executor),
@@ -50,7 +52,7 @@ export function App({ cfg, issues, emit, uid, version, onApi }: {
     if (attempt > 0) setPhase({ kind: 'loading' })
     ;(async () => {
       try {
-        const doc = await provider.load({ lang: cfg.languages.labels, signal: c.signal })
+        const doc = await provider.load({ lang: cfg.languages.labels, signal: c.signal, onProgress: (p) => { if (!c.signal.aborted) setProgress(p) } })
         if (c.signal.aborted) return
         if (validateVocabulary(doc).length) throw Object.assign(new Error('vocabulary'), { code: 'invalid-query' })
         const vocab = new Vocabulary(doc as Record<string, unknown>, cfg.languages.labels, { maxEntries: cfg.limits.max_vocabulary })
@@ -79,7 +81,9 @@ export function App({ cfg, issues, emit, uid, version, onApi }: {
         emit('qgi-ready', detail.ready(cfg.modes, version))
       } catch (e) {
         if (c.signal.aborted) return
-        const code = (e as { code?: string })?.code === 'invalid-query' ? 'invalid-vocabulary' : 'vocabulary'
+        const init = (e as { initCode?: string })?.initCode
+        const code = init ? 'init.' + init : (e as { code?: string })?.code === 'invalid-query' ? 'invalid-vocabulary' : 'vocabulary'
+        setProgress(null)
         setPhase({ kind: 'error', code })
         emit('qgi-error', detail.error(null, code === 'invalid-vocabulary' ? 'invalid-query' : 'unreachable', t('qgi.err.' + code)))
       }
@@ -87,7 +91,7 @@ export function App({ cfg, issues, emit, uid, version, onApi }: {
     return () => c.abort()
   }, [cfg, runner, provider, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (phase.kind === 'loading') return <div className="qgi-root" aria-busy="true"><p className="qgi-muted" role="status">{t('qgi.loading')}</p></div>
+  if (phase.kind === 'loading') return <div className="qgi-root" aria-busy="true"><InitScreen t={t} progress={progress} /></div>
   if (phase.kind === 'error' || !cfg || !runner) {
     const p = phase as Extract<Phase, { kind: 'error' }>
     return (
@@ -97,7 +101,8 @@ export function App({ cfg, issues, emit, uid, version, onApi }: {
           <div>
             <p><b>{t('qgi.err.' + (p.code ?? 'config'))}</b></p>
             {p.issues && p.issues.length > 0 && <ul className="qgi-small">{p.issues.slice(0, 10).map((i, k) => <li key={k}><code>{i.path || '/'}</code> {i.message}</li>)}</ul>}
-            {(p.code === 'vocabulary' || p.code === 'invalid-vocabulary') && provider && (
+            {p.code?.startsWith('init.') && <p className="qgi-small">{t('qgi.err.' + p.code + '.help')}</p>}
+            {(p.code === 'vocabulary' || p.code === 'invalid-vocabulary' || p.code?.startsWith('init.')) && provider && (
               <button type="button" className="qgi-btn" onClick={() => setAttempt((n) => n + 1)} data-testid="qgi-retry"><Icon name="refresh" /><span>{t('qgi.retry')}</span></button>
             )}
           </div>
@@ -206,6 +211,7 @@ function Ready({ cfg, t, phase, runner, loader, provider, emit, uid, onApi }: {
           {mode === 'guided' && <GuidedMode draft={draft} setDraft={(d) => { setDraft(d); if (!d) setGuidedNote(0) }} onToFree={toFree} dropped={guidedNote} onDismiss={() => setGuidedNote(0)} />}
           {mode === 'free' && <FreeMode sparql={sparql} setSparql={setSparql} />}
         </div>
+        <SourceSummary />
       </div>
     </QgiContext.Provider>
   )

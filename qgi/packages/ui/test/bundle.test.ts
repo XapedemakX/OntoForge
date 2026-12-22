@@ -18,9 +18,9 @@ const SRC = files(join(UI, 'src'))
 
 const DYNAMIC = [/\beval\(/, /new Function\b/, /\bFunction\(\s*["'`]/, /document\.write\(/, /importScripts\(/, /setTimeout\(\s*["'`]/]
 
-// L84 : seuils de poids (minifié, gzip) ; complet = React + CodeMirror 6 + cœur ; léger = sans CodeMirror (135 -> 138 en L97, D-L97-02)
+// L84 : seuils de poids (minifié, gzip) ; complet = React + CodeMirror 6 + cœur ; léger = sans CodeMirror (relevés en L99 : lecture d’un endpoint, écran d’initialisation, Devinette ; D-L99-03)
 for (const [name, file, maxMin, maxGz, cm] of [
-  ['full', BUNDLE, 760, 245, true], ['lite', LITE, 430, 138, false], ['split main', join(SPLIT, 'qgi-view.js'), 430, 138, false],
+  ['full', BUNDLE, 860, 275, true], ['lite', LITE, 535, 168, false], ['split main', join(SPLIT, 'qgi-view.js'), 535, 168, false],
 ] as const) {
   test(`${name} bundle: no dynamic evaluation, weight bounded, CodeMirror ${cm ? 'included' : 'absent'}`, () => {
     assert.ok(existsSync(file), 'npm run build')
