@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QGI dans une page</title>
+</head>
+<body>
+<h1>Interroger les données</h1>
+<div id="qgi"></div>
+
+<!-- Sans outil de construction : copier le contenu de node_modules/qgi/dist/ dans ./vendor/.
+     Sous une CSP sans 'unsafe-inline', déplacer ce script dans un fichier. -->
+<script type="module">
+  import { mountQgi } from './vendor/qgi.js'
+
+  // en cas d'échec, le composant affiche lui-même la cause et un bouton « Réessayer »
+  mountQgi('#qgi', { endpoint: '/sparql', lang: 'fr' }).catch((error) => console.error(error))
+</script>
+</body>
+</html>

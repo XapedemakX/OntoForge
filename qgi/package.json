@@ -6,7 +6,8 @@
   "workspaces": [
     "packages/core",
     "packages/ui",
-    "packages/server"
+    "packages/server",
+    "packages/qgi"
   ],
   "scripts": {
     "build": "npm run build -w packages/core && npm run build -w packages/ui",
