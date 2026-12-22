@@ -303,14 +303,7 @@ function FilterRow({ f, box, subj, i, n, nest, set, announce }: { f: FilterNode;
           <input type={f.fkind === 'date_range' ? 'date' : 'number'} aria-label={t('qgi.f.upto')} value={f.value2} onChange={(e) => up({ value2: e.target.value })} />
         </>
       ) : f.fkind === 'in_values' && known.length ? (
-        <span className="qgi-checklist" role="group" aria-label={t('qgi.f.list')}>
-          {known.map((x) => {
-            const sel = f.value.split('\n').map((s) => s.trim()).filter(Boolean)
-            const on = sel.includes(x.iri)
-            return <label key={x.iri} className="qgi-check"><input type="checkbox" checked={on}
-              onChange={() => up({ value: (on ? sel.filter((s) => s !== x.iri) : [...sel, x.iri]).join('\n') })} /><span>{sg.label(x.iri)}</span></label>
-          })}
-        </span>
+        <CheckList items={known.map((x) => ({ iri: x.iri, text: sg.label(x.iri) }))} value={f.value} name={t('qgi.f.list')} onChange={(value) => up({ value })} />
       ) : f.fkind === 'in_values' ? (
         <textarea rows={2} aria-label={t('qgi.f.list')} placeholder={t(f.isIri ? 'qgi.f.list.iri' : 'qgi.f.list.ph')} value={f.value} onChange={(e) => up({ value: e.target.value })} maxLength={20000} />
       ) : f.valueKind === 'boolean' ? (
@@ -463,4 +456,18 @@ function Columns({ draft, set }: { draft: Draft; set: (f: (d: Draft) => Draft) =
       </div>
     </section>
   )
+}
+
+/** Known values to tick. Those already ticked when it opens come first (the list scrolls); the order then stays put. */
+function CheckList({ items, value, name, onChange }: { items: { iri: string; text: string }[]; value: string; name: string; onChange: (value: string) => void }) {
+  const sel = value.split('\n').map((s) => s.trim()).filter(Boolean)
+  const [first] = useState(() => new Set(sel))
+  const ordered = [...items.filter((x) => first.has(x.iri)), ...items.filter((x) => !first.has(x.iri))]
+  return <span className="qgi-checklist" role="group" aria-label={name}>
+    {ordered.map((x) => {
+      const on = sel.includes(x.iri)
+      return <label key={x.iri} className="qgi-check"><input type="checkbox" checked={on}
+        onChange={() => onChange((on ? sel.filter((s) => s !== x.iri) : [...sel, x.iri]).join('\n'))} /><span>{x.text}</span></label>
+    })}
+  </span>
 }
