@@ -2,24 +2,20 @@
 
 *[Version française](README.md)*
 
-A web component for asking a SPARQL database questions in plain language. Give it an address: it reads the source, configures itself, then answers.
+OntoForge's Queries screen, usable in any application. Give it the address of a SPARQL database: it reads the source, configures itself, then answers questions in plain language. It is the same code as in OntoForge, without its server.
 
 > Private package, version 0.1.0. It is not published on any registry: install it from a `.tgz` file.
 
 ## Start in 5 minutes
 
-**1. Build and install**
+**1. Install the archive**
 
 ```bash
-# in the repository, qgi/ folder
-npm ci && npm run build
-npm pack -w packages/qgi          # produces qgi-0.1.0.tgz
-
-# in your application
+# in your application, with the file you received
 npm install ./qgi-0.1.0.tgz
 ```
 
-The package installs no other dependency.
+The package installs no other dependency. For a guided first trial, follow [`docs/ESSAI.en.md`](docs/ESSAI.en.md).
 
 **2. Show it**
 
@@ -74,10 +70,10 @@ Run the command again when the schema changes. The file contains the names of yo
 |---|---|---|
 | `endpoint` | SPARQL address, full or relative to the site | required |
 | `lang` | Label language. The interface exists in French and English | page language |
-| `modes` | Tabs shown, see below | all |
+| `modes` | Tabs shown, see below. The first one opens at start | all |
 | `setup` | Setup already done | reads the source |
 | `theme` | `{ scheme, density, tokens }` | `auto`, `comfortable` |
-| `live` | Results while typing | on if the source answers in under 600 ms |
+| `live` | `true`: results while typing from the start | off, the “Live results” box turns them on |
 | `headers` | Function returning headers for each call | none |
 | `init` | Reading settings: `sample`, `maxClasses`, `exclude`, `budgetMs`… | |
 | `onProgress` | Called at each setup step | |
@@ -91,7 +87,7 @@ Run the command again when the schema changes. The file contains the names of yo
 | `search` | Type a question: “vehicles made by Renault” |
 | `guided` | Build the question step by step |
 | `guess` | Guess mode: QGI finds an item by asking yes / no questions |
-| `free` | Write SPARQL, with completion |
+| `free` | Write SPARQL, with completion. Hidden when the component is under 700 px wide |
 
 The promise returns an object:
 
@@ -125,7 +121,17 @@ qgi.element.addEventListener('qgi-results', (e) => console.log(e.detail))
 qgi-view { --qgi-accent: #a8431a; --qgi-radius: 4px; --qgi-font: Inter, sans-serif; }
 ```
 
-The component is isolated from your styles and does not change the page's. It uses the page font by default. The list of variables is in `TOKENS`, exported by the package.
+Without any setting, the component has OntoForge's colours, light or dark following the device (`theme: { scheme: 'light' }` to force one). It is isolated from your styles and does not change the page's. It uses the page font.
+
+| Variable | Use |
+|---|---|
+| `--qgi-accent`, `--qgi-accent-ink` | Main button, active tab, relations; text on top |
+| `--qgi-bg`, `--qgi-surface`, `--qgi-surface-2` | Background, cards, headers |
+| `--qgi-ink`, `--qgi-muted` | Text, secondary text |
+| `--qgi-border`, `--qgi-border-strong` | Borders, field borders |
+| `--qgi-radius`, `--qgi-font`, `--qgi-font-mono` | Corners, fonts |
+
+The full list is in `TOKENS`, exported by the package. The layout follows the width of the component, not of the window: it switches to its phone layout in a narrow panel.
 
 ## Protected database: the relay
 
@@ -155,8 +161,8 @@ It also works with a `node:http` server. It only lets read queries through, to t
 
 | Import | Content | Gzip size |
 |---|---|---|
-| `qgi` | The full component | about 260 KiB |
-| `qgi/lite` | The component without the rich SPARQL editor (plain text field) | about 150 KiB |
+| `qgi` | The full component | about 455 KiB |
+| `qgi/lite` | The component without the rich SPARQL editor (plain text field) | about 320 KiB |
 | `qgi/core` | The engine alone: sentence to SPARQL, setup. Browser and Node | |
 | `qgi/relay` | The relay, for Node | |
 
@@ -164,7 +170,7 @@ TypeScript types are included. Importing works in server rendering; call `mountQ
 
 ## Content security policy (CSP)
 
-`script-src 'self'` and `style-src 'self'` are enough in a recent browser. `connect-src` must allow the database address if it is on another site.
+`script-src 'self'`, `style-src 'self'` and `img-src data:` (the mascot) are enough in a recent browser. `connect-src` must allow the database address if it is on another site.
 
 ## Troubleshooting
 
@@ -176,6 +182,14 @@ TypeScript types are included. Importing works in server rendering; call `mountQ
 | Nothing usable was found | Empty database, named graphs, or untyped data | Expose the data in the default graph |
 | The source takes too long to answer | Large database | Prepare the setup with `qgi init` |
 | A class or relation is missing | It is rare, or beyond the limits | Raise `init.sample` or `init.maxClasses`, or declare the schema |
+
+## Building the archive
+
+```bash
+# in the OntoForge repository, qgi/ folder
+npm ci && npm run build
+npm pack -w packages/qgi          # produces qgi-0.1.0.tgz
+```
 
 ## See the demo
 
@@ -189,7 +203,8 @@ npm run demo:portal               # http://127.0.0.1:5190/
 ## Known limits
 
 - Node 20 or later. Trials were run with Node 22 and Chromium. Firefox and Safari: TO BE CHECKED.
-- The relay has not yet been tried in front of a real protected database.
+- The relay was tried in front of a password-protected test database, not yet in front of a production one.
+- Cypher, Curiosity and GraphQL translations need OntoForge's server: without it, only SPARQL is shown.
 - QGI does not reason: it follows declared subclasses, super-properties and inverses, without an inference engine.
 - The licence is still to be chosen. Until then, all rights reserved.
 

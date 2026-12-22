@@ -88,7 +88,7 @@ export function attachEndpoint(el: Host, o: MountOptions, sameOriginOnly = false
 
   const configFor = () => ({
     ...(o.config ?? {}), contract_version: CONTRACT_VERSION, providers: { ...((o.config?.providers as object) ?? {}), vocabulary: name, executor: name },
-    modes: (o.modes ?? ['search', 'guided', 'guess', 'free']).filter((m) => (MODES as readonly string[]).includes(m)),
+    modes: (o.modes ?? MODES).filter((m) => (MODES as readonly string[]).includes(m)),
     languages: { ui: lang === 'fr' ? 'fr' : 'en', labels: lang },
     live: { ...((o.config?.live as object) ?? {}), enabled: o.live ?? false },
     ...(o.theme ? { theme: o.theme } : {}),

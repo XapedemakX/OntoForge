@@ -34,6 +34,7 @@ export function useVocabCombo({ items, value, setValue, ref, enabled = true, max
     if (!open) return false
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActive(a => moveActive(a, list.length, e.key)); return true }
     if ((e.key === 'Enter' || e.key === 'Tab') && active >= 0 && !e.shiftKey) { e.preventDefault(); pick(list[active]); return true }
+    if (e.key === 'Enter') setClosed(true)   // la phrase part telle quelle : la liste ne cache pas les résultats
     if (e.key === 'Escape') { e.preventDefault(); setClosed(true); return true }
     return false
   }, [open, list, active, pick])

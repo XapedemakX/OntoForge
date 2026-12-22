@@ -22,7 +22,7 @@ Snapshot of 2026-12-21, checked against the code, the contracts (`qgi/contracts/
 | OGS export | L78 | unrelated to QGI | Neo4j export, see OntoForge's journal |
 | Readable text fallback of the guided search | L86 | done (core and screen) | `qgi/packages/core/src/parse.ts`, `tree.ts`: a text value becomes a "contains" criterion with the typed text, never an accent pattern; fixtures regenerated, 0 TypeScript / Python gaps; decision D-L86-01 (settled in L87 and L96) |
 | "Guess it" and single Krakie flags | L85 | done (OntoForge's screen only) | on by default since 20 Dec, can be turned off with `ONTOFORGE_AKINATOR=0` and `ONTOFORGE_KRAKIE_UNIQUE=0` |
-| `<qgi-view>` component (`qgi/packages/ui`) | L83, L84 | done (component), mounting in OntoForge not done | `qgi/packages/ui` (108 tests), contract 0.4.0 (endpoint policy provided by the host), acceptance runs `tools/recette/l83_qgi_view.mjs` and `l84_qgi_view.mjs`; the component stays on its branch and OntoForge's screen is not migrated (D-L83-01, step 7 of the [extraction order](COUPLAGE.en.md#ordre)) |
+| `<qgi-view>` component (`qgi/packages/ui`) | L83, L84, L99 | done: OntoForge's Queries screen, same code | `qgi/packages/ui` (96 tests), contract 0.4.0, `test/studio_browser.test.mjs` |
 | Mixed values, then bounded fallback pattern | L87, L89 | done (core and reference) | known values read as exact individuals, unknown ones as text (D-L87-01); review fixes D-L89-01 to 05 ([individuals](#individus)) |
 | Grouped values and highlighted labels | L95 | done (core, reference, component) | a single "is one of" criterion for known values of one variable; multi-word labels ("made by") highlighted as one block (`qgi/packages/ui/src/reading.ts`) |
 | Negation and ambiguous words | L96 | done (core and reference) | "without", "not", "sans", "pas", "non" in front of a relation with values (`NOT EXISTS`); a word that is both a class and an individual is read according to the relation range; a relation label typed in full (D-L96-01 to 03); limits: `journal/L96/defauts.md` |
@@ -140,6 +140,8 @@ Complete examples: `qgi/packages/core/README.en.md`, section "Minimal integratio
 
 ### Web component shipped (L83) {#composant-l83}
 
+> **Since L99** the component is OntoForge's Queries screen, same code (D-L99-04). The table below describes L83 and L84 and is kept as history. Current state: `qgi/packages/ui/README.en.md`; installation: `qgi/packages/qgi/README.en.md`.
+
 Package `qgi/packages/ui` (name `@qgi/ui`, kept, D-L83-01): a single ES module (`dist/qgi-view.js`, React 18 and the core bundled), user guide in `qgi/packages/ui/README.en.md`. It re-implements no rule: analysis, tree, SPARQL, autocompletion, predefined queries, endpoints and executor come from `@qgi/core`; guided editing (`qgi/packages/ui/src/guided.ts`) only moves nodes of the contract's tree.
 
 | Point | State in L83 |
@@ -153,7 +155,7 @@ Package `qgi/packages/ui` (name `@qgi/ui`, kept, D-L83-01): a single ES module (
 | Size | 369.3 KiB minified, 116.8 KiB gzip (of which React 137.7 KiB and the core 138.9 KiB minified); L84: full 742.5 KiB (237.5 gzip), lite 415.8 KiB (130.2 gzip), split 415.0 + 325.1 KiB on demand (D-L84-01: full, confirmed by Jerem on 21 Dec); measured on 21 Dec after L96: full 751.8 KiB (241.0 gzip) |
 | Not delivered | L84 added the library, host outputs, graph preview, the CodeMirror SPARQL editor, suggested values and the fixes from the mobile and security reviews; still missing: the assistant and mounting in OntoForge (later, Jerem's decision of 20/12) |
 
-Validation: `qgi/packages/ui/test/` (108 tests on 21 Dec, including the round trip of the 17 L69 trees character for character); acceptance run `tools/recette/l83_qgi_view.mjs` on the demo page (`qgi/packages/ui/demo/`, simulated executor built from the fixtures).
+Validation: `cd qgi && npm test`, then `qgi/packages/ui/test/studio_browser.test.mjs` in Chromium.
 
 ### Adapters {#adaptateurs}
 

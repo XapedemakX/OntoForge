@@ -4,6 +4,7 @@
 
 Première version installable.
 
+- Le composant est l'écran Requêtes d'OntoForge, même code et même comportement.
 - `mountQgi` : une adresse SPARQL suffit, avec écran d'initialisation et causes d'échec expliquées.
 - Devinette (`guess`), sans serveur OntoForge.
 - `qgi init` : initialisation préparée à l'avance.

@@ -2,24 +2,20 @@
 
 *[English version](README.en.md)*
 
-Un composant web qui permet d'interroger une base SPARQL en langage courant. On lui donne une adresse : il lit la source, se configure, puis répond aux questions.
+L'écran Requêtes d'OntoForge, utilisable dans n'importe quelle application. On lui donne l'adresse d'une base SPARQL : il lit la source, se configure, puis répond aux questions en langage courant. C'est le même code que dans OntoForge, sans son serveur.
 
 > Paquet privé, version 0.1.0. Il n'est publié sur aucun registre : il s'installe depuis un fichier `.tgz`.
 
 ## Démarrer en 5 minutes
 
-**1. Construire et installer**
+**1. Installer l'archive**
 
 ```bash
-# dans le dépôt, dossier qgi/
-npm ci && npm run build
-npm pack -w packages/qgi          # produit qgi-0.1.0.tgz
-
-# dans votre application
+# dans votre application, avec le fichier reçu
 npm install ./qgi-0.1.0.tgz
 ```
 
-Le paquet n'installe aucune autre dépendance.
+Le paquet n'installe aucune autre dépendance. Pour un premier essai guidé, suivez [`docs/ESSAI.md`](docs/ESSAI.md).
 
 **2. L'afficher**
 
@@ -74,10 +70,10 @@ Relancez la commande quand le schéma change. Le fichier contient les noms des c
 |---|---|---|
 | `endpoint` | Adresse SPARQL, complète ou relative au site | obligatoire |
 | `lang` | Langue des libellés. L'interface existe en français et en anglais | langue de la page |
-| `modes` | Onglets affichés, voir ci-dessous | tous |
+| `modes` | Onglets affichés, voir ci-dessous. Le premier s'ouvre au départ | tous |
 | `setup` | Initialisation déjà faite | lecture de la source |
 | `theme` | `{ scheme, density, tokens }` | `auto`, `comfortable` |
-| `live` | Résultats pendant la frappe | oui si la source répond en moins de 600 ms |
+| `live` | `true` : résultats pendant la frappe dès l'ouverture | non, la case « Résultats en direct » les allume |
 | `headers` | Fonction qui renvoie des en-têtes pour chaque appel | aucun |
 | `init` | Réglages de la lecture : `sample`, `maxClasses`, `exclude`, `budgetMs`… | |
 | `onProgress` | Appelée à chaque étape de l'initialisation | |
@@ -91,7 +87,7 @@ Relancez la commande quand le schéma change. Le fichier contient les noms des c
 | `search` | Écrire une question : « véhicules fabriqués par Renault » |
 | `guided` | Construire la question pas à pas |
 | `guess` | La Devinette : QGI retrouve un élément en posant des questions oui / non |
-| `free` | Écrire du SPARQL, avec complétion |
+| `free` | Écrire du SPARQL, avec complétion. Masqué si le composant fait moins de 700 px de large |
 
 La promesse renvoie un objet :
 
@@ -125,7 +121,17 @@ qgi.element.addEventListener('qgi-results', (e) => console.log(e.detail))
 qgi-view { --qgi-accent: #a8431a; --qgi-radius: 4px; --qgi-font: Inter, sans-serif; }
 ```
 
-Le composant est isolé de vos styles, et ne change pas ceux de la page. La police est celle de la page par défaut. La liste des variables est dans `TOKENS`, exporté par le paquet.
+Sans réglage, le composant a les couleurs d'OntoForge, claires ou sombres selon l'appareil (`theme: { scheme: 'light' }` pour fixer). Il est isolé de vos styles et ne change pas ceux de la page. La police est celle de la page.
+
+| Variable | Usage |
+|---|---|
+| `--qgi-accent`, `--qgi-accent-ink` | Bouton principal, onglet actif, relations ; texte posé dessus |
+| `--qgi-bg`, `--qgi-surface`, `--qgi-surface-2` | Fond, cartes, en-têtes |
+| `--qgi-ink`, `--qgi-muted` | Texte, texte secondaire |
+| `--qgi-border`, `--qgi-border-strong` | Bordures, bordures des champs |
+| `--qgi-radius`, `--qgi-font`, `--qgi-font-mono` | Angles, polices |
+
+La liste complète est dans `TOKENS`, exporté par le paquet. La mise en page suit la largeur du composant, pas celle de la fenêtre : il passe en version téléphone dans un volet étroit.
 
 ## Base protégée : le relais
 
@@ -155,8 +161,8 @@ Il fonctionne aussi avec un serveur `node:http`. Il ne laisse passer que les req
 
 | Import | Contenu | Taille gzip |
 |---|---|---|
-| `qgi` | Le composant complet | environ 260 Kio |
-| `qgi/lite` | Le composant sans l'éditeur SPARQL enrichi (champ de texte simple) | environ 150 Kio |
+| `qgi` | Le composant complet | environ 455 Kio |
+| `qgi/lite` | Le composant sans l'éditeur SPARQL enrichi (champ de texte simple) | environ 320 Kio |
 | `qgi/core` | Le moteur seul : phrase vers SPARQL, initialisation. Navigateur et Node | |
 | `qgi/relay` | Le relais, pour Node | |
 
@@ -164,7 +170,7 @@ Les types TypeScript sont inclus. L'import est possible en rendu serveur ; appel
 
 ## Politique de sécurité de contenu (CSP)
 
-`script-src 'self'` et `style-src 'self'` suffisent dans un navigateur récent. `connect-src` doit autoriser l'adresse de la base si elle est sur un autre site.
+`script-src 'self'`, `style-src 'self'` et `img-src data:` (la mascotte) suffisent dans un navigateur récent. `connect-src` doit autoriser l'adresse de la base si elle est sur un autre site.
 
 ## Dépannage
 
@@ -176,6 +182,14 @@ Les types TypeScript sont inclus. L'import est possible en rendu serveur ; appel
 | Rien d'exploitable n'y a été trouvé | Base vide, graphes nommés, ou données sans type | Exposer les données dans le graphe par défaut |
 | La source met trop de temps à répondre | Grande base | Préparer l'initialisation avec `qgi init` |
 | Une classe ou une relation manque | Elle est rare, ou au-delà des limites | Augmenter `init.sample` ou `init.maxClasses`, ou déclarer le schéma |
+
+## Construire l'archive
+
+```bash
+# dans le dépôt OntoForge, dossier qgi/
+npm ci && npm run build
+npm pack -w packages/qgi          # produit qgi-0.1.0.tgz
+```
 
 ## Voir la démonstration
 
@@ -189,7 +203,8 @@ npm run demo:portal               # http://127.0.0.1:5190/
 ## Limites connues
 
 - Node 20 ou plus récent. Les essais ont été faits avec Node 22 et Chromium. Firefox et Safari : À VÉRIFIER.
-- Le relais n'a pas encore été essayé devant une base protégée réelle.
+- Le relais a été essayé devant une base de test protégée par mot de passe, pas encore devant une base de production.
+- Les traductions Cypher, Curiosity et GraphQL demandent le serveur d'OntoForge : sans lui, seul le SPARQL est affiché.
 - QGI ne raisonne pas : il suit les sous-classes, super-propriétés et inverses déclarées, sans moteur d'inférence.
 - La licence reste à choisir. En attendant, tous droits réservés.
 

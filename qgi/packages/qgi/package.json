@@ -15,7 +15,7 @@
     "./relay": { "types": "./dist/types/relay.d.ts", "default": "./dist/relay.js" },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "examples", "README.md", "README.en.md", "CHANGELOG.md"],
+  "files": ["dist", "docs", "examples", "README.md", "README.en.md", "CHANGELOG.md"],
   "sideEffects": ["./dist/qgi.js", "./dist/qgi-lite.js"],
   "scripts": {
     "build": "node scripts/build.mjs",

@@ -2,6 +2,10 @@
 
 Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## @qgi/ui and qgi (L99, Dec 2026) {#l99}
+
+The component is now OntoForge's Queries screen itself (D-L99-04): `frontend/src/screens/queries/embed.tsx` is embedded, and `src/host/backend.ts` answers its calls in the page. The separate interface of L83 and L84 is gone, with its acceptance runs. New installable `qgi` package: `mountQgi`, setup from a SPARQL address, guessing game, relay, `qgi init` command. Removed theme variables: `--qgi-focus` and `--qgi-role-*`.
+
 ## @qgi/core and @qgi/ui (L97, Dec 2026) {#core-l97}
 
 `complete.ts`: `vocabItems` adds `up` (ancestors of a class), `dom` and `rng` (effective domain and range); `vocabContext(items, before)` reads the classes already written, `contextFit` rates each entry and `suggest` accepts `context`. Without `context`, the order is unchanged. `<qgi-view>`: gzip threshold of the lite and split bundles raised from 135 to 138 KiB (D-L97-02). `parse.ts`: a relation followed by a value starts from the class that carries it, never backwards from a value already written.

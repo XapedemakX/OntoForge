@@ -3,7 +3,7 @@
 // licence des dépendances dans dist/*.LEGAL.txt, puis page de démonstration autonome dans dist/demo/ (données tirées des
 // fixtures qgi/fixtures, exécuteur et traducteur simulés). Usage : npm run build (dans qgi/packages/ui).
 import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { studioPlugin } from './studio.mjs'
@@ -27,6 +27,9 @@ await build({ ...common, outfile: join(dist, 'qgi-view-lite.js'), plugins: [stud
 // variante découpée (mesure et option, D-L84-01) : dist/split/qgi-view.js + un fichier CodeMirror chargé au premier éditeur
 rmSync(join(dist, 'split'), { recursive: true, force: true })
 await build({ ...common, outdir: join(dist, 'split'), splitting: true, entryNames: 'qgi-view', chunkNames: 'qgi-view-editor-[hash]', plugins: [studioPlugin()] })
+// police d'icônes embarquée : avis à ceux d'esbuild (SIL OFL 1.1 : la licence accompagne la police)
+const fa = readFileSync(join(qgi, 'node_modules', '@fortawesome', 'fontawesome-free', 'LICENSE.txt'), 'utf8')
+for (const f of ['qgi-view.js', 'qgi-view-lite.js', 'split/qgi-view.js']) appendFileSync(join(dist, f + '.LEGAL.txt'), `\nFont Awesome Free (police réduite aux icônes utilisées, renommée « qgi-icons ») :\n${fa}`)
 // esbuild nomme le fichier d'avis d'après la sortie : qgi-view.js.LEGAL.txt
 const fx = (f) => JSON.parse(readFileSync(join(qgi, 'fixtures', f), 'utf8'))
 

@@ -238,7 +238,7 @@ button.qc:hover, .qc.on { border-color: var(--accent); background: var(--accent-
 .qs-notes { margin: 0; padding-left: var(--s4); font-size: var(--fs-sm); }
 .qs-out { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--s3); align-items: start; }
 .qs-code { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
-.qs-code .qcode-hd { padding: var(--s2) var(--s3); display: flex; align-items: center; gap: var(--s2); }
+.qs-code .qcode-hd { padding: var(--s2) var(--s3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .qs-code-ed { max-height: 320px; overflow: auto; }
 @media (max-width: 900px) { .qs-out { grid-template-columns: 1fr; } .qs-form { flex-wrap: wrap; } .qs-input { flex-basis: 100%; } }
 
