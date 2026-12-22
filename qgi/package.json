@@ -10,12 +10,13 @@
     "packages/qgi"
   ],
   "scripts": {
-    "build": "npm run build -w packages/core && npm run build -w packages/ui",
-    "test": "npm test -w packages/core && npm test -w packages/ui",
+    "build": "npm run build -w packages/core && npm run build -w packages/ui && npm run build -w packages/qgi",
+    "test": "npm test -w packages/core && npm test -w packages/ui && npm run build -w packages/qgi && npm test -w packages/qgi",
     "test:core": "npm test -w packages/core",
     "test:ui": "npm run build -w packages/core && npm test -w packages/ui",
     "size": "npm run size -w packages/core && npm run size -w packages/ui",
     "demo": "npm run demo -w packages/ui",
+    "demo:portal": "npm run demo -w packages/qgi",
     "compare": "node tools/compare_ts_py.mjs"
   },
   "engines": {
