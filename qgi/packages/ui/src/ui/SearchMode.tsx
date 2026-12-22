@@ -3,7 +3,7 @@
  * notes de l'analyse, choix d'un individu ambigu, SPARQL produit, résultats en tableau (à la demande ou en direct).
  * Analyse, arbre et SPARQL : `parse` du cœur ; individus : `IndividualLoader` (une seule relance de l'analyse).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { parse, tryInstead, type Analysis } from '@qgi/core'
 import { detail } from '../events.js'
 import { isGood, keptReason } from '../kept.js'
@@ -208,11 +208,13 @@ function replaceWord(text: string, word: string, by: string): string {
 }
 
 /** Lecture de la phrase : chaque mot avec son rôle (classe, relation, attribut, valeur…), mots non reconnus marqués. I8 (revue
- * mobile) : le rôle est écrit en texte masqué après chaque mot (lecteur d'écran), une légende repliable donne les couleurs, et un mot
+ * mobile) : le rôle est écrit en texte masqué après chaque mot (lecteur d'écran), un bouton au bout de la phrase ouvre la légende des couleurs, juste dessous, et un mot
  * touché affiche son rôle sous la phrase (le `title` ne se voit pas au doigt). */
 function Reading({ an }: { an: Shown }) {
   const { t } = useQgi()
   const [sel, setSel] = useState<number | null>(null)
+  const [legend, setLegend] = useState(false)
+  const legendId = useId()
   useEffect(() => setSel(null), [an])
   if (!an.tokens.length) return null
   const out: ReactNode[] = []
@@ -235,16 +237,17 @@ function Reading({ an }: { an: Shown }) {
   const picked = sel !== null && spans[sel] ? { text: an.text.slice(spans[sel].start, spans[sel].end) } : null
   return (
     <div className="qgi-reading-box">
-      <p className="qgi-reading" data-testid="qgi-reading"><span className="qgi-sr">{t('qgi.reading')} : </span>{out}</p>
+      <div className="qgi-reading-line">
+        <p className="qgi-reading" data-testid="qgi-reading"><span className="qgi-sr">{t('qgi.reading')} : </span>{out}</p>
+        <button type="button" className="qgi-icon-btn qgi-legend-btn" aria-expanded={legend} aria-controls={legendId} aria-label={t('qgi.legend')} title={t('qgi.legend')}
+          onClick={() => setLegend((o) => !o)} data-testid="qgi-legend-btn"><Icon name="info" /></button>
+      </div>
       {picked && <p className="qgi-small qgi-tok-detail" aria-hidden="true" data-testid="qgi-token-detail">« {picked.text} » : {tips[sel as number]}</p>}
-      <details className="qgi-fold qgi-legend" data-testid="qgi-legend">
-        <summary><Icon name="chevronRight" /><Icon name="info" /><span>{t('qgi.legend')}</span></summary>
-        <div className="qgi-fold-body qgi-legend-body">
-          {(['class', 'relation', 'attribute', 'value', 'unknown'] as const).map((r) => <mark key={r} className={`qgi-tok qgi-r-${r}`}>{t('qgi.role.' + r)}</mark>)}
-          <mark className="qgi-tok qgi-r-value qgi-ind">{t('qgi.role.individual')}</mark>
-          <span className="qgi-muted qgi-small qgi-legend-tap">{t('qgi.legend.tap')}</span>
-        </div>
-      </details>
+      <div id={legendId} hidden={!legend} className="qgi-legend" role="group" aria-label={t('qgi.legend')} data-testid="qgi-legend">
+        {(['class', 'relation', 'attribute', 'value', 'unknown'] as const).map((r) => <mark key={r} className={`qgi-tok qgi-r-${r}`}>{t('qgi.role.' + r)}</mark>)}
+        <mark className="qgi-tok qgi-r-value qgi-ind">{t('qgi.role.individual')}</mark>
+        <span className="qgi-muted qgi-small qgi-legend-tap">{t('qgi.legend.tap')}</span>
+      </div>
     </div>
   )
 }

@@ -85,8 +85,11 @@ li[data-state=now] .qgi-init-mark{border-color:var(--qgi-accent);border-width:6p
 .qgi-reading{line-height:2.2;margin:.5rem 0;}
 .qgi-tok-on{outline:2px solid var(--qgi-focus);outline-offset:1px;}
 .qgi-tok-detail{margin:0 0 .25rem;}
-.qgi-legend{margin:4px 0;}
-.qgi-legend-body{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;line-height:2;}
+.qgi-reading-line{display:flex;align-items:center;gap:4px;}
+.qgi-reading-line .qgi-reading{min-width:0;}
+.qgi-legend-btn{flex:none;color:var(--qgi-muted);}
+.qgi-legend{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:.875rem;margin:0 0 8px;}
+.qgi-legend[hidden]{display:none;}
 .qgi-legend-tap{flex-basis:100%;}
 @media (hover: hover) and (pointer: fine){.qgi-legend-tap{display:none;}}
 @media (pointer: coarse){.qgi-kbd-help{display:none;}}
