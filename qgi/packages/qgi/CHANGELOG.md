@@ -5,6 +5,7 @@
 Première version installable.
 
 - `mountQgi` : une adresse SPARQL suffit, avec écran d'initialisation et causes d'échec expliquées.
+- Devinette (`guess`), sans serveur OntoForge.
 - `qgi init` : initialisation préparée à l'avance.
 - `qgi/relay` : relais en lecture seule pour les bases protégées.
 - `qgi/core` : le moteur sans interface.

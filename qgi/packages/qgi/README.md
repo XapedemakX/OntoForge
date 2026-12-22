@@ -90,6 +90,7 @@ Relancez la commande quand le schéma change. Le fichier contient les noms des c
 |---|---|
 | `search` | Écrire une question : « véhicules fabriqués par Renault » |
 | `guided` | Construire la question pas à pas |
+| `guess` | La Devinette : QGI retrouve un élément en posant des questions oui / non |
 | `free` | Écrire du SPARQL, avec complétion |
 
 La promesse renvoie un objet :

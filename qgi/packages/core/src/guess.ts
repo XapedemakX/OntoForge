@@ -407,6 +407,16 @@ const TEXTS: Record<'fr' | 'en', Record<string, string>> = {
   },
 }
 const PASSIVE = /(?<![\p{L}\p{N}_])(?:par|de|du|des|à|au|aux|by|of|to|in|for|with|from|on)$/iu
+// « est une instance de » : le verbe est déjà dans la question. « appartient à » n'est pas un participe : forme « Via … ».
+const COPULA = /^(?:est|is)\s+/i
+const PARTICIPLE = /^\S*(?:ée?s?|ed|made|part|built|held|sold|kept|driven|known|given|taken|written|sent)(?=\s)/i
+
+/** Libellé de relation utilisable après « Est-il » / « Is it », ou null. */
+function predicate(label: string): string | null {
+  if (!PASSIVE.test(pyRstrip(label))) return null
+  const bare = label.replace(COPULA, '')
+  return bare !== label || PARTICIPLE.test(label) ? bare : null
+}
 
 const fill = (s: string, v: Record<string, string>): string => s.replace(/\{([cptv])\}/g, (_, k: string) => v[k])
 
@@ -415,8 +425,8 @@ export function guessQuestionText(q: GuessQ, t: GuessTable, lang = 'fr'): string
   const p = q.p ? t.label(q.p) : ''
   if (q.k === 'type') return fill(m.type, { c: t.label(q.v) })
   if (q.k === 'rel') {
-    const passive = PASSIVE.test(pyRstrip(p))
-    return fill(passive ? m.rel : m.rel2, { p, t: t.label(q.v) })
+    const pred = predicate(p)
+    return fill(pred === null ? m.rel2 : m.rel, { p: pred ?? p, t: t.label(q.v) })
   }
   if (q.k === 'eq') {
     const v = q.v ?? ''

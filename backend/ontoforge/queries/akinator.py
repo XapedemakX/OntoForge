@@ -357,6 +357,17 @@ _T = {
     },
 }
 _PASSIVE = re.compile(r"(\b(par|de|du|des|à|au|aux|by|of|to|in|for|with|from|on)\s*$)", re.I)
+# « est une instance de » : le verbe est déjà dans la question. « appartient à » n'est pas un participe : forme « Via … ».
+_COPULA = re.compile(r"^(?:est|is)\s+", re.I)
+_PARTICIPLE = re.compile(r"^\S*(?:ée?s?|ed|made|part|built|held|sold|kept|driven|known|given|taken|written|sent)(?=\s)", re.I)
+
+
+def _predicate(label: str) -> str | None:
+    """Libellé de relation utilisable après « Est-il » / « Is it », ou None."""
+    if not _PASSIVE.search(label):
+        return None
+    bare = _COPULA.sub("", label, count=1)
+    return bare if bare != label or _PARTICIPLE.search(label) else None
 
 
 def question_text(q: Q, t: Table, lang: str = "fr") -> str:
@@ -365,7 +376,8 @@ def question_text(q: Q, t: Table, lang: str = "fr") -> str:
     if q.k == "type":
         return m["type"].format(c=t.label(q.v))
     if q.k == "rel":
-        return (m["rel"] if _PASSIVE.search(plabel) else m["rel2"]).format(p=plabel, t=t.label(q.v))
+        pred = _predicate(plabel)
+        return (m["rel2"] if pred is None else m["rel"]).format(p=pred or plabel, t=t.label(q.v))
     if q.k == "eq":
         v = m.get(q.v or "", q.v) if t.kinds.get(p or "") == "boolean" else q.v
         return m["eq"].format(p=plabel, v=v)

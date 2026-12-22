@@ -90,6 +90,7 @@ Run the command again when the schema changes. The file contains the names of yo
 |---|---|
 | `search` | Type a question: “vehicles made by Renault” |
 | `guided` | Build the question step by step |
+| `guess` | Guess mode: QGI finds an item by asking yes / no questions |
 | `free` | Write SPARQL, with completion |
 
 The promise returns an object:
