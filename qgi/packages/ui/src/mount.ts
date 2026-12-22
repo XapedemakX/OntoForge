@@ -20,7 +20,7 @@ export interface MountOptions {
   setup?: unknown
   modes?: Mode[]
   theme?: { scheme?: 'light' | 'dark' | 'auto'; density?: 'comfortable' | 'compact'; tokens?: Record<string, string> }
-  /** résultats pendant la frappe ; par défaut selon la rapidité de la source */
+  /** `true` : résultats pendant la frappe dès l'ouverture ; sinon la case « Résultats en direct » les allume, comme dans OntoForge */
   live?: boolean
   /** réglages de la lecture de la source */
   init?: Omit<IntrospectOptions, 'signal' | 'onProgress'>
@@ -86,11 +86,11 @@ export function attachEndpoint(el: Host, o: MountOptions, sameOriginOnly = false
     if (o.setup !== undefined) current = readSetup(o.setup)
   } catch (e) { failed = toInitError(e) }
 
-  const configFor = (s: Setup | null) => ({
+  const configFor = () => ({
     ...(o.config ?? {}), contract_version: CONTRACT_VERSION, providers: { ...((o.config?.providers as object) ?? {}), vocabulary: name, executor: name },
     modes: (o.modes ?? ['search', 'guided', 'guess', 'free']).filter((m) => (MODES as readonly string[]).includes(m)),
     languages: { ui: lang === 'fr' ? 'fr' : 'en', labels: lang },
-    live: { ...((o.config?.live as object) ?? {}), enabled: o.live ?? s?.config.live?.enabled ?? true },
+    live: { ...((o.config?.live as object) ?? {}), enabled: o.live ?? false },
     ...(o.theme ? { theme: o.theme } : {}),
   })
 
@@ -122,18 +122,16 @@ export function attachEndpoint(el: Host, o: MountOptions, sameOriginOnly = false
     reread: () => { void reload().catch(() => undefined) },
   }
   registerAdapters(name, { ...(o.adapters ?? {}), vocabulary: provider as never, executor: ex ?? undefined })
-  const apply = () => { el.config = configFor(current) }
-  /** source lente découverte pendant la lecture : la configuration est réappliquée (le vocabulaire est déjà là, sans nouvelle lecture) */
-  const settleLive = (s: Setup) => { if (o.live === undefined && !s.config.live.enabled) apply(); return s }
+  const apply = () => { el.config = configFor() }
   const reload = async (): Promise<Setup> => {
     if (failed) throw failed
     current = null
     ready = arm()
     apply()
-    return settleLive(await ready)
+    return ready
   }
   apply()
-  return { name, ready: ready.then(settleLive), reload }
+  return { name, ready, reload }
 }
 
 /**

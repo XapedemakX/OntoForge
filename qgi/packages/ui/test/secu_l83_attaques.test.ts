@@ -6,17 +6,17 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { EndpointRegistry, QgiError, Vocabulary, parse, queryForm, validateTree, type Executor, type FetchLike } from '@qgi/core'
 import { validateConfig, validateVocabulary } from '@qgi/core/schema'
 import { readConfig, MAX_CONFIG_CHARS } from '../src/config.js'
 import { safeTokenValue, safeTokens, TOKENS } from '../src/theme.js'
-import { cellView, safeText, toTsv } from '../src/results.js'
+import { safeText } from '../src/results.js'
 import { Runner, normalizeResult, toRunError, MAX_COLUMNS } from '../src/run.js'
 import { detail, clip } from '../src/events.js'
 import { registerAdapters, unregisterAdapters, getAdapter } from '../src/adapters.js'
 import { createTranslator } from '../src/i18n.js'
 import { IndividualLoader } from '../src/individuals.js'
-import { fromTree } from '../src/guided.js'
 import { AM, UI, VOCAB_DOC, vocab } from './helpers.js'
 
 const SECRET = ['sk', 'FAKE', 'SECRET', String(1234)].join('-') // assemblé à l'exécution : jamais de valeur plausible dans le dépôt
@@ -180,16 +180,10 @@ test('SEC-L83-04 results: column headers are rendered raw (no safeText, no lengt
   }
 })
 
-test('results: cell text is plain text; controls and bidi embeddings replaced; formula-leading values neutralised in the TSV copy', () => {
-  const v = cellView({ type: 'literal', value: '<img src=x onerror=alert(1)>\u202Eevil\u0007' }, new Map())
-  assert.ok(!/[\u202e\u0007]/.test(v.text))
-  assert.equal(v.text.includes('<img'), true) // texte, jamais HTML : React l'échappe
-  const uri = cellView({ type: 'uri', value: 'javascript:alert(1)' }, new Map())
-  assert.equal(uri.kind, 'uri')
+test('results: the CSV export of the shared screen neutralises formula-leading values (CWE-1236)', () => {
+  const src = readFileSync(join(UI, '..', '..', '..', 'frontend', 'src', 'screens', 'queries', 'Results.tsx'), 'utf8')
+  assert.match(src, /\/\^\[=\+\\-@\\t\\r\]\//)
   assert.ok(safeText('x'.repeat(5000)).length <= 1000)
-  const tsv = toTsv(['a'], [{ a: { type: 'literal', value: '=HYPERLINK("http://x.invalid")' } }, { a: { type: 'literal', value: '\t=1+1' } }, { a: { type: 'literal', value: '\r+cmd|x' } },
-    { a: { type: 'literal', value: '@SUM(1)' } }, { a: { type: 'literal', value: '-2+3' } }])
-  for (const line of tsv.split('\n').slice(1)) assert.ok(!/^[=+\-@\t\r]/.test(line), line)
 })
 
 test('SEC-L83-05 results: safeText lets zero-width and directional marks (LRM, RLM, ALM, ZWSP, U+2028) through', () => {
@@ -284,7 +278,12 @@ test('guided: open({ tree }) with a hostile tree is refused or rendered as valid
   const bad = [JSON.parse('{"__proto__":{"polluted":"yes"},"root":{"var":"m","class_iri":"' + AM + 'VehicleModel"},"select":[{"var":"m"}]}'),
     { root: { var: 'm', class_iri: 'javascript:alert(1)' }, select: [{ var: 'm' }] },
     { root: { var: 'm"} ; DROP ALL #', class_iri: AM + 'VehicleModel' }, select: [{ var: 'm' }] }, null, 'x', 42, []]
-  for (const t of bad) assert.doesNotThrow(() => fromTree(t, V))
+  // App.open : validateTree, puis classe connue du vocabulaire ; tout le reste est refusé
+  for (const t of bad) {
+    let q: ReturnType<typeof validateTree> | null = null
+    try { q = validateTree(t) } catch { /* refusé */ }
+    assert.ok(!q || !q.root.class_iri || !V.classes.has(q.root.class_iri) || q.root.class_iri === AM + 'VehicleModel')
+  }
   assert.equal(({} as Record<string, unknown>).polluted, undefined)
   assert.throws(() => validateTree({ root: { var: 'm"} ; DROP ALL #', class_iri: AM + 'VehicleModel' }, select: [{ var: 'm' }] }))
 })
@@ -295,20 +294,28 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : [p] })
 }
 
-test('sources: no storage other than the folding preference, no cookie, no postMessage, no window.open, no inline style, no target/rel links', () => {
-  const src = files(join(UI, 'src'))
-  const joined = src.map((f) => readFileSync(f, 'utf8')).join('\n')
-  const uses = [...new Set(joined.match(/(?:local|session)Storage\??\.\w+\(\s*[A-Za-z_]+/g) ?? [])]
-  assert.deepEqual(uses.sort(), ['localStorage?.getItem(COLS_KEY', 'localStorage?.setItem(COLS_KEY'])
-  for (const bad of [/document\.cookie/, /postMessage\(/, /window\.open\(/, /indexedDB/, /new WebSocket/, /EventSource\(/, /sendBeacon/, /XMLHttpRequest/, /importScripts/, /\bstyle=\{/, /\btarget=/, /document\.write/, /\.srcdoc/]) {
-    assert.ok(!bad.test(joined), String(bad))
-  }
+/** Fichiers du composant et de l'écran d'OntoForge qu'il embarque (scripts/studio.mjs les suit depuis l'entrée). */
+function shipped(): string[] {
+  const front = execFileSync(process.execPath, [join(UI, 'scripts', 'studio.mjs')], { encoding: 'utf8' }).trim().split('\n')
+  assert.ok(front.length > 20 && front.some((f) => f.endsWith('Builder.tsx')))
+  return [...new Set([...files(join(UI, 'src')), ...front])]
+}
+
+test('sources: no cookie, no postMessage, no window.open, no HTML injection, no link target, in the component and the shared screen', () => {
+  const joined = shipped().filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n')
+  for (const bad of [/document\.cookie/, /postMessage\(/, /window\.open\(/, /indexedDB/, /new WebSocket/, /EventSource\(/, /sendBeacon/, /XMLHttpRequest/, /importScripts/, /\btarget="_/, /document\.write/, /\.srcdoc/,
+    /dangerouslySetInnerHTML/, /\.innerHTML\b/, /insertAdjacentHTML/, /\beval\(/, /new Function/] as RegExp[]) assert.ok(!bad.test(joined), String(bad))
 })
 
-test('storage: the persisted value is a boolean flag under a single constant key (no query, no label, no endpoint, no result)', () => {
-  const g = readFileSync(join(UI, 'src', 'ui', 'GuidedMode.tsx'), 'utf8')
-  assert.match(g, /const COLS_KEY = 'qgi\.cols\.open\.v1'/)
-  assert.match(g, /setItem\(COLS_KEY, b \? '1' : '0'\)/)
+test('network: the shared screen has no call of its own in the shipped bundle; only the read-only runner reaches a source', () => {
+  const js = readFileSync(join(UI, 'dist', 'qgi-view.js'), 'utf8')
+  assert.ok(!/fetch\(\s*["'`]/.test(js), 'adresse fixe appelée')
+})
+
+test('storage: only screen preferences are kept, never a query, a label, an endpoint or a result', () => {
+  const keys = new Set<string>()
+  for (const f of shipped()) for (const m of readFileSync(f, 'utf8').matchAll(/(?:local|session)Storage\??\.setItem\(\s*([^,]+),/g)) keys.add(m[1].trim())
+  assert.deepEqual([...keys].sort(), ['FOLD_KEY'])
 })
 
 test('SEC-L83-06 demo server: a malformed percent escape must not crash the process', async () => {

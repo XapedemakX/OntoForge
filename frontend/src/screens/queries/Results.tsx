@@ -8,7 +8,8 @@ import type { Cell, RunResult } from './qapi'
 
 const short = (c: Cell | null | undefined) => (c ? (c.type === 'uri' ? c.value.replace(/^.*[#/]/, '') : c.value) : '')
 function csvOf(r: RunResult): string {
-  const q = (s: string) => (/[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+  // une valeur qui commence comme une formule est neutralisée (CWE-1236) ; un nombre négatif reste un nombre
+  const q = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v; return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
   return [r.columns.map(q).join(','), ...r.rows.map(row => r.columns.map(c => q(row[c]?.value ?? '')).join(','))].join('\n')
 }
 
@@ -60,7 +61,8 @@ function GraphView({ res }: { res: RunResult }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!host.current) return
-    const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+    const style = getComputedStyle(host.current)
+    const css = (v: string) => style.getPropertyValue(v).trim()
     const [panel, ink, accent, line] = [css('--panel'), css('--ink'), css('--accent'), css('--line-strong')]
     const cols = [...new Set(res.graph.nodes.map(n => n.column ?? ''))]
     const palette = [css('--accent'), css('--info'), css('--review'), css('--lost')]

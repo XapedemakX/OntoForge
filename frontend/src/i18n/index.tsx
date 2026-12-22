@@ -20,8 +20,17 @@ export function translate(lang: Lang, key: string, params?: Params): string {
 let CURRENT: Lang = 'fr'
 export const tr = (key: string, params?: Params) => translate(CURRENT, key, params)
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void }
+/** Traduction fournie par l'hôte (composant QGI), essayée avant les dictionnaires ; undefined : dictionnaire. */
+export type Override = (key: string, params?: Params) => string | undefined
+type Ctx = { lang: Lang; setLang: (l: Lang) => void; over?: Override }
 const LangCtx = createContext<Ctx>({ lang: 'fr', setLang: () => {} })
+
+/** Langue fixée par l'appelant, sans appel au serveur ni effet sur la page : composant QGI posé dans une autre application. */
+export function LangProvider({ lang, over, children }: { lang: Lang; over?: Override; children: ReactNode }) {
+  CURRENT = lang
+  const v = useMemo(() => ({ lang, setLang: () => {}, over }), [lang, over])
+  return <LangCtx.Provider value={v}>{children}</LangCtx.Provider>
+}
 
 /** Langue de l'interface : français par défaut, remplacée par GET /api/settings → language.ui. */
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -41,8 +50,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 }
 /** Hook : `const { t, lang } = useI18n()` puis `t('nav.ontologie')`, `t('dash.stat.classes', { n: 3 })`. */
 export function useI18n() {
-  const { lang, setLang } = useContext(LangCtx)
-  const t = useCallback((key: string, params?: Params) => translate(lang, key, params), [lang])
+  const { lang, setLang, over } = useContext(LangCtx)
+  const t = useCallback((key: string, params?: Params) => over?.(key, params) ?? translate(lang, key, params), [lang, over])
   return { t, lang, setLang }
 }
 export const useT = () => useI18n().t

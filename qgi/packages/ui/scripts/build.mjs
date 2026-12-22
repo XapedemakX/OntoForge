@@ -6,6 +6,7 @@ import { build } from 'esbuild'
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { studioPlugin } from './studio.mjs'
 import { parse, stepsToLogic, toSparql, Vocabulary } from '@qgi/core'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,19 +18,15 @@ mkdirSync(join(dist, 'demo', 'data'), { recursive: true })
 
 const common = {
   entryPoints: [join(root, 'src', 'index.ts')], bundle: true, minify: true, format: 'esm',
-  platform: 'browser', target: ['es2020'], legalComments: 'external', charset: 'utf8', sourcemap: false,
+  platform: 'browser', target: ['es2020'], legalComments: 'external', charset: 'utf8', jsx: 'automatic', sourcemap: false,
   define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning',
 }
-await build({ ...common, outfile: join(dist, 'qgi-view.js') })
-// bundle léger : editor/sparql.ts remplacé par editor/lite.ts (aucun module CodeMirror n'est importé)
-const lite = {
-  name: 'qgi-lite-editor',
-  setup(b) { b.onResolve({ filter: /[\\/]editor[\\/]sparql\.js$|^\.\.\/editor\/sparql\.js$/ }, () => ({ path: join(root, 'src', 'editor', 'lite.ts') })) },
-}
-await build({ ...common, outfile: join(dist, 'qgi-view-lite.js'), plugins: [lite] })
-// variante découpée (mesure et option, D-L84-01) : dist/split/qgi-view.js + un fichier CodeMirror chargé au premier SPARQL libre
+await build({ ...common, outfile: join(dist, 'qgi-view.js'), plugins: [studioPlugin()] })
+// bundle léger : éditeur CodeMirror remplacé par une zone de texte (src/host/PlainEditor.tsx)
+await build({ ...common, outfile: join(dist, 'qgi-view-lite.js'), plugins: [studioPlugin({ lite: true })] })
+// variante découpée (mesure et option, D-L84-01) : dist/split/qgi-view.js + un fichier CodeMirror chargé au premier éditeur
 rmSync(join(dist, 'split'), { recursive: true, force: true })
-await build({ ...common, outdir: join(dist, 'split'), splitting: true, entryNames: 'qgi-view', chunkNames: 'qgi-view-editor-[hash]' })
+await build({ ...common, outdir: join(dist, 'split'), splitting: true, entryNames: 'qgi-view', chunkNames: 'qgi-view-editor-[hash]', plugins: [studioPlugin()] })
 // esbuild nomme le fichier d'avis d'après la sortie : qgi-view.js.LEGAL.txt
 const fx = (f) => JSON.parse(readFileSync(join(qgi, 'fixtures', f), 'utf8'))
 

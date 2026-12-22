@@ -1,7 +1,7 @@
 // L81 (« Krakie unique », D-L81-01 confirmé le 20/12) : gestionnaire de présence de Krakie (contexte React).
 // Drapeau serveur ONTOFORGE_KRAKIE_UNIQUE (GET /api/features/krakie-unique), actif par défaut depuis L85 (=0 le coupe). Allumé, une seule
 // Krakie est visible ; les autres se replient en icône sobre (même boîte). Éteint, aucune réclamation, chaque Krakie s'affiche comme avant.
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { fetchAkinatorFlag } from '../screens/queries/akinator/api'
 import { createPresenceStore, flagFrom, isExempt, type PresenceRole, type PresenceStore } from './presenceRule'
 
@@ -37,6 +37,13 @@ export function KrakiePresenceProvider({ children }: { children: ReactNode }) {
   }, [enabled])
   if (enabled == null) return <div className="auth-boot" aria-busy="true" />
   return <PresenceCtx.Provider value={{ enabled, store }}>{children}</PresenceCtx.Provider>
+}
+
+/** Règle « Krakie unique » sans drapeau serveur (composant QGI posé dans une autre application). */
+export function KrakieUnique({ children }: { children: ReactNode }) {
+  const [store] = useState(createPresenceStore)
+  const v = useMemo(() => ({ enabled: true, store }), [store])
+  return <PresenceCtx.Provider value={v}>{children}</PresenceCtx.Provider>
 }
 
 export const useKrakieUniqueEnabled = (): boolean => useContext(PresenceCtx).enabled

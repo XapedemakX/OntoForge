@@ -7,34 +7,35 @@
  * donc aucune requête sortante ni sortie de la déclaration.
  */
 export type TokenKind = 'color' | 'length' | 'font'
-export interface TokenDef { light: string; dark: string; doc: string; kind: TokenKind }
+/** `of` : variable de frontend/src/design/tokens.css remplacée. Valeurs par défaut, claires et sombres : celles d'OntoForge, lues à la construction. */
+export interface TokenDef { of: string; doc: string; kind: TokenKind }
 
 export const TOKENS: Readonly<Record<string, TokenDef>> = Object.freeze({
-  '--qgi-bg': { light: '#ffffff', dark: '#0f141b', doc: 'fond du composant', kind: 'color' },
-  '--qgi-surface': { light: '#f5f7f9', dark: '#161d27', doc: 'panneaux, en-têtes de tableau', kind: 'color' },
-  '--qgi-surface-2': { light: '#e9edf2', dark: '#1f2833', doc: 'survol, onglet inactif', kind: 'color' },
-  '--qgi-ink': { light: '#18202c', dark: '#e7ecf2', doc: 'texte', kind: 'color' },
-  '--qgi-muted': { light: '#56606f', dark: '#a6b0bd', doc: 'texte secondaire', kind: 'color' },
-  '--qgi-border': { light: '#c4ccd6', dark: '#3a4555', doc: 'bordures', kind: 'color' },
-  // I4 (revue mobile) : limite des champs de saisie et des listes, contraste non textuel de 3:1 au moins sur --qgi-bg (WCAG 1.4.11)
-  '--qgi-border-strong': { light: '#6b7686', dark: '#7d8899', doc: 'bordure des champs (contraste 3:1 au moins)', kind: 'color' },
-  '--qgi-accent': { light: '#0f766e', dark: '#2dd4bf', doc: 'action principale, onglet actif', kind: 'color' },
-  '--qgi-accent-ink': { light: '#ffffff', dark: '#06201d', doc: 'texte sur la couleur d’accent', kind: 'color' },
-  '--qgi-accent-soft': { light: '#dff3f1', dark: '#133b37', doc: 'fond d’un élément actif', kind: 'color' },
-  '--qgi-focus': { light: '#1d4ed8', dark: '#93c5fd', doc: 'anneau de focus', kind: 'color' },
-  '--qgi-danger': { light: '#b42318', dark: '#fca5a5', doc: 'erreurs, NON', kind: 'color' },
-  '--qgi-warn': { light: '#8a5300', dark: '#fcd34d', doc: 'avertissements', kind: 'color' },
-  '--qgi-ok': { light: '#166534', dark: '#86efac', doc: 'succès', kind: 'color' },
-  '--qgi-role-class': { light: '#dbe7fb', dark: '#1d3557', doc: 'mot reconnu comme classe', kind: 'color' },
-  '--qgi-role-relation': { light: '#ebe4fb', dark: '#38295a', doc: 'mot reconnu comme relation', kind: 'color' },
-  '--qgi-role-attribute': { light: '#fbefcf', dark: '#4a3913', doc: 'mot reconnu comme attribut', kind: 'color' },
-  '--qgi-role-value': { light: '#d9f5e2', dark: '#173f29', doc: 'mot reconnu comme valeur ou individu', kind: 'color' },
-  '--qgi-role-unknown': { light: '#fde2e0', dark: '#4d1f1f', doc: 'mot non reconnu', kind: 'color' },
-  '--qgi-radius': { light: '8px', dark: '8px', doc: 'rayon des angles', kind: 'length' },
-  // sans valeur par défaut : non définie, `font-family: var(--qgi-font)` devient « unset », donc la police héritée de la page
-  '--qgi-font': { light: '', dark: '', doc: 'police (celle de la page par défaut)', kind: 'font' },
-  '--qgi-font-mono': { light: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', dark: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', doc: 'police du SPARQL', kind: 'font' },
-  '--qgi-target': { light: '44px', dark: '44px', doc: 'taille minimale des cibles (44 px au moins, plancher imposé)', kind: 'length' },
+  '--qgi-bg': { of: '--bg', doc: 'fond du composant', kind: 'color' },
+  '--qgi-surface': { of: '--panel', doc: 'cartes, champs, tableaux', kind: 'color' },
+  '--qgi-surface-2': { of: '--panel2', doc: 'en-têtes, survol', kind: 'color' },
+  '--qgi-ink': { of: '--ink', doc: 'texte', kind: 'color' },
+  '--qgi-muted': { of: '--muted', doc: 'texte secondaire', kind: 'color' },
+  '--qgi-border': { of: '--line', doc: 'bordures', kind: 'color' },
+  '--qgi-border-strong': { of: '--line-strong', doc: 'bordure des champs et des puces', kind: 'color' },
+  '--qgi-accent': { of: '--accent', doc: 'action principale, onglet actif, relations', kind: 'color' },
+  '--qgi-accent-ink': { of: '--accent-ink', doc: 'texte sur la couleur d’accent', kind: 'color' },
+  '--qgi-accent-soft': { of: '--accent-soft', doc: 'fond d’un élément actif', kind: 'color' },
+  '--qgi-accent-hover': { of: '--accent-hover', doc: 'survol du bouton principal', kind: 'color' },
+  '--qgi-ok': { of: '--auto', doc: 'succès, classes reconnues', kind: 'color' },
+  '--qgi-ok-soft': { of: '--auto-soft', doc: 'fond associé', kind: 'color' },
+  '--qgi-info': { of: '--info', doc: 'information, attributs reconnus, IRI', kind: 'color' },
+  '--qgi-info-soft': { of: '--info-soft', doc: 'fond associé', kind: 'color' },
+  '--qgi-warn': { of: '--review', doc: 'avertissements, valeurs reconnues', kind: 'color' },
+  '--qgi-warn-soft': { of: '--review-soft', doc: 'fond associé', kind: 'color' },
+  '--qgi-danger': { of: '--lost', doc: 'erreurs, NON, mots non reconnus', kind: 'color' },
+  '--qgi-danger-soft': { of: '--lost-soft', doc: 'fond associé', kind: 'color' },
+  '--qgi-mascot': { of: '--krakie', doc: 'filets et bulles de la Devinette', kind: 'color' },
+  '--qgi-code-bg': { of: '--code-bg', doc: 'fond des éditeurs', kind: 'color' },
+  '--qgi-radius': { of: '--r-md', doc: 'rayon des angles', kind: 'length' },
+  '--qgi-font': { of: '--sans', doc: 'police (celle de la page par défaut)', kind: 'font' },
+  '--qgi-font-mono': { of: '--mono', doc: 'police du code', kind: 'font' },
+  '--qgi-target': { of: '--tap', doc: 'taille des cibles au doigt', kind: 'length' },
 })
 
 const NAME = /^--qgi-[a-z0-9-]{1,40}$/
@@ -66,20 +67,4 @@ export function safeTokens(tokens: Record<string, unknown> | null | undefined): 
     else rejected.push(k.slice(0, 60))
   }
   return { accepted, rejected }
-}
-
-function decls(mode: 'light' | 'dark'): string {
-  return Object.entries(TOKENS).filter(([, d]) => d[mode] !== '').map(([k, d]) => `${k}:${d[mode]};`).join('')
-}
-
-/**
- * Déclarations des valeurs par défaut. Elles sont posées sur `:host` : la feuille de la page hôte (`qgi-view { … }`) et le style
- * de l'élément (jetons de la configuration) l'emportent.
- */
-export function themeCss(): string {
-  return [
-    `:host{${decls('light')}color-scheme:light;}`,
-    `:host([data-scheme="dark"]){${decls('dark')}color-scheme:dark;}`,
-    `@media (prefers-color-scheme: dark){:host([data-scheme="auto"]){${decls('dark')}color-scheme:dark;}}`,
-  ].join('\n')
 }

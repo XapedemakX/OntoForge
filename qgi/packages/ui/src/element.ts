@@ -9,7 +9,8 @@ import { adapterEvents } from './adapters.js'
 import { readConfig, type ResolvedConfig } from './config.js'
 import { attachEndpoint } from './mount.js'
 import { emit, type QgiEventType } from './events.js'
-import { CSS } from './styles.js'
+import CSS from 'qgi:css'
+import { installIcons } from './icons.js'
 import { safeTokens } from './theme.js'
 import type { AppApi, OpenRequest } from './open.js'
 import { App } from './ui/App.js'
@@ -76,6 +77,7 @@ export class QgiViewElement extends HTMLElementBase {
   }
 
   connectedCallback(): void {
+    installIcons()
     adapterEvents.addEventListener('change', this.onAdapters)
     this.fromAttribute()
     this.render()

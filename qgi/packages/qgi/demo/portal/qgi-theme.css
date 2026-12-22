@@ -10,6 +10,7 @@ qgi-view {
   --qgi-accent: var(--accent);
   --qgi-accent-ink: var(--accent-ink);
   --qgi-accent-soft: var(--accent-soft);
-  --qgi-focus: var(--focus);
+  --qgi-mascot: var(--accent);
+  --qgi-code-bg: var(--panel);
   --qgi-radius: 6px;
 }
