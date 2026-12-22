@@ -15,6 +15,7 @@ import type { AppApi, OpenRequest } from '../open.js'
 import { Runner } from '../run.js'
 import { QgiContext, type Ctx } from './context.js'
 import { FreeMode } from './FreeMode.js'
+import { GuessMode, NO_GAME, type Game } from './GuessMode.js'
 import { GuidedMode } from './GuidedMode.js'
 import { Icon } from './icons.js'
 import { InitScreen, SourceSummary } from './Init.js'
@@ -123,6 +124,8 @@ function Ready({ cfg, t, phase, runner, loader, provider, emit, uid, onApi }: {
   const [sparql, setSparql] = useState<string | null>(null)
   const [endpointId, setEndpointId] = useState<string | null>(runner.defaultEndpoint)
   const [guidedNote, setGuidedNote] = useState<number>(0)
+  // Devinette : la partie survit à un changement d'onglet
+  const [game, setGame] = useState<Game>(NO_GAME)
   const current = useRef<{ mode: string; tree?: object | null; sparql?: string | null } | null>(null)
   const translator = getAdapter('translator', cfg.providers.translator)
   const store = getAdapter('store', cfg.providers.store)
@@ -190,7 +193,7 @@ function Ready({ cfg, t, phase, runner, loader, provider, emit, uid, onApi }: {
               {cfg.modes.map((m) => (
                 <button key={m} type="button" role="tab" id={`${uid}-tab-${m}`} aria-selected={m === mode} aria-controls={`${uid}-panel`} tabIndex={m === mode ? 0 : -1}
                   className="qgi-tab" onClick={() => setMode(m)} onKeyDown={tabKeys} data-testid={`qgi-tab-${m}`} aria-label={t('qgi.mode.' + m)}>
-                  <Icon name={m === 'search' ? 'search' : m === 'guided' ? 'list' : 'code'} />
+                  <Icon name={m === 'search' ? 'search' : m === 'guided' ? 'list' : m === 'guess' ? 'question' : 'code'} />
                   {/* C1 (revue mobile) : libellé court sous 400 px de conteneur, nom complet en aria-label */}
                   <span className="qgi-tab-long">{t('qgi.mode.' + m)}</span><span className="qgi-tab-short" aria-hidden="true">{t('qgi.mode.short.' + m)}</span></button>
               ))}
@@ -210,6 +213,7 @@ function Ready({ cfg, t, phase, runner, loader, provider, emit, uid, onApi }: {
           {mode === 'search' && <SearchMode text={text} setText={setText} onToFree={toFree} onToGuided={cfg.modes.includes('guided') ? (tree) => openReq({ tree }) : undefined} />}
           {mode === 'guided' && <GuidedMode draft={draft} setDraft={(d) => { setDraft(d); if (!d) setGuidedNote(0) }} onToFree={toFree} dropped={guidedNote} onDismiss={() => setGuidedNote(0)} />}
           {mode === 'free' && <FreeMode sparql={sparql} setSparql={setSparql} />}
+          {mode === 'guess' && <GuessMode game={game} setGame={setGame} />}
         </div>
         <SourceSummary />
       </div>

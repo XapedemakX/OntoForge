@@ -6,7 +6,8 @@ ligne en sortie. Utilisé par qgi/tools/compare_ts_py.mjs et par les tests du pa
 comparaisons si Python ou le backend ne sont pas installés.
 
 Requêtes : {"op": "parse", "text", "lang", "individuals"?, "picks"?} | {"op": "sparql", "tree"} | {"op": "bind", "entry", "values"} |
-{"op": "check", "doc", "endpoints"} | {"op": "guard", "sparql"} (L84) | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"}.
+{"op": "check", "doc", "endpoints"} | {"op": "guard", "sparql"} (L84) | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"} |
+{"op": "guess_table" | "guess_step" | "guess_load", …} (Devinette, queries/akinator.py et akinator_load.py).
 """
 from __future__ import annotations
 
@@ -80,10 +81,59 @@ def _unicode() -> dict[str, Any]:
     return out
 
 
+_TABLE: list[Any] = [None]
+
+
+def _guess_table(req: dict[str, Any]) -> Any:
+    from ontoforge.queries import akinator as ak
+    _TABLE[0] = ak.Table(req["cands"], req["kinds"], req["labels"])
+    return {"ok": True}
+
+
+def _guess_step(req: dict[str, Any]) -> Any:
+    """Un pas de la Devinette (queries/akinator.py) sur la dernière table reçue, et la phrase guidée équivalente."""
+    from ontoforge.queries import akinator as ak
+    t = _TABLE[0]
+    try:
+        answers = [ak.Answer(ak.Q(a["q"]["k"], a["q"]["p"], a["q"]["v"]), a["a"]) for a in req["answers"]]
+        out = ak.step(t, answers, req["lang"])
+        g, skipped = ak.to_guided(req["cls"], answers, t, req["has_subclasses"])
+        return {"step": out, "guided": g, "skipped": skipped}
+    except ak.AkinatorError as exc:
+        return {"error": str(exc), "code": exc.code}
+
+
+def _guess_load(req: dict[str, Any]) -> Any:
+    """Chargement de la table (queries/akinator_load.py) face à des réponses scénarisées, dans l'ordre des appels."""
+    from ontoforge.queries import akinator as ak, akinator_load as akl
+    from ontoforge.queries.endpoint import CappedError, QueryResult
+    queries: list[str] = []
+    script = req["responses"]
+
+    def execute(sparql: str, limit: int) -> QueryResult:
+        r = script[len(queries)]
+        queries.append(sparql)
+        if r.get("capped"):
+            raise CappedError("plafond")
+        return QueryResult(columns=[], rows=r["rows"], truncated=r.get("truncated", False), elapsed_ms=1)
+    voc = Vocabulary(VOCAB.doc, req["lang"])
+    try:
+        t = akl.build_table(voc, req["cls"], execute, req["lang"])
+    except ak.AkinatorError as exc:
+        return {"queries": queries, "error": str(exc), "code": exc.code}
+    return {"queries": queries, "cands": t.cands, "kinds": t.kinds, "labels": t.labels}
+
+
 def handle(req: dict[str, Any]) -> Any:
     op = req["op"]
     if op == "ping":
         return {"ok": True}
+    if op == "guess_table":
+        return _guess_table(req)
+    if op == "guess_step":
+        return _guess_step(req)
+    if op == "guess_load":
+        return _guess_load(req)
     if op == "parse":
         return _parse(req["text"], req.get("lang", "fr"), req.get("individuals"), req.get("picks"))
     if op == "sparql":

@@ -37,6 +37,7 @@ const SHAPES: Record<string, ReactElement> = {
   trash: <><line x1="5" y1="7" x2="19" y2="7" {...P} /><path d="M7 7l1 13h8l1-13" {...P} /><path d="M10 7V4h4v3" {...P} /></>,
   clock: <><circle cx="12" cy="12" r="8" {...P} /><polyline points="12,7.5 12,12 15,14" {...P} /></>,
   route: <><circle cx="6" cy="18" r="2" {...P} /><circle cx="18" cy="6" r="2" {...P} /><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6" {...P} /></>,
+  question: <><circle cx="12" cy="12" r="8.5" {...P} /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.6c-.8.4-1.1 1-1.1 1.9" {...P} /><circle cx="12" cy="16.6" r="1" fill="currentColor" /></>,
   dot: <><circle cx="12" cy="12" r="7" {...P} /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></>,
 }
 

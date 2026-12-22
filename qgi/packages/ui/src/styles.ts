@@ -219,6 +219,28 @@ li[data-state=now] .qgi-init-mark{border-color:var(--qgi-accent);border-width:6p
 .qgi-g-c1 rect{stroke:var(--qgi-focus);}
 .qgi-g-c2 rect{stroke:var(--qgi-warn);}
 .qgi-g-c3 rect{stroke:var(--qgi-danger);}
+.qgi-guess{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:start;padding-top:8px;overflow-wrap:anywhere;}
+.qgi-guess>.qgi-notice,.qgi-guess>.qgi-fold,.qgi-guess>.qgi-out,.qgi-guess>div[aria-live],.qgi-guess-cands{justify-self:stretch;}
+.qgi-guess p{margin:0;}
+.qgi-guess-start{display:grid;gap:10px;justify-items:start;max-width:36rem;}
+.qgi-guess-start progress{width:100%;accent-color:var(--qgi-accent);}
+.qgi-guess-intro{display:flex;gap:10px;align-items:flex-start;}
+.qgi-guess-q{padding:12px 14px;border:1px solid var(--qgi-border);border-left:4px solid var(--qgi-accent);border-radius:var(--qgi-radius);background:var(--qgi-surface);}
+.qgi-guess-q p{font-size:1.2rem;font-weight:600;}
+.qgi-guess-said{font-weight:600;}
+.qgi-guess-btns,.qgi-guess-nav,.qgi-guess-chg{display:flex;flex-wrap:wrap;gap:8px;max-width:100%;}
+.qgi-guess-btns>.qgi-btn{min-width:7rem;min-height:max(52px, var(--qgi-target, 44px));}
+.qgi-guess kbd{font:inherit;font-size:.75rem;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.8;}
+.qgi-guess-nav .qgi-icon{flex:none;}
+[data-testid=qgi-guess-back]>.qgi-icon{transform:scaleX(-1);}
+.qgi-guess-thread{display:grid;gap:8px;margin:0;padding:8px 12px 8px 2rem;}
+.qgi-guess-thread li:last-child{border-bottom:0;}
+.qgi-guess-thread li{padding:4px 0;border-bottom:1px solid var(--qgi-border);}
+.qgi-guess-thread li.qgi-negated{border-bottom:2px solid var(--qgi-danger);}
+.qgi-guess-tq{margin-right:8px;}
+.qgi-guess-chg{margin-top:4px;gap:4px;}
+.qgi-guess>.qgi-out{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;justify-items:start;}
+.qgi-guess>.qgi-out>.qgi-fold{justify-self:stretch;min-width:0;}
 .qgi-compact .qgi-btn,.qgi-compact .qgi-tab{padding-top:4px;padding-bottom:4px;}
 @container (max-width: 640px){
   .qgi-bar{flex-direction:column;}
@@ -237,6 +259,10 @@ li[data-state=now] .qgi-init-mark{border-color:var(--qgi-accent);border-width:6p
   .qgi-tab>.qgi-icon{display:none;}
   .qgi-head{flex-direction:column;align-items:stretch;}
   .qgi-field select,.qgi-field input{width:100%;}
+  .qgi-guess-start,.qgi-guess-start>.qgi-field{justify-self:stretch;width:100%;}
+  .qgi-guess-btns{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr;}
+  .qgi-guess-btns>.qgi-btn{min-width:0;}
+  .qgi-guess-btns>.qgi-btn:last-child{grid-column:1 / -1;}
 }
 @container (max-width: 400px){
   .qgi-tab-long{display:none;}

@@ -32,7 +32,9 @@ test('every literal key used by the interface exists, and every dynamic family i
     ...FILTER_KINDS.map((k) => `qgi.fk.${k}`), ...Object.keys(KINDS).map((k) => `qgi.vk.${k}`),
     ...['class', 'relation', 'attribute', 'value', 'term'].map((k) => `qgi.kind.${k}`),
     ...['class', 'relation', 'attribute', 'value', 'number', 'operator', 'text', 'stop', 'unknown', 'individual'].map((k) => `qgi.role.${k}`),
-    ...['search', 'guided', 'free'].map((m) => `qgi.mode.${m}`),
+    ...['search', 'guided', 'free', 'guess'].map((m) => `qgi.mode.${m}`),
+    ...['invalid', 'too_many', 'too_heavy', 'source'].map((r) => `qgi.guess.err.${r}`),
+    ...['yes', 'no', 'unknown'].map((r) => `qgi.guess.${r}`), ...['found', 'few', 'stuck', 'none'].map((r) => `qgi.guess.${r}`),
   ]
   for (const k of [...used, ...families]) assert.ok(k in CATALOGS.fr, `clé absente : ${k}`)
 })

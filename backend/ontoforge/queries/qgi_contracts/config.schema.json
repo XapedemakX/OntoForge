@@ -10,7 +10,7 @@
   "modes": {
    "description": "Modes affichés, dans l'ordre ; le premier est ouvert par défaut.",
    "type": "array",
-   "items": { "enum": ["search", "guided", "free"] },
+   "items": { "enum": ["search", "guided", "free", "guess"] },
    "minItems": 1,
    "uniqueItems": true,
    "default": ["search", "guided", "free"]
