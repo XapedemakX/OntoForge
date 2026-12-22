@@ -35,3 +35,4 @@ export { PredefinedRegistry, MAX_OPTIONS, type QuerySummary, type QueryForm, typ
 export { pickLabel, type Labels } from './labels.js'
 export { stepsToLogic, type LogicForm } from './logicform.js'
 export { sparqlHints, SPARQL_KEYWORDS, type SparqlHint, type SparqlHintType } from './sparqlhints.js'
+export { openEndpoint, directUrl, type DirectOptions } from './direct.js'
