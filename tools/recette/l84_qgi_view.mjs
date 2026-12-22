@@ -218,7 +218,7 @@ for (const dark of [false, true]) {
     ok('I5 390 px : éditeur SPARQL à 16 px au moins (pas de zoom d’iOS)', fs >= 16, fs)
     await v.locator('[data-testid=qgi-tab-search]').tap()
     await v.locator('[data-testid=qgi-search-input]').fill('quels modèles sont fabriqués par renault')
-    await v.locator('[data-testid=qgi-sparql-out] summary').waitFor()
+    await v.locator('[data-testid=qgi-tech] summary').waitFor()
     ok('I5 : SPARQL produit en <pre> focalisable', await page.evaluate(() => { const e = document.querySelector('qgi-view').shadowRoot.querySelector('[data-testid=qgi-sparql]'); return e?.tagName === 'PRE' && e.tabIndex === 0 }))
   }
   await close()

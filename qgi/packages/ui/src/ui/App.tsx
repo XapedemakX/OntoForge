@@ -8,7 +8,7 @@ import { loadPredefinedRegistry, validateVocabulary } from '@qgi/core/schema'
 import { getAdapter, registeredExecutors } from '../adapters.js'
 import type { ConfigIssue, Mode, ResolvedConfig } from '../config.js'
 import { detail, type QgiEventType } from '../events.js'
-import { fromTree, type Draft } from '../guided.js'
+import { fromTree, identifying, type Draft } from '../guided.js'
 import { createTranslator } from '../i18n.js'
 import { IndividualLoader } from '../individuals.js'
 import type { AppApi, OpenRequest } from '../open.js'
@@ -149,7 +149,17 @@ function Ready({ cfg, t, phase, runner, loader, provider, emit, uid, onApi }: {
       let dropped = 0
       if (!d) {
         const lf = stepsToLogic(req.tree)
-        if (lf) { d = fromTree(lf.tree, phase.vocab); dropped = lf.dropped.columns + lf.dropped.order }
+        if (lf) {
+          d = fromTree(lf.tree, phase.vocab, lf)
+          if (d) {
+            dropped = lf.select.length - d.columns.length + lf.dropped.order
+            // éléments sans libellé (« ro_117 ») : le numéro et la date de la classe cherchée suivent la première colonne
+            const v = d.rootVar
+            const extra = d.columns.some((c) => c.var === v && (c.property_iri || c.label)) ? [] : identifying(phase.vocab, d.rootClass).map((p) => ({ var: v, property_iri: p, label: false }))
+            const at = d.columns.findIndex((c) => c.var === v) + 1
+            d = { ...d, columns: [...d.columns.slice(0, at), ...extra, ...d.columns.slice(at)] }
+          }
+        }
       }
       if (!d) return false
       setDraft(d); setGuidedNote(dropped); setMode('guided'); return true

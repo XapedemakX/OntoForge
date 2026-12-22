@@ -166,7 +166,11 @@ li[data-state=now] .qgi-init-mark{border-color:var(--qgi-accent);border-width:6p
 .qgi-related.qgi-negated{border-left-color:var(--qgi-danger);}
 .qgi-group{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:6px;border:1px dashed var(--qgi-muted);border-radius:calc(var(--qgi-radius) - 2px);background:var(--qgi-bg);}
 .qgi-group.qgi-negated{border-color:var(--qgi-danger);}
-.qgi-checklist{display:inline-flex;flex-wrap:wrap;gap:0 12px;max-height:12rem;overflow:auto;}
+.qgi-filter .qgi-checklist .qgi-check input{flex:none;min-width:0;width:20px;}
+.qgi-filter .qgi-checklist .qgi-check span{overflow-wrap:anywhere;}
+.qgi-root-pick h4{margin:14px 0 6px;font-size:.95rem;}
+.qgi-out h4{margin:4px 0 8px;font-size:.95rem;}
+.qgi-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));flex:1 1 100%;gap:0 12px;max-height:12rem;overflow:auto;}
 .qgi-path{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;}
 .qgi-edge{display:inline-flex;align-items:center;gap:2px;font-style:italic;}
 .qgi-add-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}

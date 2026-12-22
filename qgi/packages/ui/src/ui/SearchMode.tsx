@@ -194,9 +194,9 @@ export function SearchMode({ text, setText, onToFree, onToGuided }: {
           {noGuided && <span className="qgi-notice qgi-warn" role="status" data-testid="qgi-to-guided-none"><Icon name="alert" /> {t('qgi.toGuided.none')}</span>}
         </div>
       )}
-      {view?.sparql && <CodeOut sparql={view.sparql} tree={view.tree} onToFree={onToFree} />}
+      <Results state={shownRun} idle={view?.sparql ? t('qgi.res.idle') : undefined} id={resultsId} tree={view?.tree} />
       {view?.sparql && <HostOutputs tree={view.tree} sparql={view.sparql} />}
-      <Results state={shownRun} idle={view?.sparql ? t('qgi.res.idle') : undefined} id={resultsId} />
+      {view?.sparql && <CodeOut sparql={view.sparql} tree={view.tree} onToFree={onToFree} />}
     </div>
   )
 }

@@ -2,7 +2,7 @@
  * Texte des cellules du tableau de résultats. Tout est rendu comme TEXTE (jamais de HTML, jamais de lien : une IRI de résultat
  * peut valoir `javascript:…`). Les caractères de contrôle sont remplacés, la longueur est bornée.
  */
-import type { Term } from '@qgi/core'
+import { toSparql, type ColumnInfo, type Term, type Vocabulary } from '@qgi/core'
 
 export const MAX_CELL = 1000
 // SEC-L83-05 : aussi les marques invisibles et directionnelles (LRM, RLM, ALM, ZWSP, séparateurs de ligne et de paragraphe Unicode,
@@ -44,7 +44,33 @@ export function cellView(t: Term | undefined, prefixes: ReadonlyMap<string, stri
 
 /** Texte tabulé d'un résultat (copie dans le presse-papiers), valeurs brutes nettoyées ; une valeur qui commence par = + - @
  * est préfixée d'une apostrophe (pas de formule exécutée à son collage dans un tableur, CWE-1236). */
-export function toTsv(columns: string[], rows: Record<string, Term>[]): string {
+export function toTsv(columns: string[], rows: Record<string, Term>[], titles?: ReadonlyMap<string, string>): string {
   const cell = (s: string) => { const v = safeText(s, MAX_CELL).replace(/[\t\r\n]/g, ' '); return /^[=+\-@]/.test(v) ? "'" + v : v }
-  return [columns.map(cell).join('\t'), ...rows.map((r) => columns.map((c) => cell(r[c]?.value ?? '')).join('\t'))].join('\n')
+  return [columns.map((c) => cell(titles?.get(c) ?? c)).join('\t'), ...rows.map((r) => columns.map((c) => cell(r[c]?.value ?? '')).join('\t'))].join('\n')
+}
+
+export interface ColumnTitles { titles: Map<string, string>; labels: Set<string> }
+
+/** Titres lisibles des colonnes d'un arbre : « Véhicule », « numéro d'ordre », « Marque · libellé ». Vide pour du SPARQL libre. */
+export function columnTitles(tree: unknown, vocab: Vocabulary, labelWord: string): ColumnTitles {
+  const titles = new Map<string, string>()
+  const labels = new Set<string>()
+  if (!tree || typeof tree !== 'object') return { titles, labels }
+  const info = new Map<string, ColumnInfo>()
+  try { toSparql(tree, vocab, undefined, info) } catch { return { titles, labels } }
+  const t = tree as { root?: { var?: string; class_iri?: string }; steps?: { to_var: string; to_class_iri?: string | null }[] }
+  const cls = new Map<string, string | null | undefined>([[t.root?.var ?? '', t.root?.class_iri], ...(t.steps ?? []).map((s) => [s.to_var, s.to_class_iri] as const)])
+  const many = new Map<string, number>()
+  for (const [name, c] of info) {
+    const iri = cls.get(c.var)
+    const base = iri ? vocab.label(iri) : c.var
+    const own = c.label ? labelWord : c.property_iri ? vocab.label(c.property_iri) : null
+    if (c.label) labels.add(name)
+    // l'attribut d'une classe liée dit de quelle classe il s'agit
+    const title = safeText(own === null ? base : c.var === t.root?.var ? own : `${base} · ${own}`, 200)
+    const n = (many.get(title) ?? 0) + 1
+    many.set(title, n)
+    titles.set(name, n > 1 ? `${title} (${n})` : title)
+  }
+  return { titles, labels }
 }

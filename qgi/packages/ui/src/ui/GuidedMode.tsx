@@ -7,7 +7,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useId, use
 import { MAX_PATH_HOPS, suggest, toSparql, validateTree, type ClassView, type VocabItem } from '@qgi/core'
 import { detail } from '../events.js'
 import {
-  LIMITS, addFilter, addGroup, addRelated, canAdd, canNest, extendPath, filterKinds, groupWithNext, isActive, locate, move, moveColumn, newDraft,
+  LIMITS, addFilter, addGroup, addRelated, canAdd, canNest, extendPath, filterKinds, groupWithNext, isActive, linkedClasses, locate, move, moveColumn, newDraft,
   patch, popHop, remove, toTree, toggleColumn, toggleOp, ungroup, type Box, type Draft, type FilterNode, type GroupNode, type Hop, type Node, type Op,
   type RelatedNode,
 } from '../guided.js'
@@ -94,9 +94,9 @@ export function GuidedMode({ draft, setDraft, onToFree, dropped = 0, onDismiss }
         {out.error && <span className="qgi-notice qgi-warn" role="status" data-testid="qgi-guided-invalid"><Icon name="alert" /> {t('qgi.guided.invalid')}</span>}
       </div>
       <div className="qgi-sr" aria-live="polite" role="status">{msg}</div>
-      <CodeOut sparql={out.sparql} tree={out.tree} onToFree={onToFree} />
+      <Results state={runner} tree={out.tree} />
       <HostOutputs tree={out.tree} sparql={out.sparql} />
-      <Results state={runner} />
+      <CodeOut sparql={out.sparql} tree={out.tree} onToFree={onToFree} />
     </div>
     </FocusAfter.Provider>
   )
@@ -109,16 +109,30 @@ function RootPicker({ onPick, onCancel }: { onPick: (iri: string) => void; onCan
   const [q, setQ] = useState('')
   const classes: VocabItem[] = useMemo(() => [...sg.classes.keys()].map((iri) => ({ kind: 'class' as const, iri, label: sg.label(iri), terms: [sg.label(iri), iri.replace(/^.*[#/]/, '')] }))
     .sort((a, b) => a.label.localeCompare(b.label)), [sg])
+  // assez de classes pour s'y perdre : les plus utilisées d'abord (individus connus, puis nombre de relations)
+  const top = useMemo(() => {
+    if (classes.length <= 12) return []
+    const use = (iri: string) => sg.classes.get(iri)?.known_individuals ?? 0
+    const links = (iri: string) => { const n = sg.navigation.get(iri); return n ? (n.outgoing?.length ?? 0) + (n.incoming?.length ?? 0) : 0 }
+    return [...classes].sort((a, b) => use(b.iri!) - use(a.iri!) || links(b.iri!) - links(a.iri!)).slice(0, 8)
+  }, [classes, sg])
   const shown = q.trim() ? suggest(classes, q.trim(), { max: 200 }).map((s) => s.item) : classes
   const id = `${uid}-root-q`
+  const chip = (c: VocabItem) => <button type="button" key={c.iri!} className="qgi-chip qgi-k-class" onClick={() => onPick(c.iri!)}><Icon name="square" />{c.label}</button>
   return (
     <div className="qgi-root-pick" role="group" aria-labelledby={id + '-l'} data-testid="qgi-root-picker">
       <p id={id + '-l'} className="qgi-lead">{t('qgi.guided.pick')}</p>
       <div className="qgi-combo"><Icon name="search" />
         <input id={id} type="text" className="qgi-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('qgi.guided.filterClasses')} aria-label={t('qgi.guided.filterClasses')} /></div>
-      <div className="qgi-chips" data-testid="qgi-classes">
-        {shown.map((c) => <button type="button" key={c.iri!} className="qgi-chip qgi-k-class" onClick={() => onPick(c.iri!)}><Icon name="square" />{c.label}</button>)}
-        {shown.length === 0 && <span className="qgi-muted">{t('qgi.guided.noClass')}</span>}
+      <div data-testid="qgi-classes">
+        {!q.trim() && top.length > 0 ? (
+          <>
+            <h4>{t('qgi.guided.top')}</h4>
+            <div className="qgi-chips" data-testid="qgi-classes-top">{top.map(chip)}</div>
+            <h4>{t('qgi.guided.others')}</h4>
+            <div className="qgi-chips">{classes.filter((c) => !top.includes(c)).map(chip)}</div>
+          </>
+        ) : <div className="qgi-chips">{shown.map(chip)}{shown.length === 0 && <span className="qgi-muted">{t('qgi.guided.noClass')}</span>}</div>}
       </div>
       {onCancel && <button type="button" className="qgi-btn qgi-ghost" onClick={onCancel}><Icon name="close" /><span>{t('qgi.cancel')}</span></button>}
     </div>
@@ -387,12 +401,21 @@ function Columns({ draft, set }: { draft: Draft; set: (f: (d: Draft) => Draft) =
   const limits = [...new Set([...LIMITS.filter((n) => n <= cfg.limits.rows), cfg.limits.rows, draft.limit])].sort((a, b) => a - b)
   const [pref, setPref] = useState<boolean | null>(readPref)
   const open = pref ?? draft.columns.length === 0
-  const v = view(draft.rootClass)
-  const attrs = (v?.data_properties ?? []).filter((d) => !d.synthetic)
-  const title = (c: { property_iri: string | null; label: boolean }) => c.label ? t('qgi.cols.label') : c.property_iri ? sg.label(c.property_iri) : t('qgi.cols.entity')
-  const has = (p: string | null, label: boolean) => draft.columns.some((c) => c.property_iri === p && c.label === label)
-  const col = (p: string | null, label: boolean) => ({ var: draft.rootVar, property_iri: p, label })
-  const orderKey = draft.order ? draft.order.property_iri ?? '' : '-'
+  const linked = linkedClasses(draft)
+  const sources = [{ var: draft.rootVar, class_iri: draft.rootClass }, ...linked]
+  const attrsOf = (c: string) => (view(c)?.data_properties ?? []).filter((d) => !d.synthetic)
+  const from = (v: string) => sources.find((x) => x.var === v)
+  const title = (c: { var: string; property_iri: string | null; label: boolean }) => {
+    const src = from(c.var)
+    const cls = src ? sg.label(src.class_iri) : c.var
+    const own = c.label ? t('qgi.cols.label') : c.property_iri ? sg.label(c.property_iri) : null
+    return own === null ? cls : c.var === draft.rootVar ? own : `${cls} · ${own}`
+  }
+  const has = (v: string, p: string | null, label: boolean) => draft.columns.some((c) => c.var === v && c.property_iri === p && c.label === label)
+  const col = (v: string, p: string | null, label: boolean) => ({ var: v, property_iri: p, label })
+  const keyOf = (c: { var: string; property_iri: string | null; label?: boolean }) => `${c.var}|${c.property_iri}|${c.label ?? false}`
+  const orderOf = (d: Draft, k: string): Draft['order'] => { const c = d.columns.find((x) => keyOf(x) === k); return c ? { var: c.var, property_iri: c.property_iri, desc: d.order?.desc ?? false } : null }
+  const orderKey = draft.order ? keyOf(draft.order) : '-'
   return (
     <section className="qgi-cols" aria-label={t('qgi.cols')} data-testid="qgi-cols">
       <h3 className="qgi-cols-hd">
@@ -405,10 +428,10 @@ function Columns({ draft, set }: { draft: Draft; set: (f: (d: Draft) => Draft) =
       <div id={bodyId} hidden={!open} className="qgi-cols-bd" data-testid="qgi-cols-body">
         <ol className="qgi-shown" aria-label={t('qgi.cols.shown')}>
           {draft.columns.map((c, i) => (
-            <li key={`${c.property_iri}|${c.label}`} data-col={`${c.property_iri}|${c.label}`}>
-              <span>{title(c)}</span>
-              <button type="button" className="qgi-icon-btn" aria-label={t('qgi.cols.left')} disabled={i === 0} data-move="left" onClick={() => { focusMove(`${c.property_iri}|${c.label}`, 'left'); set((d) => moveColumn(d, i, -1)) }}><Icon name="arrowLeft" /></button>
-              <button type="button" className="qgi-icon-btn" aria-label={t('qgi.cols.right')} disabled={i === draft.columns.length - 1} data-move="right" onClick={() => { focusMove(`${c.property_iri}|${c.label}`, 'right'); set((d) => moveColumn(d, i, 1)) }}><Icon name="arrowRight" /></button>
+            <li key={keyOf(c)} data-col={keyOf(c)} className={from(c.var) ? undefined : 'qgi-muted'}>
+              <span>{title(c)}{!from(c.var) && ` (${t('qgi.cols.off')})`}</span>
+              <button type="button" className="qgi-icon-btn" aria-label={t('qgi.cols.left')} disabled={i === 0} data-move="left" onClick={() => { focusMove(keyOf(c), 'left'); set((d) => moveColumn(d, i, -1)) }}><Icon name="arrowLeft" /></button>
+              <button type="button" className="qgi-icon-btn" aria-label={t('qgi.cols.right')} disabled={i === draft.columns.length - 1} data-move="right" onClick={() => { focusMove(keyOf(c), 'right'); set((d) => moveColumn(d, i, 1)) }}><Icon name="arrowRight" /></button>
               <button type="button" className="qgi-icon-btn" aria-label={t('qgi.remove')} onClick={() => {
                 focusAfter((r) => r.querySelectorAll<HTMLElement>('.qgi-shown li button[aria-label]')[Math.max(0, i - 1) * 3 + 2] ?? r.querySelector<HTMLElement>('.qgi-col-pick input'))
                 set((d) => toggleColumn(d, c))
@@ -417,17 +440,19 @@ function Columns({ draft, set }: { draft: Draft; set: (f: (d: Draft) => Draft) =
           ))}
           {draft.columns.length === 0 && <li className="qgi-muted">{t('qgi.cols.empty')}</li>}
         </ol>
-        <fieldset className="qgi-col-pick">
-          <legend>{sg.label(draft.rootClass)}</legend>
-          <label className="qgi-check"><input type="checkbox" checked={has(null, false)} onChange={() => set((d) => toggleColumn(d, col(null, false)))} /><span>{t('qgi.cols.entity')}</span></label>
-          <label className="qgi-check"><input type="checkbox" checked={has(null, true)} onChange={() => set((d) => toggleColumn(d, col(null, true)))} /><span>{t('qgi.cols.label')}</span></label>
-          {attrs.map((a) => <label key={a.iri} className="qgi-check"><input type="checkbox" checked={has(a.iri, false)} onChange={() => set((d) => toggleColumn(d, col(a.iri, false)))} /><span>{a.label}</span></label>)}
-        </fieldset>
+        {sources.map((s) => (
+          <fieldset key={s.var} className="qgi-col-pick" data-testid="qgi-col-pick">
+            <legend>{sg.label(s.class_iri)}</legend>
+            <label className="qgi-check"><input type="checkbox" checked={has(s.var, null, false)} onChange={() => set((d) => toggleColumn(d, col(s.var, null, false)))} /><span>{t('qgi.cols.entity')}</span></label>
+            <label className="qgi-check"><input type="checkbox" checked={has(s.var, null, true)} onChange={() => set((d) => toggleColumn(d, col(s.var, null, true)))} /><span>{t('qgi.cols.label')}</span></label>
+            {attrsOf(s.class_iri).map((a) => <label key={a.iri} className="qgi-check"><input type="checkbox" checked={has(s.var, a.iri, false)} onChange={() => set((d) => toggleColumn(d, col(s.var, a.iri, false)))} /><span>{a.label}</span></label>)}
+          </fieldset>
+        ))}
         <div className="qgi-cols-opts">
           <label className="qgi-field"><span>{t('qgi.order')}</span>
-            <select value={orderKey} onChange={(e) => set((d) => ({ ...d, order: e.target.value === '-' ? null : { var: d.rootVar, property_iri: e.target.value || null, desc: d.order?.desc ?? false } }))}>
+            <select value={orderKey} onChange={(e) => set((d) => ({ ...d, order: orderOf(d, e.target.value) }))}>
               <option value="-">{t('qgi.order.none')}</option>
-              {draft.columns.filter((c) => !c.label).map((c) => <option key={c.property_iri ?? ''} value={c.property_iri ?? ''}>{title(c)}</option>)}
+              {draft.columns.filter((c) => !c.label && from(c.var)).map((c) => <option key={keyOf(c)} value={keyOf(c)}>{title(c)}</option>)}
             </select></label>
           {draft.order && <button type="button" className="qgi-btn qgi-toggle qgi-on" aria-pressed={draft.order.desc} onClick={() => set((d) => ({ ...d, order: d.order ? { ...d.order, desc: !d.order.desc } : null }))}>
             <Icon name={draft.order.desc ? 'arrowDown' : 'arrowUp'} /><span>{draft.order.desc ? t('qgi.order.desc') : t('qgi.order.asc')}</span></button>}

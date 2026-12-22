@@ -12,7 +12,7 @@ export {
   CONTRACT_VERSION, type Analysis, type Token, type Note, type NoteCode, type TokenRole, type TokenUse, type ParseOptions,
 } from './parse.js'
 export {
-  toSparql, readTree, validateTree, validateStructure, lowerLogic, defaultFreeSparql, defaultPrefixes, Terms, num, validIri,
+  toSparql, type ColumnInfo, readTree, validateTree, validateStructure, lowerLogic, defaultFreeSparql, defaultPrefixes, Terms, num, validIri,
   isVar, KINDS, FILTER_KINDS, MAX_LIMIT, MAX_LOGIC_DEPTH, MAX_LOGIC_NODES, MAX_PATH_HOPS, MAX_LOGIC_VALUE, MAX_LOGIC_VALUES,
   type QueryTree, type Root, type Step, type Filter, type FilterKind, type Cond, type PathHop, type SelectItem, type OrderItem, type Json,
 } from './tree.js'

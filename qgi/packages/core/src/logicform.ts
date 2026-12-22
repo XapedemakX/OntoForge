@@ -17,6 +17,9 @@ export interface LogicForm {
   tree: QueryTree
   /** colonnes et tris retirés (variables autres que la racine), étapes facultatives retirées */
   dropped: { columns: number; order: number; optional: number }
+  /** variable de chaque saut des conditions liées, et colonnes demandées (toutes variables) : l'éditeur peut les garder affichées */
+  vars: ReadonlyMap<Cond, readonly string[]>
+  select: QueryTree['select']
 }
 
 const group = (items: Cond[], negate = false): Cond => ({
@@ -36,8 +39,10 @@ export function stepsToLogic(input: unknown): LogicForm | null {
   }
   const root = q.root.var
   if (!q.steps.length && !q.filters.length && Object.keys(q.logic).every((v) => v === root)) {
-    return { tree: q, dropped: { columns: 0, order: 0, optional: 0 } }
+    return { tree: q, dropped: { columns: 0, order: 0, optional: 0 }, vars: new Map(), select: q.select }
   }
+  const vars = new Map<Cond, readonly string[]>()
+  const named = (c: Cond, v: string[]): Cond => { vars.set(c, v); return c }
   const kids = new Map<string, Step[]>()
   for (const s of q.steps) kids.set(s.from_var, [...(kids.get(s.from_var) ?? []), s])
   const dropped = new Set<string>()
@@ -67,17 +72,19 @@ export function stepsToLogic(input: unknown): LogicForm | null {
   const whereOf = (items: Cond[]): Cond => (items.length === 1 && items[0].type === 'group' && !items[0].negate ? items[0] : group(items))
   function related(s: Step): Cond {
     const path = [hop(s)]
-    if (s.negated) return { type: 'related', ops: [], items: [], negate: true, filter: null, path, where: null }
+    if (s.negated) return named({ type: 'related', ops: [], items: [], negate: true, filter: null, path, where: null }, [s.to_var])
     let v = s.to_var
+    const names = [v]
     // chaîne sans critère intermédiaire : un seul chemin (moins de niveaux d'imbrication)
     for (;;) {
       const next = live(v)
       if (path.length >= MAX_PATH_HOPS || own(v).length || next.length !== 1 || next[0].negated) break
       path.push(hop(next[0]))
       v = next[0].to_var
+      names.push(v)
     }
     const items = conds(v)
-    return { type: 'related', ops: [], items: [], negate: false, filter: null, path, where: items.length ? whereOf(items) : null }
+    return named({ type: 'related', ops: [], items: [], negate: false, filter: null, path, where: items.length ? whereOf(items) : null }, names)
   }
   const items = conds(root)
   const select = q.select.filter((x) => x.var === root)
@@ -93,5 +100,6 @@ export function stepsToLogic(input: unknown): LogicForm | null {
   // sélection vide = toutes les variables : celles des classes liées disparaissent
   const allBefore = q.select.length ? q.select.length : 1 + q.steps.filter((s) => !s.negated).length
   const allAfter = select.length ? select.length : 1
-  return { tree: out, dropped: { columns: allBefore - allAfter, order: q.order_by.length - order.length, optional } }
+  const all = q.select.length ? q.select : [q.root.var, ...q.steps.filter((s) => !s.negated).map((s) => s.to_var)].map((v) => ({ var: v, property_iri: null, label: false }))
+  return { tree: out, vars, select: all, dropped: { columns: allBefore - allAfter, order: q.order_by.length - order.length, optional } }
 }

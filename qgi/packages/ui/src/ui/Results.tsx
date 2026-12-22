@@ -3,7 +3,7 @@
 // conteneur, résultats en cartes (une carte par ligne, colonne / valeur), avec une bascule vers le tableau (revue mobile, B2).
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { buildGraph, MAX_NODES, type Graph } from '../graph.js'
-import { cellView, safeText, toTsv } from '../results.js'
+import { cellView, columnTitles, safeText, toTsv } from '../results.js'
 import type { RunState } from './useRun.js'
 import { useQgi } from './context.js'
 import { Icon } from './icons.js'
@@ -11,8 +11,9 @@ import { Icon } from './icons.js'
 /** Cartes affichées d'un coup (puis « Afficher plus ») : un résultat de 5 000 lignes ne crée pas 5 000 cartes. */
 export const CARDS_STEP = 50
 
-export function Results({ state, idle, id }: { state: RunState; idle?: string; id?: string }) {
-  const { t, vocab, uid, narrow } = useQgi()
+/** `tree` : arbre de la requête, s'il existe ; il donne aux colonnes leur titre lisible. */
+export function Results({ state, idle, id, tree }: { state: RunState; idle?: string; id?: string; tree?: unknown }) {
+  const { t, vocab, uid, narrow, labelsLang } = useQgi()
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null)
   const [view, setView] = useState<'table' | 'graph'>('table')
   const [tableOnPhone, setTableOnPhone] = useState(false)
@@ -20,6 +21,10 @@ export function Results({ state, idle, id }: { state: RunState; idle?: string; i
   const r = state.result
   useEffect(() => setCardsShown(CARDS_STEP), [r])
   const graph = useMemo(() => (r && r.rows.length ? buildGraph(r.columns, r.rows) : null), [r])
+  const named = useMemo(() => columnTitles(tree, vocab.withLang(labelsLang), t('qgi.cols.label')), [tree, vocab, labelsLang, t])
+  const title = (c: string) => named.titles.get(c) ?? c
+  // une colonne de libellés entièrement vide n'apprend rien : elle n'est pas montrée
+  const columns = useMemo(() => (r ? r.columns.filter((c) => !named.labels.has(c) || r.rows.some((row) => row[c])) : []), [r, named])
   const shown = graph ? view : 'table'
   const cards = narrow && !tableOnPhone
   const label = (iri: string): string | null => (vocab.entity(iri) ? vocab.label(iri) : null)
@@ -28,7 +33,7 @@ export function Results({ state, idle, id }: { state: RunState; idle?: string; i
     const done = (v: 'ok' | 'failed') => { setCopied(v); window.setTimeout(() => setCopied(null), v === 'ok' ? 1500 : 6000) }
     // I7 (revue mobile) : un échec du presse-papiers est dit, plus jamais muet
     if (!navigator.clipboard?.writeText) { done('failed'); return }
-    void navigator.clipboard.writeText(toTsv(r.columns, r.rows)).then(() => done('ok'), () => done('failed'))
+    void navigator.clipboard.writeText(toTsv(columns, r.rows, named.titles)).then(() => done('ok'), () => done('failed'))
   }
   const capId = `${uid}-res-cap`
   return (
@@ -51,16 +56,16 @@ export function Results({ state, idle, id }: { state: RunState; idle?: string; i
             <button type="button" className="qgi-btn" onClick={copy} data-testid="qgi-copy-results"><Icon name={copied === 'ok' ? 'check' : 'copy'} /><span>{copied === 'ok' ? t('qgi.copied') : t('qgi.res.copy')}</span></button>
           </div>
           {copied === 'failed' && <p className="qgi-notice qgi-warn" role="alert" data-testid="qgi-copy-failed"><Icon name="alert" /> <span>{t('qgi.copyFailed')}</span></p>}
-          {shown === 'graph' && graph && <GraphView g={graph} label={label} id={`${uid}-res-panel`} />}
+          {shown === 'graph' && graph && <GraphView g={graph} label={label} title={title} id={`${uid}-res-panel`} />}
           {shown === 'table' && cards && (
             <div id={`${uid}-res-panel`} className="qgi-cards-wrap" data-testid="qgi-cards">
               <p id={capId} className="qgi-sr">{t('qgi.res.caption', { n: r.rows.length })}</p>
               <ol className="qgi-cards" aria-labelledby={capId}>
                 {r.rows.slice(0, cardsShown).map((row, i) => (
                   <li key={i} className="qgi-card">
-                    <dl>{r.columns.map((c) => {
+                    <dl>{columns.map((c) => {
                       const v = cellView(row[c], vocab.prefixes, label)
-                      return <div key={c} className="qgi-card-row"><dt>{c}</dt><dd className={'qgi-c-' + v.kind} title={v.title ?? undefined}>{v.text || '—'}</dd></div>
+                      return <div key={c} className="qgi-card-row"><dt title={c}>{title(c)}</dt><dd className={'qgi-c-' + v.kind} title={v.title ?? undefined}>{v.text || '—'}</dd></div>
                     })}</dl>
                   </li>
                 ))}
@@ -75,10 +80,10 @@ export function Results({ state, idle, id }: { state: RunState; idle?: string; i
             <div hidden={shown !== 'table'} id={shown === 'table' ? `${uid}-res-panel` : undefined} className="qgi-table-wrap" tabIndex={0} role="region" aria-labelledby={capId}>
               <table className="qgi-table" data-testid="qgi-table">
                 <caption id={capId} className="qgi-sr">{t('qgi.res.caption', { n: r.rows.length })}</caption>
-                <thead><tr>{r.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+                <thead><tr>{columns.map((c) => <th key={c} scope="col" title={c}>{title(c)}</th>)}</tr></thead>
                 <tbody>
                   {r.rows.map((row, i) => (
-                    <tr key={i}>{r.columns.map((c) => { const v = cellView(row[c], vocab.prefixes, label); return <td key={c} className={'qgi-c-' + v.kind} title={v.title ?? undefined}>{v.text}</td> })}</tr>
+                    <tr key={i}>{columns.map((c) => { const v = cellView(row[c], vocab.prefixes, label); return <td key={c} className={'qgi-c-' + v.kind} title={v.title ?? undefined}>{v.text}</td> })}</tr>
                   ))}
                 </tbody>
               </table>
@@ -117,7 +122,7 @@ const short = (iri: string) => iri.replace(/^.*[#/]/, '') || iri
 const cut = (s: string, n: number) => (Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join('') + '…' : s)
 
 /** Aperçu en graphe : couches par colonne, nœuds et liens en SVG (texte seulement), liste des liens en alternative. */
-function GraphView({ g, label, id }: { g: Graph; label: (iri: string) => string | null; id: string }) {
+function GraphView({ g, label, title, id }: { g: Graph; label: (iri: string) => string | null; title: (c: string) => string; id: string }) {
   const { t } = useQgi()
   const name = (iri: string) => safeText(label(iri) ?? short(iri), 200) // SEC-L84-02
   const byKey = new Map(g.nodes.map((n) => [n.key, n]))
@@ -128,7 +133,7 @@ function GraphView({ g, label, id }: { g: Graph; label: (iri: string) => string 
       <p className="qgi-muted qgi-small" id={titleId}>{summaryText}{g.truncated ? ' · ' + t('qgi.graph.truncated', { n: MAX_NODES }) : ''}</p>
       <div className="qgi-graph-wrap" tabIndex={0} role="region" aria-labelledby={titleId}>
         <svg className="qgi-graph-svg" viewBox={`0 0 ${g.width} ${g.height}`} width={g.width} height={g.height} role="img" aria-labelledby={titleId} focusable="false">
-          {g.columns.map((c, i) => <text key={c} className="qgi-g-col" x={24 + i * 220} y={14}>{cut(c, 24)}</text>)}
+          {g.columns.map((c, i) => <text key={c} className="qgi-g-col" x={24 + i * 220} y={14}>{cut(title(c), 24)}</text>)}
           {g.edges.map((e, i) => {
             const a = byKey.get(e.from) as Graph['nodes'][number]
             const b = byKey.get(e.to) as Graph['nodes'][number]

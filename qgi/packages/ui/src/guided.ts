@@ -5,7 +5,7 @@
  * (`validateTree`, `toSparql`), les types de filtre par type de valeur de `KINDS`, la navigation de `Vocabulary.forClass`, les
  * variables de `varFor`. Les identifiants `id` ne servent qu'à l'interface (clés React) et ne passent pas dans l'arbre.
  */
-import { KINDS, MAX_LOGIC_DEPTH, MAX_LOGIC_NODES, MAX_PATH_HOPS, MAX_LOGIC_VALUE, MAX_LOGIC_VALUES, varFor, type FilterKind, type Vocabulary } from '@qgi/core'
+import { KINDS, MAX_LOGIC_DEPTH, MAX_LOGIC_NODES, MAX_PATH_HOPS, MAX_LOGIC_VALUE, MAX_LOGIC_VALUES, varFor, type FilterKind, type LogicForm, type Vocabulary } from '@qgi/core'
 
 export type Op = 'and' | 'or'
 export interface FilterNode {
@@ -16,7 +16,9 @@ export interface FilterNode {
   fold: boolean; ci: boolean; isIri: boolean
 }
 export interface Hop { property_iri: string; inverse: boolean; to_class_iri: string | null }
-export interface RelatedNode { kind: 'related'; id: string; negate: boolean; path: Hop[]; ops: Op[]; items: Node[] }
+export interface RelatedNode { kind: 'related'; id: string; negate: boolean; path: Hop[]; ops: Op[]; items: Node[]
+  /** variable de chaque saut : permet d'afficher des colonnes de ces classes */
+  vars: string[] }
 export interface GroupNode { kind: 'group'; id: string; negate: boolean; ops: Op[]; items: Node[] }
 export type Node = FilterNode | RelatedNode | GroupNode
 export interface Column { var: string; property_iri: string | null; label: boolean }
@@ -34,12 +36,59 @@ const uid = (): string => `n${(++seq).toString(36)}`
 export function newDraft(vocab: Vocabulary, classIri: string, limit = 100): Draft {
   const v = varFor(classIri, new Set()) // nom local de l'IRI : variable stable, indépendante de la langue des libellés
   return {
-    rootVar: v, rootClass: classIri, ops: [], items: [], columns: [{ var: v, property_iri: null, label: false }, { var: v, property_iri: null, label: true }],
+    rootVar: v, rootClass: classIri, ops: [], items: [],
+    columns: [{ var: v, property_iri: null, label: false }, { var: v, property_iri: null, label: true }, ...identifying(vocab, classIri).map((p) => ({ var: v, property_iri: p, label: false }))],
     order: null, limit, subclasses: false,
   }
 }
 
+const ID_NAME = /(?:number|num|numero|code|ref|reference|plate|serial|identifier|name|nom|title|titre)$/i
+const ID_DATE = /^(?:open|start|begin|creat|first|issue|debut|ouv|date)/i
+
+/** Attributs qui font reconnaître un élément sans libellé : un numéro, code ou nom, puis une date (au plus un de chaque). */
+export function identifying(vocab: Vocabulary, classIri: string): string[] {
+  let props: { iri: string; value_kind: string; synthetic?: boolean }[]
+  try { props = vocab.forClass(classIri).data_properties.filter((p) => !p.synthetic) } catch { return [] }
+  const local = (iri: string) => iri.replace(/^.*[#/]/, '')
+  const name = props.find((p) => (p.value_kind === 'text' || p.value_kind === 'number') && ID_NAME.test(local(p.iri)))
+  const dates = props.filter((p) => p.value_kind === 'date')
+  const date = dates.find((p) => ID_DATE.test(local(p.iri))) ?? dates[0]
+  return [name, date].flatMap((p) => (p ? [p.iri] : []))
+}
+
 // ------------------------------------------------------------------------------------------------- parcours
+
+function varsOf(items: Node[], out: Set<string>): Set<string> {
+  for (const n of items) if (n.kind !== 'filter') { if (n.kind === 'related') n.vars.forEach((v) => out.add(v)); varsOf(n.items, out) }
+  return out
+}
+const nextVar = (d: Draft, h: Hop): string => varFor(h.to_class_iri ?? h.property_iri, varsOf(d.items, new Set([d.rootVar])))
+
+const allAnd = (ops: Op[]): boolean => ops.every((o) => o === 'and')
+/**
+ * Classes liées dont on peut afficher des colonnes : conditions non niées, reliées par ET jusqu'à la racine. Sous un OU ou un NON,
+ * l'élément lié peut ne pas exister : il reste un simple critère.
+ */
+export function linkedClasses(d: Draft): { var: string; class_iri: string }[] {
+  const out: { var: string; class_iri: string }[] = []
+  const walk = (ops: Op[], items: Node[]) => {
+    if (!allAnd(ops)) return
+    for (const n of items) {
+      if (n.kind !== 'related' || n.negate) continue
+      n.path.forEach((h, i) => { if (h.to_class_iri && n.vars[i]) out.push({ var: n.vars[i], class_iri: h.to_class_iri }) })
+      walk(n.ops, n.items)
+    }
+  }
+  walk(d.ops, d.items)
+  return out
+}
+
+/** Retire les colonnes et le tri d'une classe qui n'est plus dans la requête. */
+function prune(d: Draft): Draft {
+  const known = varsOf(d.items, new Set([d.rootVar]))
+  const columns = d.columns.filter((c) => known.has(c.var))
+  return { ...d, columns, order: d.order && known.has(d.order.var) ? d.order : null }
+}
 
 const isBox = (n: Node): n is RelatedNode | GroupNode => n.kind !== 'filter'
 
@@ -115,7 +164,7 @@ export function addFilter(d: Draft, box: Box, prop: string | null, valueKind: st
 /** Ajoute une condition liée (« il existe un … lié par `hop` ») dans `box`. */
 export function addRelated(d: Draft, box: Box, hop: Hop, join: Op = 'and'): Draft {
   if (!canAdd(d) || !canNest(d, box)) return d
-  return mapBox(d, box, append({ kind: 'related', id: uid(), negate: false, path: [hop], ops: [], items: [] }, join))
+  return mapBox(d, box, append({ kind: 'related', id: uid(), negate: false, path: [hop], vars: [nextVar(d, hop)], ops: [], items: [] }, join))
 }
 
 /** Ajoute un groupe vide (parenthèses) dans `box`. */
@@ -126,11 +175,11 @@ export function addGroup(d: Draft, box: Box, join: Op = 'and'): Draft {
 
 /** Allonge le chemin d'une condition liée (3 relations au plus) ; ses critères sont retirés (la classe sujet change). */
 export function extendPath(d: Draft, id: string, hop: Hop): Draft {
-  return mapNode(d, id, (n) => (n.kind === 'related' && n.path.length < MAX_PATH_HOPS ? { ...n, path: [...n.path, hop], ops: [], items: [] } : n))
+  return prune(mapNode(d, id, (n) => (n.kind === 'related' && n.path.length < MAX_PATH_HOPS ? { ...n, path: [...n.path, hop], vars: [...n.vars, nextVar(d, hop)], ops: [], items: [] } : n)))
 }
 
 export function popHop(d: Draft, id: string): Draft {
-  return mapNode(d, id, (n) => (n.kind === 'related' && n.path.length > 1 ? { ...n, path: n.path.slice(0, -1), ops: [], items: [] } : n))
+  return prune(mapNode(d, id, (n) => (n.kind === 'related' && n.path.length > 1 ? { ...n, path: n.path.slice(0, -1), vars: n.vars.slice(0, -1), ops: [], items: [] } : n)))
 }
 
 /** Bascule ET / OU de la jointure `i` (entre l'élément i-1 et i) de `box`. */
@@ -140,13 +189,13 @@ export function toggleOp(d: Draft, box: Box, i: number): Draft {
 
 /** Retire l'élément `id` de `box` ; la jointure qui le précédait (ou la suivante pour le premier) disparaît avec lui. */
 export function remove(d: Draft, box: Box, id: string): Draft {
-  return mapBox(d, box, (ops, items) => {
+  return prune(mapBox(d, box, (ops, items) => {
     const i = items.findIndex((x) => x.id === id)
     if (i < 0) return [ops, items]
     const o = [...ops]
     o.splice(i === 0 ? 0 : i - 1, 1)
     return [o, items.filter((_, k) => k !== i)]
-  })
+  }))
 }
 
 /** Déplace l'élément `id` d'un rang (`delta` = -1 ou +1) ; les jointures restent à leur place. */
@@ -286,11 +335,32 @@ function nodeTree(n: Node): Record<string, unknown> | null {
 /** Arbre de requête (entrée de `validateTree` / `toSparql`) : critères actifs seulement, jointures recalculées. */
 export function toTree(d: Draft, labelLang: string | null = null): Record<string, unknown> {
   const v = d.rootVar
-  const select = (d.columns.length ? d.columns : [{ var: v, property_iri: null, label: false }]).map((c) => ({ ...c }))
+  const usable = new Set([v, ...linkedClasses(d).map((x) => x.var)])
+  const shown = d.columns.filter((c) => usable.has(c.var))
+  const order = d.order && usable.has(d.order.var) ? d.order : null
+  const select = (shown.length ? shown : [{ var: v, property_iri: null, label: false }]).map((c) => ({ ...c }))
   const tree: Record<string, unknown> = { root: { var: v, class_iri: d.rootClass }, select, limit: d.limit, distinct: true, subclasses: d.subclasses }
-  const g = groupTree(d.ops, d.items, false)
-  if (g) tree.logic = { [v]: g }
-  if (d.order) tree.order_by = [{ ...d.order }]
+  // une condition liée dont une colonne est affichée devient une jointure (la ligne montre l'élément qui remplit le critère) ; les
+  // autres restent des EXISTS, qui ne multiplient pas les lignes
+  const needed = new Set([...select.map((c) => c.var), ...(order ? [order.var] : [])].filter((x) => x !== v))
+  const steps: Record<string, unknown>[] = []
+  const logic: Record<string, unknown> = {}
+  const touches = (n: RelatedNode): boolean => n.vars.some((x) => needed.has(x)) || (allAnd(n.ops) && n.items.some((x) => x.kind === 'related' && !x.negate && touches(x)))
+  const emit = (from: string, ops: Op[], items: Node[]) => {
+    const join = needed.size && allAnd(ops) ? items.filter((n): n is RelatedNode => n.kind === 'related' && !n.negate && touches(n)) : []
+    const rest = join.length ? items.filter((n) => !join.includes(n as RelatedNode)) : items
+    const g = groupTree(join.length ? rest.slice(1).map(() => 'and' as const) : ops, rest, false)
+    if (g) logic[from] = g
+    for (const n of join) {
+      let at = from
+      n.path.forEach((h, i) => { steps.push({ from_var: at, to_var: n.vars[i], ...h }); at = n.vars[i] })
+      emit(at, n.ops, n.items)
+    }
+  }
+  emit(v, d.ops, d.items)
+  if (steps.length) tree.steps = steps
+  if (Object.keys(logic).length) tree.logic = logic
+  if (order) tree.order_by = [{ ...order }]
   if (labelLang) tree.label_lang = labelLang
   return tree
 }
@@ -301,13 +371,14 @@ export function toTree(d: Draft, labelLang: string | null = null): Record<string
  * Brouillon tiré d'un arbre, si l'arbre a la forme que l'éditeur sait afficher (racine et `logic` de la racine, colonnes de la
  * racine, critères sans datatype ni langue imposés) ; sinon null (l'hôte peut l'ouvrir en SPARQL libre).
  */
-export function fromTree(t: any, vocab: Vocabulary): Draft | null {
+export function fromTree(t: any, vocab: Vocabulary, linked?: Pick<LogicForm, 'vars' | 'select'>): Draft | null {
   if (!t || typeof t !== 'object' || !t.root?.class_iri || typeof t.root.var !== 'string') return null
   if ((t.steps ?? []).length || (t.filters ?? []).length) return null
   const v: string = t.root.var
   if (!vocab.classes.has(t.root.class_iri)) return null
   const logic = t.logic ?? {}
   if (Object.keys(logic).some((k) => k !== v)) return null
+  const taken = new Set<string>([v, ...(linked ? [...linked.vars.values()].flat() : [])])
   const filter = (c: any): FilterNode | null => {
     const f = c.filter
     if (!f || f.datatype || f.lang || f.as_values) return null
@@ -332,7 +403,7 @@ export function fromTree(t: any, vocab: Vocabulary): Draft | null {
       const items = (w?.items ?? []).map(node)
       if (items.some((x: Node | null) => x === null) || !Array.isArray(c.path) || !c.path.length) return null
       return {
-        kind: 'related', id: uid(), negate: Boolean(c.negate), ops: [...(w?.ops ?? [])], items,
+        kind: 'related', id: uid(), vars: [...(linked?.vars.get(c) ?? c.path.map((h: any) => { const x = varFor(h.to_class_iri ?? h.property_iri, taken); taken.add(x); return x }))], negate: Boolean(c.negate), ops: [...(w?.ops ?? [])], items,
         path: c.path.map((h: any) => ({ property_iri: h.property_iri, inverse: Boolean(h.inverse), to_class_iri: h.to_class_iri ?? null })),
       }
     }
@@ -346,8 +417,9 @@ export function fromTree(t: any, vocab: Vocabulary): Draft | null {
     if (its.some((x: Node | null) => x === null)) return null
     items = its as Node[]
   }
-  const columns: Column[] = (t.select ?? []).map((s: any) => ({ var: s.var, property_iri: s.property_iri ?? null, label: Boolean(s.label) }))
-  if (columns.some((c) => c.var !== v)) return null
+  const known = varsOf(items, new Set([v]))
+  const columns: Column[] = (linked?.select ?? t.select ?? []).map((s: any) => ({ var: s.var, property_iri: s.property_iri ?? null, label: Boolean(s.label) })).filter((c: Column) => !linked || known.has(c.var))
+  if (columns.some((c) => !known.has(c.var) || (!linked && c.var !== v))) return null
   const ob = (t.order_by ?? [])[0]
   return {
     rootVar: v, rootClass: t.root.class_iri, ops: g ? [...(g.ops ?? [])] : [], items, columns,

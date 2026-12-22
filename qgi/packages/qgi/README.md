@@ -192,3 +192,5 @@ npm run demo:portal               # http://127.0.0.1:5190/
 - Le relais n'a pas encore été essayé devant une base protégée réelle.
 - QGI ne raisonne pas : il suit les sous-classes, super-propriétés et inverses déclarées, sans moteur d'inférence.
 - La licence reste à choisir. En attendant, tous droits réservés.
+
+`node packages/qgi/demo/artifact/build.mjs <dossier>` assemble le même portail sans serveur : la base et le moteur SPARQL tournent dans la page.

@@ -35,8 +35,8 @@ export function FreeMode({ sparql, setSparql }: { sparql: string | null; setSpar
         <button type="button" className="qgi-btn qgi-primary" disabled={!text.trim() || runner.busy} onClick={run} data-testid="qgi-free-run"><Icon name="play" /><span>{t('qgi.run')}</span></button>
         <button type="button" className="qgi-btn qgi-ghost" onClick={() => { setSparql(defaultFreeSparql(vocab)); setDirty((x) => x + 1) }}><Icon name="refresh" /><span>{t('qgi.free.reset')}</span></button>
       </div>
-      <HostOutputs tree={null} sparql={debounced.trim() ? debounced : null} />
       <Results state={runner} />
+      <HostOutputs tree={null} sparql={debounced.trim() ? debounced : null} />
     </div>
   )
 }

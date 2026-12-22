@@ -4,13 +4,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MAX_LOGIC_NODES, toSparql, validateTree } from '@qgi/core'
 import {
-  addFilter, addGroup, addRelated, canAdd, canNest, countNodes, extendPath, fromTree, groupWithNext, isActive, move, newDraft, patch, popHop,
+  addFilter, addGroup, addRelated, canAdd, canNest, countNodes, extendPath, fromTree, groupWithNext, isActive, linkedClasses, move, newDraft, patch, popHop,
   remove, subjectClass, toTree, toggleColumn, toggleOp, ungroup, type Draft, type FilterNode, type GroupNode, type RelatedNode,
 } from '../src/guided.js'
 import { AM, readJson, vocab } from './helpers.js'
 
 const V = vocab('en')
 const sparqlOf = (d: Draft) => toSparql(validateTree(toTree(d)), V)
+
+import { columnTitles } from '../src/results.js'
 
 test('round trip on the L69 guided fixtures: same SPARQL as the fixture, character for character', () => {
   const cases = readJson('fixtures/guided-trees.automaint.json').cases as { id: string; tree: any; sparql: string }[]
@@ -124,7 +126,7 @@ test('entity filter (« is one of ») on IRIs', () => {
 
 test('columns, order and limit go to select / order_by / limit', () => {
   let d = newDraft(V, AM + 'VehicleModel')
-  d = toggleColumn(d, { var: d.rootVar, property_iri: AM + 'modelName', label: false })
+  assert.ok(d.columns.some((c) => c.property_iri === AM + 'modelName'), 'le nom du modèle est affiché par défaut')
   d = { ...d, order: { var: d.rootVar, property_iri: AM + 'modelName', desc: true }, limit: 50, subclasses: true }
   const t = validateTree(toTree(d))
   assert.equal(t.select.length, 3)
@@ -133,6 +135,38 @@ test('columns, order and limit go to select / order_by / limit', () => {
   assert.match(toSparql(t, V), /ORDER BY DESC\(/)
   d = toggleColumn(d, { var: d.rootVar, property_iri: AM + 'modelName', label: false })
   assert.equal(d.order, null) // tri abandonné avec sa colonne
+})
+
+test('columns of a linked class: a join only when shown, hidden again under NOT or OR, dropped with the condition', () => {
+  let d = newDraft(V, AM + 'VehicleModel')
+  d = addRelated(d, null, { property_iri: AM + 'madeBy', inverse: false, to_class_iri: AM + 'Brand' })
+  const r = d.items[0] as RelatedNode
+  assert.equal(toTree(d).steps, undefined)
+  assert.match(sparqlOf(d), /EXISTS/)
+  assert.deepEqual(linkedClasses(d), [{ var: r.vars[0], class_iri: AM + 'Brand' }])
+  d = toggleColumn(d, { var: r.vars[0], property_iri: null, label: false })
+  assert.equal((toTree(d).steps as unknown[]).length, 1)
+  assert.doesNotMatch(sparqlOf(d), /EXISTS/)
+  assert.match(sparqlOf(d), new RegExp(`SELECT .*\\?${r.vars[0]}\\b`))
+  const not = patch(d, r.id, { negate: true })
+  assert.equal(toTree(not).steps, undefined)
+  assert.match(sparqlOf(not), /NOT EXISTS/)
+  const or = toggleOp(addFilter(d, null, AM + 'modelName', 'text'), null, 1)
+  assert.deepEqual(linkedClasses(or), [])
+  assert.ok(remove(d, null, r.id).columns.every((c) => c.var === d.rootVar))
+})
+
+test('result titles: class and attribute labels, linked class named, raw names without a tree', () => {
+  let d = newDraft(V, AM + 'VehicleModel')
+  d = addRelated(d, null, { property_iri: AM + 'madeBy', inverse: false, to_class_iri: AM + 'Brand' })
+  const b = (d.items[0] as RelatedNode).vars[0]
+  d = toggleColumn(toggleColumn(d, { var: b, property_iri: null, label: false }), { var: b, property_iri: null, label: true })
+  const { titles, labels } = columnTitles(validateTree(toTree(d)), V.withLang('fr'), 'libellé')
+  assert.equal(titles.get(d.rootVar), 'Modèle de véhicule')
+  assert.equal(titles.get(b), 'Marque')
+  assert.ok([...titles.values()].includes('Marque · libellé'))
+  assert.equal(labels.size, 2)
+  assert.equal(columnTitles(null, V, 'x').titles.size, 0)
 })
 
 test('hostile values never break out of a literal (escaping is the core’s)', () => {

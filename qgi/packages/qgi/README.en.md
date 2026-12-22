@@ -192,3 +192,5 @@ npm run demo:portal               # http://127.0.0.1:5190/
 - The relay has not yet been tried in front of a real protected database.
 - QGI does not reason: it follows declared subclasses, super-properties and inverses, without an inference engine.
 - The licence is still to be chosen. Until then, all rights reserved.
+
+`node packages/qgi/demo/artifact/build.mjs <folder>` builds the same portal without a server: the database and SPARQL engine run in the page.
