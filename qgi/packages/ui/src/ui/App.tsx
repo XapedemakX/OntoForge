@@ -11,6 +11,7 @@ import { detail, type QgiEventType } from '../events.js'
 import { fromTree, type Draft } from '../guided.js'
 import { createTranslator } from '../i18n.js'
 import { IndividualLoader } from '../individuals.js'
+import type { AppApi, OpenRequest } from '../open.js'
 import { Runner } from '../run.js'
 import { QgiContext, type Ctx } from './context.js'
 import { FreeMode } from './FreeMode.js'
@@ -21,8 +22,7 @@ import { Library } from './Library.js'
 import { Predefined } from './Predefined.js'
 import { SearchMode } from './SearchMode.js'
 
-export interface OpenRequest { text?: string; tree?: unknown; sparql?: string; mode?: Mode }
-export interface AppApi { open(req: OpenRequest): boolean }
+export type { AppApi, OpenRequest } from '../open.js'
 
 type Phase = { kind: 'loading' } | { kind: 'error'; code: string; issues?: ConfigIssue[] } | { kind: 'ready'; vocab: Vocabulary; items: VocabItem[]; predefined: PredefinedRegistry | null; pqIssues: number }
 

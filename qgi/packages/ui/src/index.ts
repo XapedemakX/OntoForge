@@ -13,6 +13,6 @@ export { EVENT_TYPES, ERROR_CODES, envelope, type QgiEventType } from './events.
 export { TOKENS, safeTokens } from './theme.js'
 export { CATALOGS } from './i18n.js'
 export { VERSION } from './version.js'
-export type { OpenRequest } from './ui/App.js'
+export type { OpenRequest } from './open.js'
 
 defineQgiView()

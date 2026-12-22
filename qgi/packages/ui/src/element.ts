@@ -11,7 +11,8 @@ import { attachEndpoint } from './mount.js'
 import { emit, type QgiEventType } from './events.js'
 import { CSS } from './styles.js'
 import { safeTokens } from './theme.js'
-import { App, type AppApi, type OpenRequest } from './ui/App.js'
+import type { AppApi, OpenRequest } from './open.js'
+import { App } from './ui/App.js'
 import { VERSION } from './version.js'
 
 let sheet: CSSStyleSheet | null = null
