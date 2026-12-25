@@ -73,10 +73,11 @@ const desktop = async () => {
   ok('Échap ferme et rend le focus à la cellule', await p.locator('.qobj').count() === 0 && await row.locator('[data-testid=qobj-link]').nth(1).evaluate(e => e === document.activeElement))
   await p.locator('[data-testid=qs-reading] [data-testid=qobj-link]').first().click(); await loaded(p); await sleep(200)
   ok('phrase : « Toyota » ouvre la marque', await title(p) === 'Toyota', await title(p)); await shot(p, '3-phrase')
+  await p.locator('[data-testid=qobj-close]').click()   // fiche fermée : le nœud touché peut être l'objet déjà ouvert
   await p.locator('.qres [role=tab]').nth(1).click(); await sleep(900)
   const b = await p.locator('.qgraph').boundingBox(); let hit = false
   for (let y = b.height - 20; y > 0 && !hit; y -= 14) for (let x = 20; x < b.width && !hit; x += 30) { await p.mouse.move(b.x + x, b.y + y); if (await p.locator('.qgraph').evaluate(e => e.style.cursor === 'pointer')) { await p.mouse.click(b.x + x, b.y + y); hit = true } }
-  await sleep(500); await loaded(p); ok('graphe : un nœud ouvre sa fiche', hit && await title(p) !== 'Toyota', await title(p)); await shot(p, '4-graphe')
+  await sleep(500); await loaded(p); ok('graphe : un nœud ouvre sa fiche', hit && await p.locator('.qobj').count() === 1, await title(p)); await shot(p, '4-graphe')
   await p.locator('[data-testid=qobj-guided]').click(); await p.locator('.qchk-i.on').waitFor()
   ok('« Chercher à partir de cet objet » : recherche guidée remplie, fiche fermée', await p.locator('.qobj').count() === 0, (await p.locator('.qchk-i.on').first().innerText()))
   await p.locator('[data-testid=qchk-obj]').nth(1).click(); await loaded(p); await sleep(200)
