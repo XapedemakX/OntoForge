@@ -220,3 +220,17 @@ def test_rate_limit_category():
     assert ratelimit.category("/api/projects/x/query/search/live") == "search"
     assert ratelimit.category("/api/projects/x/query/search/vocab") == "search"
     assert ratelimit.limits()["search"] >= 1
+
+
+def test_l97_vocab_carries_class_context():
+    """Chaque entrée dit à quelles classes elle s'applique : le client classe ses propositions selon les classes déjà écrites."""
+    import json
+    from pathlib import Path
+
+    from ontoforge.queries.vocabulary import Vocabulary
+    doc = json.loads((Path(__file__).resolve().parents[2] / "qgi/fixtures/vocabulary.automaint.json").read_text(encoding="utf-8"))
+    am = "https://w3id.org/ontoforge/automaint#"
+    items = {i.get("iri"): i for i in search.vocab(Vocabulary(doc), "en")["items"]}
+    assert items[am + "partOf"]["dom"] == [[am + "Part"]] and items[am + "partOf"]["rng"] == [[am + "Part"]]
+    assert items[am + "modelName"]["dom"] == [[am + "VehicleModel"]] and "rng" not in items[am + "modelName"]
+    assert items[am + "Vehicle"]["up"] == [] and any(i.get("up") for i in items.values())

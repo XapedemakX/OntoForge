@@ -29,8 +29,6 @@ export function useMedia(q: string): boolean {
 export const MOBILE_Q = '(max-width: 700px), (max-height: 500px) and (orientation: landscape)'
 export const isMobileNow = () => typeof matchMedia !== 'undefined' && matchMedia(MOBILE_Q).matches
 export const useMobile = () => useMedia(MOBILE_Q)
-/** Pointeur grossier (doigt) : indépendant de la largeur. */
-export const useCoarse = () => useMedia('(pointer: coarse)')
 /** Pose la classe `is-mobile` sur <html> (les feuilles de style s'y accrochent) et la tient à jour. */
 export function initMobileClass() {
   const mq = matchMedia(MOBILE_Q)

@@ -14,11 +14,11 @@ La preuve prime sur l'adjectif. Sources autorisées : uniquement ce que le dép�
 - Une capture réelle de l'écran Analyse & arbitrage (constats auto / à arbitrer / perdus). C'est le point qui distingue l'outil.
 - Un extrait court de sortie réelle (Cypher ou C# généré) avec la mention honnête : code non compilé ou non exécuté sur une base réelle (voir `docs/guide/limites.md`). Cette franchise est un atout auprès de ce public.
 - Des chiffres tirés du dépôt et relus avant publication : 66 règles de transposition, deux cibles, exemples automaint et trap. Aucun chiffre sans source dans le dépôt.
-- Un lien « Voir le code » vers GitHub et un lien « Lire le guide ».
+- Un lien « Lire la documentation », hébergée sur le site. Aucun lien vers un dépôt de code.
 - Interdits : témoignages ou logos clients, « utilisé par », statistiques de performance, comparatifs chiffrés.
 
 ## 3. L'appel à l'action
-- Un appel principal, toujours le même : « Essayer en local » (démarrage Docker, 3 commandes) ou « Lire le guide ». Un secondaire : « Voir sur GitHub ».
+- Un appel principal, toujours le même : « Voir comment ça marche ». Un secondaire : « Lire la documentation ». Pas d'invitation à installer l'outil.
 - Libellé verbal et concret. Pas de « En savoir plus » ni « Cliquez ici ».
 - Répété : en haut (en-tête), après la preuve, en bas de page. Même libellé, même destination.
 - Pas de formulaire d'inscription, pas de newsletter, pas de chat libre : cohérent avec « Krakie très limitée » et l'absence de traceur.
@@ -31,7 +31,7 @@ Navigation fixe (libellés anglais d'abord : Features, How it works, Documentati
 | Accueil | Promesse, capture, trois blocs (concevoir, vérifier, transposer et arbitrer), preuve, appel à l'action |
 | Fonctionnalités | Une section par capacité réelle (éditeur, conformité OWL et SHACL, analyse et arbitrage, exports, requêtes guidées, assistant). Chaque section : un titre verbal, deux phrases, une capture |
 | Comment ça marche | Le schéma OWL vers property graph en 4 étapes, avec un exemple de constat « à arbitrer » et la décision humaine |
-| Documentation | Liens vers `docs/guide` et GitHub, démarrage Docker, limites connues |
+| Documentation | Pages du guide hébergées sur le site (tirées de `docs/guide`), 66 règles, glossaire, limites connues |
 | À propos | Pourquoi l'outil existe, qui le fait (sans nom de client), licence si elle est décidée par Jerem, contact (à décider) |
 
 Règles de mise en page :
@@ -41,8 +41,8 @@ Règles de mise en page :
 - Le visiteur arrive souvent sur une page interne (via une recherche) : chaque page rappelle en haut où l'on est et propose l'appel à l'action.
 
 ## 5. Pied de page
-- Liens : GitHub, Documentation, Limites connues, Mentions légales (si requises par l'hébergement choisi par Jerem), version EN/FR.
-- Une ligne de licence ou « Projet en cours de développement » selon la décision de Jerem. Aucune licence pour l'instant : ne jamais écrire « open source ». Les liens vers le dépôt passent par une seule variable (`{REPO}`) à remplacer à la mise en ligne, l'adresse allant changer.
+- Liens : Documentation, Limites connues, Mentions légales (si requises par l'hébergement choisi par Jerem), version EN/FR.
+- Une ligne de licence ou « Projet en cours de développement » selon la décision de Jerem. Aucune licence pour l'instant : ne jamais écrire « open source ». Aucun lien vers le dépôt.
 - Pas de réseaux sociaux affichés tant qu'aucun compte n'existe. Pas d'adresse e-mail personnelle ni nom de client.
 - Aucun traceur, pas de bannière de cookies nécessaire s'il n'y a ni cookie ni traceur : le dire dans la page « À propos » ou la doc.
 

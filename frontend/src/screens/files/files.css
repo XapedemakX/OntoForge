@@ -65,7 +65,7 @@
   .fx { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .fx-tree { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 4px; }
   .fx-h { display: none; } .fx-file { white-space: nowrap; flex: none; }
-  .fx-hint, .fx-status .muted { display: none; }
+  .fx-status .muted { display: none; }
   .fx-problems { max-height: 40%; }
 }
 

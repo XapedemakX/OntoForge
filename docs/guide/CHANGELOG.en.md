@@ -2,6 +2,30 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L101: security fixes (Dec 2026) {#l101-securite}
+
+- Stronger read-only check on queries: a federated query (`SERVICE`) is refused however it is written.
+- PDF reading: pypdf library updated (7.2.0, CVE-2026-150312).
+
+## L100: details of an object in queries (Dec 2026) {#l100-objet}
+
+- **Clicking an object opens its details**: attributes, links and the objects that point to it, to the right of the results; full screen on a phone. From the table, the cards, the graph, the sentence, guided search and the guessing game. See [Details of an object](utilisateur.en.md#requetes-objet).
+- Move from one object to another with a back button; "Search from this object" fills in guided search.
+- **Fixed**: Enter typed right after the sentence did not run the query (the pending analysis cancelled it); the suggestion list stayed open over the results.
+
+## L98: website redesign (Dec 2026) {#l98-site}
+
+- The website no longer links to the repository nor invites visitors to install locally: the repository will not stay public.
+- The documentation useful to a visitor is hosted on the site (12 pages per language, taken from this guide), with new screenshots.
+- Details: `journal/L98/rapport.md`.
+
+## L97: class-aware autocompletion, clean-up (Dec 2026) {#l97-autocompletion}
+
+- **Autocompletion takes the classes already written into account**: after "Part", "part" offers the relation "part of" first; after "Model", "ma" offers "made by" first. Right after a relation, what it expects comes first ("made by bra": Brand). What does not apply to the sentence is still offered, at the bottom of the list. Same rule in the query bar, the assistant input and `<qgi-view>`.
+- **The same relation written twice** ("made by renault and made by renault or toyota") keeps what both have in common, instead of returning nothing.
+- **Guide**: the screenshots of the Queries screen show the current screen.
+- Clean-up with no visible effect: unused code and styles, imports, lighter Docker and Cloud Run images, old journal screenshots.
+
 ## L96: negation and ambiguous words in search (Dec 2026) {#l96-negation}
 
 - **Negation works in the bar**: "Model without made by renault" no longer fails; "not made by renault" and "pas fabriqués par renault" no longer return the Renault models but all the others, including those with no brand recorded. Words understood: sans, pas, non, without, not; also with several values ("not made by renault or toyota") and on a number ("not more than 1000").

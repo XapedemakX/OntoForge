@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from ..core.onto_model import OWL, RDFS, OntoModel
+from ..core.onto_model import OntoModel
 from ..core.shapes_model import ShapesModel
 from . import csv_import, json_schema, sql_ddl, sql_to_entities
 from .builder import Built, build

@@ -5,14 +5,13 @@ import json
 import logging
 import os
 import re
-import tempfile
 import threading
 from pathlib import Path
 from typing import Any
 
 from .. import fsutil
 from . import crypto
-from .models import DEFAULT_MODELS, LOADING as MODELS_LOADING, EndpointConfig, Language, ProviderConfig, Settings, SparqlAuth
+from .models import DEFAULT_MODELS, LOADING as MODELS_LOADING, EndpointConfig, Language, ProviderConfig, Settings
 
 log = logging.getLogger("ontoforge.settings")
 _LOCK = threading.RLock()

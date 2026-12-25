@@ -113,6 +113,10 @@ L96: the negation (`constants.json`, `negation`: "sans", "pas", "non", "without"
 
 A negation that has received its value is closed (`closed`, SEC-L96-01): `var_for_class`, `var_for_prop`, `attach` and the choice of a relation's source ignore it, so the rest of the sentence applies to what is searched. With a negation, a relation is never taken backwards if a cited class carries it. A negated link whose value cannot be searched or is truncated is removed and reported. `_number_op` keeps "over 1000" away from typo matching.
 
+L97: a relation followed by a value (`forward`) is no longer taken backwards when a cited class carries it, unless the value is itself a source of the relation (`subject`). "made by renault made by toyota" therefore gives the intersection.
+
+L97 (D-L97-01): `search.vocab` gives each class its ancestors (`up`) and each relation or attribute its effective domain and range (`dom`, `rng`: list of unions, all required; absent when undeclared or approximate). `vocabContext` (`frontend/src/lib/vocabComplete.ts`, `qgi/packages/core/src/complete.ts`, same code) reads the words before the caret and `contextFit` ranks: 0 fits, 1 possible or undetermined, 2 does not apply. Typo matches stay behind; below three letters, so does the start of an inner word. Nothing is removed, only the order changes (and so what fits in the 8 places). Limit: a domain given only by a SHACL shape counts as undetermined.
+
 L68: `_value_groups`, `_group_value`, `any_of`, `sep` tokens; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` runs every acceptance sentence through rdflib and Oxigraph: add any new phrasing there.
 
 Pitfalls: token `start`/`end` positions refer to the analysed text, not the current input (the front keeps that text with the analysis); the "word of a multi-word label" fallback scans the whole index (fine up to a few thousand labels, À CONFIRMER beyond); `nl.FR_EN` is not used here (lexicon specific to the bundled sample).
@@ -171,6 +175,12 @@ Instance configuration file read by `backend/ontoforge/queries/instance_config.p
 ### Individuals loaded on demand (L75) {#individus}
 
 Free search replaces the value regex with known individual IRIs (`VALUES ?var { … }` ) when the relation fixes the expected class ("model made by renault or toyota": `madeBy` has range `Brand`). Code: `queries/individuals.py` (pure: count, page and prefix queries, label cleaning, `IndividualCache`), `queries/individuals_load.py` (loading through the caller's executor, session cache), `queries/vocabulary.py` (`with_individuals`, `individual_key`), `queries/search.py` (`_individual_filter`). Route `GET|POST /query/individuals`, `picks` and `refresh_individuals` on the search routes. Threshold `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` (20,000); above it, prefix search. A word with no individual is searched as text; in a sentence mixing known and unknown words, known ones stay exact IRIs ([direct search](#recherche-directe), L87). Same label twice: never an automatic pick (`ambiguous_individual`). Details: `docs/qgi/ARCHITECTURE.en.md`, section "Individuals loaded on demand".
+
+### Object card (L100) {#objet}
+
+`queries/objects.py` reads a resource with four or five SELECTs: types and literals; links counted by direction and relation; recount of incoming links whose inverse relation is already an outgoing link; first six objects per relation; labels and types of those objects. A failure on links keeps the attributes on screen (`links_error`). Route: `POST /query/object` (`api/queries.py::object_card`), same checks as `/query/run`.
+
+On screen, `ObjectPanel.tsx` provides three things: `ObjectScope` (the source of the objects shown below it), `ObjLink` (a text that opens the card) and `ObjectPanel`. The logic without interface is in `objects.ts`. To make a new object clickable: `<ObjLink iri={…} label={…}>`. Outside the Queries screen, `ObjLink` renders its text only.
 
 ### Guess it (L77) {#devinette}
 

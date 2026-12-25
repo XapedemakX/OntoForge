@@ -670,7 +670,7 @@ Spécification : [Neo4j Ontology Graph Specification](https://neo4j.com/docs/ont
 
 L'écran Requêtes construit une requête par une phrase guidée pilotée par l'ontologie et les shapes, l'exécute sur un endpoint SPARQL et traduit la requête pour la cible.
 
-![Écran Requêtes : question en langage naturel, phrase guidée remplie et code SPARQL généré](img/fr/requetes-question.png "Capture ancienne : le champ et le bouton Demander n'existent plus ; la barre de recherche a des onglets (voir ci-dessous).")
+![Écran Requêtes : phrase en langage naturel, lecture en couleurs et code SPARQL généré](img/fr/requetes-question.png "1 la phrase tapée ; 2 sa lecture, mot par mot ; 3 le passage à la recherche guidée.")
 
 Quatre onglets : **Recherche** (la barre en langage libre, ouverte par défaut), **Recherche guidée** (la phrase à construire), **SPARQL libre** (pas sur mobile) et **Devinette** (voir plus bas).
 
@@ -719,6 +719,21 @@ Sous le champ, chaque mot est coloré selon son rôle (survolez-le pour le lire)
 - **Valeurs connues et inconnues (L87).** Les valeurs connues sont lues comme des individus, les inconnues cherchées en texte, l'ensemble relié par OU.
 - **Un seul groupe coché (L95).** « made by Renault or Toyota », repris en recherche guidée, donne un seul critère « est l'un de » avec les deux cases cochées.
 - **Homonymes.** Si un mot désigne plusieurs individus, la barre ne devine pas : elle demande « « … » désigne N individus : lequel ? ». « Rafraîchir les individus » recharge les individus gardés pour la session, après une modification des données.
+
+### Détails d'un objet {#requetes-objet}
+
+Cliquer sur un objet ouvre ses détails à droite des résultats : son libellé et sa classe, ses attributs, ses liens, et les objets qui pointent vers lui.
+
+![Détails d'un véhicule à droite du tableau de résultats : attributs, liens, ordres de réparation](img/fr/requetes-objet.png "Les détails d'un objet, à côté des résultats.")
+
+- **Où cliquer** : une valeur soulignée du tableau (ou d'une carte sur téléphone), un nœud du graphe, un individu reconnu dans la phrase, l'icône d'information à côté d'une valeur à cocher de la recherche guidée, un candidat de la Devinette.
+- **Naviguer** : chaque objet lié s'ouvre à son tour ; la flèche en haut revient au précédent. Échap ou la croix ferme.
+- **Chercher à partir de cet objet** ouvre la recherche guidée avec cet objet déjà choisi.
+- « Voir plus » charge la suite d'une relation, 30 objets à la fois.
+- « Hors de l'ontologie » regroupe ce que la base contient sur l'objet sans que l'ontologie du projet le décrive.
+- Un lien enregistré dans les deux sens (« concerne » et « a pour ordre de réparation ») n'est montré qu'une fois.
+
+Les détails viennent de la source choisie en haut à droite, en lecture seule. Ils peuvent être refusés sur un endpoint de l'instance où l'administrateur n'autorise que les requêtes prédéfinies.
 
 ### Requêtes prédéfinies {#requetes-predefinies}
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ...core.pg_model import Cardinality, EdgeType, PGProperty
 from ...core.lang import label_lang
-from ._base import (TOP_OBJ, Ctx, add_materialization, add_validation, edges_of, expr_text, finding, upper_first)
+from ._base import (TOP_OBJ, Ctx, add_materialization, add_validation, finding, upper_first)
 from .classes import node_targets, scope, scope_text
 
 REL_RULES = ("O09", "O10", "O11", "O12", "O14", "O16", "O17")

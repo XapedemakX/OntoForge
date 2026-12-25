@@ -11,12 +11,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 import rdflib
-from rdflib import BNode, Literal, URIRef
+from rdflib import BNode, URIRef
 from rdflib.namespace import OWL as _OWL, RDF as _RDF, RDFS as _RDFS
 
-from ...core.onto_model import (OWL, RDF, RDFS, XSD, ClassExpr, DataRange, LiteralValue, OntoModel, Restriction,
+from ...core.onto_model import (OWL, XSD, ClassExpr, DataRange, LiteralValue, OntoModel, Restriction,
                                 local_name)
-from ...core.pg_model import (EdgeType, Finding, Materialization, NodeType, Option, PGModel, PGProperty, Target,
+from ...core.pg_model import (Finding, Materialization, NodeType, Option, PGModel, PGProperty, Target,
                               Validation)
 from ...core.shapes_model import ShapesModel
 from ..profile_api import Profile
@@ -440,17 +440,6 @@ class Ctx:
             return sorted(out, key=lambda d: d["canon"])
         return self._c("anon_ind", build)
 
-    def anon_class_assertions(self) -> list[tuple[str, ClassExpr, Any]]:
-        def build():
-            out = []
-            for s, o in self.g.subject_objects(_RDF.type):
-                if isinstance(s, URIRef) and isinstance(o, BNode):
-                    e = parse_class_expr(self.g, o)
-                    if e:
-                        out.append((str(s), e, o))
-            return sorted(out, key=lambda t: (t[0], canonical(self.g, t[2])))
-        return self._c("anon_ca", build)
-
     def axiom_annotations(self) -> list[dict]:
         def build():
             out = []
@@ -606,10 +595,6 @@ def add_materialization(ctx: Ctx, f: Finding, kind: str, description: str, **kw)
 
 def props_of(ctx: Ctx, iri: str) -> list[tuple[NodeType, PGProperty]]:
     return [(nt, p) for nt in ctx.pg.node_types.values() for p in nt.properties if p.source == iri]
-
-
-def edges_of(ctx: Ctx, iri: str) -> list[EdgeType]:
-    return [e for e in ctx.pg.edge_types if e.source == iri and not e.derived]
 
 
 __all__ = [n for n in dir() if not n.startswith("__")]

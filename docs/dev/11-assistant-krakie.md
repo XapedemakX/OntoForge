@@ -96,7 +96,7 @@ Le fournisseur `mock` est le défaut des tests ; aucun test ne dépend d'une cl�
 | Librairie | Version | Pourquoi |
 |---|---|---|
 | httpx | 0.28.1 | appels HTTP aux fournisseurs (via `netguard`) |
-| pypdf | 7.0.0 | texte des PDF (amorçage depuis un document) |
+| pypdf | 7.2.0 | texte des PDF (amorçage depuis un document) |
 | pydantic | 2.10.3 | configuration des fournisseurs, modèles de proposition |
 
 Aucun SDK de fournisseur : les API sont appelées en HTTP JSON direct.

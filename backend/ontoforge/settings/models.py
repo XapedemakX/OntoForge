@@ -15,7 +15,6 @@ from ..standards import TargetVersions
 # L90 (D-L90-01 à 07) : ``custom_code`` = fournisseur écrit en Python par un administrateur, stocké avec un PROJET
 # (``llmcustom.model.CustomCodeConfig``), jamais dans settings.json : ``api/settings._patch_provider`` le refuse.
 Kind = Literal["anthropic", "openai_compat", "ollama", "mock", "custom_code"]
-INSTANCE_KINDS = ("anthropic", "openai_compat", "ollama", "mock")
 DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "openai_compat": "gpt-4o", "ollama": "llama3.1", "mock": "mock", "custom_code": ""}
 _ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}\Z")   # \Z (L94, SEC-L93-05) : « $ » accepte un saut de ligne final
 log = logging.getLogger("ontoforge.settings")

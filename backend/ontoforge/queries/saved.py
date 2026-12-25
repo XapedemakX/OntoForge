@@ -3,14 +3,12 @@ Stockage : ``$ONTOFORGE_DATA/projects/<id>/queries.json`` (écriture atomique)."
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, model_validator
 
 from .. import fsutil
 from ..projects import store

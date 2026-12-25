@@ -1,101 +1,358 @@
-# OntoForge site copy (English, source text)
+# OntoForge site copy (English, source)
 
-English is the source language of the site and of all communication (decision of 28/11). French (`textes-site.md`) is the translation, with the same identifiers and the "Proofs" table. Nothing is published.
+English is the source language of the site. This file mirrors the copy shown by `site/_src/content.mjs`, with the same identifiers (path of the key). French: `textes-site.md`, which also holds the evidence table.
 
-Notes for the webmaster:
-- Short on purpose: one sentence per capability, short titles. If a line must be cut, cut the second sentence, never the limits.
-- `{REPO}` = https://github.com/XapedemakX/ontoforge. `{DOC}` = `{REPO}/blob/main/docs/guide` (default branch and visibility to confirm with Jerem). English guide files end in `.en.md`.
-- Licence: none for now. Say "source code viewable on GitHub", never "open source".
-- No client name, no testimonial, no figure beyond: 66 rules, 24 classes (automaint), port 8088, about ten minutes of demo.
+Rules since 21/12: the site mentions no code repository, promises no access to the code and does not invite anyone to install the tool. Every link stays on the site. The published documentation comes from `docs/guide/` at build time (see `site/README.md`).
 
 ## Home
 
-- `home.hero.title`: Model your data, from ontology to property graph
-- `home.hero.subtitle`: Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model.
-- `home.hero.cta1`: Try it locally → `{REPO}/blob/main/README.en.md`
-- `home.hero.cta2`: Read the docs → `{DOC}/utilisateur.en.md`
-
-Values (one sentence each):
-- `home.values.1`: **Model.** Draw an OWL 2 ontology, or import RDF, SQL, CSV or JSON Schema.
-- `home.values.2`: **Validate.** Check OWL 2 profiles, best practices and SHACL shapes.
-- `home.values.3`: **Version.** Keep records, versions and the reason behind every decision.
-- `home.values.4`: **Transpose, no silent loss.** Every loss is flagged. You arbitrate.
-- `home.values.5`: **Query.** Ask in a guided sentence or in plain language.
-
-How it works:
-- `home.how.1`: Draw or import an OWL ontology.
-- `home.how.2`: Review what the 66 rules found: automatic, to arbitrate, lost.
-- `home.how.3`: Decide, then generate the code for Curiosity or Neo4j.
-- `home.how.link`: The full walkthrough → `{DOC}/utilisateur.en.md`
-
-Three states of a finding:
-- `states.auto`: Automatic. Applied without asking you.
-- `states.review`: To arbitrate. One option recommended, you decide.
-- `states.lost`: Lost. No native equivalent, so you pick a compensation.
-
-Limits:
-- `home.honest.title`: Known limits
-- `home.honest.text`: The generated C# has not been compiled and the Cypher has not been run on a real database. Uncertain calls are marked `À VÉRIFIER` ("to verify").
-- `home.honest.link`: All known limits → `{DOC}/limites.en.md`
-
-Closing call:
-- `home.cta.title`: Try it on an example
-- `home.cta.text`: A sample project and a "trap" ontology covering all 66 rules are included. The demo takes about ten minutes.
-- `home.cta.button1`: Try it locally → `{REPO}/blob/main/README.en.md`
-- `home.cta.source`: Source code viewable on GitHub → `{REPO}`
+- `home.title`: Model your data, from ontology to property graph.
+- `home.lead`: Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. OntoForge shows you what gets lost on the way, and you decide what to do about it.
+- `home.cta1.1`: See how it works
+- `home.cta2.1`: Read the docs
+- `home.specs`: OWL 2, SHACL, 66 transposition rules, Curiosity and Neo4j
+- `home.heroShot.1`: ontologie
+- `home.heroShot.2`: The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.
+- `home.ledger.title`: No silent loss.
+- `home.ledger.text`: A property graph does not hold everything OWL can say. Each finding gets one of three levels.
+- `home.ledger.owl`: In OWL
+- `home.ledger.rule`: Rule
+- `home.ledger.rows.1.1`: Automatic
+- `home.ledger.rows.1.2`: A class becomes a node type
+- `home.ledger.rows.1.3`: Applied without asking you.
+- `home.ledger.rows.1.4`: a node type (C# class)
+- `home.ledger.rows.1.5`: a label
+- `home.ledger.rows.2.1`: To decide
+- `home.ledger.rows.2.2`: A class with two parents
+- `home.ledger.rows.2.3`: One option is recommended. You choose.
+- `home.ledger.rows.2.4`: one main parent, the others become booleans
+- `home.ledger.rows.2.5`: one label per parent
+- `home.ledger.rows.3.1`: Lost
+- `home.ledger.rows.3.2`: A transitive relationship
+- `home.ledger.rows.3.3`: No native equivalent. You pick a compensation.
+- `home.ledger.rows.3.4`: a derived edge, recomputed after ingestion
+- `home.ledger.rows.3.5`: a variable-length query
+- `home.ledger.more.1`: See the 66 rules
+- `home.decide.title`: You decide, and the reason is kept.
+- `home.decide.text`: Findings are grouped by rule, with a recommended option for each target. Accept it or choose another one, and write why. Who decided, when and why goes into a justification file you can download.
+- `home.decide.link.1`: Review and decide
+- `home.decide.shot.1`: analyse
+- `home.decide.shot.2`: Analysis and decisions screen: 118 findings transposed automatically, 40 to decide, 1 lost. The lost finding is open, with its two options and the recommendation for Curiosity.
+- `home.stages.title`: One workbench, four stages.
+- `home.stages.items.1.1`: Design
+- `home.stages.items.1.2`: Draw classes and relationships, or import RDF, SQL, CSV or JSON Schema. The business map makes the model readable for everyone.
+- `home.stages.items.1.4`: carte-metier
+- `home.stages.items.1.5`: Business map of the AutoMaint sample: types grouped in tinted zones and linked by named relationships.
+- `home.stages.items.2.1`: Check
+- `home.stages.items.2.2`: OWL 2 profiles, best practices, SHACL shapes, and an optional reasoner.
+- `home.stages.items.2.4`: conformite
+- `home.stages.items.2.5`: OWL 2 conformance screen: profiles, record completeness and ontology header.
+- `home.stages.items.3.1`: Transpose
+- `home.stages.items.3.2`: The 66 rules compare the ontology with the target. You settle what needs a decision, then read the resulting model.
+- `home.stages.items.3.4`: modele
+- `home.stages.items.3.5`: Target model for Curiosity: the 18 node types with their labels, key and properties, and the classes they come from.
+- `home.stages.items.4.1`: Generate
+- `home.stages.items.4.2`: Download the code for the target, the GraphQL schema and the transposition report.
+- `home.stages.items.4.4`: exports
+- `home.stages.items.4.5`: Exports screen: the list of generated files and the C# code of Schema.cs.
+- `home.workshop.title`: Data Therapy
+- `home.workshop.text`: A guided business workshop. Experts put their words and questions on a shared wall, the group agrees on definitions, and you promote what is ready into the ontology.
+- `home.workshop.link.1`: Run a workshop
+- `home.workshop.shot.1`: workshop-projected
+- `home.workshop.shot.2`: Projected view of a workshop: sticky notes grouped into work order, vehicle and workshop slot, linked by named relationships, and an open question on the right.
+- `home.files.title`: What you leave with
+- `home.files.curiosity`: For Curiosity
+- `home.files.neo4j`: For Neo4j
+- `home.files.both`: For both
+- `home.files.bothFiles.1`: schema.graphql
+- `home.files.bothFiles.2`: rapport-transposition.md
+- `home.files.notes.1`: Node types, edges, registration and connector, in C#.
+- `home.files.notes.2`: Constraints, ingestion and validation in Cypher, a diagram, and an export in the Neo4j OGS format.
+- `home.files.notes.3`: A GraphQL schema and the report of what was transposed, compensated or lost.
+- `home.files.caveat`: The generated C# has not been compiled yet, and the Cypher has not been run on a real database.
+- `home.files.caveatLink.1`: Known limits
+- `home.cta.title`: Look at it screen by screen.
+- `home.cta.text`: The user guide covers each screen, from the first class to the generated files.
+- `home.cta.b1.1`: Read the docs
+- `home.cta.b2.1`: See the features
 
 ## Features
 
 - `features.title`: What OntoForge does
-- `features.design`: **Design.** Graphical editor, list view, quick entry, business map.
-- `features.import`: **Import.** RDF files, SQL, CSV and JSON Schema, with a preview before anything is written.
-- `features.check`: **Check.** OWL 2 profiles, best practices, optional HermiT reasoner, SHACL shapes.
-- `features.version`: **Version.** Records, deprecation, version numbers, target versions, justification file.
-- `features.transpose`: **Transpose.** 66 rules, three levels, one human decision per loss.
-- `features.generate`: **Generate.** C# for Curiosity, Cypher for Neo4j, GraphQL schema, transposition report.
-- `features.query`: **Query.** Guided or natural-language questions on a SPARQL endpoint or the local test triplestore.
-- `features.krakie`: **Krakie.** An assistant that proposes changes as cards. Nothing applies without your click.
-- `features.team`: **Share.** Accounts, reader and editor roles, French and English, light and dark.
+- `features.intro`: Four stages, from the first class to the generated files, with a workshop before and queries after.
+- `features.blocks.1.title`: Design
+- `features.blocks.1.link.1`: The ontology editor
+- `features.blocks.1.shot.1`: ontologie
+- `features.blocks.1.shot.2`: Graphical editor on the AutoMaint sample: class tree and class graph.
+- `features.blocks.1.items.1.1`: Graphical editor
+- `features.blocks.1.items.1.2`: Classes, relationships and restrictions on a canvas, each change checked against OWL 2.
+- `features.blocks.1.items.2.1`: List view and quick entry
+- `features.blocks.1.items.2.2`: The same ontology as records, or one line per axiom.
+- `features.blocks.1.items.3.1`: Business map
+- `features.blocks.1.items.3.2`: Types grouped in zones, for readers who do not know OWL.
+- `features.blocks.1.items.4.1`: Import
+- `features.blocks.1.items.4.2`: RDF files, SQL, CSV and JSON Schema, with a preview before anything is written.
+- `features.blocks.2.title`: Check
+- `features.blocks.2.link.1`: Checks
+- `features.blocks.2.shot.1`: conformite
+- `features.blocks.2.shot.2`: OWL 2 conformance screen: profiles, record completeness and ontology header.
+- `features.blocks.2.items.1.1`: OWL 2 profiles
+- `features.blocks.2.items.1.2`: DL, EL, QL and RL, with the reference to the specification.
+- `features.blocks.2.items.2.1`: Best practices
+- `features.blocks.2.items.2.2`: Labels, definitions, authors, sources, status, and pitfalls to review.
+- `features.blocks.2.items.3.1`: SHACL shapes
+- `features.blocks.2.items.3.2`: Written by hand, or generated from the ontology.
+- `features.blocks.2.items.4.1`: Reasoner
+- `features.blocks.2.items.4.2`: HermiT as an option: consistency and inferred classes.
+- `features.blocks.3.title`: Transpose
+- `features.blocks.3.link.1`: Decisions
+- `features.blocks.3.shot.1`: analyse
+- `features.blocks.3.shot.2`: Analysis and decisions screen: findings grouped by rule, the lost one open with its two options.
+- `features.blocks.3.items.1.1`: 66 rules, three levels
+- `features.blocks.3.items.1.2`: Automatic, to decide, lost.
+- `features.blocks.3.items.2.1`: A recommendation per target
+- `features.blocks.3.items.2.2`: Curiosity and Neo4j do not call for the same choices.
+- `features.blocks.3.items.3.1`: A decision with its reason
+- `features.blocks.3.items.3.2`: One finding at a time, one rule at a time, or one branch at a time.
+- `features.blocks.3.items.4.1`: Justification file
+- `features.blocks.3.items.4.2`: The chosen model, the losses, the compensations and who decided what.
+- `features.blocks.4.title`: Generate
+- `features.blocks.4.link.1`: Exports
+- `features.blocks.4.shot.1`: exports
+- `features.blocks.4.shot.2`: Exports screen: list of generated files and the C# code of Schema.cs.
+- `features.blocks.4.items.1.1`: Curiosity
+- `features.blocks.4.items.1.2`: Node types, edges, registration and connector in C#.
+- `features.blocks.4.items.2.1`: Neo4j
+- `features.blocks.4.items.2.2`: Constraints, ingestion and validation in Cypher, and an OGS export.
+- `features.blocks.4.items.3.1`: GraphQL
+- `features.blocks.4.items.3.2`: A schema for each target.
+- `features.blocks.4.items.4.1`: Versions
+- `features.blocks.4.items.4.2`: Target versions, deprecated entities and the history of generations.
+- `features.blocks.5.title`: Query
+- `features.blocks.5.link.1`: Queries
+- `features.blocks.5.shot.1`: requete
+- `features.blocks.5.shot.2`: Query screen: the typed question "models made by Renault or Toyota", the words recognised in colour, and the results.
+- `features.blocks.5.items.1.1`: Search in plain words
+- `features.blocks.5.items.1.2`: Recognised words are coloured by role. No language model is needed.
+- `features.blocks.5.items.2.1`: Guided search and SPARQL
+- `features.blocks.5.items.2.2`: Build the sentence step by step, or write the query yourself.
+- `features.blocks.5.items.3.1`: A small built-in data store
+- `features.blocks.5.items.3.2`: Load sample data and test your questions before choosing a database.
+- `features.blocks.5.items.4.1`: Translation
+- `features.blocks.5.items.4.2`: The guided query is also written in Cypher, Curiosity C# and GraphQL, with the points to check.
+- `features.blocks.6.title`: Data Therapy
+- `features.blocks.6.link.1`: Run a workshop
+- `features.blocks.6.shot.1`: workshop-ba
+- `features.blocks.6.shot.2`: Facilitator view of a workshop: the six phases and the timer, the wall of sticky notes and the people in the room.
+- `features.blocks.6.items.1.1`: A guided business workshop
+- `features.blocks.6.items.1.2`: Six phases with a timer: framing, glossary, draft model, sources, rules, wrap-up.
+- `features.blocks.6.items.2.1`: Three views
+- `features.blocks.6.items.2.2`: The facilitator, each participant, and the projected wall.
+- `features.blocks.6.items.3.1`: You promote
+- `features.blocks.6.items.3.2`: Nothing enters the ontology before the facilitator clicks Promote.
+- `features.blocks.6.items.4.1`: Report
+- `features.blocks.6.items.4.2`: Word or PDF, with the glossary, the rules and the open points.
+- `features.more.title`: And around it
+- `features.more.items.1.1`: Krakie
+- `features.more.items.1.2`: An assistant that proposes changes as cards. Nothing applies without your click.
+- `features.more.items.2.1`: Sharing
+- `features.more.items.2.2`: Each project has an owner, editors and readers.
+- `features.more.items.3.1`: Phone and tablet
+- `features.more.items.3.2`: Decide on findings, join a workshop or search from a phone.
+- `features.more.items.4.1`: Two languages
+- `features.more.items.4.2`: English and French, light and dark.
+
+## How it works
+
+- `how.title`: Three steps, one decision point.
+- `how.intro`: The example below is AutoMaint, a sample ontology about car maintenance.
+- `how.steps.1.title`: Draw or import
+- `how.steps.1.text`: Start from a blank canvas, from an RDF file, or from an SQL, CSV or JSON Schema structure. OntoForge checks the ontology against OWL 2 as you go.
+- `how.steps.1.shot`: ontologie
+- `how.steps.1.alt`: Graphical editor with the class tree and graph of the AutoMaint sample.
+- `how.steps.1.link.1`: The ontology editor
+- `how.steps.2.title`: Review the findings
+- `how.steps.2.text`: Choose a target. The 66 rules sort every construct: automatic, to decide, or lost. Each finding comes with its options and one recommendation.
+- `how.steps.2.shot`: analyse
+- `how.steps.2.alt`: Analysis and decisions screen: findings grouped by rule, the lost one open with its options.
+- `how.steps.2.link.1`: The 66 rules
+- `how.steps.3.title`: Decide and generate
+- `how.steps.3.text`: Settle what needs a decision and write why. Read the target model, then download the code and the report for Curiosity or Neo4j.
+- `how.steps.3.shot`: modele
+- `how.steps.3.alt`: Target model for Curiosity: the node types with their labels, key and properties, and the classes they come from.
+- `how.steps.3.link.1`: Exports
+- `how.end.title`: Changing your mind is fine.
+- `how.end.text`: Until you decide, the recommendation applies and the report says so. Change a decision or the ontology, run the analysis again, and the model and the files follow.
+- `how.end.b.1`: Read the docs
+
+## Docs
+
+- `docs.title`: Docs
+- `docs.suffix`: OntoForge docs
+- `docs.intro`: One page per topic, in English and in French.
+- `docs.groups.1.1`: User guide
+- `docs.groups.1.2.1`: getting-started
+- `docs.groups.1.2.2`: data-therapy
+- `docs.groups.1.2.3`: ontology-editor
+- `docs.groups.1.2.4`: business-map
+- `docs.groups.1.2.5`: checks
+- `docs.groups.1.2.6`: decisions
+- `docs.groups.1.2.7`: exports
+- `docs.groups.1.2.8`: queries
+- `docs.groups.1.2.9`: krakie
+- `docs.groups.1.2.10`: mobile
+- `docs.groups.2.1`: Reference
+- `docs.groups.2.2.1`: rules
+- `docs.groups.2.2.2`: glossary
+- `docs.limits`: What is not verified, and what the tool does not do.
+- `docs.pages.getting-started.1`: Getting started
+- `docs.pages.getting-started.2`: The four stages, projects, import, sharing.
+- `docs.pages.data-therapy.1`: Data Therapy
+- `docs.pages.data-therapy.2`: Run a guided business workshop.
+- `docs.pages.ontology-editor.1`: Ontology editor
+- `docs.pages.ontology-editor.2`: Graph, list view, quick entry, files.
+- `docs.pages.business-map.1`: Business map
+- `docs.pages.business-map.2`: A map of the types, for everyone.
+- `docs.pages.checks.1`: Checks
+- `docs.pages.checks.2`: OWL 2, best practices, reasoner, SHACL.
+- `docs.pages.decisions.1`: Decisions
+- `docs.pages.decisions.2`: Findings, options, reasons, target model.
+- `docs.pages.exports.1`: Exports
+- `docs.pages.exports.2`: Files for Curiosity and Neo4j, OGS, versions.
+- `docs.pages.queries.1`: Queries
+- `docs.pages.queries.2`: Plain words, guided search, SPARQL.
+- `docs.pages.krakie.1`: Krakie
+- `docs.pages.krakie.2`: The assistant: what she proposes, what she never does.
+- `docs.pages.mobile.1`: Phone and tablet
+- `docs.pages.mobile.2`: What you can do on a small screen.
+- `docs.pages.rules.1`: The 66 transposition rules
+- `docs.pages.rules.2`: Each rule with its OWL example, for Curiosity and Neo4j.
+- `docs.pages.glossary.1`: Glossary
+- `docs.pages.glossary.2`: OWL, SHACL and property graph terms.
+- `docs.descs.getting-started`: OntoForge user guide: the four stages at a glance, creating and importing a project, SQL, CSV or JSON Schema import, sharing and the dashboard.
+- `docs.descs.data-therapy`: OntoForge user guide: run a Data Therapy session, a guided business workshop with six phases, a shared wall, participants and a report.
+- `docs.descs.ontology-editor`: OntoForge user guide: draw an OWL 2 ontology in the graphical editor, read the legend and the VOWL notation, use the list view and the file editor.
+- `docs.descs.business-map`: OntoForge user guide: the business map groups the types of an ontology in zones, with named relationships and volumes, for a non-technical audience.
+- `docs.descs.checks`: OntoForge user guide: OWL 2 profiles, best practices, record completeness, design checks, the HermiT reasoner and SHACL shapes.
+- `docs.descs.decisions`: OntoForge user guide: read the findings of the 66 rules, choose an option, write the reason, export the justification file and read the target model.
+- `docs.descs.exports`: OntoForge user guide: the files generated for Curiosity and Neo4j, the OGS export, and how standard and target versions are tracked.
+- `docs.descs.queries`: OntoForge user guide: search the data in plain words, build a guided query, write SPARQL, and let Guess it find the individual you have in mind.
+- `docs.descs.krakie`: OntoForge user guide: Krakie, the assistant. She drafts an ontology from a document and proposes changes as cards you accept or reject.
+- `docs.descs.mobile`: OntoForge user guide: decide on findings, follow a workshop, edit a record or search the data on a phone or a tablet.
+- `docs.descs.rules`: The 66 rules OntoForge uses to turn an OWL 2 / SHACL ontology into a property graph: OWL example, Curiosity and Neo4j option, what is lost.
+- `docs.descs.glossary`: Glossary of the terms used in OntoForge: OWL, RDF, SHACL, property graph, Curiosity, Neo4j, decisions and the Data Therapy workshop.
 
 ## About
 
 - `about.title`: About
-- `about.p1`: OntoForge helps you design an ontology and turn it into a model a graph database can hold. Between the two, some things disappear or change meaning.
-- `about.p2`: It transposes what is trivial and shows you what is not. The decision stays human and is kept in writing.
-- `about.p3`: Built by a team of Claude agents coordinated by a project lead. Contracts, reviews and decisions are in the repository.
-- `about.p4`: Priority target: Curiosity. Neo4j is supported too. Curiosity is a third-party product, and OntoForge is not an official extension of it.
-- `about.link`: Source code viewable on GitHub → `{REPO}`
+- `about.ps.1`: OntoForge helps you design an ontology and turn it into a model a graph database can hold. Between the two, some things disappear or change meaning.
+- `about.ps.2`: It transposes what is trivial and shows you what is not. The decision stays human and is kept in writing.
+- `about.ps.3`: It is built by a team of Claude agents coordinated by a project lead.
+- `about.ps.4`: The priority target is Curiosity. Neo4j is supported too. Both are third-party products, and OntoForge is not an official extension of either.
+- `about.links.1.1`: How it works
+- `about.links.2.1`: Known limits
 
-## Krakie bubble
+## Known limits
 
-Questions to pick from, answers written in advance, one link each. No free input.
+- `limits.title`: Known limits
+- `limits.intro`: What is not verified yet, what a property graph cannot hold, and what the tool does not do.
+- `limits.groups.1.1`: Generated code
+- `limits.groups.1.2.1`: The Curiosity C# has not been compiled. Its syntax is checked, and calls that are not confirmed carry the mark <code>À VÉRIFIER</code> ("to verify").
+- `limits.groups.1.2.2`: The Neo4j Cypher has not been run on a real database. Constraints reserved for the Enterprise edition are kept in a separate section.
+- `limits.groups.1.2.3`: The OGS export has not been validated against the official 3.0.0 schema. It is an export only: there is no OGS import.
+- `limits.groups.1.2.4`: The GraphQL schema is to be checked with your version of the Neo4j library. For Curiosity, it is a read contract.
+- `limits.groups.2.1`: Transposition
+- `limits.groups.2.2.1`: A lost finding stays lost. A validation, a query or a materialization limits the damage, and the report says which one applies.
+- `limits.groups.2.2.2`: Defined classes, general axioms and property chains are inference rules. A property graph has no equivalent for them.
+- `limits.groups.2.2.3`: Turning an axiom into a constraint makes it stricter: OWL infers, a property graph checks. The report says so.
+- `limits.groups.2.2.4`: Neo4j has no exact decimal type. The value becomes a float, or text if you need it exact.
+- `limits.groups.3.1`: Checks
+- `limits.groups.3.2.1`: Imported ontologies (<code>owl:imports</code>) are not downloaded. Their terms are kept by address and flagged.
+- `limits.groups.3.2.2`: The EL, QL and RL profile checks rely on lists that still need a second reading against the specification.
+- `limits.groups.3.2.3`: The HermiT reasoner says whether the ontology is consistent. It does not explain why it is not, and only gives guarantees for OWL 2 DL.
+- `limits.groups.3.2.4`: Shapes generated from the ontology are not equivalent to it. The screen lists what they do not reproduce.
+- `limits.groups.4.1`: Queries
+- `limits.groups.4.2.1`: Search in plain words does not count, add up or sort. Some negations are listed as not recognised instead of being applied.
+- `limits.groups.4.2.2`: The Cypher and Curiosity translations of a query are to be checked before use.
+- `limits.groups.4.2.3`: Guess it works on classes of up to 5,000 individuals.
+- `limits.groups.5.1`: Assistant and workshop
+- `limits.groups.5.2.1`: The assistant has only been tested with simulated answers, not with a real language model.
+- `limits.groups.5.2.2`: There is no real-time co-editing. If two people save at the same time, the second one reloads the project first.
+- `limits.groups.5.2.3`: Importing the workshop report into Google Docs has not been tried.
+- `limits.link.1`: Back to the docs
 
-- `krakie.greeting`: Hi, I'm Krakie. Pick a question.
-1. `krakie.q1.q`: What is OntoForge for?
-   `krakie.q1.a`: Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.
-   `krakie.q1.link`: User guide → `{DOC}/utilisateur.en.md`
-2. `krakie.q2.q`: Can I model an ontology in it?
-   `krakie.q2.a`: Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.
-   `krakie.q2.link`: The editor → `{DOC}/utilisateur.en.md` (section "Ontology: the graphical editor")
-3. `krakie.q3.q`: What gets lost from OWL to a property graph?
-   `krakie.q3.a`: Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.
-   `krakie.q3.link`: The 66 rules → `{DOC}/regles.en.md`
-4. `krakie.q4.q`: How do I try it?
-   `krakie.q4.a`: Run `docker compose up --build`, then open http://localhost:8088. It listens on your machine only.
-   `krakie.q4.link`: Try it locally → `{REPO}/blob/main/README.en.md`
-5. `krakie.q5.q`: Is the generated code reliable?
-   `krakie.q5.a`: Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.
-   `krakie.q5.link`: Known limits → `{DOC}/limites.en.md`
-- `krakie.fallback`: I only answer these. The app understands more: see the guide. Your data stays in your Docker volume unless you configure a language-model provider.
+## Blog
 
-## Krakie explains (social series)
+- `blog.title`: Blog
+- `blog.intro`: Articles on ontologies and property graphs.
+- `blog.introDraft`: These articles are drafts under review.
+- `blog.draft`: Draft
+- `blog.by`: OntoForge team
+- `blog.read`: min read
+- `blog.back`: All articles
+- `blog.further`: Further reading
+- `blog.docLink.1`: The 66 rules
 
-- `explain.1.title`: What does OntoForge do?
-- `explain.1.l1`: You design an OWL ontology.
-- `explain.1.l2`: It becomes a Curiosity or Neo4j model.
-- `explain.1.l3`: What gets lost is flagged. You decide.
-- Suggested caption: Design the ontology. See what a graph database cannot keep. Decide. Try it locally (link depends on Jerem; no account exists yet).
+## Krakie
 
-## To confirm with Jerem
-- Public or private repository, default branch (for the `{DOC}` links).
-- Contact or issue-tracking address: none provided, the site shows none.
+- `krakie.open`: Questions
+- `krakie.close`: Close
+- `krakie.title`: Krakie
+- `krakie.hello`: Hi, I'm Krakie. Pick a question.
+- `krakie.note`: Answers written in advance. Nothing is sent.
+- `krakie.qa.1.1`: What is OntoForge for?
+- `krakie.qa.1.2`: Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.
+- `krakie.qa.1.3`: How it works
+- `krakie.qa.2.1`: Can I start from existing data?
+- `krakie.qa.2.2`: Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.
+- `krakie.qa.2.3`: Getting started
+- `krakie.qa.3.1`: What gets lost from OWL to a property graph?
+- `krakie.qa.3.2`: A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.
+- `krakie.qa.3.3`: The 66 rules
+- `krakie.qa.4.1`: What do I get at the end?
+- `krakie.qa.4.2`: C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.
+- `krakie.qa.4.3`: Exports
+- `krakie.qa.5.1`: Is the generated code reliable?
+- `krakie.qa.5.2`: Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.
+- `krakie.qa.5.3`: Known limits
+
+## Menus and footer
+
+- `ui.skip`: Skip to content
+- `ui.nav`: Main navigation
+- `ui.menu`: Menu
+- `ui.theme`: Toggle light or dark theme
+- `ui.home`: OntoForge, home
+- `ui.langLabel`: Version française
+- `ui.langShort`: FR
+- `ui.footerNav`: Footer
+- `ui.footer`: OntoForge. No tracker, no cookie.
+- `ui.pages.features`: Features
+- `ui.pages.how`: How it works
+- `ui.pages.docs`: Docs
+- `ui.pages.blog`: Blog
+- `ui.pages.about`: About
+- `ui.pages.limits`: Known limits
+- `ui.other`: Français
+- `ui.ogAlt`: OntoForge: editor screenshot and Krakie, the mascot.
+- `ui.docNav`: Documentation pages
+- `ui.onPage`: On this page
+- `ui.prev`: Previous
+- `ui.next`: Next
+
+## Titles and descriptions
+
+- `meta.home.title`: Model your data, from ontology to property graph | OntoForge
+- `meta.home.desc`: Design and check an OWL ontology, then turn it into a Curiosity or Neo4j model. Every loss is flagged, you decide, and the reason is kept.
+- `meta.features.title`: Features: design, check, transpose, generate | OntoForge
+- `meta.features.desc`: Design, import, check, transpose, generate and query: what OntoForge does for OWL 2 / SHACL ontologies and Curiosity or Neo4j models.
+- `meta.how.title`: How it works: OWL ontology to property graph | OntoForge
+- `meta.how.desc`: Draw or import an OWL ontology, review what the 66 transposition rules found, then decide and generate the code for Curiosity or Neo4j.
+- `meta.docs.title`: Docs: user guide, 66 transposition rules, glossary | OntoForge
+- `meta.docs.desc`: Read the OntoForge documentation: a user guide screen by screen, the 66 transposition rules with OWL examples, a glossary and the known limits.
+- `meta.about.title`: About: ontology design for graph databases | OntoForge
+- `meta.about.desc`: OntoForge helps you design an ontology and turn it into a model a graph database can hold. The decision stays human and is kept in writing.
+- `meta.blog.title`: Blog: ontologies, SHACL and property graphs | OntoForge
+- `meta.blog.desc`: In-depth articles on OWL ontologies, SHACL, property graphs and the Neo4j OGS export: what is lost on the way and how to decide what to do about it.
+- `meta.limits.title`: Known limits: what is not verified yet | OntoForge
+- `meta.limits.desc`: What OntoForge has not verified yet, what a property graph cannot hold, and what the tool does not do. Generated code, checks, queries, assistant.

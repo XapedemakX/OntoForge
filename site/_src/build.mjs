@@ -4,12 +4,15 @@
 //                                                  → a folder ready to upload (no _src/), still a draft (noindex)
 //   ... --out site-dist --index                    → same, open to indexing (Jerem's decision only)
 // The site may live in a sub-folder: SITE_URL carries the path (canonical, hreflang, og:image, sitemap follow it).
-// The repository URL lives only in config.mjs. Generated HTML files are committed so site/ opens without a build.
+//   ... --show-cuts                                → prints what was removed from the guide (guide.mjs)
+// Documentation pages come from docs/guide/ through guide.mjs, which stops the build on an internal reference.
+// Generated HTML files are committed so site/ opens without a build.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { content, articles, LANGS } from './content.mjs'
-import { REPO, doc, SITE_URL } from './config.mjs'
+import { content, articles, LANGS, LEDGER, FILES } from './content.mjs'
+import { SITE_URL, BLOG_DRAFT } from './config.mjs'
+import { DOC_PAGES, guidePage, renderArticle, assertPublic, cuts, esc, nb } from './guide.mjs'
 
 const SRC = path.dirname(fileURLToPath(import.meta.url))
 const SITE = path.resolve(SRC, '..')
@@ -22,14 +25,6 @@ if (outArg && TARGET === SITE) { console.error('--out must not be site/ itself')
 // path part of SITE_URL, e.g. "/ontoforge/" (used by .htaccess and the 404 page, which can be served at any depth)
 const BASE_PATH = SITE_URL ? new URL(SITE_URL + '/').pathname : '/'
 const ROOT_LANG = LANGS[0]
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-// Typography: French no-break spaces before ? ! : ; » and after «; keep "À VÉRIFIER" on one line in both languages.
-const nb = (s, lang) => {
-  s = String(s).replace(/À VÉRIFIER/g, 'À&nbsp;VÉRIFIER')
-  return lang === 'fr' ? s.replace(/ ([?!:;»])/g, '&nbsp;$1').replace(/« /g, '«&nbsp;') : s
-}
-const ext = href => /^https?:/.test(href)
-const extAttr = href => ext(href) ? ' rel="noopener noreferrer"' : ''
 // Absolute URL of a page when SITE_URL is set, else the given relative path
 const pageUrl = (lang, file) => SITE_URL + '/' + prefix(lang) + file.replace(/(^|\/)index\.html$/, '$1')
 const CSP = "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
@@ -44,7 +39,8 @@ const PAGES = [
   { key: 'about', file: 'about.html' },
   { key: 'limits', file: 'limits.html' },
 ]
-const NAV = ['features', 'how', 'docs', 'blog', 'about']
+const NAV = BLOG_DRAFT ? ['features', 'how', 'docs', 'about'] : ['features', 'how', 'docs', 'blog', 'about']
+const FOOT = ['features', 'how', 'docs', 'blog', 'about', 'limits']
 const fileOf = k => PAGES.find(p => p.key === k).file
 
 function layout({ lang, file, title, desc, body, current, otherFile, ogType = 'website' }) {
@@ -54,7 +50,7 @@ function layout({ lang, file, title, desc, body, current, otherFile, ogType = 'w
   const here = rel + prefix(lang)                   // to this language root
   const there = rel + prefix(C.other)               // to the other language root
   const A = rel + 'assets/'
-  const kk = { ...C.krakie, qa: C.krakie.qa.map(([q, a, label, href]) => ({ q: nb(esc(q), lang), a: nb(esc(a), lang), label, href: ext(href) ? href : here + href })), img: A + 'krakie/' }
+  const kk = { ...C.krakie, qa: C.krakie.qa.map(([q, a, label, href]) => ({ q: nb(esc(q), lang), a: nb(esc(a), lang), label, href: here + href })), img: A + 'krakie/' }
   const navLinks = NAV.map(k => `<a href="${here}${fileOf(k)}"${k === current ? ' aria-current="page"' : ''}>${esc(U.pages[k])}</a>`).join('\n      ')
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -74,7 +70,7 @@ ${INDEX ? '' : '<meta name="robots" content="noindex, nofollow">\n'}<meta http-e
 ${SITE_URL ? `<meta property="og:url" content="${pageUrl(lang, file)}">\n<link rel="canonical" href="${pageUrl(lang, file)}">\n` : ''}<meta property="og:image" content="${SITE_URL ? SITE_URL + '/assets/' : A}og-${lang}.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(lang === 'fr' ? 'OntoForge : capture de l\'éditeur et Krakie, la mascotte.' : 'OntoForge: editor screenshot and Krakie, the mascot.')}">
+<meta property="og:image:alt" content="${esc(U.ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="${lang}" href="${SITE_URL ? pageUrl(lang, file) : here + file}">
 <link rel="alternate" hreflang="${C.other}" href="${SITE_URL ? pageUrl(C.other, otherFile) : there + otherFile}">
@@ -110,10 +106,9 @@ ${body({ rel, here, A, lang })}
 </main>
 <footer>
   <div class="wrap">
-    <p>${esc(U.footer)}</p>
+    <p>${nb(esc(U.footer), lang)}</p>
     <nav aria-label="${esc(U.footerNav)}">
-      ${[...NAV, 'limits'].map(k => `<a href="${here}${fileOf(k)}">${esc(U.pages[k])}</a>`).join('\n      ')}
-      <a href="${REPO}" rel="noopener noreferrer">${esc(U.github)}</a>
+      ${FOOT.map(k => `<a href="${here}${fileOf(k)}">${esc(U.pages[k])}</a>`).join('\n      ')}
       <a href="${there}${otherFile}" hreflang="${C.other}" lang="${C.other}">${esc(U.other)}</a>
     </nav>
   </div>
@@ -128,225 +123,250 @@ ${body({ rel, here, A, lang })}
 
 // Product screenshot in a light/dark pair; the site theme decides which one shows. Under 600 px a cropped capture of
 // the app's own phone layout is served (legible text). All lazy: the hidden theme is never downloaded.
-// height of the 720 px phone variants (images.py): phone layout crops 1115, desktop crops of the workshop screens
-const M_H = { 'workshop-projected': 1111, 'workshop-ba': 481 }
-function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name, caption = '' } = {}) {
-  const dir = theme => `${A}img/app/${lang}/${theme}/`
+// Real pixel sizes, read from the WebP header, so that the browser reserves the right space.
+const webpSize = file => { const b = readFileSync(file); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] }
+function shot(A, lang, name, alt, { eager = false, cls = '', mobileName = name } = {}) {
   const pic = theme => {
-    const base = `${dir(theme)}${name}`
+    const dir = `img/app/${lang}/${theme}/`, size = n => { const [w, h] = webpSize(path.join(SITE, 'assets', dir, n)); return `width="${w}" height="${h}"` }
     return `<picture class="only-${theme === 'clair' ? 'light' : 'dark'}">
-          <source media="(max-width: 600px)" srcset="${dir(theme)}${mobileName}-m.webp" width="720" height="${M_H[mobileName] || 1115}">
-          <img src="${base}.webp" width="1440" height="900" loading="lazy"${eager ? ' fetchpriority="high"' : ''} decoding="async" alt="${esc(alt)}">
+          <source media="(max-width: 600px)" srcset="${A}${dir}${mobileName}-m.webp" ${size(mobileName + '-m.webp')}>
+          <img src="${A}${dir}${name}.webp" ${size(name + '.webp')} loading="lazy"${eager ? ' fetchpriority="high"' : ''} decoding="async" alt="${esc(alt)}">
         </picture>`
   }
-  const fig = `<figure class="shot${cls ? ' ' + cls : ''}">
+  return `<figure class="shot${cls ? ' ' + cls : ''}">
         ${pic('clair')}
-        ${pic('sombre')}${caption ? `
-        <figcaption>${nb(esc(caption), lang)}</figcaption>` : ''}
+        ${pic('sombre')}
       </figure>`
-  return fig
 }
-const btn = ([label, href], cls, lang, here = '') => `<a class="btn ${cls}" href="${ext(href) ? href : here + href}"${extAttr(href)}>${nb(esc(label), lang)}</a>`
-const head = (title, intro, lang) => `  <section class="page-head">
-    <div class="wrap">
+const btn = ([label, href], cls, lang, here) => `<a class="btn ${cls}" href="${here}${href}">${nb(esc(label), lang)}</a>`
+const head = (title, intro, lang, width = 'wide-wrap') => `  <section class="page-head">
+    <div class="wrap ${width}">
       <h1>${nb(esc(title), lang)}</h1>
       ${intro ? `<p class="lead">${nb(esc(intro), lang)}</p>` : ''}
     </div>
   </section>`
 
 const bodies = {
-  // 4 sections: hero, capabilities, arbitrated transposition, final call to action.
   home: lang => ({ A, here }) => {
-    const H = content[lang].home
+    const H = content[lang].home, t = x => nb(esc(x), lang), L = H.ledger, F = H.files
     return `  <section class="hero">
     <div class="wrap">
-      <h1>${nb(esc(H.title), lang)}</h1>
-      <p class="lead">${nb(esc(H.lead), lang)}</p>
-      <div class="actions">${btn(H.cta1, 'btn-primary', lang)}${btn(H.cta2, 'btn-link', lang, here)}</div>
-      <p class="specs">${esc(H.specs)}</p>
+      <h1>${t(H.title)}</h1>
+      <p class="lead">${t(H.lead)}</p>
+      <div class="actions">${btn(H.cta1, 'btn-primary', lang, here)}${btn(H.cta2, 'btn-link', lang, here)}</div>
+      <p class="specs">${t(H.specs)}</p>
     </div>
     <div class="wrap wide-wrap">
-      ${shot(A, lang, H.heroShot[0], H.heroShot[1], { eager: true, cls: 'hero-shot', mobileName: 'analyse' })}
+      ${shot(A, lang, ...H.heroShot, { eager: true, cls: 'hero-shot' })}
     </div>
   </section>
 
-  <section class="caps">
-    <div class="wrap">
-      <h2 class="section-title">${nb(esc(H.capsTitle), lang)}</h2>
-${H.caps.map(c => `      <div class="cap">
-        <div class="cap-text">
-          <h3>${nb(esc(c.title), lang)}</h3>
-          <p>${nb(esc(c.text), lang)}</p>
-        </div>
-        ${shot(A, lang, c.shot[0], c.shot[1])}
-      </div>`).join('\n')}
-    </div>
-  </section>
-
-  <section class="transpose">
-    <div class="wrap">
-      <h2 class="section-title">${nb(esc(H.transpose.title), lang)}</h2>
-      <p class="lead center">${nb(esc(H.transpose.text), lang)}</p>
-      <ul class="chips">${H.transpose.states.map(([cls, t, s]) => `<li class="${cls}"><b>${nb(esc(t), lang)}</b> ${nb(esc(s), lang)}</li>`).join('')}</ul>
-    </div>
+  <section class="alt">
     <div class="wrap wide-wrap">
-      ${shot(A, lang, H.transpose.shot[0], H.transpose.shot[1])}
+      <div class="section-head"><h2>${t(L.title)}</h2><p class="lead">${t(L.text)}</p></div>
+      <ul class="ledger">
+${LEDGER.map((r, i) => { const [state, title, note, cur, neo] = L.rows[i]; return `        <li class="${r.cls}">
+          <div class="led-what"><p class="state">${t(state)}</p><h3>${t(title)}</h3><p>${t(note)}</p></div>
+          <div class="led-owl"><p class="led-label">${t(L.owl)}</p><pre tabindex="0"><code>${esc(r.owl)}</code></pre></div>
+          <dl class="led-to"><div><dt>Curiosity</dt><dd>${t(cur)}</dd></div><div><dt>Neo4j</dt><dd>${t(neo)}</dd></div></dl>
+          <a class="led-rule" href="${here}${r.href}">${t(L.rule)} ${r.id}</a>
+        </li>` }).join('\n')}
+      </ul>
+      <p class="after">${btn(L.more, 'btn-link', lang, here)}</p>
     </div>
   </section>
 
-  <section class="cta">
+  <section>
+    <div class="wrap wide-wrap split">
+      <div class="split-text"><h2>${t(H.decide.title)}</h2><p>${t(H.decide.text)}</p>${btn(H.decide.link, 'btn-link', lang, here)}</div>
+      ${shot(A, lang, ...H.decide.shot)}
+    </div>
+  </section>
+
+  <section class="tight">
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>${t(H.stages.title)}</h2></div>
+      <ol class="stages">
+${H.stages.items.map(([title, text, href, img, alt], i) => `        <li>
+          ${shot(A, lang, img, alt)}
+          <h3><a href="${here}${href}"><span aria-hidden="true">${i + 1}</span> ${t(title)}</a></h3>
+          <p>${t(text)}</p>
+        </li>`).join('\n')}
+      </ol>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text"><h2>${t(H.workshop.title)}</h2><p>${t(H.workshop.text)}</p>${btn(H.workshop.link, 'btn-link', lang, here)}</div>
+      ${shot(A, lang, ...H.workshop.shot)}
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>${t(F.title)}</h2></div>
+      <div class="files">
+${[[F.curiosity, FILES.curiosity], [F.neo4j, FILES.neo4j], [F.both, F.bothFiles]].map(([title, files], i) => `        <div><h3>${t(title)}</h3><ul>${files.map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul><p>${t(F.notes[i])}</p></div>`).join('\n')}
+      </div>
+      <p class="caveat">${t(F.caveat)} <a href="${here}${F.caveatLink[1]}">${t(F.caveatLink[0])}</a></p>
+    </div>
+  </section>
+
+  <section class="alt cta">
     <div class="wrap">
       <img class="cta-krakie" src="${A}krakie/contente.svg" alt="" width="80" height="80">
-      <h2>${nb(esc(H.cta.title), lang)}</h2>
-      <p class="lead center">${nb(esc(H.cta.text), lang)}</p>
-      <div class="cmd" role="group" aria-label="docker compose"><span aria-hidden="true">$</span><code>docker compose up --build</code></div>
-      <div class="actions">${btn(H.cta.b1, 'btn-primary', lang)}</div>
-      <p class="small-links"><a href="${here}limits.html">${nb(esc(H.cta.limits), lang)}</a> · <a href="${REPO}" rel="noopener noreferrer">${nb(esc(H.cta.source), lang)}</a></p>
+      <h2>${t(H.cta.title)}</h2>
+      <p class="lead center">${t(H.cta.text)}</p>
+      <div class="actions">${btn(H.cta.b1, 'btn-primary', lang, here)}${btn(H.cta.b2, 'btn-link', lang, here)}</div>
     </div>
   </section>`
   },
 
-  features: lang => ({ A }) => {
-    const F = content[lang].features
+  features: lang => ({ A, here }) => {
+    const F = content[lang].features, t = x => nb(esc(x), lang)
     return `${head(F.title, F.intro, lang)}
-  <section class="page-body">
-    <div class="wrap wide-wrap">${shot(A, lang, F.shot[0], F.shot[1], { eager: true })}</div>
-    <div class="wrap">
-      <ul class="grid9">
-${F.groups.map(([t, d]) => `        <li><h2>${nb(esc(t), lang)}</h2><p>${nb(esc(d), lang)}</p></li>`).join('\n')}
-      </ul>
-${F.groupShots ? `      <div class="preview-pair group-shots">
-${F.groupShots.map(([c, n, alt]) => `        ${shot(A, lang, n, alt, { caption: c })}`).join('\n')}
-      </div>` : ''}
-    </div>
-    <div class="wrap workshop-block" id="workshop">
-      <h2>${nb(esc(F.workshop.title), lang)}</h2>
-      <p class="lead">${nb(esc(F.workshop.text), lang)}</p>
-      ${F.workshop.note ? `<p class="small-note">${nb(esc(F.workshop.note), lang)}</p>` : ''}
-      <div class="preview-pair">
-${F.workshop.shots.map(([n, alt]) => `        ${shot(A, lang, n, alt)}`).join('\n')}
+${F.blocks.map((b, i) => `  <section class="feature${i % 2 ? ' alt' : ''}">
+    <div class="wrap wide-wrap split${i % 2 ? ' flip' : ''}">
+      <div class="split-text">
+        <h2>${t(b.title)}</h2>
+        <dl>${b.items.map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${t(v)}</dd></div>`).join('')}</dl>
+        ${btn(b.link, 'btn-link', lang, here)}
       </div>
-      <p class="center mt-l">${btn(F.more, 'btn-link', lang)}</p>
+      ${shot(A, lang, ...b.shot, { eager: !i })}
+    </div>
+  </section>`).join('\n')}
+  <section>
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>${t(F.more.title)}</h2></div>
+      <ul class="around">${F.more.items.map(([k, v, href]) => `<li><h3>${href ? `<a href="${here}${href}">${t(k)}</a>` : t(k)}</h3><p>${t(v)}</p></li>`).join('')}</ul>
     </div>
   </section>`
   },
 
-  how: lang => ({ A }) => {
-    const W = content[lang].how
-    return `${head(W.title, '', lang)}
+  how: lang => ({ A, here }) => {
+    const W = content[lang].how, t = x => nb(esc(x), lang)
+    return `${head(W.title, W.intro, lang)}
+  <section class="page-body">
+    <ol class="steps">
+${W.steps.map((s, i) => `      <li class="wrap wide-wrap split">
+        <div class="split-text">
+          <p class="step-num" aria-hidden="true">${i + 1}</p>
+          <h2>${t(s.title)}</h2>
+          <p>${t(s.text)}</p>
+          ${btn(s.link, 'btn-link', lang, here)}
+        </div>
+        ${shot(A, lang, s.shot, s.alt, { eager: !i })}
+      </li>`).join('\n')}
+    </ol>
+  </section>
+  <section class="alt cta">
+    <div class="wrap">
+      <h2>${t(W.end.title)}</h2>
+      <p class="lead center">${t(W.end.text)}</p>
+      <div class="actions">${btn(W.end.b, 'btn-primary', lang, here)}</div>
+    </div>
+  </section>`
+  },
+
+  docs: lang => ({ here }) => {
+    const D = content[lang].docs, t = x => nb(esc(x), lang)
+    const item = (href, [title, text]) => `<li><a href="${here}${href}"><b>${t(title)}</b><span>${t(text)}</span></a></li>`
+    return `${head(D.title, D.intro, lang, '')}
   <section class="page-body">
     <div class="wrap">
-${W.steps.map((s, i) => `      <div class="cap">
-        <div class="cap-text">
-          <p class="step-num">0${i + 1}</p>
-          <h2 class="h3">${nb(esc(s.title), lang)}</h2>
-          <p>${nb(esc(s.text), lang)}</p>
-        </div>
-        ${shot(A, lang, s.shot, s.alt)}
-      </div>`).join('\n')}
-      <p class="center mt-l">${btn(W.rules, 'btn-link', lang)}</p>
+${D.groups.map(([g, slugs], i) => `      <h2 class="group-title">${t(g)}</h2>
+      <ul class="doc-list">${slugs.map(s => item(`docs/${s}.html`, D.pages[s])).join('')}${i ? item(fileOf('limits'), [content[lang].ui.pages.limits, D.limits]) : ''}</ul>`).join('\n')}
     </div>
   </section>`
   },
 
-  docs: lang => () => {
-    const D = content[lang].docs
-    return `${head(D.title, D.intro, lang)}
-  <section class="page-body">
-    <div class="wrap narrow">
-      <ul class="doc-list">
-${D.items.map(([f, t, d]) => `        <li><a href="${doc(lang, f)}" rel="noopener noreferrer"><b>${nb(esc(t), lang)}</b><span>${nb(esc(d), lang)}</span></a></li>`).join('\n')}
-      </ul>
-      <p class="mt-l">${btn(D.readme, 'btn-primary', lang)}</p>
-    </div>
-  </section>`
-  },
-
-  about: lang => ({ A }) => {
+  about: lang => ({ here }) => {
     const B = content[lang].about
-    return `${head(B.title, '', lang)}
+    return `${head(B.title, '', lang, 'narrow')}
   <section class="page-body">
     <div class="wrap narrow">
-${B.ps.map(p => `      <p class="prose-p">${nb(p, lang)}</p>`).join('\n')}
-      <p class="mt-l">${btn(B.link, 'btn-link', lang)}</p>
+${B.ps.map(p => `      <p class="prose-p">${nb(esc(p), lang)}</p>`).join('\n')}
+      <p class="after">${B.links.map(l => btn(l, 'btn-link', lang, here)).join(' ')}</p>
     </div>
   </section>`
   },
 
-  limits: lang => () => {
+  limits: lang => ({ here }) => {
     const L = content[lang].limits
-    return `${head(L.title, '', lang)}
+    return `${head(L.title, L.intro, lang, 'narrow')}
   <section class="page-body">
     <div class="wrap narrow">
-      <ul class="checklist">
-${L.items.map(x => `        <li>${nb(x, lang)}</li>`).join('\n')}
-      </ul>
-      <p class="mt-l">${btn(L.link, 'btn-link', lang)}</p>
+${L.groups.map(([g, items]) => `      <h2 class="group-title">${nb(esc(g), lang)}</h2>
+      <ul class="checklist">${items.map(x => `<li>${nb(x, lang)}</li>`).join('')}</ul>`).join('\n')}
+      <p class="after">${btn(L.link, 'btn-link', lang, here)}</p>
     </div>
   </section>`
   },
 
-  blog: lang => ({ here, rel }) => {
+  blog: lang => ({ here }) => {
     const G = content[lang].blog
-    return `${head(G.title, G.intro, lang)}
+    return `${head(G.title, G.intro + (BLOG_DRAFT ? ' ' + G.introDraft : ''), lang, 'narrow')}
   <section class="page-body">
     <div class="wrap narrow">
       <ul class="post-list">
-${articles.filter(a => a.lang === lang || !articles.some(b => b.lang === lang && b.pair === a.slug)).map(a => {
-    const md = readFileSync(path.join(SRC, a.source), 'utf8'), title = md.match(/^# (.+)$/m)[1]
-    const href = rel + prefix(a.lang) + 'blog/' + a.slug + '.html'
-    const foreign = a.lang !== lang
-    return `        <li><a href="${href}"${foreign ? ` hreflang="${a.lang}"` : ''}><span class="badge">${esc(content[a.lang].blog.draft)}</span><b${foreign ? ` lang="${a.lang}"` : ''}>${nb(esc(title), a.lang)}</b><span>${esc(a.pillar)} · ${esc(G.by)}${foreign ? ' ' + esc(G.inFrench || '') : ''}</span></a></li>`
-  }).join('\n')}
+${articles.filter(a => a.lang === lang).map(a => `        <li><a href="${here}blog/${a.slug}.html">${BLOG_DRAFT ? `<span class="badge">${esc(G.draft)}</span>` : ''}<b>${nb(esc(articleTitle(a)), lang)}</b><span>${esc(a.pillar)}</span></a></li>`).join('\n')}
       </ul>
     </div>
   </section>`
   },
 }
 
-// Minimal Markdown for edito drafts: headings, paragraphs, lists, tables, fenced code, inline code, emphasis.
-function md2html(md, lang) {
-  const inline = s => nb(esc(s), lang).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>')
-  const out = [], lines = md.replace(/<!--[\s\S]*?-->\n?/g, '').split('\n')
-  let i = 0
-  while (i < lines.length) {
-    const l = lines[i]
-    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue }
-    if (/^#{2,3} /.test(l)) { const n = l.match(/^#+/)[0].length; out.push(`<h${n}>${inline(l.slice(n + 1))}</h${n}>`); i++; continue }
-    if (/^# /.test(l)) { i++; continue }
-    if (/^- /.test(l)) { const buf = []; while (i < lines.length && /^- /.test(lines[i])) buf.push(`<li>${inline(lines[i++].slice(2))}</li>`); out.push(`<ul>${buf.join('')}</ul>`); continue }
-    if (/^\|/.test(l)) {
-      const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++])
-      const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
-      out.push(`<div class="table-wrap"><table><thead><tr>${cells(rows[0]).map(c => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(2).map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)
-      continue
-    }
-    if (!l.trim()) { i++; continue }
-    const buf = []; while (i < lines.length && lines[i].trim() && !/^(#|- |\||```)/.test(lines[i])) buf.push(lines[i++])
-    out.push(`<p>${inline(buf.join(' '))}</p>`)
-  }
-  return out.join('\n        ')
+// ---------------------------------------------------------------- documentation pages (guide.mjs)
+function docPage(page, lang) {
+  const D = content[lang].docs, U = content[lang].ui, t = x => nb(esc(x), lang), title = D.pages[page.slug][0], file = `docs/${page.slug}.html`
+  const { html, toc } = guidePage(page, lang), i = DOC_PAGES.indexOf(page), order = D.groups.flatMap(g => g[1])
+  const at = order.indexOf(page.slug), near = [order[at - 1], order[at + 1]]
+  if (order.length !== DOC_PAGES.length || i < 0) throw new Error('content.docs.groups and DOC_PAGES differ')
+  const nav = here => D.groups.map(([g, slugs]) => `<p>${t(g)}</p><ul>${slugs.map(s => `<li><a href="${here}docs/${s}.html"${s === page.slug ? ' aria-current="page"' : ''}>${t(D.pages[s][0])}</a></li>`).join('')}</ul>`).join('')
+  return layout({ lang, file, otherFile: file, title: `${title} | ${D.suffix}`, desc: D.descs[page.slug], current: 'docs',
+    body: ({ A, here }) => `  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="${esc(U.docNav)}">${nav(here)}</nav></aside>
+    <article>
+      <details class="doc-menu"><summary>${t(U.docNav)}</summary><nav aria-label="${esc(U.docNav)}">${nav(here)}</nav></details>
+      <h1>${t(title)}</h1>
+      ${toc.length > 1 ? `<nav class="toc" aria-label="${esc(U.onPage)}"><p>${t(U.onPage)}</p><ul>${toc.map(([id, x]) => `<li><a href="#${id}">${x.replace(/<\/?(a|code|em|strong)[^>]*>/g, '')}</a></li>`).join('')}</ul></nav>` : ''}
+      ${page.shot ? shot(A, lang, page.shot, shotAlt(lang, page.shot), { eager: true }) : ''}
+      <div class="prose">
+        ${html}
+      </div>
+      <nav class="near" aria-label="${esc(U.prev)} / ${esc(U.next)}">${near.map((s, k) => s ? `<a class="${k ? 'next' : 'prev'}" href="${here}docs/${s}.html"><span>${t(k ? U.next : U.prev)}</span><b>${t(D.pages[s][0])}</b></a>` : '').join('')}</nav>
+    </article>
+  </div>` })
+}
+// Alternative text of a capture: the one already written for the home or the features page
+function shotAlt(lang, name) {
+  const C = content[lang]
+  const all = [C.home.heroShot, C.home.decide.shot, C.home.workshop.shot, ...C.home.stages.items.map(s => [s[3], s[4]]), ...C.features.blocks.map(b => b.shot)]
+  return all.find(([n]) => n === name)[1]
 }
 
+const articleMd = a => readFileSync(path.join(SRC, a.source), 'utf8')
+const articleTitle = a => articleMd(a).match(/^# (.+)$/m)[1]
 function articlePage(a) {
   const lang = a.lang, G = content[lang].blog
-  const md = readFileSync(path.join(SRC, a.source), 'utf8')
-  const title = md.match(/^# (.+)$/m)[1]
+  const md = articleMd(a), title = articleTitle(a)
   const minutes = Math.max(1, Math.round(md.split(/\s+/).length / 220))
   const desc = md.replace(/<!--[\s\S]*?-->/g, '').split('\n').find(l => l && !/^[#`|-]/.test(l)).replace(/^(.{0,150}[.!?])\s.*$/, '$1')
   return layout({ lang, file: `blog/${a.slug}.html`, otherFile: a.pair ? `blog/${a.pair}.html` : 'blog/index.html', title: a.title || `${title} | OntoForge`, desc, current: 'blog', ogType: 'article',
-    body: ({ here }) => `  <article class="post">
+    body: ({ A, here }) => `  <article class="post">
     <div class="wrap narrow">
-      <p class="post-meta"><span class="badge">${esc(G.draft)}</span> ${esc(G.pillar)} ${esc(a.pillar)}</p>
+      <p class="post-meta">${BLOG_DRAFT ? `<span class="badge">${esc(G.draft)}</span> ` : ''}${esc(a.pillar)}</p>
       <h1>${nb(esc(title), lang)}</h1>
       <p class="post-meta">${esc(G.by)} · ${minutes} ${esc(G.read)}</p>
+      ${a.shot ? shot(A, lang, ...a.shot, { eager: true }) : ''}
       <div class="prose">
-        ${md2html(md, lang)}
+        ${renderArticle(md, lang)}
       </div>
       <aside class="post-foot">
         <h2 class="h3">${esc(G.further)}</h2>
-        <p>${btn(a.docLink || G.docLink, 'btn-link', lang)}</p>
-        <p><a href="${here}blog/index.html">← ${esc(G.back)}</a></p>
+        <p>${btn(a.docLink || G.docLink, 'btn-link', lang, here)}</p>
+        <p><a href="${here}blog/index.html">${esc(G.back)}</a></p>
       </aside>
     </div>
   </article>` })
@@ -364,21 +384,20 @@ if (outArg) {
   }
   for (const dir of ['en', 'fr', '']) for (const a of articles) rmSync(path.join(SITE, dir, 'blog', a.slug + '.html'), { force: true })
   rmSync(path.join(SITE, 'en'), { recursive: true, force: true })
+  for (const dir of ['', 'fr']) rmSync(path.join(SITE, dir, 'docs'), { recursive: true, force: true })
 }
 
 let n = 0
+const write = (file, html) => { assertPublic(html, file); const out = path.join(TARGET, file); mkdirSync(path.dirname(out), { recursive: true }); writeFileSync(out, html); n++ }
 for (const lang of LANGS) {
   for (const p of PAGES) {
     const M = content[lang].meta[p.key]
     const html = layout({ lang, file: p.file, otherFile: p.file, title: M.title, desc: M.desc, current: p.key === 'home' ? null : p.key, body: bodies[p.key](lang) })
-    const out = path.join(TARGET, prefix(lang), p.file)
-    mkdirSync(path.dirname(out), { recursive: true }); writeFileSync(out, html); n++
+    write(prefix(lang) + p.file, html)
   }
+  for (const p of DOC_PAGES) write(`${prefix(lang)}docs/${p.slug}.html`, docPage(p, lang))
 }
-for (const a of articles) {
-  const out = path.join(TARGET, prefix(a.lang), 'blog', a.slug + '.html')
-  mkdirSync(path.dirname(out), { recursive: true }); writeFileSync(out, articlePage(a)); n++
-}
+for (const a of articles) write(`${prefix(a.lang)}blog/${a.slug}.html`, articlePage(a))
 
 // 404 page: served by the web server at any depth, so its links are absolute paths under BASE_PATH
 // (relative in the local draft, where it is opened from the site root).
@@ -418,6 +437,7 @@ for (const a of articles) {
 if (SITE_URL) {
   const urls = []
   for (const p of PAGES) urls.push(LANGS.map(l => [l, p.file]))
+  for (const p of DOC_PAGES) urls.push(LANGS.map(l => [l, `docs/${p.slug}.html`]))
   for (const a of articles.filter(a => a.lang === ROOT_LANG)) urls.push([[a.lang, `blog/${a.slug}.html`], ...(a.pair ? [[articles.find(b => b.slug === a.pair).lang, `blog/${a.pair}.html`]] : [])])
   const entry = group => group.map(([l, f]) => `  <url>\n    <loc>${pageUrl(l, f)}</loc>\n${group.map(([l2, f2]) => `    <xhtml:link rel="alternate" hreflang="${l2}" href="${pageUrl(l2, f2)}"/>`).join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(...group[0])}"/>\n  </url>`).join('\n')
   writeFileSync(path.join(TARGET, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(entry).join('\n')}\n</urlset>\n`)
@@ -493,3 +513,4 @@ ${INDEX ? '' : '  # Draft: ask search engines not to index anything here (remove
 `
 }
 console.log(`${n} pages → ${path.relative(process.cwd(), TARGET) || '.'}, ${SITE_URL ? 'SITE_URL ' + SITE_URL : 'no SITE_URL (relative links)'}, ${INDEX ? 'OPEN TO INDEXING' : 'draft (noindex)'}`)
+if (argv.includes('--show-cuts')) for (const [where, text] of cuts) console.log(`${where}: ${text}`)

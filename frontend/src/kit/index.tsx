@@ -34,19 +34,6 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
   return <div className="tabs" role="tablist">{items.map(([k, l]) => <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}>{l}</button>)}</div>
 }
 
-/** Panneau rabattable (inspecteur, arbre…). `open` non contrôlé par défaut. */
-export function Panel({ title, children, defaultOpen = true, actions, side }: { title: string; children: ReactNode; defaultOpen?: boolean; actions?: ReactNode; side?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(defaultOpen); const id = useId()
-  return (
-    <section className={`kpanel ${open ? 'open' : 'shut'} ${side ?? ''}`}>
-      <header>
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}><Icon name={open ? 'chevron-down' : 'chevron-right'} /><h3>{title}</h3></button>
-        {actions}
-      </header>
-      {open && <div id={id} className="kpanel-body">{children}</div>}
-    </section>
-  )
-}
 
 /* Panneau repliable du téléphone (L45). Sous 700 px : en-tête-bouton (aria-expanded) ; replié = titre + description courte en gris, ouvert = titre seul.
    Au-delà : rendu inchangé (une carte, ou le contenu tel quel avec `bare`). État mémorisé par écran dans localStorage (try/catch, repli en mémoire). */
@@ -94,9 +81,6 @@ export function Card({ title, actions, children, className = '', tone }: { title
       <div className="bd">{children}</div>
     </section>
   )
-}
-export function Toolbar({ children, end }: { children: ReactNode; end?: ReactNode }) {
-  return <div className="toolbar" role="toolbar">{children}{end && <><span className="grow" />{end}</>}</div>
 }
 /** État vide : Krakie + message + action. Une phrase qui dit quoi faire. */
 export function EmptyState({ title, children, pose = 'accueil', action }: { title: string; children?: ReactNode; pose?: Pose; action?: ReactNode }) {

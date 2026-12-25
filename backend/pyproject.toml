@@ -13,7 +13,7 @@ dependencies = [
   "owlrl==7.1.2",
   "pyoxigraph==0.5.13",
   "httpx==0.28.1",
-  "pypdf==7.0.0",
+  "pypdf==7.2.0",
   "python-multipart==0.0.31",
   "pyyaml==6.0.2",
   "cryptography==50.0.2",

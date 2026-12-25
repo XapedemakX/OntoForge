@@ -814,6 +814,13 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
         carried = dom.length > 0 && attach(dom[0]) !== null
         here = openPlaced()
       }
+      // L97 : « made by renault made by toyota » : la valeur est une cible, la relation repart de la classe qui la porte ; à rebours
+      // seulement si la valeur est elle-même une source (« Brand made by clio » : clio est un modèle)
+      const subject = groups.some((gr) => gr.some((x) => {
+        const en = toks[x].entry
+        return en !== null && en.kind === 'value' && en.types.some((ty) => sg.applies(relIri, ty, 'out') === true)
+      }))
+      const forward = groups.length > 0 && !subject
       for (let x = here.length - 1; x >= 0; x--) {
         const [v, c] = here[x]
         if (c && sg.applies(relIri, c, 'out') !== false) {
@@ -821,7 +828,7 @@ function run(text0: string, vocab: Vocabulary, lang: string, msgLang: 'fr' | 'en
           break
         }
         // avec une négation, pas de lien à rebours (« made by renault not made by toyota ») si une classe citée porte la relation
-        if (c && sg.applies(relIri, c, 'in') === true && !(carried && (ni !== null || nj !== null || negatedVar(v)))) {
+        if (c && sg.applies(relIri, c, 'in') === true && !(carried && (forward || ni !== null || nj !== null || negatedVar(v)))) {
           src = v
           inv = true
           break

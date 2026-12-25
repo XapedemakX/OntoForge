@@ -25,3 +25,16 @@ frontend/dist
 /data/
 backend/data/
 deploy-demo.log
+# L97 : inutiles à l'image (exécutable Windows, composant QGI, site, sorties de build locales)
+/graphify-out/
+/dist/
+/dist-pc/
+/build-pc/
+/jre-pc/
+/qgi/
+/site/
+/site-dist/
+/skills/
+/.claude/
+.venv*/
+backend/build/

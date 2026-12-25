@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: read the findings of the 66 rules, choose an option, write the reason, export the justification file and read the target model.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Decisions | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: read the findings of the 66 rules, choose an option, write the reason, export the justification file and read the target model.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/decisions.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/decisions.html">
+<link rel="alternate" hreflang="x-default" href="../docs/decisions.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/decisions.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html" aria-current="page">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html" aria-current="page">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Decisions</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#analyse-arbitrage">Analysis &amp; arbitration</a></li><li><a href="#modele-cible">Target model</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/clair/analyse-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/clair/analyse.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Analysis and decisions screen: 118 findings transposed automatically, 40 to decide, 1 lost. The lost finding is open, with its two options and the recommendation for Curiosity.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/sombre/analyse-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/sombre/analyse.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Analysis and decisions screen: 118 findings transposed automatically, 40 to decide, 1 lost. The lost finding is open, with its two options and the recommendation for Curiosity.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <h2 id="analyse-arbitrage">Analysis &amp; arbitration</h2>
+        <ol><li>Pick the target (Curiosity or Neo4j) at the top. Re-analyse reruns the engine.</li><li>Summary: &quot;mapped automatically&quot;, &quot;to review&quot;, &quot;lost or at risk&quot;, &quot;decided&quot;, &quot;pending&quot;, with a green / orange / red bar.</li><li>Findings are grouped by rule (identifier <code>C07</code>, title, number of findings, progress <code>0/3 decided</code>, recommended option), and by hierarchy root for inheritance (see &quot;Arbitrating by branch&quot;). The Lost groups come first, then To review. <code>auto</code> findings are collapsed. There is a text filter and a &quot;Pending only&quot; checkbox.</li><li>Decide:<ul><li>&quot;Apply the recommendation to the whole rule&quot;: a single grouped decision (<code>&quot;&lt;règle&gt;:*&quot;</code>);</li><li>expand the rule to decide finding by finding: each finding shows the subject, the justification and the options with their impact;</li><li>&quot;Accept all recommendations&quot; at the top, then refine.</li></ul></li><li>Until you decide, the recommendation is applied. The model and exports are always complete, but the <code>review</code> and <code>lost</code> points stay flagged in the report.</li></ol>
+        <p>Decisions are saved in the project per target and replayed at each re-analysis, so editing the ontology does not lose the choices already made. Finding identifiers are stable: <code>&lt;règle&gt;:&lt;IRI du sujet&gt;</code>. A decision pointing to an option that does not exist for the target is ignored and flagged (G02).</p>
+        <p>The Neo4j target often offers other recommendations (for example multi-labels for inheritance, <code>UNIQUE</code> / <code>NODE KEY</code> for keys).</p>
+        <p>Each rule is explained, with an OWL example and the transposition per target, in <a href="rules.html">the 66 rules</a>. The Explain button on a finding asks the assistant to write an explanation (deterministic fallback without an LLM).</p>
+        <h3 id="constats-sans-choix">Findings with no choice to make</h3>
+        <p>When there is nothing to choose, the tool does not ask: the finding becomes &quot;automatic&quot; and is no longer counted under &quot;to arbitrate&quot;. This happens when the recommended option blocks nothing and the other option only drops the constraint:</p>
+        <ul><li>datatype facets (<code>D09</code>), for both targets: an absent value is not a violation (the Curiosity connector does not check an absent numeric scalar, which reads as 0);</li><li>cardinality of a relationship (<code>O09</code>): for Neo4j, always (non-blocking Cypher detection query); for Curiosity, only &quot;at most n&quot; and the functional property, which require no extra data;</li><li>a restriction on a data property (<code>D13</code>) and an existence requirement on a relationship (<code>O10</code>), for Neo4j only: the constraint becomes a Cypher detection query that does not block loading (the Enterprise <code>IS NOT NULL</code> stays commented out until you want it).</li></ul>
+        <p>For Curiosity, <code>D13</code>, <code>O10</code> and the &quot;exactly n&quot; <code>O09</code> findings stay to arbitrate: the generated connector stops with exit code 2 when a validation fails, and in OWL <code>some</code>, <code>min 1</code> or <code>exactly 1</code> do not require the value to be known. Requiring the data is a tightening (strict loading versus tolerance for incomplete datasets), so it is a real choice. Likewise, a &quot;validation&quot; is still a tightening of the open world, never an equivalence: the reason says so. The Curiosity connector reads these bounds (<code>exactly n</code> = at least n and at most n; <code>at most n</code>; <code>at least n</code>): they produce a real check, no longer a &quot;not checked&quot; warning.</p>
+        <p>The reason shows under the finding (&quot;No choice to make: …&quot;) and in the justification file. On the automaint sample, the findings to arbitrate drop from 48 to 19 for Neo4j and from 42 to 41 for Curiosity (the ten automaint <code>O09</code> findings are &quot;exactly 1&quot;, so tightenings for Curiosity); counting one decision per group (one per hierarchy root, one per rule), 8 remain for Neo4j and 9 for Curiosity.</p>
+        <p>Lost findings (<code>lost</code>) are never reclassified: a person always arbitrates a loss. Single-option rules that flag a risk (for example <code>D10</code>, original typing lost) and <code>K02</code> keys stay under review.</p>
+        <h3 id="arbitrer-par-branche">Arbitrating by branch and saying why</h3>
+        <ul><li>By hierarchy root: inheritance findings (<code>C02</code>, <code>C03</code>, <code>C04</code>, <code>C10</code>) are grouped by root (Party, Engine, Vehicle on automaint). &quot;Apply the recommendation to the whole branch&quot; decides the undecided findings of the branch at once; the line names the option applied to each rule. Once opened, &quot;Impose on the whole branch&quot; applies the chosen option to one rule, including findings already decided, even by another account. The gesture is explicit and replaces the original author and reason. One decision per root avoids flattening one branch and keeping another.</li><li>Why: each decision accepts a one-line reason (280 characters at most), typed before or after the choice (Enter or &quot;Save reason&quot;). It is tied to the option it justifies: when you change the option of an already decided finding, the field is cleared. The account and the date are saved with the decision. On a phone, decisions have no reason (the file shows &quot;—&quot;). A decision from an older project stays valid: it shows no reason, author or date.</li><li>Rights: deciding is reserved to editors and the owner; a reader sees the decisions, their reasons and the justification file.</li></ul>
+        <h3 id="dossier-de-justification">Justification file</h3>
+        <p>In Exports, &quot;Justification file&quot; downloads, for the chosen target, a self-contained HTML document or a Markdown file: the retained model, what is lost, what is compensated (validations, materializations), the human decisions (who, when, why), the recommendations not followed, what is left to arbitrate and the findings reclassified with no choice to make. A project reader can download it. The HTML contains no script and no remote resource, and any text from the ontology or typed by a user is escaped. Fixed texts follow the interface language; ontology labels stay as they are.</p>
+        <h2 id="modele-cible">Target model</h2>
+        <p>A diagram of the resulting property graph. A solid line is a schema relation, a dotted line is a derived (materialised) relation, and a dashed border is an abstract type. Hover over a node to see the relation names. Under the diagram, four tabs: Node types, Relations, Validations, Materializations. Click a node or an edge to see its details in the right panel: labels, key, discriminator, properties (required, indexed), OWL source, cardinality, inverse and symmetry.</p>
+        <p>In Neo4j, nodes carry several labels (inheritance is kept). In Curiosity, they carry one.</p>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/checks.html"><span>Previous</span><b>Checks</b></a><a class="next" href="../docs/exports.html"><span>Next</span><b>Exports</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/decisions.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

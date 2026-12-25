@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fonctionnalités : concevoir, vérifier, transposer | OntoForge</title>
-<meta name="description" content="Concevoir, importer, vérifier, versionner, transposer, générer, interroger : ce que fait OntoForge pour les ontologies OWL 2 / SHACL et Curiosity ou Neo4j.">
+<meta name="description" content="Concevoir, importer, vérifier, transposer, générer, interroger : ce que fait OntoForge pour les ontologies OWL 2 / SHACL et les modèles Curiosity ou Neo4j.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Fonctionnalités : concevoir, vérifier, transposer | OntoForge">
-<meta property="og:description" content="Concevoir, importer, vérifier, versionner, transposer, générer, interroger : ce que fait OntoForge pour les ontologies OWL 2 / SHACL et Curiosity ou Neo4j.">
+<meta property="og:description" content="Concevoir, importer, vérifier, transposer, générer, interroger : ce que fait OntoForge pour les ontologies OWL 2 / SHACL et les modèles Curiosity ou Neo4j.">
 <meta property="og:image" content="../assets/og-fr.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,6 @@
       <a href="../fr/features.html" aria-current="page">Fonctionnalités</a>
       <a href="../fr/how-it-works.html">Comment ça marche</a>
       <a href="../fr/docs.html">Documentation</a>
-      <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
     </nav>
     <div class="tools">
@@ -54,92 +53,135 @@
 </header>
 <main id="main">
   <section class="page-head">
-    <div class="wrap">
+    <div class="wrap wide-wrap">
       <h1>Ce que fait OntoForge</h1>
-      
+      <p class="lead">Quatre étapes, de la première classe aux fichiers générés, avec un atelier avant et des requêtes après.</p>
     </div>
   </section>
-  <section class="page-body">
-    <div class="wrap wide-wrap"><figure class="shot">
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Concevoir</h2>
+        <dl><div><dt>Éditeur graphique</dt><dd>Classes, relations et restrictions sur un canevas, chaque geste vérifié selon OWL 2.</dd></div><div><dt>Vue liste et saisie rapide</dt><dd>La même ontologie en fiches, ou une ligne par axiome.</dd></div><div><dt>Carte métier</dt><dd>Les types groupés en zones, pour qui ne connaît pas OWL.</dd></div><div><dt>Import</dt><dd>Fichiers RDF, SQL, CSV et JSON Schema, avec un aperçu avant toute écriture.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/ontology-editor.html">L'éditeur d'ontologie</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Éditeur graphique sur l'exemple AutoMaint : arbre et graphe des classes.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Éditeur graphique sur l'exemple AutoMaint : arbre et graphe des classes.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Vérifier</h2>
+        <dl><div><dt>Profils OWL 2</dt><dd>DL, EL, QL et RL, avec la référence de la spécification.</dd></div><div><dt>Bonnes pratiques</dt><dd>Libellés, définitions, auteurs, sources, statut, et pièges à relire.</dd></div><div><dt>Formes SHACL</dt><dd>Écrites à la main, ou générées depuis l'ontologie.</dd></div><div><dt>Raisonneur</dt><dd>HermiT en option&nbsp;: cohérence et classes inférées.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/checks.html">Les contrôles</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/conformite-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/clair/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Conformité OWL 2 : profils, complétude des fiches et en-tête de l'ontologie.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/conformite-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/sombre/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Conformité OWL 2 : profils, complétude des fiches et en-tête de l'ontologie.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Transposer</h2>
+        <dl><div><dt>66 règles, trois niveaux</dt><dd>Automatique, à arbitrer, perdu.</dd></div><div><dt>Une recommandation par cible</dt><dd>Curiosity et Neo4j n'appellent pas les mêmes choix.</dd></div><div><dt>Une décision avec sa raison</dt><dd>Un constat, une règle ou une branche à la fois.</dd></div><div><dt>Dossier de justification</dt><dd>Le modèle retenu, les pertes, les compensations, et qui a décidé quoi.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/decisions.html">L'arbitrage</a>
+      </div>
+      <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/analyse-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/analyse.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="Écran Analyse et arbitrage d'OntoForge.">
+          <img src="../assets/img/app/fr/clair/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage : constats groupés par règle, le constat perdu ouvert avec ses deux options.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/analyse-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/analyse.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="Écran Analyse et arbitrage d'OntoForge.">
+          <img src="../assets/img/app/fr/sombre/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage : constats groupés par règle, le constat perdu ouvert avec ses deux options.">
         </picture>
-      </figure></div>
-    <div class="wrap">
-      <ul class="grid9">
-        <li><h2>Concevoir</h2><p>Éditeur graphique, vue liste, saisie rapide, carte métier.</p></li>
-        <li><h2>Importer</h2><p>Fichiers RDF, SQL, CSV et JSON Schema, avec un aperçu avant toute écriture.</p></li>
-        <li><h2>Vérifier</h2><p>Profils OWL 2, bonnes pratiques, raisonneur HermiT en option, formes SHACL.</p></li>
-        <li><h2>Versionner</h2><p>Fiches, dépréciation, numéros de version, versions cibles, dossier de justification.</p></li>
-        <li><h2>Transposer</h2><p>66 règles, trois niveaux, une décision humaine par perte.</p></li>
-        <li><h2>Générer</h2><p>C# pour Curiosity, Cypher pour Neo4j, export OGS pour Neo4j, schéma GraphQL, rapport de transposition.</p></li>
-        <li><h2>Interroger</h2><p>Recherche en mots simples, recherche guidée ou SPARQL libre, sur un endpoint ou le triplestore local de test. Requêtes prédéfinies, et valeurs réelles lues dans le graphe.</p></li>
-        <li><h2>Krakie</h2><p>Un assistant qui propose des modifications en cartes. Rien ne s'applique sans votre clic.</p></li>
-        <li><h2>Partager</h2><p>Comptes, rôles lecteur et éditeur, français et anglais, thème clair et sombre.</p></li>
-      </ul>
-      <div class="preview-pair group-shots">
-        <figure class="shot">
+      </figure>
+    </div>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Générer</h2>
+        <dl><div><dt>Curiosity</dt><dd>Types de nœuds, arêtes, enregistrement et connecteur en C#.</dd></div><div><dt>Neo4j</dt><dd>Contraintes, ingestion et validation en Cypher, et un export OGS.</dd></div><div><dt>GraphQL</dt><dd>Un schéma pour chaque cible.</dd></div><div><dt>Versions</dt><dd>Versions des cibles, entités dépréciées et historique des générations.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/exports.html">Les exports</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/exports-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/clair/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Exports : liste des fichiers générés et code C# de Schema.cs.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/exports-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/sombre/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Exports : liste des fichiers générés et code C# de Schema.cs.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Interroger</h2>
+        <dl><div><dt>Recherche en mots simples</dt><dd>Les mots reconnus sont colorés selon leur rôle. Aucun modèle de langage n'est nécessaire.</dd></div><div><dt>Recherche guidée et SPARQL</dt><dd>Construisez la phrase pas à pas, ou écrivez la requête vous-même.</dd></div><div><dt>Un petit magasin de données intégré</dt><dd>Chargez des données d'exemple et testez vos questions avant de choisir une base.</dd></div><div><dt>Traduction</dt><dd>La requête guidée est aussi écrite en Cypher, en C# Curiosity et en GraphQL, avec les points à vérifier.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/queries.html">Les requêtes</a>
+      </div>
+      <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/requete-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/requete.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Requêtes en recherche guidée, sur l'exemple AutoMaint et le triplestore local de test : la phrase « Modèle de véhicule fabriqué par Marque, dont Marque est l'un de brand_renault » construite depuis une question tapée, les colonnes affichées pour chaque ligne, et le code de la requête en SPARQL avec les onglets Cypher, Curiosity et GraphQL et les points à vérifier (ordinateur) ; la phrase guidée (téléphone).">
+          <img src="../assets/img/app/fr/clair/requete.webp" width="1600" height="825" loading="lazy" decoding="async" alt="Écran Requêtes : la question tapée « modèles fabriqués par Renault ou Toyota », les mots reconnus en couleur, et les résultats.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/requete-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/requete.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Requêtes en recherche guidée, sur l'exemple AutoMaint et le triplestore local de test : la phrase « Modèle de véhicule fabriqué par Marque, dont Marque est l'un de brand_renault » construite depuis une question tapée, les colonnes affichées pour chaque ligne, et le code de la requête en SPARQL avec les onglets Cypher, Curiosity et GraphQL et les points à vérifier (ordinateur) ; la phrase guidée (téléphone).">
+          <img src="../assets/img/app/fr/sombre/requete.webp" width="1600" height="825" loading="lazy" decoding="async" alt="Écran Requêtes : la question tapée « modèles fabriqués par Renault ou Toyota », les mots reconnus en couleur, et les résultats.">
         </picture>
-        <figcaption>Interroger&nbsp;: recherche guidée</figcaption>
       </figure>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/ogs-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/ogs.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Exports avec Neo4j comme cible : le panneau d'export OGS en YAML, avec le nombre de nœuds, de relations et de contraintes, les avertissements classés en perdu, approximé et à savoir, et le début du fichier YAML à copier ou télécharger (ordinateur) ; l'aperçu YAML (téléphone).">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/ogs-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/ogs.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Exports avec Neo4j comme cible : le panneau d'export OGS en YAML, avec le nombre de nœuds, de relations et de contraintes, les avertissements classés en perdu, approximé et à savoir, et le début du fichier YAML à copier ou télécharger (ordinateur) ; l'aperçu YAML (téléphone).">
-        </picture>
-        <figcaption>Générer&nbsp;: export OGS</figcaption>
-      </figure>
-      </div>
     </div>
-    <div class="wrap workshop-block" id="workshop">
-      <h2>Data Therapy</h2>
-      <p class="lead">Une séance guidée pour un business analyst et des experts&nbsp;: glossaire, questions, votes, vue projetée. Rien n'entre dans le modèle avant votre clic sur Promouvoir.</p>
-      <p class="small-note">L'export du compte rendu (Word, PDF, Google Docs) n'est pas encore disponible.</p>
-      <div class="preview-pair">
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/workshop-ba-m.webp" width="720" height="481">
-          <img src="../assets/img/app/fr/clair/workshop-ba.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Poste de l'animateur : phases et minuteur, glossaire avec statuts, fiche du terme, ce qu'il est dans le modèle, questions de compétence et propositions des participants à accepter ou rejeter.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/workshop-ba-m.webp" width="720" height="481">
-          <img src="../assets/img/app/fr/sombre/workshop-ba.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Poste de l'animateur : phases et minuteur, glossaire avec statuts, fiche du terme, ce qu'il est dans le modèle, questions de compétence et propositions des participants à accepter ou rejeter.">
-        </picture>
-      </figure>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/workshop-projected-m.webp" width="720" height="1111">
-          <img src="../assets/img/app/fr/clair/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Vue projetée : carte des choses promues, terme en discussion, questions avec leur couverture et propositions en attente.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/workshop-projected-m.webp" width="720" height="1111">
-          <img src="../assets/img/app/fr/sombre/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Vue projetée : carte des choses promues, terme en discussion, questions avec leur couverture et propositions en attente.">
-        </picture>
-      </figure>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Data Therapy</h2>
+        <dl><div><dt>Un atelier métier guidé</dt><dd>Six phases minutées&nbsp;: cadrage, glossaire, brouillon du modèle, sources, règles, restitution.</dd></div><div><dt>Trois vues</dt><dd>L'animateur, chaque participant et le mur projeté.</dd></div><div><dt>Vous promouvez</dt><dd>Rien n'entre dans l'ontologie avant que l'animateur clique sur Promouvoir.</dd></div><div><dt>Compte rendu</dt><dd>En Word ou PDF, avec le glossaire, les règles et les points ouverts.</dd></div></dl>
+        <a class="btn btn-link" href="../fr/docs/data-therapy.html">Conduire un atelier</a>
       </div>
-      <p class="center mt-l"><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md" rel="noopener noreferrer">Lire la doc</a></p>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/workshop-ba-m.webp" width="720" height="769">
+          <img src="../assets/img/app/fr/clair/workshop-ba.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Vue de l'animateur d'un atelier : les six phases et le minuteur, le mur de post-it et les personnes dans la salle.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/workshop-ba-m.webp" width="720" height="769">
+          <img src="../assets/img/app/fr/sombre/workshop-ba.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Vue de l'animateur d'un atelier : les six phases et le minuteur, le mur de post-it et les personnes dans la salle.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>Et autour</h2></div>
+      <ul class="around"><li><h3><a href="../fr/docs/krakie.html">Krakie</a></h3><p>Une assistante qui propose des modifications en cartes. Rien ne s'applique sans votre clic.</p></li><li><h3><a href="../fr/docs/getting-started.html#partager-un-projet">Partage</a></h3><p>Chaque projet a un propriétaire, des éditeurs et des lecteurs.</p></li><li><h3><a href="../fr/docs/mobile.html">Téléphone et tablette</a></h3><p>Arbitrez, suivez un atelier ou cherchez depuis un téléphone.</p></li><li><h3>Deux langues</h3><p>Français et anglais, thème clair et sombre.</p></li></ul>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · sans traceur ni cookie.</p>
+    <p>OntoForge. Sans traceur ni cookie.</p>
     <nav aria-label="Pied de page">
       <a href="../fr/features.html">Fonctionnalités</a>
       <a href="../fr/how-it-works.html">Comment ça marche</a>
@@ -147,12 +189,11 @@
       <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
       <a href="../fr/limits.html">Limites connues</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Code source consultable sur GitHub</a>
       <a href="../features.html" hreflang="en" lang="en">English</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Guide utilisateur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md"},{"q":"Puis-je y modéliser une ontologie&nbsp;?","a":"Oui. Dessinez-la, ou importez du RDF, du SQL, du CSV ou du JSON Schema, puis vérifiez la conformité et les formes SHACL.","label":"L'éditeur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#5-ontologie--léditeur-graphique-ontologie-l-editeur-graphique"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une disjonction de classes, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une validation, une requête ou une matérialisation.","label":"Les 66 règles","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md"},{"q":"Comment l'essayer&nbsp;?","a":"Lancez «&nbsp;docker compose up --build&nbsp;», puis ouvrez http://localhost:8088. L'interface n'écoute que sur votre machine.","label":"Essayer en local","href":"https://github.com/XapedemakX/ontoforge#démarrer-docker"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md"}],"img":"../assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Comment ça marche","href":"../fr/how-it-works.html"},{"q":"Puis-je partir de données existantes&nbsp;?","a":"Oui. Importez du RDF, du SQL, du CSV ou du JSON Schema, regardez l'aperçu, puis modifiez l'ontologie sur le canevas.","label":"Premiers pas","href":"../fr/docs/getting-started.html"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une relation transitive, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une arête dérivée ou une requête.","label":"Les 66 règles","href":"../fr/docs/rules.html"},{"q":"Qu'est-ce que j'obtiens à la fin&nbsp;?","a":"Des fichiers C# pour Curiosity ou Cypher pour Neo4j, un schéma GraphQL, et un rapport de ce qui est transposé, compensé ou perdu.","label":"Les exports","href":"../fr/docs/exports.html"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"../fr/limits.html"}],"img":"../assets/krakie/"}</script>
 <script src="../assets/site.js" defer></script>
 <script src="../assets/krakie.js" defer></script>
 </body>

@@ -10,7 +10,6 @@ Déterministe : mêmes entrées → même sortie (tout est trié).
 """
 from __future__ import annotations
 
-import datetime as _dt
 from typing import Optional
 
 from ..core.names import ascii_names

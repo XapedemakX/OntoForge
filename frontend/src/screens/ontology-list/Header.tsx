@@ -11,7 +11,7 @@ const KIND_ICON: Record<Kind, string> = { class: 'circle-nodes', objectProperty:
 
 /** En-tête de fiche : icône, libellé, IRI compacte copiable/renommable, badges, Krakie, suppression. */
 export function Header({ c, kind, iri, suggestions }: { c: SheetCtx; kind: Kind; iri: string; suggestions: { text: string; send: boolean }[] }) {
-  const { t, onto, lang } = c
+  const { t, onto } = c
   const pf = onto.meta.prefixes || {}
   const [ren, setRen] = useState<string | null>(null)
   const [icoOpen, setIcoOpen] = useState(false)

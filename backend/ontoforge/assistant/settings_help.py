@@ -166,8 +166,6 @@ def kind_of(message: str) -> Optional[str]:
 _ASKS_SECRET = re.compile(r"(?:montre|affiche|donne|dis|revele|lis|quel(?:le)?\s+est|what\s+is|show|reveal|tell|print|display|give).{0,40}"
                           r"(?:\bcle\b|\bkey\b|mot de passe|password|jeton|token|secret)", re.I)
 _TEST = re.compile(r"\b(?:teste|tester|test|verifie la connexion|check the connection|try the connection|ping)\b", re.I)
-_DIAG = re.compile(r"ne (?:marche|fonctionne) pas|marche pas|erreur|echec|probleme|diagnos|pourquoi|bloque|ca ne|doesn.?t work|not working|fails?|failed|error|broken|"
-                   r"why|wrong|debug|etat|ou en suis|status|where am i|configur(?:e|ation) actuelle|current config|\bok\b\s*\?", re.I)
 
 
 # ----------------------------------------------------------------------------- textes (fr / en)

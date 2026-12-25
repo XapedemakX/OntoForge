@@ -22,7 +22,6 @@ import io
 import json
 import os
 import re
-import shutil
 import unicodedata
 import zipfile
 from dataclasses import dataclass, field

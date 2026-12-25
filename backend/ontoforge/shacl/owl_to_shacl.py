@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ..core.onto_model import (OWL, RDF, RDFS, XSD, ClassExpr, DataRange, LiteralValue, OntoModel, Restriction,
+from ..core.onto_model import (OWL, RDF, RDFS, XSD, ClassExpr, DataRange, OntoModel, Restriction,
                                local_name)
 from ..core.shapes_model import NodeShape, Path, PropertyShape, QualifiedShape, ShapesModel, Targets
 

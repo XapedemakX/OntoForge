@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Features: design, check, version, transpose | OntoForge</title>
-<meta name="description" content="Design, import, check, version, transpose, generate and query: what OntoForge does for OWL 2 / SHACL ontologies and Curiosity or Neo4j models.">
+<title>Features: design, check, transpose, generate | OntoForge</title>
+<meta name="description" content="Design, import, check, transpose, generate and query: what OntoForge does for OWL 2 / SHACL ontologies and Curiosity or Neo4j models.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
@@ -12,8 +12,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
-<meta property="og:title" content="Features: design, check, version, transpose | OntoForge">
-<meta property="og:description" content="Design, import, check, version, transpose, generate and query: what OntoForge does for OWL 2 / SHACL ontologies and Curiosity or Neo4j models.">
+<meta property="og:title" content="Features: design, check, transpose, generate | OntoForge">
+<meta property="og:description" content="Design, import, check, transpose, generate and query: what OntoForge does for OWL 2 / SHACL ontologies and Curiosity or Neo4j models.">
 <meta property="og:image" content="assets/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,6 @@
       <a href="features.html" aria-current="page">Features</a>
       <a href="how-it-works.html">How it works</a>
       <a href="docs.html">Docs</a>
-      <a href="blog/index.html">Blog</a>
       <a href="about.html">About</a>
     </nav>
     <div class="tools">
@@ -54,92 +53,135 @@
 </header>
 <main id="main">
   <section class="page-head">
-    <div class="wrap">
+    <div class="wrap wide-wrap">
       <h1>What OntoForge does</h1>
-      
+      <p class="lead">Four stages, from the first class to the generated files, with a workshop before and queries after.</p>
     </div>
   </section>
-  <section class="page-body">
-    <div class="wrap wide-wrap"><figure class="shot">
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Design</h2>
+        <dl><div><dt>Graphical editor</dt><dd>Classes, relationships and restrictions on a canvas, each change checked against OWL 2.</dd></div><div><dt>List view and quick entry</dt><dd>The same ontology as records, or one line per axiom.</dd></div><div><dt>Business map</dt><dd>Types grouped in zones, for readers who do not know OWL.</dd></div><div><dt>Import</dt><dd>RDF files, SQL, CSV and JSON Schema, with a preview before anything is written.</dd></div></dl>
+        <a class="btn btn-link" href="docs/ontology-editor.html">The ontology editor</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Graphical editor on the AutoMaint sample: class tree and class graph.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Graphical editor on the AutoMaint sample: class tree and class graph.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Check</h2>
+        <dl><div><dt>OWL 2 profiles</dt><dd>DL, EL, QL and RL, with the reference to the specification.</dd></div><div><dt>Best practices</dt><dd>Labels, definitions, authors, sources, status, and pitfalls to review.</dd></div><div><dt>SHACL shapes</dt><dd>Written by hand, or generated from the ontology.</dd></div><div><dt>Reasoner</dt><dd>HermiT as an option: consistency and inferred classes.</dd></div></dl>
+        <a class="btn btn-link" href="docs/checks.html">Checks</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/conformite-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/conformite.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Transpose</h2>
+        <dl><div><dt>66 rules, three levels</dt><dd>Automatic, to decide, lost.</dd></div><div><dt>A recommendation per target</dt><dd>Curiosity and Neo4j do not call for the same choices.</dd></div><div><dt>A decision with its reason</dt><dd>One finding at a time, one rule at a time, or one branch at a time.</dd></div><div><dt>Justification file</dt><dd>The chosen model, the losses, the compensations and who decided what.</dd></div></dl>
+        <a class="btn btn-link" href="docs/decisions.html">Decisions</a>
+      </div>
+      <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/analyse.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="Analysis and decisions screen of OntoForge.">
+          <img src="assets/img/app/en/clair/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Analysis and decisions screen: findings grouped by rule, the lost one open with its two options.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/analyse-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/analyse.webp" width="1440" height="900" loading="lazy" fetchpriority="high" decoding="async" alt="Analysis and decisions screen of OntoForge.">
+          <img src="assets/img/app/en/sombre/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Analysis and decisions screen: findings grouped by rule, the lost one open with its two options.">
         </picture>
-      </figure></div>
-    <div class="wrap">
-      <ul class="grid9">
-        <li><h2>Design</h2><p>Graphical editor, list view, quick entry, business map.</p></li>
-        <li><h2>Import</h2><p>RDF files, SQL, CSV and JSON Schema, with a preview before anything is written.</p></li>
-        <li><h2>Check</h2><p>OWL 2 profiles, best practices, optional HermiT reasoner, SHACL shapes.</p></li>
-        <li><h2>Version</h2><p>Records, deprecation, version numbers, target versions, justification file.</p></li>
-        <li><h2>Transpose</h2><p>66 rules, three levels, one human decision per loss.</p></li>
-        <li><h2>Generate</h2><p>C# for Curiosity, Cypher for Neo4j, OGS export for Neo4j, GraphQL schema, transposition report.</p></li>
-        <li><h2>Query</h2><p>Search in plain words, guided search, or free SPARQL, on an endpoint or the local test triplestore. Predefined queries, and real values read from the graph.</p></li>
-        <li><h2>Krakie</h2><p>An assistant that proposes changes as cards. Nothing applies without your click.</p></li>
-        <li><h2>Share</h2><p>Accounts, reader and editor roles, French and English, light and dark.</p></li>
-      </ul>
-      <div class="preview-pair group-shots">
-        <figure class="shot">
+      </figure>
+    </div>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Generate</h2>
+        <dl><div><dt>Curiosity</dt><dd>Node types, edges, registration and connector in C#.</dd></div><div><dt>Neo4j</dt><dd>Constraints, ingestion and validation in Cypher, and an OGS export.</dd></div><div><dt>GraphQL</dt><dd>A schema for each target.</dd></div><div><dt>Versions</dt><dd>Target versions, deprecated entities and the history of generations.</dd></div></dl>
+        <a class="btn btn-link" href="docs/exports.html">Exports</a>
+      </div>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/exports-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/clair/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Exports screen: list of generated files and the C# code of Schema.cs.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/exports-m.webp" width="720" height="1115">
+          <img src="assets/img/app/en/sombre/exports.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Exports screen: list of generated files and the C# code of Schema.cs.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section class="feature">
+    <div class="wrap wide-wrap split">
+      <div class="split-text">
+        <h2>Query</h2>
+        <dl><div><dt>Search in plain words</dt><dd>Recognised words are coloured by role. No language model is needed.</dd></div><div><dt>Guided search and SPARQL</dt><dd>Build the sentence step by step, or write the query yourself.</dd></div><div><dt>A small built-in data store</dt><dd>Load sample data and test your questions before choosing a database.</dd></div><div><dt>Translation</dt><dd>The guided query is also written in Cypher, Curiosity C# and GraphQL, with the points to check.</dd></div></dl>
+        <a class="btn btn-link" href="docs/queries.html">Queries</a>
+      </div>
+      <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/requete-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/requete.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Query screen in guided search mode, on the AutoMaint sample and the local test triplestore: the sentence &quot;Vehicle model made by Brand, where Brand is one of brand_renault&quot; built from a typed question, the columns to show for each row, and the query code in SPARQL with Cypher, Curiosity and GraphQL tabs and the points to check (computer); the guided sentence (phone).">
+          <img src="assets/img/app/en/clair/requete.webp" width="1600" height="825" loading="lazy" decoding="async" alt="Query screen: the typed question &quot;models made by Renault or Toyota&quot;, the words recognised in colour, and the results.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/requete-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/requete.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Query screen in guided search mode, on the AutoMaint sample and the local test triplestore: the sentence &quot;Vehicle model made by Brand, where Brand is one of brand_renault&quot; built from a typed question, the columns to show for each row, and the query code in SPARQL with Cypher, Curiosity and GraphQL tabs and the points to check (computer); the guided sentence (phone).">
+          <img src="assets/img/app/en/sombre/requete.webp" width="1600" height="825" loading="lazy" decoding="async" alt="Query screen: the typed question &quot;models made by Renault or Toyota&quot;, the words recognised in colour, and the results.">
         </picture>
-        <figcaption>Query: guided search</figcaption>
       </figure>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/ogs-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/clair/ogs.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Exports screen with Neo4j as the target: the OGS export panel in YAML, with the node, relationship and constraint counts, the warnings grouped as lost, approximated and good to know, and the start of the YAML file to copy or download (computer); the YAML preview (phone).">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/ogs-m.webp" width="720" height="1115">
-          <img src="assets/img/app/en/sombre/ogs.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Exports screen with Neo4j as the target: the OGS export panel in YAML, with the node, relationship and constraint counts, the warnings grouped as lost, approximated and good to know, and the start of the YAML file to copy or download (computer); the YAML preview (phone).">
-        </picture>
-        <figcaption>Generate: OGS export</figcaption>
-      </figure>
-      </div>
     </div>
-    <div class="wrap workshop-block" id="workshop">
-      <h2>Data Therapy</h2>
-      <p class="lead">A guided session for a business analyst and experts: glossary, questions, votes, a projected view. Nothing enters the model before you click Promote.</p>
-      <p class="small-note">Report export (Word, PDF, Google Docs) is not available yet.</p>
-      <div class="preview-pair">
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/workshop-ba-m.webp" width="720" height="481">
-          <img src="assets/img/app/en/clair/workshop-ba.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Facilitator desk: phases and timer, glossary with statuses, the term card, what it is in the model, competency questions and participants' proposals to accept or reject.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/workshop-ba-m.webp" width="720" height="481">
-          <img src="assets/img/app/en/sombre/workshop-ba.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Facilitator desk: phases and timer, glossary with statuses, the term card, what it is in the model, competency questions and participants' proposals to accept or reject.">
-        </picture>
-      </figure>
-        <figure class="shot">
-        <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/workshop-projected-m.webp" width="720" height="1111">
-          <img src="assets/img/app/en/clair/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Projected view: map of the things promoted so far, the term under discussion, questions with their coverage and pending suggestions.">
-        </picture>
-        <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/workshop-projected-m.webp" width="720" height="1111">
-          <img src="assets/img/app/en/sombre/workshop-projected.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Projected view: map of the things promoted so far, the term under discussion, questions with their coverage and pending suggestions.">
-        </picture>
-      </figure>
+  </section>
+  <section class="feature alt">
+    <div class="wrap wide-wrap split flip">
+      <div class="split-text">
+        <h2>Data Therapy</h2>
+        <dl><div><dt>A guided business workshop</dt><dd>Six phases with a timer: framing, glossary, draft model, sources, rules, wrap-up.</dd></div><div><dt>Three views</dt><dd>The facilitator, each participant, and the projected wall.</dd></div><div><dt>You promote</dt><dd>Nothing enters the ontology before the facilitator clicks Promote.</dd></div><div><dt>Report</dt><dd>Word or PDF, with the glossary, the rules and the open points.</dd></div></dl>
+        <a class="btn btn-link" href="docs/data-therapy.html">Run a workshop</a>
       </div>
-      <p class="center mt-l"><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md" rel="noopener noreferrer">Read the docs</a></p>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/clair/workshop-ba-m.webp" width="720" height="769">
+          <img src="assets/img/app/en/clair/workshop-ba.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Facilitator view of a workshop: the six phases and the timer, the wall of sticky notes and the people in the room.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="assets/img/app/en/sombre/workshop-ba-m.webp" width="720" height="769">
+          <img src="assets/img/app/en/sombre/workshop-ba.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Facilitator view of a workshop: the six phases and the timer, the wall of sticky notes and the people in the room.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <div class="wrap wide-wrap">
+      <div class="section-head"><h2>And around it</h2></div>
+      <ul class="around"><li><h3><a href="docs/krakie.html">Krakie</a></h3><p>An assistant that proposes changes as cards. Nothing applies without your click.</p></li><li><h3><a href="docs/getting-started.html#partager-un-projet">Sharing</a></h3><p>Each project has an owner, editors and readers.</p></li><li><h3><a href="docs/mobile.html">Phone and tablet</a></h3><p>Decide on findings, join a workshop or search from a phone.</p></li><li><h3>Two languages</h3><p>English and French, light and dark.</p></li></ul>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · no tracker, no cookie.</p>
+    <p>OntoForge. No tracker, no cookie.</p>
     <nav aria-label="Footer">
       <a href="features.html">Features</a>
       <a href="how-it-works.html">How it works</a>
@@ -147,12 +189,11 @@
       <a href="blog/index.html">Blog</a>
       <a href="about.html">About</a>
       <a href="limits.html">Known limits</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Source code viewable on GitHub</a>
       <a href="fr/features.html" hreflang="fr" lang="fr">Français</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"User guide","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md"},{"q":"Can I model an ontology in it?","a":"Yes. Draw it, or import RDF, SQL, CSV or JSON Schema, then check conformance and SHACL shapes.","label":"The editor","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.en.md#5-ontology-the-graphical-editor-ontologie-l-editeur-graphique"},{"q":"What gets lost from OWL to a property graph?","a":"Class disjointness, for example, has no native equivalent. OntoForge flags it and proposes a validation, a query or a materialization.","label":"The 66 rules","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.en.md"},{"q":"How do I try it?","a":"Run &quot;docker compose up --build&quot;, then open http://localhost:8088. It listens on your machine only.","label":"Try it locally","href":"https://github.com/XapedemakX/ontoforge/blob/main/README.en.md"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.en.md"}],"img":"assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"limits.html"}],"img":"assets/krakie/"}</script>
 <script src="assets/site.js" defer></script>
 <script src="assets/krakie.js" defer></script>
 </body>

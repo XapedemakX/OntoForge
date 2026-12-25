@@ -2,6 +2,10 @@
 
 Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## @qgi/core and @qgi/ui (L97, Dec 2026) {#core-l97}
+
+`complete.ts`: `vocabItems` adds `up` (ancestors of a class), `dom` and `rng` (effective domain and range); `vocabContext(items, before)` reads the classes already written, `contextFit` rates each entry and `suggest` accepts `context`. Without `context`, the order is unchanged. `<qgi-view>`: gzip threshold of the lite and split bundles raised from 135 to 138 KiB (D-L97-02). `parse.ts`: a relation followed by a value starts from the class that carries it, never backwards from a value already written.
+
 ## @qgi/core and @qgi/ui (L96, Dec 2026) {#core-l96}
 
 Parity with the Python reference (D-L96-01 to 03). Constants: `negation` gains "pas", "non" and "not". `parse.ts`: `negBefore` / `negBetween` find the negation, `nestNegations` puts a negated step and its criteria in a negated related condition (`related`, `negate`), `valuesByRange` reads a class / individual word by the range of the relation, `fullLabels` prefers the relation whose label is written in full. Contracts unchanged. `compare_ts_py.mjs`: new `negations` family, 0 unexpected difference. D-L84-01 confirmed: `@qgi/ui` ships the full file `dist/qgi-view.js` by default (already the case, no build change).

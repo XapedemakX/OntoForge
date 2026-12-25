@@ -11,7 +11,6 @@
 .bp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .bp-crit { display: flex; flex-wrap: wrap; gap: 6px; }
 .bp-note { white-space: pre-wrap; font-family: var(--mono, monospace); font-size: 12px; max-height: 320px; overflow: auto; background: var(--bg2, rgba(127,127,127,.08)); padding: 8px; border-radius: 6px; }
-.bp-changes { max-height: 240px; overflow: auto; }
 .dep-name { text-decoration: line-through; opacity: .75; }
 .of-tree em.dep { font-style: normal; font-size: 10px; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: var(--review-soft); color: var(--review); border: 1px solid var(--review-edge); }
 .ol-left em.dep { font-style: normal; font-size: 10px; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: var(--review-soft); color: var(--review); border: 1px solid var(--review-edge); }

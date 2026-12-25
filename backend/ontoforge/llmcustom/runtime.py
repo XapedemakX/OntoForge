@@ -285,7 +285,6 @@ def filename(pid: str, cid: str) -> str:
 
 LINE_MAX = 500   # L93 (SEC-L90-05) : au-delà, la fin d'une ligne peut se cacher hors de l'écran (retour à la ligne visuel seulement)
 _BIDI = textguard.BIDI
-_SPACE_OK = textguard.SPACE_OK
 _char_issue = textguard.char_issue   # L94 (SEC-L93-02) : partagé avec la configuration (model.py), blancs Lo / So compris
 
 

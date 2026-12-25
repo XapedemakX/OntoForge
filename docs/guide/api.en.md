@@ -1278,6 +1278,7 @@ Routes not detailed above. Full bodies and responses are in `/openapi.json` and 
 | POST | `/api/projects/{pid}/query/search/parse` · `/search/live` | `{text (300 characters max), lang?, endpoint_id? \| endpoint?, picks?, refresh_individuals?}`: parse only, or parse then read-only run (200 rows, 3 s; error in `run_error`) |
 | GET / POST | `/api/projects/{pid}/query/individuals` | individuals of a class on demand (`class`, `q`, `limit` 1 to 50, L75) |
 | POST | `/api/projects/{pid}/query/akinator/step` | guessing game: next question (404 when the flag is off) |
+| POST | `/api/projects/{pid}/query/object` | details of an object: types, attributes, links; with `property`, the rest of a relation (L100) |
 | POST | `/api/projects/{pid}/query/endpoint-test` | `ASK {}` on a temporary endpoint, not saved |
 | GET | `/api/projects/{pid}/query/endpoints` | named endpoints of the instance configuration (no URL) |
 | GET | `/api/projects/{pid}/query/predefined` | visible predefined queries (without the SPARQL) |

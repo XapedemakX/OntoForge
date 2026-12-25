@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import re
 from collections import OrderedDict
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 from ontoforge import standards
 from ontoforge.core.names import fold
-from ontoforge.core.pg_model import EdgeType, NodeType, PGModel, PGProperty, Validation
+from ontoforge.core.pg_model import NodeType, PGModel, PGProperty, Validation
 from ontoforge.localize.gen import GL, T, using_lang
 from ontoforge.mapping.profiles import curiosity as profile
 

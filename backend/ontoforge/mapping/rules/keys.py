@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ...core.pg_model import PGProperty
-from ._base import Ctx, add_validation, finding, lower_first, props_of, sha8
+from ._base import Ctx, add_validation, finding, lower_first, sha8
 from .classes import node_targets, scope, scope_text
 
 

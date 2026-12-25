@@ -11,7 +11,7 @@ from typing import Optional
 
 import rdflib
 
-from ..core.onto_model import OWL, RDFS, OntoModel, local_name
+from ..core.onto_model import OWL, OntoModel, local_name
 from . import practices as _practices
 from .report import Issue
 

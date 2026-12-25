@@ -17,7 +17,7 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import OWL as _OWL, RDF as _RDF, RDFS as _RDFS, XSD as _XSD
 
 from ..core.onto_model import (
-    Annotation, ClassExpr, DataRange, Entity, LiteralValue, OntoModel, Restriction, OWL, RDF, RDFS, XSD,
+    ClassExpr, DataRange, Entity, LiteralValue, OntoModel, Restriction, OWL, RDF, RDFS, XSD,
 )
 from .rdf_import import is_builtin_datatype
 

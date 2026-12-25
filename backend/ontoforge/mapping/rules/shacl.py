@@ -10,7 +10,7 @@ import re
 from typing import Optional
 
 from ...core.pg_model import PGProperty, Validation
-from ._base import Ctx, finding, sha8
+from ._base import Ctx, finding
 from .classes import node_targets, scope, scope_text
 from . import data as data_rules
 

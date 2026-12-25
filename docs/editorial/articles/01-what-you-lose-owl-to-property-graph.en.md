@@ -10,7 +10,7 @@ sources: README.md, docs/guide/regles.md, docs/guide/utilisateur.md (section 9),
 
 You have an OWL ontology that describes a domain with care. You need a model for a graph database. Part of the work is mechanical. The other part is not, and it is the one people forget.
 
-This article follows one example: a small car-maintenance domain, the *automaint* sample shipped with OntoForge. The rules cited (`C03`, `C06`, `C07`, `O06`) come from the transposition catalogue, explained one by one in `docs/guide/regles.en.md`.
+This article follows one example: a small car-maintenance domain, the *automaint* sample shipped with OntoForge. The rules cited (`C03`, `C06`, `C07`, `O06`) come from the transposition catalogue, explained one by one in [the 66 rules](../docs/rules.html).
 
 ## Two models, two questions
 
@@ -99,9 +99,9 @@ At the end, the justification file (standalone HTML or Markdown) gathers the cho
 
 ## What the tool does not guarantee yet
 
-The generated Curiosity C# has not been compiled: the build environment had no .NET SDK. Uncertain calls carry the `À VÉRIFIER` marker. The Neo4j Cypher has not been run on a real database. The AI assistant has not been tried on any real model. The full list is in `docs/guide/limites.en.md`.
+The generated Curiosity C# has not been compiled. Uncertain calls carry the `À VÉRIFIER` marker. The Neo4j Cypher has not been run on a real database. The AI assistant has not been tried on any real model. The full list is in [the known limits](../limits.html).
 
-To try the tool, the demo walkthrough in the README takes about ten minutes and starts from the *automaint* sample. The "trap" ontology exercises all 66 rules.
+To follow the process screen by screen, read [the user guide](../docs/getting-started.html).
 
 ---
 

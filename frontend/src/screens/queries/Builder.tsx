@@ -1,4 +1,5 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useOpenObject } from './ObjectPanel'
 import { Button, EmptyState, Icon, IconButton } from '../../kit'
 import { useT } from '../../i18n'
 import { ClassChip } from './ClassChip'
@@ -44,7 +45,6 @@ const KIND_KEYS: Record<FilterKind, string> = { text_contains: 'q.kind.text_cont
 
 export function Builder({ ctx }: { ctx: Ctx }) {
   const { state } = ctx
-  const t = useT()
   const [msg, setMsg] = useState('')
   const announce = useCallback((m: string) => { setMsg(''); window.setTimeout(() => setMsg(m), 30) }, [])
   if (!state.root) return <RootPicker ctx={ctx} />
@@ -530,8 +530,9 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
 }
 
 /* ---------- liste à cocher (valeurs séparées par des retours à la ligne) ---------- */
-export function ValueChecklist({ items, value, onChange, extra }: { items: { value: string; label: string }[]; value: string; onChange: (v: string) => void; extra?: React.ReactNode }) {
+export function ValueChecklist({ items, value, onChange, extra, objects }: { /** L100 : les valeurs sont des objets de la base, avec une fiche */ objects?: boolean; items: { value: string; label: string }[]; value: string; onChange: (v: string) => void; extra?: React.ReactNode }) {
   const t = useT(); useValueLabelsVersion()   // L88 : relit la liste quand un libellé d'individu arrive
+  const obj = useOpenObject()
   const [q, setQ] = useState('')
   const sel = useMemo(() => new Set(value.split('\n').map(x => x.trim()).filter(Boolean)), [value])
   const shown = items.filter(i => !q.trim() || i.label.toLowerCase().includes(q.trim().toLowerCase()))
@@ -542,7 +543,8 @@ export function ValueChecklist({ items, value, onChange, extra }: { items: { val
       {items.length > 8 && <div className="qsearch sm"><Icon name="magnifying-glass" /><input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder={t('q.f.filterlist')} aria-label={t('q.f.filterlist')} /></div>}
       <div className="qchk-list" role="group" aria-label={t('q.f.list')}>
         {[...orphan.map(v => ({ value: v, label: checklistLabel(v, localName(v)) })), ...shown].map(i => (
-          <label key={i.value} className={`qchk-i ${sel.has(i.value) ? 'on' : ''}`}><input type="checkbox" checked={sel.has(i.value)} onChange={() => toggle(i.value)} />{i.label}</label>))}
+          <span key={i.value} className="qchk-o"><label className={`qchk-i ${sel.has(i.value) ? 'on' : ''}`}><input type="checkbox" checked={sel.has(i.value)} onChange={() => toggle(i.value)} />{i.label}</label>
+            {objects && obj && <button type="button" className={`qchk-d ${obj.current === i.value ? 'on' : ''}`} aria-label={t('q.obj.openL', { o: i.label })} title={t('q.obj.openL', { o: i.label })} onClick={() => obj.open(i.value, i.label)} data-testid="qchk-obj"><Icon name="circle-info" /></button>}</span>))}
         {shown.length === 0 && <span className="muted">{t('q.f.nomatch')}</span>}
       </div>
       {extra}
@@ -573,7 +575,7 @@ function EntityFilter({ f, node, ctx, onChange, onRemove, tools }: { f: QFilter;
     <div className={`qf qf-ent ${isActive(f) ? '' : 'idle'}`}>
       <span className="qw">{f.negate ? t('q.f.butnot') : t('q.f.where')}</span>
       <span className="qf-lead">{t('q.f.oneof.lead', { c: node.label })}</span>
-      <ValueChecklist items={items} value={f.value} onChange={v => onChange({ ...f, value: v })}
+      <ValueChecklist objects items={items} value={f.value} onChange={v => onChange({ ...f, value: v })}
         extra={<span className="muted tiny">{t('q.f.oneof.src', { n: items.length })}{live === 'ok' ? ' · ' + t('q.f.oneof.live') : live === 'err' ? ' · ' + t('q.f.oneof.liveErr') : ''}</span>} />
       {tools}
       <button type="button" className={`qo ${f.negate ? 'on neg' : ''}`} aria-pressed={f.negate} onClick={() => onChange({ ...f, negate: !f.negate })} title={t('q.opt.not.tip')}><Icon name="ban" />{t('q.opt.not')}</button>

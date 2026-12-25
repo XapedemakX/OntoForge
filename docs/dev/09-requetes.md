@@ -113,6 +113,10 @@ L96 : la négation (`constants.json`, `negation` : « sans », « pas », « non
 
 Une négation qui a reçu sa valeur est fermée (`closed`, SEC-L96-01) : `var_for_class`, `var_for_prop`, `attach` et le choix de la source d'une relation l'ignorent, donc la suite de la phrase porte sur ce qui est cherché. Avec une négation, une relation n'est jamais prise à rebours si une classe citée la porte. Un lien nié dont la valeur est incherchable ou tronquée est retiré et signalé. `_number_op` protège « over 1000 » du rapprochement par faute de frappe.
 
+L97 : une relation suivie d'une valeur (`forward`) n'est plus prise à rebours si une classe citée la porte, sauf si la valeur est elle-même une source de la relation (`subject`). « made by renault made by toyota » donne donc l'intersection.
+
+L97 (D-L97-01) : `search.vocab` donne à chaque classe ses ancêtres (`up`) et à chaque relation ou attribut son domaine et sa portée effectifs (`dom`, `rng` : liste d'unions, toutes requises ; absents si non déclarés ou approchés). `vocabContext` (`frontend/src/lib/vocabComplete.ts`, `qgi/packages/core/src/complete.ts`, même code) lit les mots avant le curseur et `contextFit` classe : 0 convient, 1 possible ou indéterminé, 2 ne s'applique pas. Les correspondances par faute de frappe restent derrière ; sous trois lettres, un début de mot interne aussi. Rien n'est retiré, seul l'ordre change (et donc ce qui tient dans les 8 places). Limite : un domaine donné seulement par une forme SHACL compte comme indéterminé.
+
 L68 : `_value_groups`, `_group_value`, `any_of`, jetons `sep` ; `tests/test_l68_search_or.py::test_every_generated_sparql_parses` fait passer chaque phrase des recettes par rdflib et Oxigraph : toute nouvelle tournure doit y être ajoutée.
 
 Pièges : les positions `start`/`end` des jetons portent sur le texte analysé, pas sur la saisie courante (le front garde ce texte avec l'analyse) ; le repli « un mot d'un libellé composé » parcourt tout l'index (acceptable jusqu'à quelques milliers de libellés, À CONFIRMER au-delà) ; `nl.FR_EN` n'est pas utilisé ici (lexique propre à l'exemple livré).
@@ -171,6 +175,12 @@ Fichier de configuration d'instance lu par `backend/ontoforge/queries/instance_c
 ### Individus chargés à la demande (L75) {#individus}
 
 La recherche libre remplace la regex de valeur par les IRI d'individus connus (`VALUES ?var { … }`) quand la relation fixe la classe attendue (« modèle fabriqué par renault ou toyota » : `madeBy` a pour portée `Brand`). Code : `queries/individuals.py` (pur : requêtes de comptage, de pages et de préfixe, nettoyage des libellés, `IndividualCache`), `queries/individuals_load.py` (chargement par l'exécuteur de l'appelant, cache de session), `queries/vocabulary.py` (`with_individuals`, `individual_key`), `queries/search.py` (`_individual_filter`). Route `GET|POST /query/individuals`, paramètres `picks` et `refresh_individuals` des routes de recherche. Seuil `ONTOFORGE_INDIVIDUALS_MAX_COMPLETE` (20 000) ; au-delà, recherche par préfixe. Mot sans individu : recherche en texte ; dans une phrase qui mêle connus et inconnus, les connus restent en IRI exactes ([recherche directe](#recherche-directe), L87). Même libellé deux fois : jamais de choix automatique (`ambiguous_individual`). Détail : `docs/qgi/ARCHITECTURE.md`, section « Individus chargés à la demande ».
+
+### Fiche d'un objet (L100) {#objet}
+
+`queries/objects.py` lit une ressource en quatre ou cinq SELECT : types et littéraux ; liens comptés par sens et par relation ; recompte des liens entrants dont la relation inverse est déjà un lien sortant ; six premiers objets par relation ; libellés et types de ces objets. Un échec sur les liens laisse les attributs affichés (`links_error`). Route : `POST /query/object` (`api/queries.py::object_card`), mêmes contrôles que `/query/run`.
+
+À l'écran, `ObjectPanel.tsx` fournit trois choses : `ObjectScope` (la source d'où viennent les objets affichés dessous), `ObjLink` (un texte qui ouvre la fiche) et `ObjectPanel`. La logique sans interface est dans `objects.ts`. Pour rendre un nouvel objet cliquable : `<ObjLink iri={…} label={…}>`. Hors de l'écran Requêtes, `ObjLink` rend son texte seul.
 
 ### Devinette (L77) {#devinette}
 

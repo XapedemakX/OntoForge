@@ -18,3 +18,16 @@ design/
 *.whl
 data/
 backend/data/
+# L97 : inutiles aux images (exécutable Windows, composant QGI, site, sorties de build locales)
+graphify-out/
+dist/
+dist-pc/
+build-pc/
+jre-pc/
+qgi/
+site/
+site-dist/
+skills/
+.claude/
+.venv*/
+backend/build/

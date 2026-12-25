@@ -145,7 +145,7 @@ Les shapes SHACL enrichissent le modèle (`minCount ≥ 1` → obligatoire + val
 | `screens/Dashboard.tsx` | tableau de bord (prochaine action de Krakie, étapes, constats par cible, générations, périmètres) |
 | `screens/editor/` | éditeur graphique : `Editor.tsx` (canvas `@xyflow/react`, gestes), `Inspector`, `Tree`, `QuickInput`, `IconPicker`, `layout.ts` (dagre) |
 | `screens/assistant/` | assistant plein écran (conversation, dépôt, mini-graphe de proposition) |
-| `screens/queries/` | `Builder`, `NlBox`, `Results`, `CodePanel`, `Library` |
+| `screens/queries/` | `SearchBar`, `Builder`, `Results`, `CodePanel`, `Library` |
 | `screens/settings/` | onglets LLM / langues / défauts / endpoints ; `activeEndpoint.ts` (événement `ontoforge:endpoint-changed`) |
 | `screens/*.tsx` et sous-dossiers | Ontology = « Vue liste », Conformance, Analysis, Model, Exports ; `shacl/` (écrans « Shapes » et « SHACL ») ; `workshop/`, `bmap/` (carte métier), `files/`, `versions/`, `documentation/`, `projects/`, `admin/`, `import/` |
 | `api.ts`, `settingsApi.ts`, `aapi.ts` | clients typés de l'API |

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontology editor | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: draw an OWL 2 ontology in the graphical editor, read the legend and the VOWL notation, use the list view and the file editor.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Ontology editor | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: draw an OWL 2 ontology in the graphical editor, read the legend and the VOWL notation, use the list view and the file editor.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/ontology-editor.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/ontology-editor.html">
+<link rel="alternate" hreflang="x-default" href="../docs/ontology-editor.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/ontology-editor.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html" aria-current="page">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html" aria-current="page">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Ontology editor</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#lire-le-graphe-legende-et-notation-vowl">Reading the graph: legend and VOWL notation</a></li><li><a href="#editeur-de-fichiers">File editor</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="The graphical editor on the AutoMaint sample: the class tree on the left, the class graph in the centre.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <div id="ontologie-l-editeur-graphique">
+        <p>The Ontology screen is a canvas. A collapsible tree sits on the left (classes, object properties, filter), the graph in the centre, the inspector on the right (collapsible, closed until something is selected) and quick input at the bottom. The List view (in the &quot;Design&quot; menu) is the other way to edit; see below.</p>
+        <p>The graph. Each class is a node (an icon per class, a label in the label language chosen in Settings, <em>abstract</em> and <em>deprecated</em> badges). Edges: subclass (solid line, hollow arrow), named object property (one arrow per pair of inverses, marked &quot;⇄&quot;), disjointness (red dotted line, ⟂ marker) and equivalence (dash-dot). The Hierarchy / Relations / All filters switch edge groups. Auto-layout reruns the automatic layout (nodes you moved are remembered). You also get zoom, a minimap, search and multi-selection (Ctrl/Cmd-click, Shift-drag). Below a 0.6 zoom, nodes become compact and edge labels disappear (except for the selection).</p>
+        <p>Gestures.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Gesture</th><th scope="col">Effect</th></tr></thead><tbody><tr><td>Double-click on the background</td><td>New class (inline entry; the local name is PascalCase, the text you type becomes the label)</td></tr><tr><td>Drag a node's handle onto another node</td><td>Menu: subclass, new object property, disjoint classes</td></tr><tr><td>Double-click or F2 on a node</td><td>Rename (label)</td></tr><tr><td>Delete</td><td>Delete (confirmation in the page)</td></tr><tr><td>Ctrl+Z / Ctrl+Y (or Shift+Ctrl+Z)</td><td>Undo / redo (200 levels)</td></tr></tbody></table></div>
+        <p>The server validates every gesture against OWL 2. A subclass cycle, a disjointness between a class and its superclass, incompatible characteristics, a cardinality on a non-simple property, an unknown datatype and similar mistakes are refused with a message (toast and banner, offending nodes highlighted in red for 6 s). Nothing is changed (all or nothing).</p>
+        <p>Inspector. For a class: IRI (renamable everywhere: ontology, view, perimeters, shapes, decisions), fr/en labels, comment, parents and children, icon (a catalogue of about 80 icons), data properties (type and cardinality can be added inline), relations, restrictions, keys and disjointness. For an object property: domain, range, inverse and characteristics.</p>
+        <p>Quick input. A bottom panel where one line is one axiom (see below). Press Ctrl+Enter to apply; rejected lines stay with their error. The &quot;Add a property to X&quot; shortcut prefills the line. Quick input cannot be undone with Ctrl+Z.</p>
+        <pre tabindex="0"><code>@prefix am: &lt;https://w3id.org/ontoforge/automaint#&gt;
+Vehicle &quot;Véhicule&quot;@fr &quot;Vehicle&quot;@en
+ElectricVehicle &lt; Vehicle
+Vehicle.vin : string [1] key &quot;VIN&quot;
+RepairOrder -concerns-&gt; Vehicle [1] inverse hasRepairOrder
+FuelType : {Diesel, Petrol, Electric}</code></pre>
+        <p>A property cited with several domain classes is read as a union (in plain RDF, several <code>rdfs:domain</code> values would mean <em>intersection</em>). <code>[1]</code>, <code>[0..1]</code> and <code>[1..*]</code> produce cardinality restrictions (OWA axioms, not constraints).</p>
+        <p>Perimeters. A perimeter is a subset of the ontology to transpose (a project can have several). Select classes in the graph, then Create perimeter: the graph shrinks and the header selector activates it. Analysis, model and exports then cover the perimeter. The transposition adds information findings P00 (summary), P01 (relation excluded), P02 (inheritance cut) and P03 (axiom cut). Decisions are shared between perimeters. A class created while a perimeter is active is not added to it automatically.</p>
+        <p>Assistant proposal in the editor. When the assistant has made a proposal, the editor shows it on the graph: added nodes in green (dotted ghosts), changed nodes in orange, with ✓ / ✕ on each element, an &quot;Assistant proposal&quot; panel and Accept all / Reject all.</p>
+        <p>Read-only items in the inspector: union domain/range, property chains, complex equivalences, individual facts and other anonymous superclasses. They are kept and transposed but cannot be edited. The classic display does not draw data properties; the VOWL notation shows them (see the next section).</p>
+        </div>
+        <h2 id="lire-le-graphe-legende-et-notation-vowl">Reading the graph: legend and VOWL notation</h2>
+        <p>Three tools help you read a loaded graph: a legend, a second drawing mode and filters.</p>
+        <p>The legend. The &quot;Legend&quot; button, at the top right of the graph, opens a floating panel. It describes only the elements present in the current view. Each comes with a small drawing that reuses the graph's colours and strokes, and one sentence. On first use the panel is open (collapsed below 900 px) and the view is framed so that it hides no node. The chevron collapses it and the cross closes it. The browser remembers this choice. Selection and error are always explained, because they only appear after a gesture. The panel follows the display mode.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Encoding (classic display)</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Rounded rectangle, icon, name and short name</td><td>A class. You pick the icon in the inspector</td></tr><tr><td>Dotted border, italic name, &quot;abstract&quot; badge</td><td>Abstract class</td></tr><tr><td>Struck-through grey name, orange badge</td><td>Deprecated class</td></tr><tr><td>Teal line, hollow tip</td><td>Subclass of</td></tr><tr><td>Blue line, filled tip, name in the middle</td><td>Object property; &quot;a ⇄ b&quot;: two inverse properties merged</td></tr><tr><td>Loop on a class</td><td>Property whose domain and range are the same class</td></tr><tr><td>Red dotted line without arrow, ⟂ marker</td><td>Disjoint classes</td></tr><tr><td>Teal dash-dot line, ≡ marker</td><td>Equivalent classes</td></tr><tr><td>Green dotted line with &quot;+&quot;, ✓ and ✕ badges</td><td>Krakie proposal, not applied yet</td></tr><tr><td>Orange halo and pencil</td><td>Existing element that Krakie proposes to change</td></tr><tr><td>Red halo for a few seconds</td><td>Operation refused on this element</td></tr><tr><td>Teal ring</td><td>Selection</td></tr><tr><td>&quot;+n&quot; badge</td><td>n neighbouring classes collapsed by the density slider</td></tr></tbody></table></div>
+        <p>The &quot;VOWL notation&quot; mode. The Classic / VOWL selector in the toolbar draws the same graph with the VOWL 2 notation (<em>Visual Notation for OWL Ontologies</em>), taken from its specification. Only the notation is reused, with no WebVOWL code. The choice is remembered. The specification colours (#acf, #36c, #ccc, #fc3, #9c6) are adapted to the light and dark themes.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Encoding (VOWL notation)</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Light blue circle</td><td>Class (the diameter follows the length of the name)</td></tr><tr><td>Dark blue circle, &quot;[external]&quot;</td><td>Class outside the ontology's namespace (the ontology IRI followed by <code>#</code> or <code>/</code>; if no declared class lies there, the majority namespace of the declared classes)</td></tr><tr><td>Grey circle, &quot;[deprecated]&quot;</td><td>Deprecated class (grey wins over dark blue)</td></tr><tr><td>Double circle, other names in brackets</td><td>Equivalent classes, merged into one node</td></tr><tr><td>Small dotted white circle &quot;Thing&quot;</td><td>owl:Thing, duplicated for each object property whose domain or range is missing (or is owl:Thing). A property with neither domain nor range, or a data property without a domain, is not drawn</td></tr><tr><td>Dotted circle ∪, ∩ or ¬</td><td>Anonymous class: union, intersection, complement, linked to its members by dashed lines</td></tr><tr><td>Yellow rectangle</td><td>Datatype (string, integer…), one per property; <code>Literal</code> is dotted. When you have not chosen, they are shown by default only up to 16 classes (&quot;Data properties&quot; checkbox in the &quot;Show&quot; menu)</td></tr><tr><td>Light green label on an edge</td><td>Data property</td></tr><tr><td>Light blue label in the middle of the edge, black tip</td><td>Object property; its characteristics (functional, inverse functional, transitive, symmetric, asymmetric, reflexive, irreflexive) are in brackets under the name</td></tr><tr><td>Two tips, &quot;a ⇄ b&quot;</td><td>Merged inverse properties, when their ends match (otherwise two edges); an inverse with no domain or range of its own is carried by the other's edge</td></tr><tr><td>Dotted line, white tip, &quot;Subclass of&quot;</td><td>Subclass of</td></tr><tr><td>Dashed line, two separate discs, &quot;[disjoint]&quot;</td><td>Disjoint classes</td></tr><tr><td>Italic and dotted inner ring</td><td>Abstract class (an OntoForge addition: VOWL has no equivalent)</td></tr></tbody></table></div>
+        <p>In the overview (zoom below 60%), class names keep at least 11 px on screen and can overflow the circle. Below 30% they are hidden and hovering a circle shows the name. Property labels appear from 55% zoom.</p>
+        <p>The editing states (proposed, changed, error, selection) are identical in both modes. One deliberate difference from WebVOWL: the selection stays teal, and red is reserved for errors. Selection, inspector, creation by dragging from the handle, renaming and menus work in VOWL as in classic mode, on the classes declared in the ontology. These are read-only: datatypes and their properties (edit them in the class inspector), external classes, anonymous classes and Thing nodes.</p>
+        <p>The &quot;Show&quot; menu hides or shows data properties (VOWL only), subclasses, relations, disjointness and equivalences, deprecated classes and Krakie proposals. In VOWL, without equivalences, equivalent classes are no longer merged. The Hierarchy / Relations / All buttons set the subclass, relation and disjointness checkboxes in one click. The &quot;Density&quot; slider collapses classes that have at most N subclass or relation links (the &quot;degree of collapsing&quot; of WebVOWL). A &quot;+n&quot; badge marks the collapsed neighbours. Selected or proposed nodes are never collapsed. The counter reads &quot;N nodes / M edges shown out of X / Y&quot;, where X and Y are the totals without a filter. Your choices are remembered.</p>
+        <p>Export. The &quot;Export&quot; button downloads the graph as displayed, in SVG or PNG. The SVG is self-contained: inline styles, fallback fonts, colours of the current theme, and an optional legend at the bottom of the image. The PNG is rendered from the SVG at double resolution.</p>
+        <h3 id="vue-liste">List view</h3>
+        <p>The left column has a search box, four tabs with counters (classes, object properties, data properties, individuals), the class tree (icon, number of properties and subclasses, classes with several parents) and quick creation of an entry. On the right is the sheet of the selected element:</p>
+        <ul><li>Class: header (icon, compact IRI that you can copy and rename, badges), fr/en labels side by side, hierarchy, a property table (type or target, readable cardinality, required, key, own or inherited origin, inline addition of a data property or a relation), restrictions in natural language (with an add button), disjointness and equivalences, keys, and usage (domain, range, restrictions, shapes).</li><li>Object property: domain, range, inverse and seven characteristics as explained toggles. Data properties and individuals (types, facts) have their own sheet.</li><li>Writes go through the same validated operations as the graphical editor. Individuals (creation, types) and the &quot;single value&quot; setting of a data property use a direct update of the ontology.</li><li>The Krakie button in the header opens the assistant with the class or property as context. Quick input can be collapsed (closed by default).</li><li>Below 900 px: list or sheet, with a back button.</li></ul>
+        <p>Read-only: individual facts, equivalences and complex expressions.</p>
+        <h2 id="editeur-de-fichiers">File editor</h2>
+        <p>The Files screen (<em>Design</em> step) is an IDE-style editor for changing the project files directly.</p>
+        <ul><li>A generated file shows a &quot;modify the ontology or the decisions&quot; banner: you change the source, then regenerate.</li><li>Tabs in the centre. An orange dot marks a file that is modified but not yet applied. At the bottom, the Problems panel (collapsible); a click on a problem moves the cursor to its line. The status bar shows line, column, format and validation state.</li><li>Editor (CodeMirror 6): highlighting for Turtle, JSON, C#, Cypher and GraphQL; line numbers, code folding, matching brackets, Ctrl+F to search, Ctrl+H to replace, Ctrl+D for the next occurrence, Alt+click for several cursors. The theme follows the application's light or dark theme.</li><li>Live validation (about half a second after the last keystroke): syntax errors are underlined in red with line and column. OWL 2 conformance and best-practice warnings are attached to the subject's line. For shapes, a SHACL meta-validation (shacl-shacl) is added. Only invalid syntax prevents you from applying.</li><li>Autocompletion (Ctrl+Space or as you type): declared prefixes, project classes and properties (by local name or by label), Turtle keywords, OWL, RDFS, XSD and SHACL terms (<code>sh:path</code>, <code>sh:datatype</code>...).</li><li>Apply (button or Ctrl+S): a side-by-side preview opens with the &quot;+N triples / −M triples&quot; summary computed by the server. You confirm and the project is replaced. The graph, list view and shapes screens reflect the change at once. If the import rewrites part of your text (for example an n-ary disjointness split into pairs), the preview says &quot;N triple(s) of your text rewritten in an equivalent way&quot; with the before / after detail. An apply that changes the model can be undone: &quot;Revert to previous version&quot; button, or undo from the graphical editor (same history). A change to comments or formatting alone is saved without touching the model and cannot be undone.</li><li>If the project changed elsewhere while you were editing (another screen, an undo...), the apply is refused with a warning: keep your edit, reload the project version, or overwrite.</li><li>Comments and formatting: if your text gives exactly the same RDF graph as the project, it is kept as is, <code>#</code> comments included, and the preview says &quot;your N comment lines are kept&quot;. If the import rewrites part of the text, the file is rewritten in normalised form and the preview warns &quot;N comment line(s) will be removed&quot;. The kept text stays displayed as long as the project is only changed from this screen. A change made elsewhere (graph, Krakie, undo) replaces it with the normalised form, with a note giving the number of removed comments. If an undo brings back the same graph, your text returns. When the ontology namespace has no prefix, one is added based on its IRI. Numeric literals may be rewritten in canonical form (<code>&quot;01&quot;^^xsd:integer</code> becomes <code>1</code>).</li><li>Krakie: the &quot;Ask Krakie&quot; button offers &quot;Explain this block&quot; (selection or current line) and &quot;Fix this error&quot; (the error closest to the cursor).</li><li>Mobile: the screen is read-only.</li></ul>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/data-therapy.html"><span>Previous</span><b>Data Therapy</b></a><a class="next" href="../docs/business-map.html"><span>Next</span><b>Business map</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/ontology-editor.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

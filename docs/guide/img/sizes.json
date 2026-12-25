@@ -79,6 +79,10 @@
 1440,
 900
 ],
+"en/bandeau-replie.png": [
+1280,
+800
+],
 "en/carte-metier-scenario.png": [
 1280,
 800
@@ -104,7 +108,7 @@
 800
 ],
 "en/editeur-creation.png": [
-972,
+1152,
 731
 ],
 "en/editeur-erreur-validation.png": [
@@ -112,7 +116,7 @@
 800
 ],
 "en/editeur-export.png": [
-972,
+1152,
 731
 ],
 "en/editeur-filtres.png": [
@@ -132,7 +136,7 @@
 800
 ],
 "en/editeur-legende.png": [
-972,
+1152,
 731
 ],
 "en/editeur-perimetre.png": [
@@ -301,11 +305,19 @@
 ],
 "en/requetes-code.png": [
 400,
-679
+636
+],
+"en/requetes-criteres-combines.png": [
+768,
+782
 ],
 "en/requetes-endpoint-temporaire.png": [
 1280,
 800
+],
+"en/requetes-objet.png": [
+1184,
+858
 ],
 "en/requetes-question.png": [
 1280,
@@ -423,9 +435,17 @@
 1280,
 800
 ],
+"fr/atelier-desaccords.png": [
+1440,
+900
+],
 "fr/atelier-krakie-participant.png": [
 1280,
 800
+],
+"fr/atelier-lien-nomme.png": [
+1440,
+900
 ],
 "fr/atelier-mobile-demander.png": [
 480,
@@ -434,6 +454,10 @@
 "fr/atelier-mobile-deroule.png": [
 480,
 1039
+],
+"fr/atelier-mobile-mur.png": [
+780,
+1688
 ],
 "fr/atelier-participant.png": [
 1440,
@@ -450,6 +474,10 @@
 "fr/atelier-vue-projetee.png": [
 1440,
 900
+],
+"fr/bandeau-replie.png": [
+1280,
+800
 ],
 "fr/carte-metier-scenario.png": [
 1280,
@@ -476,7 +504,7 @@
 800
 ],
 "fr/editeur-creation.png": [
-972,
+1152,
 731
 ],
 "fr/editeur-erreur-validation.png": [
@@ -484,7 +512,7 @@
 800
 ],
 "fr/editeur-export.png": [
-972,
+1152,
 731
 ],
 "fr/editeur-filtres.png": [
@@ -504,7 +532,7 @@
 800
 ],
 "fr/editeur-legende.png": [
-972,
+1152,
 731
 ],
 "fr/editeur-perimetre.png": [
@@ -673,11 +701,19 @@
 ],
 "fr/requetes-code.png": [
 400,
-669
+644
+],
+"fr/requetes-criteres-combines.png": [
+768,
+704
 ],
 "fr/requetes-endpoint-temporaire.png": [
 1280,
 800
+],
+"fr/requetes-objet.png": [
+1184,
+858
 ],
 "fr/requetes-question.png": [
 1280,
@@ -689,7 +725,7 @@
 ],
 "fr/requetes-resultats-tableau.png": [
 788,
-413
+412
 ],
 "fr/requetes-triplestore-local.png": [
 1280,

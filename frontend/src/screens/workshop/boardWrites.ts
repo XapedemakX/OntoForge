@@ -1,7 +1,6 @@
 // Écritures optimistes du tableau (L62) : correctif local immédiat, envoi dans la file de l'objet, réconciliation, retour arrière.
 import { useCallback, useEffect, useRef } from 'react'
 import { Outbox, Superseded, type Overlay } from './optimistic'
-import { WorkshopError } from './wapi'
 
 /** File unique de l'atelier : les écritures d'un même objet partent dans l'ordre ; le fetch global d'AuthGate sérialise déjà le projet. */
 export const outbox = new Outbox()
@@ -20,7 +19,6 @@ export function rid(id: string): string { const r = realIds.get(id) ?? id; if (i
 export const alertSink: { fn: ((m: string) => void) | null } = { fn: null }
 
 /** Une erreur d'écriture d'atelier est-elle un refus (le serveur a répondu) plutôt qu'une perte de réseau ? */
-export const isRefusal = (e: unknown) => e instanceof WorkshopError && e.status > 0
 
 export function useBoardWrites<T>(ov: Overlay<T>, at: number, load: () => Promise<void>, onError: (e: unknown) => Promise<unknown>) {
   const atRef = useRef(at); atRef.current = at

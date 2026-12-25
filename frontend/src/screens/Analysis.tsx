@@ -104,7 +104,7 @@ export function Analysis({ p, setP, target }: ScreenProps) {
         {(['lost', 'review'] as const).some(s => byRoot(group(s)).length > 0) && <div className="muted" data-testid="branch-hint">{t('an.branch.hint')}</div>}
         {(['lost', 'review'] as const).map(s => { const g = group(s); return g.length > 0 && <section key={s} className="col" data-tour={'an-group-' + s}>
           <div className="row"><span className={'badge ' + s}>{t('an.sev.' + s)}</span><span className="muted">{t('an.count', { n: g.length, r: byRule(g).length })}</span></div>
-          {byRoot(g).map(([root, fs]) => <BranchGroup key={s + 'b' + root} root={root} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} branch={branch} busy={busy} />)}
+          {byRoot(g).map(([root, fs]) => <BranchGroup key={s + 'b' + root} root={root} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} branch={branch} busy={busy} />)}
           {byRule(g.filter(f => !f.root)).map(([rule, fs]) => <RuleGroup key={s + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} />)}</section> })}
         {group('info').length > 0 && <section className="col"><div className="group-h"><span className="sev info"><Icon name="circle-info" />{t('an.sev.info')}</span><span className="muted">{t('an.nodecision', { n: group('info').length })}</span></div>
           {byRule(group('info')).map(([rule, fs]) => <RuleGroup key={'i' + rule} rule={rule} fs={fs} pf={pf} projectId={p.id} target={target} notes={notes} decide={decide} decideMany={decideMany} busy={busy} setP={setP} />)}</section>}
@@ -139,9 +139,9 @@ function ReasonInput({ value, onChange, onCommit, id }: { value: string; onChang
 }
 
 /** Une racine de hiérarchie : une décision pour toute la branche (P-02), avec une raison commune. */
-function BranchGroup({ root, fs, pf, projectId, target, notes, decide, decideMany, branch, busy }: {
+function BranchGroup({ root, fs, pf, projectId, target, notes, decide, branch, busy }: {
   root: string; fs: Finding[]; pf: Record<string, string>; projectId: string; target: 'curiosity' | 'neo4j'; notes: Notes
-  decide: Decide; decideMany: DecideMany; branch: (b: { root: string; rule?: string; option?: string; reason?: string; overwrite?: boolean }) => void; busy: boolean
+  decide: Decide; branch: (b: { root: string; rule?: string; option?: string; reason?: string; overwrite?: boolean }) => void; busy: boolean
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)

@@ -91,6 +91,7 @@ const HERMIT_TTL = `@prefix : <http://example.org/reason#> .\n@prefix owl: <http
 const browser = await chromium.launch()
 const results = []
 let captured = 0
+const taken = []
 
 async function runLang(lang) {
   const t = (k, v) => { let s = DICT[lang][k] ?? ('?' + k); if (v) for (const [a, b] of Object.entries(v)) s = s.replace(`{${a}}`, b); return s }
@@ -156,7 +157,7 @@ async function runLang(lang) {
     } else await page.screenshot(opts)
     if (ann.length) await unannotate(page)
     if (fab) await page.evaluate(() => { const st = document.createElement('style'); st.id = 'of-hide-fab'; st.textContent = 'button.ag-fab{visibility:hidden !important}'; document.head.append(st) })
-    captured++
+    captured++; taken.push(`${lang}/${name}.png`)
     console.log(`  ${lang} ${name}`)
   }
   const click = async (loc, o) => { const l = typeof loc === 'string' ? page.locator(loc).first() : loc.first(); await l.waitFor({ state: 'visible', timeout: 10000 }); await l.click(o); }
@@ -186,8 +187,8 @@ for (const l of LANGS) await runLang(l)
 await browser.close()
 
 // ----------------------------------------------------------------------------- optimisation
-if (!argv.includes('--no-optimize')) {
-  const r = spawnSync(PY, ['-I', path.join(ROOT, 'tools/docs/optimize.py'), OUT], { stdio: 'inherit' })
+if (!argv.includes('--no-optimize') && taken.length) {   // seulement les images reprises : la compression est avec perte
+  const r = spawnSync(PY, ['-I', path.join(ROOT, 'tools/docs/optimize.py'), OUT, ...taken], { stdio: 'inherit' })
   if (r.status !== 0) console.log('optimisation en échec (Pillow installé dans le venv ?)')
 }
 const ko = results.filter(r => !r.ok)

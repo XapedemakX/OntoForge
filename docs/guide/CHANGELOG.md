@@ -2,6 +2,30 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L101 : correctifs de sécurité (déc. 2026) {#l101-securite}
+
+- Contrôle de lecture seule des requêtes renforcé : une requête fédérée (`SERVICE`) est refusée quelle que soit son écriture.
+- Lecture des PDF : bibliothèque pypdf mise à jour (7.2.0, CVE-2026-150312).
+
+## L100 : détails d'un objet dans les requêtes (déc. 2026) {#l100-objet}
+
+- **Cliquer sur un objet ouvre ses détails** : attributs, liens et objets qui pointent vers lui, à droite des résultats ; plein écran sur téléphone. Depuis le tableau, les cartes, le graphe, la phrase, la recherche guidée et la Devinette. Voir [Détails d'un objet](utilisateur.md#requetes-objet).
+- On passe d'un objet à l'autre avec un bouton retour, et « Chercher à partir de cet objet » remplit la recherche guidée.
+- **Corrigé** : Entrée tapée juste après la phrase n'exécutait pas la requête (l'analyse en attente l'annulait) ; la liste de suggestions restait ouverte sur les résultats.
+
+## L98 : refonte du site vitrine (déc. 2026) {#l98-site}
+
+- Le site n'a plus de lien vers le dépôt ni d'invitation à installer en local : le dépôt ne restera pas public.
+- La documentation utile à un visiteur est hébergée sur le site (12 pages par langue, tirées de ce guide), avec des captures refaites.
+- Détail : `journal/L98/rapport.md`.
+
+## L97 : autocomplétion selon les classes, nettoyage (déc. 2026) {#l97-autocompletion}
+
+- **L'autocomplétion tient compte des classes déjà écrites** : après « Part », « part » propose d'abord la relation « part of » ; après « Model », « ma » propose d'abord « made by ». Juste après une relation, ce qu'elle attend passe devant (« made by bra » : Brand). Ce qui ne s'applique pas à la phrase reste proposé, en bas de liste. Même règle dans la barre des requêtes, la saisie de l'assistant et `<qgi-view>`.
+- **La même relation écrite deux fois** (« made by renault and made by renault or toyota ») garde ce qui est commun aux deux, au lieu de ne rien renvoyer.
+- **Guide** : les captures de l'écran Requêtes montrent l'écran actuel.
+- Nettoyage sans effet visible : code et styles inutilisés, imports, images Docker et Cloud Run allégées, anciennes captures du journal.
+
 ## L96 : négation et mots ambigus dans la recherche (déc. 2026) {#l96-negation}
 
 - **La négation marche dans la barre** : « Model without made by renault » n'échoue plus, « not made by renault » et « pas fabriqués par renault » ne renvoient plus les modèles Renault mais tous les autres, y compris ceux dont la marque n'est pas renseignée. Mots compris : sans, pas, non, without, not ; aussi avec plusieurs valeurs (« not made by renault or toyota ») et sur un nombre (« not more than 1000 »).

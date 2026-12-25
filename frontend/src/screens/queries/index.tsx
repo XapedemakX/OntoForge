@@ -7,6 +7,7 @@ import { announceActiveEndpoint, useActiveEndpoint } from '../settings/activeEnd
 import { Builder, useSuggestions, type Ctx } from './Builder'
 import { CodePanel } from './CodePanel'
 import { Results } from './Results'
+import { ObjectPanel, ObjectScope, useObjectTrail } from './ObjectPanel'
 import { Library } from './Library'
 import { FreeSparql } from './FreeSparql'
 import { SearchBar } from './SearchBar'
@@ -39,6 +40,13 @@ export function Queries({ p, target }: ScreenProps) {
   const useLocal = local || fallbackLocal
   const inline = useLocal ? LOCAL : using ? temp : null
   const active = useLocal ? { id: 'local', name: t('q.local.opt'), url: '' } : inline && 'url' in inline ? { id: 'temporaire', name: t('q.tmp.name.short'), url: inline.url } : savedActive
+
+  // L100 : fiche de l'objet choisi, dans la colonne de droite
+  const objSource = inline ? { endpoint: inline } : { endpoint_id: active?.id }
+  const nav = useObjectTrail(p.id, objSource)
+  const objOpen = nav.trail.length > 0
+  const left = useRef<HTMLDivElement>(null)
+  useEffect(() => { left.current?.toggleAttribute('inert', objOpen && mob) }, [objOpen, mob])   // téléphone : la fiche couvre l'écran
 
   const [tmpOpen, setTmpOpen] = useState(false)
   useEffect(() => { if (using) localMode.set(false) }, [using])  // un endpoint temporaire choisi remplace le triplestore local
@@ -151,14 +159,14 @@ export function Queries({ p, target }: ScreenProps) {
       {tmpOpen && <TempEndpointForm pid={p.id} initial={temp} onClose={() => setTmpOpen(false)} onSaved={id => void savedAsActive(id)} />}
       <div className="qmode"><Segmented label={t('q.mode')} value={akTab && akOn ? 'akinator' : mode} onChange={(v: 'search' | 'guided' | 'free' | 'akinator') => (v === 'akinator' ? (setModeState('guided'), setAkTab(true)) : setMode(v))}
         items={[...(mob ? [['search', t('q.mode.search')], ['guided', t('q.mode.guided')]] : [['search', t('q.mode.search')], ['guided', t('q.mode.guided')], ['free', t('q.mode.free')]]), ...(akOn ? [['akinator', t('q.mode.akinator')]] : [])] as ['search' | 'guided' | 'free' | 'akinator', string][]} /></div>
-      <div className="qmain">
-        <div className="qleft">
-          <Predefined pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />
+      <ObjectScope nav={nav} source={objSource}>
+      <div className={'qmain' + (objOpen ? ' with-obj' : '')}>
+        <div className="qleft" ref={left}>
+          <Predefined nav={nav} pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />
           {mode === 'search' && <SearchBar pid={p.id} lang={lang} version={p.updated_at} text={qtext} setText={setQtext} onStore={() => setStoreKey(k => k + 1)}
             source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '', local: useLocal, fallback: fallbackLocal }}
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }}
-            onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }}
-            onAssistant={r => { if (r.guided) { setMode('guided'); setActiveSaved(null); setState(fromGuided(r.guided, labelOf)); setRes(null) } }} />}
+            onSparql={s => { setMode('free'); setActiveSaved(null); setFree(s) }} />}
           {akTab && akOn && <Akinator pid={p.id} lang={lang} version={p.updated_at} roots={roots}
             source={{ ...(inline ? { endpoint: inline } : { endpoint_id: active?.id }), label: active?.name ?? '' }}
             onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }} />}
@@ -177,13 +185,17 @@ export function Queries({ p, target }: ScreenProps) {
           </>}
         </div>
         <aside className="qright">
+          {objOpen && <ObjectPanel pid={p.id} version={p.updated_at} nav={nav} onGuided={g => { setMode('guided'); setActiveSaved(null); setState(fromGuided(g, labelOf)); setRes(null) }} />}
+          <div className="qright-in" hidden={objOpen}>
           {mode === 'guided' && !(akTab && akOn) && <div className="desk"><CodePanel build={build} error={buildErr} building={building} /></div>}
           <Fold screen="requetes" id="saved" bare title={t('q.lib.saved')} desc={t('fold.requetes.saved')}>
             <Library pid={p.id} lang={lang} target={target} reloadKey={libKey} activeId={activeSaved} canSave={mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()}
             onSave={save} onOpen={q => load(q, false)} onRun={q => load(q, true)} onFree={s => { setMode('free'); setFree(s) }} />
           </Fold>
+          </div>
         </aside>
       </div>
+      </ObjectScope>
     </div>
   )
 }

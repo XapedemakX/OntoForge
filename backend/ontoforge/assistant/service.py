@@ -12,7 +12,7 @@ from typing import Any, Optional
 from fastapi import HTTPException
 
 from ontoforge.core.onto_model import OntoModel, local_name
-from ontoforge.core.shapes_model import NodeShape, PropertyShape, ShapesModel, Path
+from ontoforge.core.shapes_model import PropertyShape, ShapesModel, Path
 from ontoforge.shacl.owl_to_shacl import generate_shapes
 
 from ..settings.models import DEFAULT_MODELS

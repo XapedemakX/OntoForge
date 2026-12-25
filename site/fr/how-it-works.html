@@ -38,7 +38,6 @@
       <a href="../fr/features.html">Fonctionnalités</a>
       <a href="../fr/how-it-works.html" aria-current="page">Comment ça marche</a>
       <a href="../fr/docs.html">Documentation</a>
-      <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
     </nav>
     <div class="tools">
@@ -54,71 +53,80 @@
 </header>
 <main id="main">
   <section class="page-head">
-    <div class="wrap">
+    <div class="wrap wide-wrap">
       <h1>Trois étapes, un point de décision.</h1>
-      
+      <p class="lead">L'exemple ci-dessous est AutoMaint, une ontologie d'exemple sur l'entretien automobile.</p>
     </div>
   </section>
   <section class="page-body">
-    <div class="wrap">
-      <div class="cap">
-        <div class="cap-text">
-          <p class="step-num">01</p>
-          <h2 class="h3">Dessiner ou importer</h2>
-          <p>Dessinez ou importez une ontologie OWL.</p>
+    <ol class="steps">
+      <li class="wrap wide-wrap split">
+        <div class="split-text">
+          <p class="step-num" aria-hidden="true">1</p>
+          <h2>Dessiner ou importer</h2>
+          <p>Partez d'un canevas vide, d'un fichier RDF, ou d'une structure SQL, CSV ou JSON Schema. OntoForge vérifie l'ontologie selon OWL 2 au fil de vos gestes.</p>
+          <a class="btn btn-link" href="../fr/docs/ontology-editor.html">L'éditeur d'ontologie</a>
         </div>
         <figure class="shot">
         <picture class="only-light">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/conformite-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Conformité OWL 2.">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/clair/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Éditeur graphique avec l'arbre et le graphe des classes de l'exemple AutoMaint.">
         </picture>
         <picture class="only-dark">
-          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/conformite-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/conformite.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Conformité OWL 2.">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/ontologie-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/fr/sombre/ontologie.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="Éditeur graphique avec l'arbre et le graphe des classes de l'exemple AutoMaint.">
         </picture>
       </figure>
-      </div>
-      <div class="cap">
-        <div class="cap-text">
-          <p class="step-num">02</p>
-          <h2 class="h3">Relire les constats</h2>
-          <p>Relisez ce que les 66 règles ont trouvé&nbsp;: automatique, à arbitrer, perdu.</p>
+      </li>
+      <li class="wrap wide-wrap split">
+        <div class="split-text">
+          <p class="step-num" aria-hidden="true">2</p>
+          <h2>Relire les constats</h2>
+          <p>Choisissez une cible. Les 66 règles classent chaque élément&nbsp;: automatique, à arbitrer ou perdu. Chaque constat vient avec ses options et une recommandation.</p>
+          <a class="btn btn-link" href="../fr/docs/rules.html">Les 66 règles</a>
         </div>
         <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/analyse-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage.">
+          <img src="../assets/img/app/fr/clair/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage : constats groupés par règle, le constat perdu ouvert avec ses options.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/analyse-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/analyse.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage.">
+          <img src="../assets/img/app/fr/sombre/analyse.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Écran Analyse et arbitrage : constats groupés par règle, le constat perdu ouvert avec ses options.">
         </picture>
       </figure>
-      </div>
-      <div class="cap">
-        <div class="cap-text">
-          <p class="step-num">03</p>
-          <h2 class="h3">Décider et générer</h2>
-          <p>Décidez, puis générez le code pour Curiosity ou Neo4j.</p>
+      </li>
+      <li class="wrap wide-wrap split">
+        <div class="split-text">
+          <p class="step-num" aria-hidden="true">3</p>
+          <h2>Décider et générer</h2>
+          <p>Tranchez ce qui demande une décision et écrivez pourquoi. Lisez le modèle cible, puis téléchargez le code et le rapport pour Curiosity ou Neo4j.</p>
+          <a class="btn btn-link" href="../fr/docs/exports.html">Les exports</a>
         </div>
         <figure class="shot">
         <picture class="only-light">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/clair/modele-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/clair/modele.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Modèle cible : diagramme du property graph et types de nœuds.">
+          <img src="../assets/img/app/fr/clair/modele.webp" width="1530" height="862" loading="lazy" decoding="async" alt="Modèle cible pour Curiosity : les types de nœuds avec leurs labels, leur clé, leurs propriétés et les classes dont ils viennent.">
         </picture>
         <picture class="only-dark">
           <source media="(max-width: 600px)" srcset="../assets/img/app/fr/sombre/modele-m.webp" width="720" height="1115">
-          <img src="../assets/img/app/fr/sombre/modele.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Écran Modèle cible : diagramme du property graph et types de nœuds.">
+          <img src="../assets/img/app/fr/sombre/modele.webp" width="1530" height="862" loading="lazy" decoding="async" alt="Modèle cible pour Curiosity : les types de nœuds avec leurs labels, leur clé, leurs propriétés et les classes dont ils viennent.">
         </picture>
       </figure>
-      </div>
-      <p class="center mt-l"><a class="btn btn-link" href="https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md" rel="noopener noreferrer">Lire la doc</a></p>
+      </li>
+    </ol>
+  </section>
+  <section class="alt cta">
+    <div class="wrap">
+      <h2>Vous pouvez changer d'avis.</h2>
+      <p class="lead center">Tant que vous n'avez pas décidé, la recommandation s'applique et le rapport le dit. Changez une décision ou l'ontologie, relancez l'analyse&nbsp;: le modèle et les fichiers suivent.</p>
+      <div class="actions"><a class="btn btn-primary" href="../fr/docs.html">Lire la documentation</a></div>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
-    <p>OntoForge · sans traceur ni cookie.</p>
+    <p>OntoForge. Sans traceur ni cookie.</p>
     <nav aria-label="Pied de page">
       <a href="../fr/features.html">Fonctionnalités</a>
       <a href="../fr/how-it-works.html">Comment ça marche</a>
@@ -126,12 +134,11 @@
       <a href="../fr/blog/index.html">Blog</a>
       <a href="../fr/about.html">À propos</a>
       <a href="../fr/limits.html">Limites connues</a>
-      <a href="https://github.com/XapedemakX/ontoforge" rel="noopener noreferrer">Code source consultable sur GitHub</a>
       <a href="../how-it-works.html" hreflang="en" lang="en">English</a>
     </nav>
   </div>
 </footer>
-<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Guide utilisateur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md"},{"q":"Puis-je y modéliser une ontologie&nbsp;?","a":"Oui. Dessinez-la, ou importez du RDF, du SQL, du CSV ou du JSON Schema, puis vérifiez la conformité et les formes SHACL.","label":"L'éditeur","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/utilisateur.md#5-ontologie--léditeur-graphique-ontologie-l-editeur-graphique"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une disjonction de classes, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une validation, une requête ou une matérialisation.","label":"Les 66 règles","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/regles.md"},{"q":"Comment l'essayer&nbsp;?","a":"Lancez «&nbsp;docker compose up --build&nbsp;», puis ouvrez http://localhost:8088. L'interface n'écoute que sur votre machine.","label":"Essayer en local","href":"https://github.com/XapedemakX/ontoforge#démarrer-docker"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"https://github.com/XapedemakX/ontoforge/blob/main/docs/guide/limites.md"}],"img":"../assets/krakie/"}</script>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Fermer","title":"Krakie","hello":"Bonjour, je suis Krakie. Choisissez une question.","note":"Réponses écrites à l'avance. Rien n'est envoyé.","qa":[{"q":"À quoi sert OntoForge&nbsp;?","a":"À concevoir une ontologie OWL 2 et à en faire un modèle Curiosity ou Neo4j. Ce qui se perd est signalé, et vous décidez.","label":"Comment ça marche","href":"../fr/how-it-works.html"},{"q":"Puis-je partir de données existantes&nbsp;?","a":"Oui. Importez du RDF, du SQL, du CSV ou du JSON Schema, regardez l'aperçu, puis modifiez l'ontologie sur le canevas.","label":"Premiers pas","href":"../fr/docs/getting-started.html"},{"q":"Que perd-on entre OWL et un property graph&nbsp;?","a":"Une relation transitive, par exemple, n'a pas d'équivalent natif. OntoForge la signale et propose une arête dérivée ou une requête.","label":"Les 66 règles","href":"../fr/docs/rules.html"},{"q":"Qu'est-ce que j'obtiens à la fin&nbsp;?","a":"Des fichiers C# pour Curiosity ou Cypher pour Neo4j, un schéma GraphQL, et un rapport de ce qui est transposé, compensé ou perdu.","label":"Les exports","href":"../fr/docs/exports.html"},{"q":"Le code généré est-il fiable&nbsp;?","a":"Pas vérifié de bout en bout&nbsp;: le C# n'a pas été compilé et le Cypher n'a pas été exécuté sur une base réelle.","label":"Limites connues","href":"../fr/limits.html"}],"img":"../assets/krakie/"}</script>
 <script src="../assets/site.js" defer></script>
 <script src="../assets/krakie.js" defer></script>
 </body>

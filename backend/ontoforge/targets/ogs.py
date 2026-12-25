@@ -22,7 +22,7 @@ from typing import Any, Optional
 import yaml
 
 from ontoforge.core.names import to_ascii
-from ontoforge.core.pg_model import EdgeType, NodeType, PGModel, PGProperty
+from ontoforge.core.pg_model import PGModel, PGProperty
 from ontoforge.localize.gen import T, using_lang
 from ontoforge.mapping.profiles.neo4j import PG_TO_CYPHER_TYPE
 from ontoforge.targets.neo4j import IRI_MARKER, _dep, _Model, _Names, _snake

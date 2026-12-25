@@ -63,11 +63,6 @@ class Document:
     def to_json(self) -> dict[str, Any]:
         return {"name": self.name, "pages": [{"page": p.page, "text": p.text} for p in self.pages]}
 
-    @staticmethod
-    def from_json(d: dict[str, Any]) -> "Document":
-        return Document(str(d.get("name") or "document"), [Page(int(p["page"]), str(p["text"])) for p in d.get("pages", [])])
-
-
 def _decode(data: bytes) -> str:
     for enc in ("utf-8-sig", "cp1252", "latin-1"):
         try:

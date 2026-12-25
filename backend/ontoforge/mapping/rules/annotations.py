@@ -70,7 +70,6 @@ def detect_m02(ctx: Ctx):
 
 def detect_g01(ctx: Ctx):
     """À exécuter EN DERNIER : un triplet non mappé que nulle règle n'a expliqué produit un G01."""
-    from rdflib import BNode
     from ._base import canonical, expr_text
     out = []
     # domaine / portée complexes non réductibles à des classes nommées : constat explicite (jamais silencieux)

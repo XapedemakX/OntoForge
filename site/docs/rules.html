@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 66 transposition rules | OntoForge docs</title>
+<meta name="description" content="The 66 rules OntoForge uses to turn an OWL 2 / SHACL ontology into a property graph: OWL example, Curiosity and Neo4j option, what is lost.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="The 66 transposition rules | OntoForge docs">
+<meta property="og:description" content="The 66 rules OntoForge uses to turn an OWL 2 / SHACL ontology into a property graph: OWL example, Curiosity and Neo4j option, what is lost.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/rules.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/rules.html">
+<link rel="alternate" hreflang="x-default" href="../docs/rules.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/rules.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html" aria-current="page">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html" aria-current="page">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>The 66 transposition rules</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#lire-une-fiche">Reading a rule entry</a></li><li><a href="#index">Index</a></li><li><a href="#classes-c">Classes (C)</a></li><li><a href="#identite-et-cles-k">Identity and keys (K)</a></li><li><a href="#proprietes-de-donnees-d">Data properties (D)</a></li><li><a href="#proprietes-objet-o">Object properties (O)</a></li><li><a href="#reification-r">Reification (R)</a></li><li><a href="#annotations-a">Annotations (A)</a></li><li><a href="#meta">Metadata (M)</a></li><li><a href="#general-g">General (G)</a></li><li><a href="#individus-i">Individuals (I)</a></li><li><a href="#nommage-n">Naming (N)</a></li><li><a href="#shacl-s-outillage">SHACL (S, tooling)</a></li><li><a href="#general-g-2">General (G, tooling)</a></li><li><a href="#recommandations-surchargees-par-constat">Recommendations overridden per finding</a></li><li><a href="#pieges-semantiques-couverts-oracle-mustnot">Semantic traps covered</a></li></ul></nav>
+      
+      <div class="prose">
+        <h2 id="lire-une-fiche">Reading a rule entry</h2>
+        <ul><li><strong>Severity</strong>: <code>auto</code> (trivial, applied without asking), <code>review</code> (a loss is possible, you decide), <code>lost</code> (no native equivalent: the loss is certain until you pick a compensation).</li><li><strong>Recommendation</strong>: the option applied until you decide (<code>Finding.recommended</code>).</li><li><strong>Finding identifier</strong>: <code>&lt;rule&gt;:&lt;subject IRI&gt;</code>, with a suffix for restrictions (<code>:&lt;property IRI&gt;</code>) or for an anonymous construct (<code>:&lt;sha1[:8]&gt;</code>). Grouped decision: <code>&quot;&lt;rule&gt;:*&quot;: option</code>.</li><li><strong>Displayed severity</strong>: it can differ from the one in the entry. Two rules (D14, N03) are information only (<code>info</code>). A <code>review</code> finding with no real choice becomes <code>auto</code>, with the reason: D09 (both targets); D13 and O10 (Neo4j); O09 (Neo4j, and Curiosity for &quot;at most n&quot; or a functional property, not for <code>exactly</code>). Some rules also have their own cases (K03 when the IRI is the key, D13 <code>max 1</code> alone, C07 on Curiosity when disjointness is guaranteed by construction). A <code>lost</code> finding is never reclassified by this mechanism.</li><li><strong>Open world / closed world</strong>: OWL <em>infers</em> (OWA, no UNA), the property graph <em>constrains</em> (closed world, UNA). Turning an axiom into a constraint is a <strong>strengthening</strong>, and the report says so.</li></ul>
+        <p>The class and property declarations needed for detection are included.</p>
+        <pre tabindex="0"><code>@prefix ex: &lt;http://example.org/doc#&gt; .
+@prefix owl: &lt;http://www.w3.org/2002/07/owl#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+@prefix xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+@prefix rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix skos: &lt;http://www.w3.org/2004/02/skos/core#&gt; .
+@prefix dcterms: &lt;http://purl.org/dc/terms/&gt; .
+@prefix sh: &lt;http://www.w3.org/ns/shacl#&gt; .</code></pre>
+        <p>The catalog has 72 entries: the 66 transposition rules and 6 engine tooling rules, outside the 66: S01, S02 (OWL/SHACL conflicts), G02 (invalid decision), N02, N03 (naming) and D14 (possible reference list). The engine can also emit information findings that are not in the catalog (BP03, subclass cycle; P00, perimeter).</p>
+        <h2 id="index">Index</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table class="wide"><thead><tr><th scope="col">ID</th><th scope="col">Rule</th><th scope="col">Sev.</th><th scope="col">Curiosity</th><th scope="col">Neo4j</th><th scope="col">Compensation</th></tr></thead><tbody><tr><td><a href="#c01-classe-type-de-noeud"><strong>C01</strong></a></td><td>Class → node type</td><td>auto</td><td><code>node_type</code></td><td><code>label</code></td><td>none</td></tr><tr><td><a href="#c02-heritage-simple"><strong>C02</strong></a></td><td>Single inheritance</td><td>review</td><td><code>flatten_into_leaves</code></td><td><code>multi_label</code></td><td>none</td></tr><tr><td><a href="#c03-heritage-multiple"><strong>C03</strong></a></td><td>Multiple inheritance</td><td>review</td><td><code>primary_parent_discriminator</code></td><td><code>multi_label</code></td><td>Human decision</td></tr><tr><td><a href="#c04-classe-probablement-abstraite"><strong>C04</strong></a></td><td>Probably abstract class</td><td>review</td><td><code>merge_into_leaves</code></td><td><code>secondary_label</code></td><td>Detection / classification query</td></tr><tr><td><a href="#c05-classes-nommees-equivalentes"><strong>C05</strong></a></td><td>Equivalent named classes</td><td>review</td><td><code>merge_types</code></td><td><code>merge_types</code></td><td>Documentation</td></tr><tr><td><a href="#c06-classe-definie-classification"><strong>C06</strong></a></td><td>Defined class (classification)</td><td>lost</td><td><code>materialize_at_ingest</code></td><td><code>computed_label</code></td><td>Materialization</td></tr><tr><td><a href="#c07-disjonction-de-classes"><strong>C07</strong></a></td><td>Class disjointness</td><td>lost</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#c08-classe-enumeree"><strong>C08</strong></a></td><td>Enumerated class</td><td>review</td><td><code>reference_nodes</code></td><td><code>reference_nodes</code></td><td>Validation</td></tr><tr><td><a href="#c09-expression-booleenne-anonyme"><strong>C09</strong></a></td><td>Anonymous Boolean expression</td><td>lost</td><td><code>doc_only</code></td><td><code>secondary_label</code></td><td>Documentation</td></tr><tr><td><a href="#c10-union-disjointe-partition"><strong>C10</strong></a></td><td>Disjoint union (partition)</td><td>review</td><td><code>primary_parent_discriminator</code></td><td><code>multi_label</code></td><td>Validation</td></tr><tr><td><a href="#c11-complement-de-classe"><strong>C11</strong></a></td><td>Class complement</td><td>lost</td><td><code>materialize_at_ingest</code></td><td><code>computed_label</code></td><td>Materialization</td></tr><tr><td><a href="#c12-punning-classe-individu"><strong>C12</strong></a></td><td>Class / individual punning</td><td>review</td><td><code>reference_nodes</code></td><td><code>reference_nodes</code></td><td>Documentation</td></tr><tr><td><a href="#c13-axiome-general-d-inclusion"><strong>C13</strong></a></td><td>General class inclusion axiom</td><td>lost</td><td><code>materialize_at_ingest</code></td><td><code>computed_label</code></td><td>Materialization</td></tr><tr><td><a href="#k01-identite-iri"><strong>K01</strong></a></td><td>IRI identity</td><td>auto</td><td><code>uri_key</code></td><td><code>unique_constraint</code></td><td>none</td></tr><tr><td><a href="#k02-cle-owl-haskey"><strong>K02</strong></a></td><td>OWL key (hasKey)</td><td>review</td><td><code>uri_key</code></td><td><code>node_key</code></td><td>Validation</td></tr><tr><td><a href="#k03-pas-de-cle-metier"><strong>K03</strong></a></td><td>No business key</td><td>review</td><td><code>uri_key</code></td><td><code>uri_key</code></td><td>Human decision</td></tr><tr><td><a href="#k04-individu-anonyme"><strong>K04</strong></a></td><td>Anonymous individual</td><td>review</td><td><code>generated_key</code></td><td><code>generated_key</code></td><td>Materialization</td></tr><tr><td><a href="#k05-cle-composite-avec-propriete-objet"><strong>K05</strong></a></td><td>Composite key with an object property</td><td>review</td><td><code>key_concat</code></td><td><code>materialize_key</code></td><td>Materialization</td></tr><tr><td><a href="#d01-propriete-de-donnees"><strong>D01</strong></a></td><td>Data property</td><td>auto</td><td><code>property</code></td><td><code>property</code></td><td>none</td></tr><tr><td><a href="#d02-propriete-sans-domaine"><strong>D02</strong></a></td><td>Property without a domain</td><td>review</td><td><code>attach_to_users</code></td><td><code>attach_to_users</code></td><td>Human decision</td></tr><tr><td><a href="#d03-domaine-en-union"><strong>D03</strong></a></td><td>Union domain</td><td>review</td><td><code>duplicate_per_type</code></td><td><code>duplicate_per_type</code></td><td>none</td></tr><tr><td><a href="#d04-propriete-non-fonctionnelle"><strong>D04</strong></a></td><td>Non-functional property</td><td>review</td><td><code>scalar</code></td><td><code>scalar</code></td><td>none</td></tr><tr><td><a href="#d05-type-de-donnees-avec-perte"><strong>D05</strong></a></td><td>Lossy datatype</td><td>review</td><td><code>native_type</code></td><td><code>native_type</code></td><td>Validation</td></tr><tr><td><a href="#d06-valeurs-multilingues"><strong>D06</strong></a></td><td>Multilingual values</td><td>review</td><td><code>per_language_property</code></td><td><code>per_language_property</code></td><td>none</td></tr><tr><td><a href="#d07-propriete-fonctionnelle"><strong>D07</strong></a></td><td>Functional property</td><td>auto</td><td><code>scalar</code></td><td><code>scalar</code></td><td>none</td></tr><tr><td><a href="#d08-enumeration-de-litteraux"><strong>D08</strong></a></td><td>Literal enumeration</td><td>review</td><td><code>enum_property</code></td><td><code>enum_property</code></td><td>Validation</td></tr><tr><td><a href="#d09-datatype-a-facettes"><strong>D09</strong></a></td><td>Datatype with facets</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#d10-litteral-non-type"><strong>D10</strong></a></td><td>Untyped literal</td><td>review</td><td><code>string_property</code></td><td><code>string_property</code></td><td>none</td></tr><tr><td><a href="#d11-sous-propriete-de-donnees"><strong>D11</strong></a></td><td>Data subproperty</td><td>lost</td><td><code>most_specific_type</code></td><td><code>most_specific_type</code></td><td>Materialization</td></tr><tr><td><a href="#d12-intersection-de-domaines-portees"><strong>D12</strong></a></td><td>Domain / range intersection</td><td>review</td><td><code>native_type</code></td><td><code>native_type</code></td><td>Validation</td></tr><tr><td><a href="#d13-restriction-sur-propriete-de-donnees"><strong>D13</strong></a></td><td>Restriction on a data property</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#d14-liste-de-reference-possible"><strong>D14</strong></a></td><td>Possible reference list (tooling)</td><td>info</td><td><code>report</code></td><td><code>report</code></td><td>Human decision</td></tr><tr><td><a href="#o01-propriete-objet-relation"><strong>O01</strong></a></td><td>Object property → relationship</td><td>auto</td><td><code>edge_pair</code></td><td><code>relationship</code></td><td>none</td></tr><tr><td><a href="#o02-domaine-portee-manquants"><strong>O02</strong></a></td><td>Missing domain / range</td><td>review</td><td><code>edge_pair</code></td><td><code>relationship</code></td><td>Human decision</td></tr><tr><td><a href="#o03-domaine-portee-en-union"><strong>O03</strong></a></td><td>Union domain / range</td><td>review</td><td><code>edge_pair</code></td><td><code>relationship</code></td><td>Validation</td></tr><tr><td><a href="#o04-proprietes-inverses"><strong>O04</strong></a></td><td>Inverse properties</td><td>auto</td><td><code>edge_pair</code></td><td><code>single_direction</code></td><td>none</td></tr><tr><td><a href="#o05-propriete-symetrique"><strong>O05</strong></a></td><td>Symmetric property</td><td>review</td><td><code>self_reverse</code></td><td><code>undirected_query</code></td><td>none</td></tr><tr><td><a href="#o06-propriete-transitive"><strong>O06</strong></a></td><td>Transitive property</td><td>lost</td><td><code>materialize_closure</code></td><td><code>var_length_query</code></td><td>Materialization</td></tr><tr><td><a href="#o07-sous-propriete-objet"><strong>O07</strong></a></td><td>Object subproperty</td><td>lost</td><td><code>most_specific_type</code></td><td><code>most_specific_type</code></td><td>Materialization</td></tr><tr><td><a href="#o08-chaine-de-proprietes"><strong>O08</strong></a></td><td>Property chain</td><td>lost</td><td><code>materialize_closure</code></td><td><code>path_query</code></td><td>Materialization</td></tr><tr><td><a href="#o09-cardinalite-1-d-une-relation-max-exactly-fonctionnelle"><strong>O09</strong></a></td><td>Relationship cardinality ≤ 1 (max / exactly / functional)</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o10-existence-d-une-relation"><strong>O10</strong></a></td><td>Relationship existence</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o11-restriction-universelle"><strong>O11</strong></a></td><td>Universal restriction</td><td>lost</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o12-valeur-imposee"><strong>O12</strong></a></td><td>Fixed value</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o13-caracteristiques-de-propriete"><strong>O13</strong></a></td><td>Property characteristics</td><td>lost</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o14-propriete-inverse-anonyme"><strong>O14</strong></a></td><td>Anonymous inverse property</td><td>review</td><td><code>reverse_traversal</code></td><td><code>reverse_traversal</code></td><td>Validation</td></tr><tr><td><a href="#o15-propriete-inverse-fonctionnelle"><strong>O15</strong></a></td><td>Inverse-functional property</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o16-cardinalite-qualifiee"><strong>O16</strong></a></td><td>Qualified cardinality</td><td>review</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o17-restriction-hasself"><strong>O17</strong></a></td><td>hasSelf restriction</td><td>lost</td><td><code>materialize_at_ingest</code></td><td><code>validation</code></td><td>Materialization</td></tr><tr><td><a href="#o18-super-propriete-universelle"><strong>O18</strong></a></td><td>Universal superproperty</td><td>auto</td><td><code>ignore</code></td><td><code>ignore</code></td><td>Documentation</td></tr><tr><td><a href="#o19-proprietes-equivalentes"><strong>O19</strong></a></td><td>Equivalent properties</td><td>review</td><td><code>merge_relationship_types</code></td><td><code>merge_relationship_types</code></td><td>Documentation</td></tr><tr><td><a href="#o20-proprietes-disjointes"><strong>O20</strong></a></td><td>Disjoint properties</td><td>lost</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#o21-intersection-de-domaines-portees"><strong>O21</strong></a></td><td>Domain / range intersection</td><td>review</td><td><code>intersection_domain</code></td><td><code>intersection_domain</code></td><td>Human decision</td></tr><tr><td><a href="#r01-reification-binaire"><strong>R01</strong></a></td><td>Binary reification</td><td>review</td><td><code>keep_node</code></td><td><code>dereify_relationship</code></td><td>none</td></tr><tr><td><a href="#r02-relation-n-aire"><strong>R02</strong></a></td><td>N-ary relationship</td><td>review</td><td><code>keep_node</code></td><td><code>keep_node</code></td><td>none</td></tr><tr><td><a href="#a01-annotations"><strong>A01</strong></a></td><td>Annotations</td><td>auto</td><td><code>schema_metadata</code></td><td><code>schema_metadata</code></td><td>Documentation</td></tr><tr><td><a href="#a02-annotation-d-axiome"><strong>A02</strong></a></td><td>Axiom annotation</td><td>review</td><td><code>report</code></td><td><code>report</code></td><td>Documentation</td></tr><tr><td><a href="#a03-entite-depreciee"><strong>A03</strong></a></td><td>Deprecated entity</td><td>review</td><td><code>exclude</code></td><td><code>exclude</code></td><td>none</td></tr><tr><td><a href="#m01-metadonnees-d-ontologie"><strong>M01</strong></a></td><td>Ontology metadata</td><td>auto</td><td><code>schema_metadata</code></td><td><code>schema_metadata</code></td><td>Documentation</td></tr><tr><td><a href="#m02-import-d-ontologie"><strong>M02</strong></a></td><td>Ontology import</td><td>review</td><td><code>external_reference</code></td><td><code>external_reference</code></td><td>Human decision</td></tr><tr><td><a href="#g01-construct-non-transpose"><strong>G01</strong></a></td><td>Construct not transposed</td><td>lost</td><td><code>report</code></td><td><code>report</code></td><td>Documentation</td></tr><tr><td><a href="#i01-individu"><strong>I01</strong></a></td><td>Individual</td><td>review</td><td><code>reference_nodes</code></td><td><code>reference_nodes</code></td><td>Human decision</td></tr><tr><td><a href="#i02-identite-sameas"><strong>I02</strong></a></td><td>Identity (sameAs)</td><td>lost</td><td><code>merge_nodes</code></td><td><code>merge_nodes</code></td><td>Materialization</td></tr><tr><td><a href="#i03-difference-d-individus"><strong>I03</strong></a></td><td>Individual difference</td><td>auto</td><td><code>noop_una</code></td><td><code>noop_una</code></td><td>none</td></tr><tr><td><a href="#i04-assertion-negative"><strong>I04</strong></a></td><td>Negative assertion</td><td>lost</td><td><code>validation</code></td><td><code>validation</code></td><td>Validation</td></tr><tr><td><a href="#i05-individu-multi-type"><strong>I05</strong></a></td><td>Multi-typed individual</td><td>review</td><td><code>primary_parent_discriminator</code></td><td><code>multi_label</code></td><td>Human decision</td></tr><tr><td><a href="#n01-nommage"><strong>N01</strong></a></td><td>Naming</td><td>auto</td><td><code>rename</code></td><td><code>rename</code></td><td>Renaming</td></tr><tr><td><a href="#n02-nom-tire-du-libelle"><strong>N02</strong></a></td><td>Name taken from the label (tooling)</td><td>review</td><td><code>label_name</code></td><td><code>label_name</code></td><td>Renaming</td></tr><tr><td><a href="#n03-noms-ascii-a-activer"><strong>N03</strong></a></td><td>ASCII names to turn on (tooling)</td><td>info</td><td><code>report</code></td><td><code>report</code></td><td>Documentation</td></tr><tr><td><a href="#s01-conflit-owl-shacl"><strong>S01</strong></a></td><td>OWL / SHACL conflict</td><td>review</td><td><code>shacl_wins</code></td><td><code>shacl_wins</code></td><td>Human decision</td></tr><tr><td><a href="#s02-propriete-issue-des-shapes"><strong>S02</strong></a></td><td>Property from the shapes</td><td>review</td><td><code>property</code></td><td><code>property</code></td><td>none</td></tr><tr><td><a href="#g02-decision-ignoree"><strong>G02</strong></a></td><td>Decision ignored</td><td>review</td><td><code>report</code></td><td><code>report</code></td><td>Human decision</td></tr></tbody></table></div>
+        <h2 id="classes-c">Classes (C)</h2>
+        <h3 id="c01-classe-type-de-noeud">C01 · Class → node type</h3>
+        <ul><li><strong>Construct</strong>: Named owl:Class</li><li><strong>Detection</strong>: Any declared named class.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .</code></pre>
+        <p><strong>Curiosity</strong> · <code>node_type</code>, Node type: A [Node] node type (C# class).<br>Rationale: Direct mapping.</p>
+        <p><strong>Neo4j</strong> · <code>label</code>, Label: A PascalCase label.<br>Rationale: Direct mapping.</p>
+        <p><strong>What is lost</strong>: Nothing: direct mapping.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="c02-heritage-simple">C02 · Single inheritance</h3>
+        <ul><li><strong>Construct</strong>: rdfs:subClassOf (single named parent)</li><li><strong>Detection</strong>: Class with exactly one effective named parent.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:Car   a owl:Class ; rdfs:subClassOf ex:Vehicle .
+ex:Truck a owl:Class ; rdfs:subClassOf ex:Vehicle .
+ex:veh_001 a ex:Vehicle .   # direct instance: the class is not abstract</code></pre>
+        <p><strong>Curiosity</strong> · <code>flatten_into_leaves</code>, Flatten onto the concrete root: The subclasses of the hierarchy are folded into the root's node type (properties copied) with a <code>&lt;root&gt;Kind</code> discriminator; their restrictions become validations filtered by discriminator; subtype queries become filters.<br>Rationale: Curiosity is single-type (one node = one C# class): the hierarchy is flattened and the discriminator stays filterable and usable as a facet.<br>Other options: <code>multi_label</code> (Multi-labels), <code>node_type</code> (Separate node type).</p>
+        <p><strong>Neo4j</strong> · <code>multi_label</code>, Multi-labels: Neo4j: the node carries its label and those of its ancestors (parent queries stay natural). Curiosity: no multi-type, falls back to a <code>types</code> list (multi-valued property) on the concrete type.<br>Rationale: Neo4j carries several labels per node: inheritance passes through with no loss of queryability.<br>Other options: <code>flatten_into_leaves</code> (Flatten onto the concrete root), <code>node_type</code> (Separate node type).</p>
+        <p><strong>What is lost</strong>: The <code>subClassOf</code> link can no longer be inferred. Under Curiosity (single-type) the subclass only survives as a discriminator value, and the query &quot;all Vehicles&quot; has to filter.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="c03-heritage-multiple">C03 · Multiple inheritance</h3>
+        <ul><li><strong>Construct</strong>: Multiple inheritance</li><li><strong>Detection</strong>: Class with at least two effective named parents.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Petrol   a owl:Class .
+ex:Electric a owl:Class .
+ex:Hybrid   a owl:Class ; rdfs:subClassOf ex:Petrol, ex:Electric .</code></pre>
+        <p><strong>Curiosity</strong> · <code>primary_parent_discriminator</code>, Main parent + discriminator: One main parent carries the type; the other memberships become <code>is&lt;Parent&gt;</code> booleans.<br>Rationale: Single-type: only one ancestor can define the node type (the one richest in properties).<br>Other options: <code>multi_label</code> (Multi-labels), <code>node_type</code> (Separate node type).</p>
+        <p><strong>Neo4j</strong> · <code>multi_label</code>, Multi-labels: All parents become labels (Neo4j); Curiosity: a list of types.<br>Rationale: No limit on the number of labels.<br>Other options: <code>primary_parent_discriminator</code> (Main parent + discriminator), <code>node_type</code> (Separate node type).</p>
+        <p><strong>What is lost</strong>: Curiosity: membership of the secondary parents becomes an <code>is&lt;Parent&gt;</code> boolean (or a list), and the membership inference disappears.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="c04-classe-probablement-abstraite">C04 · Probably abstract class</h3>
+        <ul><li><strong>Construct</strong>: Probably abstract class</li><li><strong>Detection</strong>: OWA heuristic: class with subclasses, no direct instance, no key, involved in at most one object property, outside a disjointUnion (C10).</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:Car   a owl:Class ; rdfs:subClassOf ex:Vehicle .
+ex:Truck a owl:Class ; rdfs:subClassOf ex:Vehicle .
+# no direct instance of ex:Vehicle, no key</code></pre>
+        <p><strong>Curiosity</strong> · <code>merge_into_leaves</code>, Merge into the leaves: No node type: its properties and relations are copied into each concrete subtype.<br>Rationale: Under OWA, the absence of a direct instance cannot be proven: this is a heuristic to confirm.<br>Other options: <code>node_type</code> (Keep a node type).</p>
+        <p><strong>Neo4j</strong> · <code>secondary_label</code>, Secondary label only: Abstract type: the label is carried by the subclasses' nodes, never alone.<br>Rationale: Under OWA, the absence of a direct instance cannot be proven: this is a heuristic to confirm.<br>Other options: <code>merge_into_leaves</code> (Merge into the leaves), <code>node_type</code> (Keep a node type).</p>
+        <p><strong>What is lost</strong>: The &quot;abstract&quot; heuristic is a hypothesis (open world: the absence of a direct instance cannot be proven). If it is wrong, instances of the parent class lose their type.</p>
+        <p><strong>Compensation</strong>: Detection / classification query</p>
+        <h3 id="c05-classes-nommees-equivalentes">C05 · Equivalent named classes</h3>
+        <ul><li><strong>Construct</strong>: owl:equivalentClass between named classes</li><li><strong>Detection</strong>: equivalentClass whose argument is named.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Car a owl:Class . ex:Automobile a owl:Class .
+ex:Car owl:equivalentClass ex:Automobile .</code></pre>
+        <p><strong>Curiosity</strong> · <code>merge_types</code>, Merge (canonical name + alias): A single type; the other IRI becomes a documented alias (same extension: no loss).<br>Rationale: EquivalentClasses(A B) with named A and B: identical extensions, merging loses nothing.<br>Other options: <code>node_type</code> (Two separate types).</p>
+        <p><strong>Neo4j</strong> · <code>merge_types</code>, Merge (canonical name + alias): A single type; the other IRI becomes a documented alias (same extension: no loss).<br>Rationale: EquivalentClasses(A B) with named A and B: identical extensions, merging loses nothing.<br>Other options: <code>node_type</code> (Two separate types).</p>
+        <p><strong>What is lost</strong>: Nothing on the data if the classes are merged (same extensions). The alias IRI only survives in the documentation.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="c06-classe-definie-classification">C06 · Defined class (classification)</h3>
+        <ul><li><strong>Construct</strong>: Defined class (anonymous equivalentClass: restriction / intersection)</li><li><strong>Detection</strong>: Named class with a necessary and sufficient definition.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:OverdueVehicle a owl:Class . ex:Vehicle a owl:Class . ex:Defect a owl:Class .
+ex:OverdueVehicle owl:equivalentClass [ owl:intersectionOf ( ex:Vehicle
+    [ a owl:Restriction ; owl:onProperty ex:hasDefect ; owl:someValuesFrom ex:Defect ] ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_at_ingest</code>, Materialize at ingestion: An <code>is&lt;Class&gt;</code> boolean computed by the connector.<br>Rationale: No reasoner on the LPG side: defined membership must be computed and stored, or lost.<br>Other options: <code>computed_label</code> (Computed label), <code>doc_only</code> (Document only).</p>
+        <p><strong>Neo4j</strong> · <code>computed_label</code>, Computed label: A classification job (query) replayed after each ingestion.<br>Rationale: No reasoner on the LPG side: defined membership must be computed and stored, or lost.<br>Other options: <code>materialize_at_ingest</code> (Materialize at ingestion), <code>doc_only</code> (Document only).</p>
+        <p><strong>What is lost</strong>: The necessary and sufficient definition is no longer evaluated. Without a reasoner, membership has to be computed (a boolean at ingestion or a classification query).</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="c07-disjonction-de-classes">C07 · Class disjointness</h3>
+        <ul><li><strong>Construct</strong>: owl:disjointWith / owl:AllDisjointClasses</li><li><strong>Detection</strong>: Class declaring disjointness axioms.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Customer a owl:Class . ex:Garage a owl:Class .
+ex:Customer owl:disjointWith ex:Garage .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: Single-type: disjointness is guaranteed between distinct types; validate if classes are merged.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No native constraint: a detection query for a node carrying both labels.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: No database rejects a node carrying both types. Disjointness becomes an application-level check (or a detection query).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="c08-classe-enumeree">C08 · Enumerated class</h3>
+        <ul><li><strong>Construct</strong>: owl:oneOf (enumerated class)</li><li><strong>Detection</strong>: Class defined as an enumeration of individuals.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:FuelType a owl:Class .
+ex:FuelType owl:equivalentClass [ a owl:Class ; owl:oneOf ( ex:Petrol ex:Diesel ) ] .
+ex:Petrol a ex:FuelType . ex:Diesel a ex:FuelType .</code></pre>
+        <p><strong>Curiosity</strong> · <code>reference_nodes</code>, Reference nodes: One type, one node per value, linked by a relationship: linked facets, renaming without denormalization.<br>Rationale: The values carry multilingual labels: reference nodes preserve them.<br>Other options: <code>enum_property</code> (Enumerated property).</p>
+        <p><strong>Neo4j</strong> · <code>reference_nodes</code>, Reference nodes: One type, one node per value, linked by a relationship: linked facets, renaming without denormalization.<br>Rationale: The values carry multilingual labels: reference nodes preserve them.<br>Other options: <code>enum_property</code> (Enumerated property).</p>
+        <p><strong>What is lost</strong>: The closed nature of the enumeration (&quot;nothing but these values&quot;) is only enforced by a validation.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="c09-expression-booleenne-anonyme">C09 · Anonymous Boolean expression</h3>
+        <ul><li><strong>Construct</strong>: Anonymous owl:unionOf / owl:intersectionOf</li><li><strong>Detection</strong>: Anonymous union/intersection in an equivalence or superclass position (outside the C06 definitions).</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Owner a owl:Class . ex:Person a owl:Class . ex:Company a owl:Class .
+ex:Owner owl:equivalentClass [ owl:unionOf ( ex:Person ex:Company ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>doc_only</code>, Document only: Nothing is generated: the semantics are lost for the data and recorded in the report.<br>Rationale: There is no anonymous type in an LPG; the set semantics are lost unless a grouping label is used.</p>
+        <p><strong>Neo4j</strong> · <code>secondary_label</code>, Computed label on the members: The union's name becomes a label carried by the member classes' nodes.<br>Rationale: There is no anonymous type in an LPG; the set semantics are lost unless a grouping label is used.<br>Other options: <code>doc_only</code> (Document only).</p>
+        <p><strong>What is lost</strong>: The set semantics of the union have no equivalent. Owner is only &quot;Person or Company&quot; in the report (or through a grouping label in Neo4j).</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="c10-union-disjointe-partition">C10 · Disjoint union (partition)</h3>
+        <ul><li><strong>Construct</strong>: owl:disjointUnionOf</li><li><strong>Detection</strong>: Class partitioned into disjoint subclasses.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Operation a owl:Class . ex:Inspection a owl:Class . ex:Repair a owl:Class .
+ex:Operation owl:disjointUnionOf ( ex:Inspection ex:Repair ) .</code></pre>
+        <p><strong>Curiosity</strong> · <code>primary_parent_discriminator</code>, Parent type + mandatory discriminator: A parent node type + a mandatory <code>&lt;parent&gt;Kind</code> enum (exactly one value).<br>Rationale: The partition becomes a completeness and exclusivity constraint, to be validated.<br>Other options: <code>multi_label</code> (Parent + child labels), <code>validation</code> (Application-level validation).</p>
+        <p><strong>Neo4j</strong> · <code>multi_label</code>, Parent + child labels: Parent and child labels + an &quot;exactly one child label&quot; validation.<br>Rationale: The partition becomes a completeness and exclusivity constraint, to be validated.<br>Other options: <code>primary_parent_discriminator</code> (Parent type + mandatory discriminator), <code>validation</code> (Application-level validation).</p>
+        <p><strong>What is lost</strong>: Completeness and exclusivity become checks (&quot;exactly one value of <code>operationKind</code>&quot;). The database blocks nothing.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="c11-complement-de-classe">C11 · Class complement</h3>
+        <ul><li><strong>Construct</strong>: owl:complementOf</li><li><strong>Detection</strong>: Complement in a definition or a superclass.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:NonElectric a owl:Class . ex:Electric a owl:Class .
+ex:NonElectric owl:equivalentClass [ a owl:Class ; owl:complementOf ex:Electric ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_at_ingest</code>, Materialize at ingestion: A boolean computed by the connector.<br>Rationale: The OWL complement (open world) becomes default negation (closed world): over-classification is possible.<br>Other options: <code>computed_label</code> (Label computed by query (NOT)), <code>doc_only</code> (Document only).</p>
+        <p><strong>Neo4j</strong> · <code>computed_label</code>, Label computed by query (NOT): Classification by the absence of a label/property: closed world, to be replayed.<br>Rationale: The OWL complement (open world) becomes default negation (closed world): over-classification is possible.<br>Other options: <code>materialize_at_ingest</code> (Materialize at ingestion), <code>doc_only</code> (Document only).</p>
+        <p><strong>What is lost</strong>: The OWL complement (open world) becomes default negation (closed world), so over-classification is possible: a vehicle not yet typed would be &quot;NonElectric&quot;.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="c12-punning-classe-individu">C12 · Class / individual punning</h3>
+        <ul><li><strong>Construct</strong>: Class / individual punning (SS §5.9)</li><li><strong>Detection</strong>: Same IRI declared as both a class and an individual.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:PartKind a owl:Class .
+ex:TimingBelt a owl:Class, ex:PartKind .   # same IRI: class AND individual</code></pre>
+        <p><strong>Curiosity</strong> · <code>reference_nodes</code>, Type + reference node, distinct names: The node type (class) and the reference node (individual) coexist under distinct names.<br>Rationale: Legal metamodeling in OWL 2 DL; in an LPG, two distinct elements.<br>Other options: <code>ignore</code> (Ignore the individual).</p>
+        <p><strong>Neo4j</strong> · <code>reference_nodes</code>, Type + reference node, distinct names: The node type (class) and the reference node (individual) coexist under distinct names.<br>Rationale: Legal metamodeling in OWL 2 DL; in an LPG, two distinct elements.<br>Other options: <code>ignore</code> (Ignore the individual).</p>
+        <p><strong>What is lost</strong>: Punning does not exist in an LPG. The class and the individual become two distinct elements, and the identity link is only documented.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="c13-axiome-general-d-inclusion">C13 · General class inclusion axiom</h3>
+        <ul><li><strong>Construct</strong>: General class inclusion axiom (GCI)</li><li><strong>Detection</strong>: rdfs:subClassOf with an anonymous subject.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Dpf a owl:Class . ex:RequiresDPFCheck a owl:Class .
+[ a owl:Restriction ; owl:onProperty ex:hasDpf ; owl:someValuesFrom ex:Dpf ]
+    rdfs:subClassOf ex:RequiresDPFCheck .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_at_ingest</code>, Materialize at ingestion: A boolean computed by the connector.<br>Rationale: An inference rule with no LPG equivalent.<br>Other options: <code>computed_label</code> (Classification job), <code>doc_only</code> (Document only).</p>
+        <p><strong>Neo4j</strong> · <code>computed_label</code>, Classification job: A query that sets the concluded label.<br>Rationale: An inference rule with no LPG equivalent.<br>Other options: <code>materialize_at_ingest</code> (Materialize at ingestion), <code>doc_only</code> (Document only).</p>
+        <p><strong>What is lost</strong>: An inference rule (GCI) with no equivalent. The conclusion is only asserted if you compute it (a boolean at ingestion or a query).</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h2 id="identite-et-cles-k">Identity and keys (K)</h2>
+        <h3 id="k01-identite-iri">K01 · IRI identity</h3>
+        <ul><li><strong>Construct</strong>: IRI identity of a named individual</li><li><strong>Detection</strong>: Named individual (IRI).</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:veh_001 a ex:Vehicle .</code></pre>
+        <p><strong>Curiosity</strong> · <code>uri_key</code>, Key = uri: [Key] string = IRI (Curiosity).<br>Rationale: The IRI is unique, stable and non-empty.</p>
+        <p><strong>Neo4j</strong> · <code>unique_constraint</code>, uri property + UNIQUE: RDF identity kept, idempotent MERGE.<br>Rationale: The IRI is unique, stable and non-empty.</p>
+        <p><strong>What is lost</strong>: Nothing: the IRI becomes the key (<code>Uri</code> / <code>uri</code>).</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="k02-cle-owl-haskey">K02 · OWL key (hasKey)</h3>
+        <ul><li><strong>Construct</strong>: owl:hasKey on data properties</li><li><strong>Detection</strong>: HasKey axiom over data properties only.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:vin a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .
+ex:Vehicle owl:hasKey ( ex:vin ) .</code></pre>
+        <p><strong>Curiosity</strong> · <code>uri_key</code>, Key = uri, uniqueness validated: The key stays the IRI; uniqueness of the hasKey values becomes an application-level validation.<br>Rationale: The Curiosity [Key] must be non-empty on every node: putting the key on a property the ontology does not make mandatory is a strengthening; uri stays safe and the business key is validated.<br>Other options: <code>node_key</code> (Key = hasKey properties), <code>key_concat</code> (Concatenation).</p>
+        <p><strong>Neo4j</strong> · <code>node_key</code>, Key = hasKey properties: Neo4j: NODE KEY (existence + uniqueness, Enterprise; UNIQUE in Community). Curiosity: [Key] = the property. STRENGTHENING: hasKey enforces neither existence nor uniqueness.<br>Rationale: hasKey (SS §9.5) infers sameAs between named individuals with the same values; NODE KEY adds mandatory existence: a strengthening to be validated.<br>Other options: <code>unique_constraint</code> (UNIQUE only), <code>uri_key</code> (Key = uri, uniqueness validated).</p>
+        <p><strong>What is lost</strong>: In OWL, <code>hasKey</code> imposes neither existence nor uniqueness, while the LPG key (NODE KEY / <code>[Key]</code>) imposes both. This is a strengthening, hence the cautious recommendation for Curiosity (key = IRI, uniqueness of <code>vin</code> validated).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="k03-pas-de-cle-metier">K03 · No business key</h3>
+        <ul><li><strong>Construct</strong>: Class without a business key</li><li><strong>Detection</strong>: Concrete class with no hasKey (and no ancestor with a key).</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:MileageReading a owl:Class .   # no business key</code></pre>
+        <p><strong>Curiosity</strong> · <code>uri_key</code>, Key = uri: Technical identifier (IRI).<br>Rationale: uri if the instances have an IRI; generated key if they are anonymous (blank nodes).<br>Other options: <code>generated_key</code> (Generated key), <code>property</code> (Choose a business property).</p>
+        <p><strong>Neo4j</strong> · <code>uri_key</code>, Key = uri: Technical identifier (IRI).<br>Rationale: uri if the instances have an IRI; generated key if they are anonymous (blank nodes).<br>Other options: <code>generated_key</code> (Generated key), <code>property</code> (Choose a business property).</p>
+        <p><strong>What is lost</strong>: No business key: identity is technical (IRI) or generated, and there is no deduplication by values.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="k04-individu-anonyme">K04 · Anonymous individual</h3>
+        <ul><li><strong>Construct</strong>: Anonymous individual (blank node, SS §5.6.2)</li><li><strong>Detection</strong>: Typed blank node as an object value.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:MileageReading a owl:Class .
+ex:veh_001 a ex:Vehicle ;
+    ex:hasReading [ a ex:MileageReading ; ex:km 42000 ] .   # blank node
+ex:hasReading a owl:ObjectProperty . ex:km a owl:DatatypeProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>generated_key</code>, Generated key: hash(owner + property + values) or skolem IRI.<br>Rationale: A blank node has no IRI: no key can be derived (not K01).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>generated_key</code>, Generated key: hash(owner + property + values) or skolem IRI.<br>Rationale: A blank node has no IRI: no key can be derived (not K01).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: A blank node has no IRI. The key is derived (hash or skolem IRI) and changes when the values change.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="k05-cle-composite-avec-propriete-objet">K05 · Composite key with an object property</h3>
+        <ul><li><strong>Construct</strong>: owl:hasKey including an object property</li><li><strong>Detection</strong>: HasKey axiom over at least one object property.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:PartReference a owl:Class . ex:Part a owl:Class .
+ex:partOf a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:PartReference ; rdfs:range ex:Part .
+ex:refCode a owl:DatatypeProperty ; rdfs:domain ex:PartReference ; rdfs:range xsd:string .
+ex:PartReference owl:hasKey ( ex:partOf ex:refCode ) .</code></pre>
+        <p><strong>Curiosity</strong> · <code>key_concat</code>, Concatenation with the target's key: Key = value | key of the target node.<br>Rationale: An LPG key only carries properties of the node itself.<br>Other options: <code>uri_key</code> (Key = uri).</p>
+        <p><strong>Neo4j</strong> · <code>materialize_key</code>, Copy the target's key + NODE KEY: A <code>&lt;target&gt;Key</code> property copied at ingestion, then a composite NODE KEY.<br>Rationale: An LPG key only carries properties of the node itself.<br>Other options: <code>uri_key</code> (Key = uri).</p>
+        <p><strong>What is lost</strong>: An LPG key only carries properties of the node itself. The &quot;relationship&quot; part of the key is copied (concatenation / <code>&lt;target&gt;Key</code> property) and has to be kept up to date.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h2 id="proprietes-de-donnees-d">Data properties (D)</h2>
+        <h3 id="d01-propriete-de-donnees">D01 · Data property</h3>
+        <ul><li><strong>Construct</strong>: Data property with a single named domain</li><li><strong>Detection</strong>: A single named rdfs:domain.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:vin a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain ex:Vehicle ; rdfs:range xsd:string .</code></pre>
+        <p><strong>Curiosity</strong> · <code>property</code>, Property: A typed property on the node.<br>Rationale: Direct mapping (the RDFS domain infers; here it becomes a schema contract, closed world).</p>
+        <p><strong>Neo4j</strong> · <code>property</code>, Property: A typed property on the node.<br>Rationale: Direct mapping (the RDFS domain infers; here it becomes a schema contract, closed world).</p>
+        <p><strong>What is lost</strong>: The RDFS domain infers the type. It becomes a schema contract (closed world).</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d02-propriete-sans-domaine">D02 · Property without a domain</h3>
+        <ul><li><strong>Construct</strong>: Data property without a domain</li><li><strong>Detection</strong>: No rdfs:domain.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:mileageKm a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:range xsd:integer .   # no domain</code></pre>
+        <p><strong>Curiosity</strong> · <code>attach_to_users</code>, Attach to its users: Placed on the types that use it (restrictions, shapes, assertions); not placed if it is only used through its subproperties.<br>Rationale: An LPG property belongs to a node type.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>attach_to_users</code>, Attach to its users: Placed on the types that use it (restrictions, shapes, assertions); not placed if it is only used through its subproperties.<br>Rationale: An LPG property belongs to a node type.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: An LPG property belongs to a node type. Without a domain, the attachment comes from usage (restrictions, shapes), and a property with no usage is not placed.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="d03-domaine-en-union">D03 · Union domain</h3>
+        <ul><li><strong>Construct</strong>: Domain = owl:unionOf (explicit union)</li><li><strong>Detection</strong>: rdfs:domain [owl:unionOf (…)].</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Customer a owl:Class . ex:Garage a owl:Class .
+ex:phoneNumber a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( ex:Customer ex:Garage ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>duplicate_per_type</code>, Duplicate on each type: The same name on each member of the union.<br>Rationale: Only an explicit union allows duplication (≠ several rdfs:domain, D12).</p>
+        <p><strong>Neo4j</strong> · <code>duplicate_per_type</code>, Duplicate on each type: The same name on each member of the union.<br>Rationale: Only an explicit union allows duplication (≠ several rdfs:domain, D12).</p>
+        <p><strong>What is lost</strong>: The property is duplicated on each member. That it is &quot;the same property&quot; is only documented.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d04-propriete-non-fonctionnelle">D04 · Non-functional property</h3>
+        <ul><li><strong>Construct</strong>: Non-functional data property</li><li><strong>Detection</strong>: No FunctionalProperty, no max/exactly 1, no sh:maxCount 1.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:tag a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .   # non-functional</code></pre>
+        <p><strong>Curiosity</strong> · <code>scalar</code>, Scalar: A single value; multiple values are lost at ingestion.<br>Rationale: OWA: the absence of FunctionalProperty does not prove multi-valuedness: a list if several values are observed, a scalar otherwise.<br>Other options: <code>list_property</code> (List), <code>reference_nodes</code> (Reference nodes, see D08).</p>
+        <p><strong>Neo4j</strong> · <code>scalar</code>, Scalar: A single value; multiple values are lost at ingestion.<br>Rationale: OWA: the absence of FunctionalProperty does not prove multi-valuedness: a list if several values are observed, a scalar otherwise.<br>Other options: <code>list_property</code> (List), <code>reference_nodes</code> (Reference nodes, see D08).</p>
+        <p><strong>What is lost</strong>: A choice between a list (no loss) and a scalar (multiple values lost at ingestion). Under OWA, the absence of <code>Functional</code> does not prove multi-valuedness.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d05-type-de-donnees-avec-perte">D05 · Lossy datatype</h3>
+        <ul><li><strong>Construct</strong>: Lossy xsd datatype</li><li><strong>Detection</strong>: decimal, hexBinary/base64Binary, dateTimeStamp, owl:real/rational, types outside the OWL 2 datatype map (gYear, date, duration…; also W01).</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Part a owl:Class .
+ex:price a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:decimal .
+ex:modelYear a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Part ; rdfs:range xsd:gYear .</code></pre>
+        <p><strong>Curiosity</strong> · <code>native_type</code>, Closest native type: decimal → float (precision), dateTimeStamp → timezone-aware datetime, gYear → integer…<br>Rationale: No native decimal or binary in an LPG.<br>Other options: <code>string_lexical</code> (Lexical form as text).</p>
+        <p><strong>Neo4j</strong> · <code>native_type</code>, Closest native type: decimal → float (precision), dateTimeStamp → timezone-aware datetime, gYear → integer…<br>Rationale: No native decimal or binary in an LPG.<br>Other options: <code>string_lexical</code> (Lexical form as text).</p>
+        <p><strong>What is lost</strong>: <strong>Neo4j</strong>: no native exact decimal. <code>xsd:decimal</code> becomes a float (precision lost, D05 finding kept) or a string (exact but not numerically comparable). <strong>Curiosity</strong>:, <code>xsd:decimal</code> becomes the C# <code>decimal</code> type without loss (28-29 significant digits) and no D05 finding is raised for this type. The catalog entry above predates this change and describes the float fallback.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="d06-valeurs-multilingues">D06 · Multilingual values</h3>
+        <ul><li><strong>Construct</strong>: Multilingual values (rdf:PlainLiteral, @lang)</li><li><strong>Detection</strong>: Range rdf:PlainLiteral / rdf:langString (non-conformant, W01), language-tagged literals observed, or <code>sh:languageIn</code> / <code>sh:uniqueLang</code> on a property shape of the predicate.</li><li><strong>Severity</strong>: review (to decide)</li><li><strong>Languages</strong>: when shapes declare <code>sh:languageIn</code>, one property per declared language range. Ranges follow SPARQL <code>langMatches</code>: <code>en</code> covers <code>en-GB</code> (<code>en-GB</code> values go to the <code>en</code> property), case is ignored, a range covered by another is dropped, <code>*</code> means &quot;any language&quot; (observed languages are kept). Without a declaration: languages observed in the data, otherwise <code>fr</code> and <code>en</code>, with a note in the finding asking to declare <code>sh:languageIn</code>. <code>sh:uniqueLang true</code> (property shapes only; on a node shape the import reports it as not modelled): at most one value per language, so per-language properties are scalar. <code>sh:uniqueLang</code> is kept only if every shape of the predicate carries it, otherwise a note says so. Several <code>sh:languageIn</code>: union kept (one property per language for every carrier); shapes apply in conjunction, strict validity would be the intersection, and the note says so. The import reports a <code>sh:languageIn</code> member that is not an <code>xsd:string</code> literal (ill-formed shape). A property without languages (<code>xsd:string</code>, no language-tagged literal, no shape) never gets per-language properties.</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Operation a owl:Class .
+ex:description a owl:DatatypeProperty ; rdfs:domain ex:Operation ; rdfs:range rdf:PlainLiteral .</code></pre>
+        <p><strong>Curiosity</strong> · <code>per_language_property</code>, One property per language: label_fr, label_en; languages outside the list are lost.<br>Rationale: No language-tagged literal in an LPG.<br>Other options: <code>string_property</code> (Text without a language).</p>
+        <p><strong>Neo4j</strong> · <code>per_language_property</code>, One property per language: label_fr, label_en; languages outside the list are lost.<br>Rationale: No language-tagged literal in an LPG.<br>Other options: <code>string_property</code> (Text without a language).</p>
+        <p><strong>What is lost</strong>: The language tag (<code>@fr</code>) is lost, or split into one property per language (<code>description_fr</code>). Languages outside the list are lost.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d07-propriete-fonctionnelle">D07 · Functional property</h3>
+        <ul><li><strong>Construct</strong>: owl:FunctionalProperty (data)</li><li><strong>Detection</strong>: Functional data property.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:vin a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:string .</code></pre>
+        <p><strong>Curiosity</strong> · <code>scalar</code>, Scalar: Single value (+ a type constraint if editing allows it).<br>Rationale: Direct mapping.</p>
+        <p><strong>Neo4j</strong> · <code>scalar</code>, Scalar: Single value (+ a type constraint if editing allows it).<br>Rationale: Direct mapping.</p>
+        <p><strong>What is lost</strong>: Nothing: single value.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d08-enumeration-de-litteraux">D08 · Literal enumeration</h3>
+        <ul><li><strong>Construct</strong>: DataOneOf (literal enumeration)</li><li><strong>Detection</strong>: Range owl:oneOf of literals, or sh:in of literals alone.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class .
+ex:emissionStandard a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( &quot;Euro5&quot; &quot;Euro6&quot; ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>enum_property</code>, Enumerated property + validation: Text + value check (no native enumeration constraint).<br>Rationale: A small frozen set of literals.<br>Other options: <code>reference_nodes</code> (Reference nodes).</p>
+        <p><strong>Neo4j</strong> · <code>enum_property</code>, Enumerated property + validation: Text + value check (no native enumeration constraint).<br>Rationale: A small frozen set of literals.<br>Other options: <code>reference_nodes</code> (Reference nodes).</p>
+        <p><strong>What is lost</strong>: No native enumeration constraint. Values are checked by validation or become reference nodes.</p>
+        <p><strong>Reference nodes</strong>: the <code>reference_nodes</code> option (D08, and D04 for open values) is never recommended; you choose it on the finding. The property leaves the carrier type and becomes a relationship to a reference type whose key is the lexical value (text):</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col"></th><th scope="col">Curiosity</th><th scope="col">Neo4j</th></tr></thead><tbody><tr><td>Reference type (<code>hasStatus</code> → base <code>Status</code>; <code>has</code> removed)</td><td>class <code>[Node] Status</code>, <code>[Key] Value</code></td><td>label <code>:Status</code>, unique <code>value</code></td></tr><tr><td>Name already taken (class with the same name)</td><td><code>StatusValue</code>, then a number</td><td>same</td></tr><tr><td>Relationship</td><td>pair <code>HasStatus</code> / <code>StatusOf</code></td><td><code>HAS_STATUS</code></td></tr><tr><td>Closed list</td><td><code>Connector.cs</code> loads the values before <code>data/Status.json</code></td><td><code>ingest.cypher</code>: <code>UNWIND [...] AS v MERGE (n:Status {value: v})</code>; relationship through <code>MATCH</code>: a value outside the list creates no relationship, without error</td></tr><tr><td>Open list (D04)</td><td>data contract: <code>data/Tag.json</code> (one row per distinct value) <strong>and</strong> <code>data/links/HasTag__&lt;Carrier&gt;__Tag.json</code>; a link to a value missing from the values file only gives a <code>Warning</code> (unknown endpoint)</td><td>relationship through <code>MERGE</code> of the reference node: the value is created at ingestion</td></tr><tr><td>Functional property</td><td>degree check after <code>Link</code> (at most one <code>HasStatus</code>)</td><td>query <code>COUNT { (n)-[:HAS_STATUS]-&gt;() } &gt; 1</code> in <code>validation.cypher</code></td></tr><tr><td>Check</td><td><code>enum</code> validation on <code>Status.Value</code></td><td>check query on <code>Status.value</code></td></tr></tbody></table></div>
+        <p>Names follow the profiles and the ASCII transliteration (<code>hasÉtat</code> → <code>Etat</code>). The reference type has no <code>uri</code> property (a literal value has no IRI). A functional property (or <code>max 1</code>) gives a relationship with cardinality <code>0..1</code>. When to prefer nodes: a Curiosity linked facet, multilingual labels, a hierarchy or attributes on the value, a list shared between types; otherwise <code>enum_property</code> is enough (a text property already gives a property facet). Curiosity related facet: configured in the workspace, not in C# (Manage → Search → Facets → Related Facets, enable the reference type; the generated README says so); only an administration API outside the interface remains TO VERIFY. The key is always text (lexical form): an <code>owl:oneOf</code> of integers gives values <code>&quot;1&quot;</code>, relationship rows must carry the value as text, and the numeric facet or numeric sorting are lost.</p>
+        <p><strong><code>sh:in</code> alone</strong>: without <code>owl:oneOf</code>, a <code>sh:in</code> list of literals also opens finding D08 (recommendation <code>enum_property</code> unchanged; the check then stays the SHACL shape's, with no duplicate). With <code>reference_nodes</code>, the closed list is the union of the <code>sh:in</code> of every shape of the predicate, deduplicated and sorted (code point order, independent of the order of the shapes). A value's language tag and datatype are ignored (the key keeps the lexical form) and reported in the finding; an IRI is excluded and reported. <code>owl:oneOf</code> keeps priority and its declared order; a differing <code>sh:in</code> stays checked on the value of the reference type. The two are not equivalent: <code>owl:oneOf</code> is a range axiom (another value makes the ontology inconsistent), <code>sh:in</code> a validation check (exact equality of RDF terms).</p>
+        <p><strong>Restrictions and shapes carried over to the relationship</strong>: D13 restrictions <code>some</code>, <code>min n</code>, <code>max n</code>, <code>exactly n</code> and a shape's <code>sh:minCount</code> / <code>sh:maxCount</code> move to the <code>Has&lt;Base&gt;</code> / <code>HAS_&lt;BASE&gt;</code> relationship: relationship cardinality tightened (<code>some</code> on a functional property gives <code>1</code>), degree check in <code>Connector.cs</code> after <code>Link</code>, counting query in <code>validation.cypher</code>. <code>sh:pattern</code> moves to the value of the reference type. Not carried over, and reported by a &quot;not carried over, to arbitrate&quot; validation (<code>NotChecked</code> warning at run time on Curiosity, pattern to complete on Neo4j), never silently: <code>value</code> (hasValue), <code>only</code> or a cardinality qualified by another datatype than the property's, numeric bounds and <code>sh:lessThan</code> (the key is text), a restriction of a subclass flattened into the root type (the degree check does not filter on the discriminator). Neo4j: a restriction of a subtype that also carries the parent label is checked on the subtype's label.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="d09-datatype-a-facettes">D09 · Datatype with facets</h3>
+        <ul><li><strong>Construct</strong>: Defined datatype / facets</li><li><strong>Detection</strong>: rdfs:Datatype defined by owl:withRestrictions (min/max, pattern, length).</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:VehicleModel a owl:Class .
+ex:ModelYear a rdfs:Datatype ;
+    owl:equivalentClass [ a rdfs:Datatype ; owl:onDatatype xsd:integer ;
+        owl:withRestrictions ( [ xsd:minInclusive &quot;1950&quot;^^xsd:integer ] [ xsd:maxInclusive &quot;2100&quot;^^xsd:integer ] ) ] .
+ex:modelYear a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:VehicleModel ; rdfs:range ex:ModelYear .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Base type + validation: The native base type is used; bounds and patterns become validations.<br>Rationale: No native facet in an LPG.<br>Other options: <code>native_type</code> (Base type only).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Base type + validation: The native base type is used; bounds and patterns become validations.<br>Rationale: No native facet in an LPG.<br>Other options: <code>native_type</code> (Base type only).</p>
+        <p><strong>What is lost</strong>: Bounds and patterns have no native equivalent. They become validations (or are lost with <code>native_type</code>).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="d10-litteral-non-type">D10 · Untyped literal</h3>
+        <ul><li><strong>Construct</strong>: Range rdfs:Literal or missing</li><li><strong>Detection</strong>: Unconstrained range.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Part a owl:Class .
+ex:legacyCode a owl:DatatypeProperty ; rdfs:domain ex:Part ; rdfs:range rdfs:Literal .</code></pre>
+        <p><strong>Curiosity</strong> · <code>string_property</code>, Text: Original typing lost.<br>Rationale: Unknown type: text by default.</p>
+        <p><strong>Neo4j</strong> · <code>string_property</code>, Text: Original typing lost.<br>Rationale: Unknown type: text by default.</p>
+        <p><strong>What is lost</strong>: The original type does not exist: text by default.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="d11-sous-propriete-de-donnees">D11 · Data subproperty</h3>
+        <ul><li><strong>Construct</strong>: rdfs:subPropertyOf between data properties</li><li><strong>Detection</strong>: Data subproperty.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:MileageReading a owl:Class .
+ex:mileageKm a owl:DatatypeProperty ; rdfs:domain ex:Vehicle ; rdfs:range xsd:integer .
+ex:readingMileageKm a owl:DatatypeProperty ; rdfs:subPropertyOf ex:mileageKm ;
+    rdfs:domain ex:MileageReading ; rdfs:range xsd:integer .</code></pre>
+        <p><strong>Curiosity</strong> · <code>most_specific_type</code>, Most specific property: The superproperty is not stored: a query on the parent must list the subproperties.<br>Rationale: No property hierarchy in an LPG.<br>Other options: <code>materialize_closure</code> (Duplicate into the superproperty).</p>
+        <p><strong>Neo4j</strong> · <code>most_specific_type</code>, Most specific property: The superproperty is not stored: a query on the parent must list the subproperties.<br>Rationale: No property hierarchy in an LPG.<br>Other options: <code>materialize_closure</code> (Duplicate into the superproperty).</p>
+        <p><strong>What is lost</strong>: The property hierarchy disappears. Querying the superproperty means listing the subproperties (or writing twice).</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="d12-intersection-de-domaines-portees">D12 · Domain / range intersection</h3>
+        <ul><li><strong>Construct</strong>: Several rdfs:domain / rdfs:range (data) = intersection</li><li><strong>Detection</strong>: At least two named domains or two ranges.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Warranty a owl:Class . ex:Contract a owl:Class .
+ex:warrantyMonths a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:range xsd:integer ;
+    rdfs:domain ex:Warranty ; rdfs:domain ex:Contract .   # two domains = INTERSECTION</code></pre>
+        <p><strong>Curiosity</strong> · <code>native_type</code>, Native type of the intersection: The most restrictive type + bounds validation.<br>Rationale: Several domain/range axioms accumulate (RSEM rdfs2/rdfs3).<br>Other options: <code>intersection_domain</code> (Domain = intersection), <code>duplicate_per_type</code> (Treat as a union).</p>
+        <p><strong>Neo4j</strong> · <code>native_type</code>, Native type of the intersection: The most restrictive type + bounds validation.<br>Rationale: Several domain/range axioms accumulate (RSEM rdfs2/rdfs3).<br>Other options: <code>intersection_domain</code> (Domain = intersection), <code>duplicate_per_type</code> (Treat as a union).</p>
+        <p><strong>What is lost</strong>: Reading trap: two <code>rdfs:domain</code> axioms mean &quot;instance of BOTH classes&quot; (rdfs2). Most of the time this is a modeling error (the author wanted a union).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="d13-restriction-sur-propriete-de-donnees">D13 · Restriction on a data property</h3>
+        <ul><li><strong>Construct</strong>: Restriction on a data property</li><li><strong>Detection</strong>: some / only / cardinality / onDataRange.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:RepairOrder a owl:Class .
+ex:RepairOrder rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:openedAt ; owl:cardinality &quot;1&quot;^^xsd:nonNegativeInteger ] .
+ex:openedAt a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:RepairOrder ; rdfs:range xsd:dateTime .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Validation: exactly 1 / min 1 → mandatory property + check.<br>Rationale: OWL restrictions infer; in an LPG they become checks (closed world).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Validation: exactly 1 / min 1 → mandatory property + check.<br>Rationale: OWL restrictions infer; in an LPG they become checks (closed world).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: In OWL the axiom infers. In an LPG it can only check: mandatory property plus validation, and the database blocks nothing. Property moved to reference nodes: the restriction is carried over to the relationship, or reported as not carried over (see D08).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="d14-liste-de-reference-possible">D14 · Possible reference list (tooling)</h3>
+        <ul><li><strong>Construct</strong>: Hidden reference list</li><li><strong>Detection</strong>: Data property with no declared list (neither <code>owl:oneOf</code> nor <code>sh:in</code>), with a text range (<code>xsd:string</code>, <code>normalizedString</code>, <code>token</code>, <code>rdfs:Literal</code> or none), carried by at least 5 individuals with at most 10 distinct values (at least two), each repeated on average at least twice, and at least 3 individuals per distinct value. Excluded: language-tagged values, values typed other than <code>xsd:string</code>, <code>normalizedString</code> or <code>token</code>, values over 40 characters or 3 words.</li><li><strong>Severity</strong>: info</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:level a owl:DatatypeProperty ; rdfs:domain ex:Item ; rdfs:range xsd:string .
+ex:i1 ex:level &quot;low&quot; .  ex:i2 ex:level &quot;high&quot; .  ex:i3 ex:level &quot;low&quot; .
+ex:i4 ex:level &quot;mid&quot; .  ex:i5 ex:level &quot;high&quot; .  ex:i6 ex:level &quot;low&quot; .
+ex:i7 ex:level &quot;mid&quot; .  ex:i8 ex:level &quot;high&quot; .  ex:i9 ex:level &quot;mid&quot; .</code></pre>
+        <p>Finding: &quot;level: 3 distinct values ('high', 'low', 'mid') on 9 individuals: possible reference list&quot;. It is a proposal, never a deduction: under the open world, observed values do not close the list. Nothing is applied: the property stays a property. Possible next steps, to decide in a workshop (question &quot;class or list value?&quot;): declare the list (<code>owl:oneOf</code>, a range axiom, if the list is part of the meaning; <code>sh:in</code>, a validation check, if it only validates the data; both give D08), or choose <code>reference_nodes</code> on D04. Numbers, dates and booleans are not proposed (a measure with few values is not a list). Two first names repeated over 5 individuals are no longer enough (at least 6 individuals for 2 values). The property name (<code>status</code>, <code>level</code>…) is not a criterion: it would cause false positives.</p>
+        <p><strong>Compensation</strong>: Human decision</p>
+        <h2 id="proprietes-objet-o">Object properties (O)</h2>
+        <h3 id="o01-propriete-objet-relation">O01 · Object property → relationship</h3>
+        <ul><li><strong>Construct</strong>: Object property with a single named domain and range</li><li><strong>Detection</strong>: One named domain and one named range.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Technician a owl:Class . ex:Garage a owl:Class .
+ex:worksAt a owl:ObjectProperty ; rdfs:domain ex:Technician ; rdfs:range ex:Garage .</code></pre>
+        <p><strong>Curiosity</strong> · <code>edge_pair</code>, Forward / backward edge pair: Forward + backward constants, Link(a, b, forward, backward).<br>Rationale: Direct mapping.</p>
+        <p><strong>Neo4j</strong> · <code>relationship</code>, Relationship type: UPPER_SNAKE, one direction stored.<br>Rationale: Direct mapping.</p>
+        <p><strong>What is lost</strong>: Nothing: direct mapping.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="o02-domaine-portee-manquants">O02 · Missing domain / range</h3>
+        <ul><li><strong>Construct</strong>: Object property without a domain or without a range</li><li><strong>Detection</strong>: Missing domain or range.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:interchangeableWith a owl:ObjectProperty .   # no domain, no range</code></pre>
+        <p><strong>Curiosity</strong> · <code>edge_pair</code>, Resolve, then edge pair: Endpoints inferred from restrictions, shapes, assertions and the inverse.<br>Rationale: The connector must know which types to link.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>relationship</code>, Resolve, then relationship: Endpoints inferred from restrictions, shapes, assertions and the inverse.<br>Rationale: The connector must know which types to link.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: The endpoints are deduced from usage. Without usage, the relationship is not transposed (the connector would not know which types to link).</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="o03-domaine-portee-en-union">O03 · Union domain / range</h3>
+        <ul><li><strong>Construct</strong>: Domain / range = owl:unionOf</li><li><strong>Detection</strong>: rdfs:domain or rdfs:range [owl:unionOf (…)].</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:Person a owl:Class . ex:Company a owl:Class .
+ex:hasOwner a owl:ObjectProperty ; rdfs:domain ex:Vehicle ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( ex:Person ex:Company ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>edge_pair</code>, One edge per type pair: The same edge name for each pair.<br>Rationale: Explicit unions only (≠ several rdfs:range: O21).</p>
+        <p><strong>Neo4j</strong> · <code>relationship</code>, One type, several label pairs: Validation of the allowed pairs.<br>Rationale: Explicit unions only (≠ several rdfs:range: O21).</p>
+        <p><strong>What is lost</strong>: The disjunctive range becomes several endpoint pairs (Curiosity) or a validation of the allowed pairs (Neo4j).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o04-proprietes-inverses">O04 · Inverse properties</h3>
+        <ul><li><strong>Construct</strong>: owl:inverseOf</li><li><strong>Detection</strong>: Pair of inverse properties.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:hasPart a owl:ObjectProperty ; owl:inverseOf ex:isPartOf .
+ex:isPartOf a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>edge_pair</code>, Forward / backward pair: Curiosity: the backward link is free and native. Neo4j: both directions are stored (double write).<br>Rationale: One fact, two names.</p>
+        <p><strong>Neo4j</strong> · <code>single_direction</code>, Only one direction stored: The other direction is traversed; the inverse name is documented.<br>Rationale: One fact, two names.<br>Other options: <code>edge_pair</code> (Forward / backward pair).</p>
+        <p><strong>What is lost</strong>: Curiosity: nothing (the edge has a backward link). Neo4j: one stored direction is recommended and the other is traversed, with a double write if you choose to store both.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="o05-propriete-symetrique">O05 · Symmetric property</h3>
+        <ul><li><strong>Construct</strong>: owl:SymmetricProperty</li><li><strong>Detection</strong>: Symmetric property.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Part a owl:Class .
+ex:interchangeableWith a owl:ObjectProperty, owl:SymmetricProperty ; rdfs:domain ex:Part ; rdfs:range ex:Part .</code></pre>
+        <p><strong>Curiosity</strong> · <code>self_reverse</code>, Edge = its own backward link: The same constant in both directions.<br>Rationale: Avoids two facts for one symmetric relation.<br>Other options: <code>edge_pair</code> (Store both directions).</p>
+        <p><strong>Neo4j</strong> · <code>undirected_query</code>, One direction stored, undirected queries: MATCH (a)-[:T]-(b); the stored direction is arbitrary.<br>Rationale: Avoids two facts for one symmetric relation.<br>Other options: <code>edge_pair</code> (Store both directions).</p>
+        <p><strong>What is lost</strong>: The stored direction is arbitrary (Neo4j). Symmetry is no longer inferred and is read with an undirected query.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="o06-propriete-transitive">O06 · Transitive property</h3>
+        <ul><li><strong>Construct</strong>: owl:TransitiveProperty</li><li><strong>Detection</strong>: Transitive property.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Part a owl:Class .
+ex:isComponentOf a owl:ObjectProperty, owl:TransitiveProperty ; rdfs:domain ex:Part ; rdfs:range ex:Part .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_closure</code>, Materialize the closure: A derived <code>&lt;name&gt;Transitive</code> edge recomputed after ingestion.<br>Rationale: No documented variable-length path: the closure is materialized.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>var_length_query</code>, Variable-length query: -[:T*1..]-&gt;: full compensation at read time, no constraint.<br>Rationale: Variable-length paths are native in Cypher (full compensation at read time only).<br>Other options: <code>materialize_closure</code> (Materialize the closure), <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: The transitive closure is no longer inferred. Curiosity needs a derived edge recomputed after ingestion; Neo4j uses a variable-length query, with no storage.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="o07-sous-propriete-objet">O07 · Object subproperty</h3>
+        <ul><li><strong>Construct</strong>: rdfs:subPropertyOf (object)</li><li><strong>Detection</strong>: Object subproperty (excluding topObjectProperty).</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:Part a owl:Class . ex:Engine a owl:Class .
+ex:hasComponent a owl:ObjectProperty ; rdfs:domain ex:Vehicle ; rdfs:range ex:Part .
+ex:hasEngine a owl:ObjectProperty ; rdfs:subPropertyOf ex:hasComponent ; rdfs:domain ex:Vehicle ; rdfs:range ex:Engine .</code></pre>
+        <p><strong>Curiosity</strong> · <code>most_specific_type</code>, Most specific type: Only the subrelationship is stored; a parent query = a union of types.<br>Rationale: No relationship-type hierarchy in an LPG.<br>Other options: <code>materialize_closure</code> (Also materialize the parent).</p>
+        <p><strong>Neo4j</strong> · <code>most_specific_type</code>, Most specific type: Only the subrelationship is stored; a parent query = a union of types.<br>Rationale: No relationship-type hierarchy in an LPG.<br>Other options: <code>materialize_closure</code> (Also materialize the parent).</p>
+        <p><strong>What is lost</strong>: Only the subrelationship is stored. Querying the parent means taking the union of the subrelationships (or writing twice).</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="o08-chaine-de-proprietes">O08 · Property chain</h3>
+        <ul><li><strong>Construct</strong>: owl:propertyChainAxiom</li><li><strong>Detection</strong>: Property defined by a chain.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:VehicleModel a owl:Class . ex:Brand a owl:Class . ex:Vehicle a owl:Class .
+ex:madeBy a owl:ObjectProperty ; rdfs:domain ex:VehicleModel ; rdfs:range ex:Brand .
+ex:ofModel a owl:ObjectProperty ; rdfs:domain ex:Vehicle ; rdfs:range ex:VehicleModel .
+ex:vehicleBrand a owl:ObjectProperty ; owl:propertyChainAxiom ( ex:ofModel ex:madeBy ) .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_closure</code>, Materialize the shortcut: A derived edge recomputed after ingestion.<br>Rationale: No inference on the LPG side.</p>
+        <p><strong>Neo4j</strong> · <code>path_query</code>, Path query: Not stored; computed at read time.<br>Rationale: No inference on the LPG side.<br>Other options: <code>materialize_closure</code> (Materialize the shortcut).</p>
+        <p><strong>What is lost</strong>: The inclusion <code>ofModel ∘ madeBy ⊑ vehicleBrand</code> is no longer inferred. The edge is materialized after ingestion (Curiosity) or computed at read time (Neo4j).</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="o09-cardinalite-1-d-une-relation-max-exactly-fonctionnelle">O09 · Relationship cardinality ≤ 1 (max / exactly / functional)</h3>
+        <ul><li><strong>Construct</strong>: Functional / max 1 / exactly 1 (object)</li><li><strong>Detection</strong>: FunctionalProperty or a max/exactly ≤ 1 restriction.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:VehicleModel a owl:Class .
+ex:ofModel a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:Vehicle ; rdfs:range ex:VehicleModel .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No relationship-cardinality constraint in an LPG.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No relationship-cardinality constraint in an LPG.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: An LPG has no relationship cardinality. The check &quot;at most one outgoing relationship&quot; is done in the application.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o10-existence-d-une-relation">O10 · Relationship existence</h3>
+        <ul><li><strong>Construct</strong>: some / min n (object, unqualified)</li><li><strong>Detection</strong>: Existence restriction.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:RepairOrder a owl:Class . ex:Technician a owl:Class .
+ex:RepairOrder rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:performedBy ; owl:someValuesFrom ex:Technician ] .
+ex:performedBy a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: OWA: some does not oblige us to know the value; in an LPG it is a completeness check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: OWA: some does not oblige us to know the value; in an LPG it is a completeness check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: In OWL (OWA), <code>some</code> does not oblige us to know the value. In an LPG it is a completeness check (mandatory relationship).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o11-restriction-universelle">O11 · Universal restriction</h3>
+        <ul><li><strong>Construct</strong>: only (allValuesFrom)</li><li><strong>Detection</strong>: Universal restriction.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:RepairOrder a owl:Class . ex:Part a owl:Class .
+ex:RepairOrder rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:uses ; owl:allValuesFrom ex:Part ] .
+ex:uses a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Target type validation: A check that the target has the right type.<br>Rationale: only infers the target's type (OWA); ≠ sh:class, which checks it.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Target type validation: A check that the target has the right type.<br>Rationale: only infers the target's type (OWA); ≠ sh:class, which checks it.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: In OWL, <code>only</code> infers the type of the target. In an LPG only a check of the target's type remains (unlike sh:class, which verifies it).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o12-valeur-imposee">O12 · Fixed value</h3>
+        <ul><li><strong>Construct</strong>: hasValue</li><li><strong>Detection</strong>: Value restriction.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:ElectricVehicle a owl:Class .
+ex:ElectricVehicle rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:fuelType ; owl:hasValue ex:Electricity ] .
+ex:fuelType a owl:ObjectProperty . ex:Electricity a owl:NamedIndividual .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No default value in an LPG schema.<br>Other options: <code>materialize_at_ingest</code> (Set the value at ingestion).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No default value in an LPG schema.<br>Other options: <code>materialize_at_ingest</code> (Set the value at ingestion).</p>
+        <p><strong>What is lost</strong>: An LPG schema has no default value: use a validation, or let the connector create the relationship.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o13-caracteristiques-de-propriete">O13 · Property characteristics</h3>
+        <ul><li><strong>Construct</strong>: Reflexive / irreflexive / asymmetric</li><li><strong>Detection</strong>: Property characteristics.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:interchangeableWith a owl:ObjectProperty, owl:IrreflexiveProperty, owl:AsymmetricProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No native constraint; global reflexivity is often an error.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: No native constraint; global reflexivity is often an error.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: No native constraint: use an application-level check (&quot;no loop&quot;). Reflexivity alone is never materialized, since that would add one loop per node.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o14-propriete-inverse-anonyme">O14 · Anonymous inverse property</h3>
+        <ul><li><strong>Construct</strong>: Anonymous ObjectInverseOf</li><li><strong>Detection</strong>: [owl:inverseOf :p] in a restriction or a chain.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Garage a owl:Class . ex:Technician a owl:Class .
+ex:Garage rdfs:subClassOf [ a owl:Restriction ;
+    owl:onProperty [ owl:inverseOf ex:worksAt ] ; owl:someValuesFrom ex:Technician ] .
+ex:worksAt a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>reverse_traversal</code>, Reverse traversal: Read through the backward direction of the relationship.<br>Rationale: No anonymous inverse in an LPG, but every relationship can be traversed in both directions.<br>Other options: <code>resolve_named_inverse</code> (Named inverse).</p>
+        <p><strong>Neo4j</strong> · <code>reverse_traversal</code>, Reverse traversal: Read through the backward direction of the relationship.<br>Rationale: No anonymous inverse in an LPG, but every relationship can be traversed in both directions.<br>Other options: <code>resolve_named_inverse</code> (Named inverse).</p>
+        <p><strong>What is lost</strong>: There is no anonymous inverse. The restriction is read through the backward direction of the relationship (or through the named inverse if there is one).</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o15-propriete-inverse-fonctionnelle">O15 · Inverse-functional property</h3>
+        <ul><li><strong>Construct</strong>: owl:InverseFunctionalProperty</li><li><strong>Detection</strong>: Inverse-functional property.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:RepairOrder a owl:Class .
+ex:hasRepairOrder a owl:ObjectProperty, owl:InverseFunctionalProperty ; rdfs:domain ex:Vehicle ; rdfs:range ex:RepairOrder .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: At most one incoming relationship per target: application-level check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: At most one incoming relationship per target: application-level check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: &quot;At most one incoming relationship per target&quot; cannot be constrained: use an application-level check.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o16-cardinalite-qualifiee">O16 · Qualified cardinality</h3>
+        <ul><li><strong>Construct</strong>: Qualified cardinality (onClass)</li><li><strong>Detection</strong>: min/max/exactly with owl:onClass, simple property.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Car a owl:Class . ex:Wheel a owl:Class .
+ex:Car rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:hasWheel ;
+    owl:qualifiedCardinality &quot;4&quot;^^xsd:nonNegativeInteger ; owl:onClass ex:Wheel ] .
+ex:hasWheel a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: Validation filtered by target type.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: Validation filtered by target type.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: Qualified cardinality: a check filtered by target type. Nothing is blocked natively.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o17-restriction-hasself">O17 · hasSelf restriction</h3>
+        <ul><li><strong>Construct</strong>: owl:hasSelf</li><li><strong>Detection</strong>: ObjectHasSelf restriction.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:SelfEmployedTechnician a owl:Class .
+ex:SelfEmployedTechnician rdfs:subClassOf [ a owl:Restriction ; owl:onProperty ex:employs ; owl:hasSelf true ] .
+ex:employs a owl:ObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>materialize_at_ingest</code>, Materialized boolean: A boolean computed at ingestion (loop detected).<br>Rationale: A loop is not an LPG schema concept.<br>Other options: <code>validation</code> (Application-level validation).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: A loop is not an LPG schema concept.<br>Other options: <code>materialize_at_ingest</code> (Materialized boolean).</p>
+        <p><strong>What is lost</strong>: A loop is not an LPG schema concept: use a boolean computed at ingestion, or a validation.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="o18-super-propriete-universelle">O18 · Universal superproperty</h3>
+        <ul><li><strong>Construct</strong>: owl:topObjectProperty / topDataProperty as superproperty</li><li><strong>Detection</strong>: subPropertyOf top.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:relatedTo a owl:ObjectProperty ; rdfs:subPropertyOf owl:topObjectProperty .</code></pre>
+        <p><strong>Curiosity</strong> · <code>ignore</code>, Ignore (documented): No effect in an LPG.<br>Rationale: The universal property links everything to everything: nothing transposable.</p>
+        <p><strong>Neo4j</strong> · <code>ignore</code>, Ignore (documented): No effect in an LPG.<br>Rationale: The universal property links everything to everything: nothing transposable.</p>
+        <p><strong>What is lost</strong>: No effect: the universal property carries nothing transposable (recorded in the report).</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="o19-proprietes-equivalentes">O19 · Equivalent properties</h3>
+        <ul><li><strong>Construct</strong>: owl:equivalentProperty</li><li><strong>Detection</strong>: Equivalent object properties.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:ownedBy a owl:ObjectProperty ; owl:equivalentProperty ex:hasOwner .</code></pre>
+        <p><strong>Curiosity</strong> · <code>merge_relationship_types</code>, Merge the relationship types: Canonical name + documented alias.<br>Rationale: Same extension: lossless merge.<br>Other options: <code>doc_only</code> (Keep separate).</p>
+        <p><strong>Neo4j</strong> · <code>merge_relationship_types</code>, Merge the relationship types: Canonical name + documented alias.<br>Rationale: Same extension: lossless merge.<br>Other options: <code>doc_only</code> (Keep separate).</p>
+        <p><strong>What is lost</strong>: Lossless if merged (canonical name plus documented alias). With two relationships, they have to be kept in sync.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="o20-proprietes-disjointes">O20 · Disjoint properties</h3>
+        <ul><li><strong>Construct</strong>: owl:propertyDisjointWith / AllDisjointProperties</li><li><strong>Detection</strong>: Disjoint properties.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:performedBy a owl:ObjectProperty ; owl:propertyDisjointWith ex:validatedBy .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: Two relationships cannot link the same pair: application-level check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Application-level validation: The constraint becomes a check run at ingestion (connector) or a detection query; nothing is blocked natively by the database.<br>Rationale: Two relationships cannot link the same pair: application-level check.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: Two relationships cannot link the same pair: application-level check only.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="o21-intersection-de-domaines-portees">O21 · Domain / range intersection</h3>
+        <ul><li><strong>Construct</strong>: Several rdfs:domain / rdfs:range (object) = intersection</li><li><strong>Detection</strong>: At least two named domains or ranges.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:FaultCode a owl:Class . ex:Diagnostic a owl:Class . ex:Report a owl:Class .
+ex:reportsFaultCode a owl:ObjectProperty ; rdfs:range ex:FaultCode ;
+    rdfs:domain ex:Diagnostic ; rdfs:domain ex:Report .   # INTERSECTION</code></pre>
+        <p><strong>Curiosity</strong> · <code>intersection_domain</code>, Domain = intersection: A relationship from each domain + a &quot;belongs to all&quot; validation (often a modeling error).<br>Rationale: rdfs2/rdfs3: the subject is an instance of BOTH classes; to be decided.<br>Other options: <code>most_specific_type</code> (Most specific class), <code>duplicate_per_type</code> (Treat as a union).</p>
+        <p><strong>Neo4j</strong> · <code>intersection_domain</code>, Domain = intersection: A relationship from each domain + a &quot;belongs to all&quot; validation (often a modeling error).<br>Rationale: rdfs2/rdfs3: the subject is an instance of BOTH classes; to be decided.<br>Other options: <code>most_specific_type</code> (Most specific class), <code>duplicate_per_type</code> (Treat as a union).</p>
+        <p><strong>What is lost</strong>: Same trap as D12: the subject is an instance of both classes (rdfs2). It needs a decision, because it is often a modeling fault.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h2 id="reification-r">Reification (R)</h2>
+        <h3 id="r01-reification-binaire">R01 · Binary reification</h3>
+        <ul><li><strong>Construct</strong>: Binary reification class</li><li><strong>Detection</strong>: Exactly 2 functional object roles (or max/exactly 1) plus data properties, and the class is not the target of other relationships.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Part a owl:Class . ex:Vehicle a owl:Class .
+ex:PartInstallation a owl:Class .
+ex:installedPart a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:PartInstallation ; rdfs:range ex:Part .
+ex:installedOn   a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:PartInstallation ; rdfs:range ex:Vehicle .
+ex:installedAt   a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain ex:PartInstallation ; rdfs:range xsd:date .</code></pre>
+        <p><strong>Curiosity</strong> · <code>keep_node</code>, Keep a node: One more hop, extensible.<br>Rationale: Curiosity edges do not carry properties: de-reifying would lose the attributes.</p>
+        <p><strong>Neo4j</strong> · <code>dereify_relationship</code>, Relationship carrying properties: No more intermediate node; the relationship carries the properties and cannot be the target of other relationships.<br>Rationale: Neo4j: relationships carry properties, so binary reification is de-reified.<br>Other options: <code>keep_node</code> (Keep a node).</p>
+        <p><strong>What is lost</strong>: Neo4j: de-reifying removes the node, and the relationship can no longer be the target of other relationships. Curiosity: the edge carries no property, so the node stays.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="r02-relation-n-aire">R02 · N-ary relationship</h3>
+        <ul><li><strong>Construct</strong>: N-ary relation (≥ 3 roles)</li><li><strong>Detection</strong>: At least 3 functional object roles.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class . ex:Part a owl:Class . ex:Garage a owl:Class .
+ex:WarrantyClaim a owl:Class .
+ex:claimVehicle a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:WarrantyClaim ; rdfs:range ex:Vehicle .
+ex:claimPart    a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:WarrantyClaim ; rdfs:range ex:Part .
+ex:claimGarage  a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:domain ex:WarrantyClaim ; rdfs:range ex:Garage .</code></pre>
+        <p><strong>Curiosity</strong> · <code>keep_node</code>, Keep a node (W3C SWBP n-ary pattern): The only possible representation.<br>Rationale: An LPG relationship links exactly two nodes.</p>
+        <p><strong>Neo4j</strong> · <code>keep_node</code>, Keep a node (W3C SWBP n-ary pattern): The only possible representation.<br>Rationale: An LPG relationship links exactly two nodes.</p>
+        <p><strong>What is lost</strong>: Nothing if the node is kept (the only way to represent a relation with 3 roles). An LPG edge links exactly two nodes.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h2 id="annotations-a">Annotations (A)</h2>
+        <h3 id="a01-annotations">A01 · Annotations</h3>
+        <ul><li><strong>Construct</strong>: Annotations (rdfs:comment, skos:*, dcterms:*)</li><li><strong>Detection</strong>: Entity carrying annotations beyond rdfs:label.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Vehicle a owl:Class ; rdfs:comment &quot;Véhicule motorisé&quot;@fr ; skos:definition &quot;Moyen de transport&quot; .</code></pre>
+        <p><strong>Curiosity</strong> · <code>schema_metadata</code>, Schema metadata: Documentation comments in the generated code / schema.<br>Rationale: Documentation kept with the schema.</p>
+        <p><strong>Neo4j</strong> · <code>schema_metadata</code>, Schema metadata: Documentation comments in the generated code / schema.<br>Rationale: Documentation kept with the schema.</p>
+        <p><strong>What is lost</strong>: The comment is kept as documentation of the generated schema. It does not exist as data.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="a02-annotation-d-axiome">A02 · Axiom annotation</h3>
+        <ul><li><strong>Construct</strong>: Axiom annotations (owl:Axiom)</li><li><strong>Detection</strong>: Annotated axiom reification.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Car a owl:Class . ex:Vehicle a owl:Class .
+[ a owl:Axiom ; owl:annotatedSource ex:Car ; owl:annotatedProperty rdfs:subClassOf ;
+  owl:annotatedTarget ex:Vehicle ; rdfs:comment &quot;Source : norme X&quot; ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: Axiom metadata has no schema equivalent.</p>
+        <p><strong>Neo4j</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: Axiom metadata has no schema equivalent.<br>Other options: <code>provenance_property</code> (Provenance property).</p>
+        <p><strong>What is lost</strong>: An axiom annotation has no schema equivalent. It is kept in the report (or as a Neo4j provenance property).</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="a03-entite-depreciee">A03 · Deprecated entity</h3>
+        <ul><li><strong>Construct</strong>: owl:deprecated true</li><li><strong>Detection</strong>: Deprecated entity.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:ServiceBooklet a owl:Class ; owl:deprecated true .</code></pre>
+        <p><strong>Curiosity</strong> · <code>exclude</code>, Exclude: Not generated.<br>Rationale: A deprecated entity should not enter a new schema.<br>Other options: <code>flag_deprecated</code> (Keep with a flag).</p>
+        <p><strong>Neo4j</strong> · <code>exclude</code>, Exclude: Not generated.<br>Rationale: A deprecated entity should not enter a new schema.<br>Other options: <code>flag_deprecated</code> (Keep with a flag).</p>
+        <p><strong>What is lost</strong>: The deprecated entity is not generated (or is flagged). This is intentional.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h2 id="meta">Metadata (M)</h2>
+        <h3 id="m01-metadonnees-d-ontologie">M01 · Ontology metadata</h3>
+        <ul><li><strong>Construct</strong>: Ontology header</li><li><strong>Detection</strong>: owl:Ontology (IRI, versionIRI, versionInfo, dcterms).</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>&lt;http://example.org/doc&gt; a owl:Ontology ; owl:versionInfo &quot;1.0&quot; ; dcterms:title &quot;Doc&quot; .</code></pre>
+        <p><strong>Curiosity</strong> · <code>schema_metadata</code>, Generated schema header: Name, version, original IRI.<br>Rationale: Traceability.</p>
+        <p><strong>Neo4j</strong> · <code>schema_metadata</code>, Generated schema header: Name, version, original IRI.<br>Rationale: Traceability.</p>
+        <p><strong>What is lost</strong>: Nothing is lost: name, version and original IRI are carried over as metadata.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h3 id="m02-import-d-ontologie">M02 · Ontology import</h3>
+        <ul><li><strong>Construct</strong>: owl:imports</li><li><strong>Detection</strong>: Declared import.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>&lt;http://example.org/doc&gt; a owl:Ontology ; owl:imports &lt;http://www.w3.org/ns/prov-o#&gt; .</code></pre>
+        <p><strong>Curiosity</strong> · <code>external_reference</code>, External references: Imported terms are not loaded: referenced by IRI, finding recorded.<br>Rationale: Offline tool: the import closure is not resolved.<br>Other options: <code>load_closure_offline</code> (Load the closure (offline cache)).</p>
+        <p><strong>Neo4j</strong> · <code>external_reference</code>, External references: Imported terms are not loaded: referenced by IRI, finding recorded.<br>Rationale: Offline tool: the import closure is not resolved.<br>Other options: <code>load_closure_offline</code> (Load the closure (offline cache)).</p>
+        <p><strong>What is lost</strong>: The tool is offline: the import closure is not loaded, and imported terms stay referenced by IRI.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h2 id="general-g">General (G)</h2>
+        <h3 id="g01-construct-non-transpose">G01 · Construct not transposed</h3>
+        <ul><li><strong>Construct</strong>: Non-representable construct (OntoModel.unmapped)</li><li><strong>Detection</strong>: Triples not consumed by any rule.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Technician a owl:Class .
+ex:tech_leroy a ex:Technician ;
+    ex:certifiedFor [ a owl:Class ; owl:oneOf ( ex:hybrid ex:electric ) ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: No silent loss: everything not transposed is listed.</p>
+        <p><strong>Neo4j</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: No silent loss: everything not transposed is listed.</p>
+        <p><strong>What is lost</strong>: Everything not transposed is listed in the report. No loss is silent, but the information cannot be used.</p>
+        <p><strong>Compensation</strong>: Documentation (transposition report)</p>
+        <h2 id="individus-i">Individuals (I)</h2>
+        <h3 id="i01-individu">I01 · Individual</h3>
+        <ul><li><strong>Construct</strong>: Named individual</li><li><strong>Detection</strong>: Individual declared in the ontology.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:FuelType a owl:Class .
+ex:Petrol a ex:FuelType .   # named individual</code></pre>
+        <p><strong>Curiosity</strong> · <code>reference_nodes</code>, Reference node: Ingested as reference data (facets).<br>Rationale: Members of enumerations and reference lists → nodes; other individuals: sample data.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>reference_nodes</code>, Reference node: Ingested as reference data (facets).<br>Rationale: Members of enumerations and reference lists → nodes; other individuals: sample data.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: Reference data is ingested as nodes (facets) or ignored (sample data).</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="i02-identite-sameas">I02 · Identity (sameAs)</h3>
+        <ul><li><strong>Construct</strong>: owl:sameAs</li><li><strong>Detection</strong>: Identical individuals.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:garage_TLN01 owl:sameAs ex:garage_toulon_01 .</code></pre>
+        <p><strong>Curiosity</strong> · <code>merge_nodes</code>, Merge the nodes: Canonical key + alias.<br>Rationale: OWL has no UNA; the LPG assumes UNA: explicit merge.<br>Other options: <code>same_as_edge</code> (SAME_AS relationship).</p>
+        <p><strong>Neo4j</strong> · <code>merge_nodes</code>, Merge the nodes: Canonical key + alias.<br>Rationale: OWL has no UNA; the LPG assumes UNA: explicit merge.<br>Other options: <code>same_as_edge</code> (SAME_AS relationship).</p>
+        <p><strong>What is lost</strong>: An LPG assumes UNA: either merge explicitly (canonical key plus alias) or keep two linked nodes. Identity substitution is no longer automatic.</p>
+        <p><strong>Compensation</strong>: Materialization (derived property or edge recomputed after ingestion)</p>
+        <h3 id="i03-difference-d-individus">I03 · Individual difference</h3>
+        <ul><li><strong>Construct</strong>: owl:differentFrom / owl:AllDifferent</li><li><strong>Detection</strong>: Difference assertions.</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Petrol owl:differentFrom ex:Diesel .</code></pre>
+        <p><strong>Curiosity</strong> · <code>noop_una</code>, No effect (UNA): The LPG assumes UNA everywhere (strengthening).<br>Rationale: Already guaranteed by distinct keys.</p>
+        <p><strong>Neo4j</strong> · <code>noop_una</code>, No effect (UNA): The LPG assumes UNA everywhere (strengthening).<br>Rationale: Already guaranteed by distinct keys.</p>
+        <p><strong>What is lost</strong>: Nothing: UNA is already guaranteed by distinct keys (strengthening).</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h3 id="i04-assertion-negative">I04 · Negative assertion</h3>
+        <ul><li><strong>Construct</strong>: owl:NegativePropertyAssertion</li><li><strong>Detection</strong>: Negative assertion.</li><li><strong>Severity</strong>: lost (certain loss without compensation)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>[ a owl:NegativePropertyAssertion ; owl:sourceIndividual ex:veh_002 ;
+  owl:assertionProperty ex:hasOwner ; owl:targetIndividual ex:bob ] .</code></pre>
+        <p><strong>Curiosity</strong> · <code>validation</code>, Validation (forbidden relationship / value): Application-level check.<br>Rationale: No negative fact in an LPG (closed world: absence is enough, the prohibition is validated).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>validation</code>, Validation (forbidden relationship / value): Application-level check.<br>Rationale: No negative fact in an LPG (closed world: absence is enough, the prohibition is validated).<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: An LPG has no negative fact (absence is enough), so the prohibition can only be validated.</p>
+        <p><strong>Compensation</strong>: Validation (check at ingestion or detection query)</p>
+        <h3 id="i05-individu-multi-type">I05 · Multi-typed individual</h3>
+        <ul><li><strong>Construct</strong>: Individual with several types</li><li><strong>Detection</strong>: Types not related by subsumption.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Car a owl:Class . ex:Taxi a owl:Class .
+ex:veh_001 a ex:Car, ex:Taxi .   # types not related by subsumption</code></pre>
+        <p><strong>Curiosity</strong> · <code>primary_parent_discriminator</code>, Main type + discriminator: One type carries the node; the others become discriminators.<br>Rationale: Curiosity is single-type.<br>Other options: <code>multi_label</code> (Multi-labels).</p>
+        <p><strong>Neo4j</strong> · <code>multi_label</code>, Multi-labels: All types as labels.<br>Rationale: Curiosity is single-type.<br>Other options: <code>primary_parent_discriminator</code> (Main type + discriminator).</p>
+        <p><strong>What is lost</strong>: Curiosity is single-type: one type carries the node and the other membership becomes a discriminator.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h2 id="nommage-n">Naming (N)</h2>
+        <h3 id="n01-nommage">N01 · Naming</h3>
+        <ul><li><strong>Construct</strong>: Naming conventions / collisions</li><li><strong>Detection</strong>: Name outside the convention (snake_case, hyphen…) or a collision after normalization (case-insensitive).</li><li><strong>Severity</strong>: auto (applied directly)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:Diagnostic a owl:Class .
+ex:dtc_code a owl:DatatypeProperty ; rdfs:domain ex:Diagnostic ; rdfs:range xsd:string .</code></pre>
+        <p><strong>Curiosity</strong> · <code>rename</code>, Rename: Normalized name (Curiosity: PascalCase; Neo4j: PascalCase / UPPER_SNAKE / camelCase); on collision → <code>has</code> prefix.<br>Rationale: Target conventions; unique names are required.<br>Other options: <code>ignore</code> (Keep the name).</p>
+        <p><strong>Neo4j</strong> · <code>rename</code>, Rename: Normalized name (Curiosity: PascalCase; Neo4j: PascalCase / UPPER_SNAKE / camelCase); on collision → <code>has</code> prefix.<br>Rationale: Target conventions; unique names are required.<br>Other options: <code>ignore</code> (Keep the name).</p>
+        <p><strong>What is lost</strong>: The name is normalized (<code>dtcCode</code> / <code>DtcCode</code>). On a collision after normalization, the <code>has</code> prefix is added. The original IRI stays in <code>source</code>.</p>
+        <p><strong>Compensation</strong>: Renaming</p>
+        <h3 id="n02-nom-tire-du-libelle">N02 · Name taken from the label (tooling)</h3>
+        <ul><li><strong>Construct</strong>: Opaque IRI, label available</li><li><strong>Detection</strong>: The IRI local name is opaque and a <code>skos:prefLabel</code> or <code>rdfs:label</code> exists.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>OWL example</strong></p>
+        <pre tabindex="0"><code>ex:XYZ_0000123 a owl:Class ; rdfs:label &quot;Pompe à chaleur&quot;@fr , &quot;Heat pump&quot;@en .</code></pre>
+        <p><strong>Curiosity</strong> · <code>label_name</code>, Name taken from the label: the type name comes from the label in the reference language for names (<code>en</code> by default, set per project), transliterated to ASCII (<code>HeatPump</code>, or <code>PompeAChaleur</code> with language <code>fr</code>); the IRI stays the key (<code>uri</code>). Reason: A coded identifier gives an unreadable type name. A Curiosity type name persists in the workspace: choose it before the first load.<br>Other options: <code>keep_iri</code> (Keep the IRI name: <code>Xyz0000123</code>).</p>
+        <p><strong>Neo4j</strong> · <code>label_name</code>, Same rule: label <code>HeatPump</code>, <code>uri</code> property unchanged.<br>Other options: <code>keep_iri</code>.</p>
+        <p><strong>What is lost</strong>: Nothing. Exact order: language first, then property. Reference language, then no language, then the first language in alphabetical order; within each language, <code>skos:prefLabel</code> before <code>rdfs:label</code> (so an <code>rdfs:label@en</code> wins over a <code>skos:prefLabel</code> without a language). Several <code>skos:prefLabel</code> in one language: the first in alphabetical order, and the finding refers to BP27. When two labels give the same name, the first by IRI order keeps it and the next ones get the identifier as a suffix (<code>HeatPumpXYZ0000124</code>). The assignment does not depend on the choices made on other findings, so names stay stable.</p>
+        <p><strong>Older project</strong>: until the <code>ascii_names</code> option is turned on, the recommendation is <code>keep_iri</code>: no name already loaded changes without a decision.</p>
+        <p><strong>Compensation</strong>: Renaming</p>
+        <h3 id="n03-noms-ascii-a-activer">N03 · ASCII names to turn on (tooling)</h3>
+        <ul><li><strong>Construct</strong>: Names not transliterated (older project)</li><li><strong>Detection</strong>: The <code>ascii_names</code> mapping option is off and at least one name would change when it is turned on.</li><li><strong>Severity</strong>: info</li></ul>
+        <p>With the option off, accented letters were removed from names (&quot;Équipement de levage&quot; gave <code>QuipementDeLevage</code>, &quot;Pompe à chaleur&quot; <code>PompeChaleur</code>). With the option on, they are transliterated (<code>EquipementDeLevage</code>, <code>PompeAChaleur</code>; œ → oe, ß → ss, ø → o). An older project keeps its names: finding N03 lists those that would change. The finding's &quot;Turn on ASCII names&quot; button turns the option on. The finding lists names by kind: types, properties, edges. Curiosity: renaming a property means removing and adding it (old values keep the old name); renaming a type or an edge in a workspace that already holds data: TO VERIFY (duplicates likely); do not turn it on without a migration plan. Neo4j: data already loaded keeps the old labels. ASCII is an OntoForge choice (readability, safety of the generated code): neither Curiosity nor Neo4j documents a rule that requires it (Neo4j accepts Unicode letters in names).</p>
+        <p><strong>Compensation</strong>: Documentation</p>
+        <h2 id="shacl-s-outillage">SHACL (S, tooling)</h2>
+        <h3 id="s01-conflit-owl-shacl">S01 · OWL / SHACL conflict</h3>
+        <ul><li><strong>Construct</strong>: OWL / SHACL conflict</li><li><strong>Detection</strong>: SHACL constraint incompatible with the OWL axiom (cardinality, type).</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>Example</strong></p>
+        <pre tabindex="0"><code># shapes (SHACL Turtle)
+ex:OrderShape a sh:NodeShape ; sh:targetClass ex:RepairOrder ;
+    sh:property [ sh:path ex:performedBy ; sh:maxCount 3 ] .
+# ontology: ex:performedBy a owl:FunctionalProperty</code></pre>
+        <p><strong>Curiosity</strong> · <code>shacl_wins</code>, Shapes take priority: The schema follows the shape (data contract).<br>Rationale: Shapes describe the data contract; OWL describes what can be inferred.<br>Other options: <code>owl_wins</code> (OWL takes priority).</p>
+        <p><strong>Neo4j</strong> · <code>shacl_wins</code>, Shapes take priority: The schema follows the shape (data contract).<br>Rationale: Shapes describe the data contract; OWL describes what can be inferred.<br>Other options: <code>owl_wins</code> (OWL takes priority).</p>
+        <p><strong>What is lost</strong>: One of the two contracts is set aside for this point: <code>shacl_wins</code> follows the shape, <code>owl_wins</code> ignores it.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h3 id="s02-propriete-issue-des-shapes">S02 · Property from the shapes</h3>
+        <ul><li><strong>Construct</strong>: SHACL property not declared in OWL</li><li><strong>Detection</strong>: Shape path missing from the ontology.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>Example</strong></p>
+        <pre tabindex="0"><code># shapes (SHACL Turtle)
+ex:OrderShape a sh:NodeShape ; sh:targetClass ex:RepairOrder ;
+    sh:property [ sh:path ex:priority ; sh:datatype xsd:integer ] .
+# ex:priority is not declared anywhere in the ontology</code></pre>
+        <p><strong>Curiosity</strong> · <code>property</code>, Add the property: Created from the shape (sh:datatype type).<br>Rationale: Shapes complete the schema.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>Neo4j</strong> · <code>property</code>, Add the property: Created from the shape (sh:datatype type).<br>Rationale: Shapes complete the schema.<br>Other options: <code>ignore</code> (Ignore).</p>
+        <p><strong>What is lost</strong>: Nothing if the property is created from the shape (typed by <code>sh:datatype</code>). Otherwise it is ignored.</p>
+        <p><strong>Compensation</strong>: none</p>
+        <h2 id="general-g-2">General (G, tooling)</h2>
+        <h3 id="g02-decision-ignoree">G02 · Decision ignored</h3>
+        <ul><li><strong>Construct</strong>: Invalid decision</li><li><strong>Detection</strong>: Unknown option for the targeted finding.</li><li><strong>Severity</strong>: review (to decide)</li></ul>
+        <p><strong>Example</strong></p>
+        <pre tabindex="0"><code>{ &quot;C07:https://example.org/doc#Customer&quot;: &quot;option_inconnue&quot; }</code></pre>
+        <p><strong>Curiosity</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: The recommendation is applied instead.</p>
+        <p><strong>Neo4j</strong> · <code>report</code>, List in the report: Information kept in the transposition report only.<br>Rationale: The recommendation is applied instead.</p>
+        <p><strong>What is lost</strong>: The decision is ignored, the recommendation applies instead, and G02 reports it.</p>
+        <p><strong>Compensation</strong>: Human decision (no automatic compensation)</p>
+        <h2 id="recommandations-surchargees-par-constat">Recommendations overridden per finding</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th scope="col">Rule</th><th scope="col">Condition</th><th scope="col">Recommendation</th></tr></thead><tbody><tr><td>C09</td><td>union as a superclass (covering axiom) rather than an equivalence</td><td><code>doc_only</code> (both targets)</td></tr><tr><td>K03</td><td>anonymous instances (blank nodes)</td><td><code>generated_key</code></td></tr><tr><td>D04</td><td>several values observed for the same individual</td><td><code>list_property</code></td></tr><tr><td>D05</td><td>xsd:hexBinary / base64Binary</td><td><code>string_lexical</code></td></tr><tr><td>D12</td><td>several domains (not ranges)</td><td><code>intersection_domain</code></td></tr><tr><td>O13</td><td>reflexivity alone</td><td><code>ignore</code> (never materialize loops)</td></tr><tr><td>O21</td><td>one of the domains subsumes the other</td><td><code>most_specific_type</code></td></tr><tr><td>I01</td><td>individual outside an enumeration / reference list (sample data)</td><td><code>ignore</code></td></tr><tr><td>N02</td><td><code>ascii_names</code> option off (earlier project)</td><td><code>keep_iri</code></td></tr></tbody></table></div>
+        <h2 id="pieges-semantiques-couverts-oracle-mustnot">Semantic traps covered</h2>
+        <ol><li><code>owl:hasKey</code> imposes neither existence nor uniqueness (Structural Specification §9.5). K02 is never <code>auto</code>, and NODE KEY / <code>[Key]</code> are strengthenings.</li><li>Two <code>rdfs:domain</code> (or <code>rdfs:range</code>) axioms mean an <strong>intersection</strong> (rdfs2/rdfs3). That is D12 / O21, never D03 / O03, which require an explicit <code>owl:unionOf</code>.</li><li>A reification with 3 or more roles is an n-ary relation: R02 (node kept), never R01.</li><li>For a non-simple property (transitive, chain, or their superproperties / inverses), no cardinality (O09/O10/O16) is generated.</li><li>A blank node has no IRI: K04 (generated key), never K01.</li></ol>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/mobile.html"><span>Previous</span><b>Phone and tablet</b></a><a class="next" href="../docs/glossary.html"><span>Next</span><b>Glossary</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/rules.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

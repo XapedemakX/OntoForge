@@ -58,7 +58,6 @@ export function setProposal(inp: SetInput) {
   emit()
 }
 export function clear() { state = null; emit() }
-export function getProposal() { return state }
 export function useProposal(): ProposalState | null {
   return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => state)
 }

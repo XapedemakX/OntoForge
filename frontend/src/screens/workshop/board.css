@@ -55,7 +55,6 @@ button.wb-nat[aria-pressed="true"] { border-color: var(--accent); box-shadow: in
 .wb-lnk.noverb em { color: var(--dis); }
 .wb-lnk .btn { padding: 0 7px; font-size: 11px; min-height: 22px; }
 .wb-lnk .btn.iconly { padding: 0 4px; }
-.wb-noverb { color: var(--dis); font-weight: 600; }
 .wb-cand { display: inline-flex; gap: 4px; align-items: center; color: var(--info); font-weight: 600; }
 
 /* groupe : cadre pointillé, titre, passage au glossaire */
@@ -247,7 +246,6 @@ button.wb-nat[aria-pressed="true"] { border-color: var(--accent); box-shadow: in
 
 .wb-lnk { flex-wrap: wrap; justify-content: center; max-width: 280px; padding: 1px 4px; }
 .wb-lnk-lbl { border: 0; background: none; color: inherit; font: inherit; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; padding: 2px 4px; min-height: 22px; }
-.wb-lnk-acts { display: inline-flex; gap: 3px; align-items: center; padding: 2px 0; }
 
 /* ——— frise d'événements (L58, maquette 3) ——— */
 .tl-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; }

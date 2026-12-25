@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checks | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: OWL 2 profiles, best practices, record completeness, design checks, the HermiT reasoner and SHACL shapes.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Checks | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: OWL 2 profiles, best practices, record completeness, design checks, the HermiT reasoner and SHACL shapes.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/checks.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/checks.html">
+<link rel="alternate" hreflang="x-default" href="../docs/checks.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/checks.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html" aria-current="page">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html" aria-current="page">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Checks</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#conformite-owl">OWL conformance</a></li><li><a href="#shacl">SHACL</a></li></ul></nav>
+      <figure class="shot">
+        <picture class="only-light">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/clair/conformite-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/clair/conformite.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+        <picture class="only-dark">
+          <source media="(max-width: 600px)" srcset="../assets/img/app/en/sombre/conformite-m.webp" width="720" height="1115">
+          <img src="../assets/img/app/en/sombre/conformite.webp" width="1600" height="1000" loading="lazy" fetchpriority="high" decoding="async" alt="OWL 2 conformance screen: profiles, record completeness and ontology header.">
+        </picture>
+      </figure>
+      <div class="prose">
+        <h2 id="conformite-owl">OWL conformance</h2>
+        <p>On the OWL conformance screen (button &quot;Check again&quot;):</p>
+        <ul><li>Profiles: OWL 2 DL, EL, QL, RL (and RDFS). Each is conformant or not, with the reasons for any gap.</li><li>Findings: <code>error</code>, <code>warning</code>, <code>info</code>, with code, message, subject and specification reference (Structural Specification, Mapping to RDF). Codes W01-W07 (OWL 2 DL rules) and BP01-BP28 (best practices: missing labels, hierarchy cycles, naming...). A text filter finds a code or a subject.</li></ul>
+        <h3 id="bonnes-pratiques-fiche-versions">Best practices: entity card, deprecation, versions</h3>
+        <p>The Conformance screen adds three cards and nine best-practice findings (BP08 to BP16). They are warnings or information: they block neither the OWL 2 DL profile nor generation.</p>
+        <ul><li>Entity card completeness: each class and property gets a score (0 to 100 %). It counts fr and en labels (<code>rdfs:label</code> or <code>skos:prefLabel</code>), definition (<code>skos:definition</code> or <code>rdfs:comment</code>), author (<code>dcterms:creator</code>), source (<code>dcterms:source</code>), review status (<code>vs:term_status</code>: <code>unstable</code>, <code>testing</code>, <code>stable</code>, <code>archaic</code>) and, for a functional, transitive or otherwise characterised property, a justification (<code>skos:editorialNote</code>). The ontology score is the average of the cards; the card lists the least complete ones.</li><li>Card in the editor: in the graph inspector and in the list view, the &quot;Entity card&quot; section shows the score and what is missing. It lets you enter the definition, authors, source, status and justification (several values separated by &quot;;&quot;).</li><li>Deprecate instead of delete: the &quot;Deprecate&quot; button sets <code>owl:deprecated true</code>, the <code>archaic</code> status and, if you pick a replacement, <code>dcterms:isReplacedBy</code>. The entity stays in the ontology (existing data keep their IRI) and is struck through in the graph and lists. In the analysis, finding A03 is to be arbitrated: by default the entity is not generated. Excluding a class also removes the non-deprecated relationships and attributes that point to it, whether their endpoints are declared (domain, range) or inferred (restrictions, shapes, inverse: finding O02). A03 lists them (&quot;Excluding also removes…&quot;) and their base finding becomes <code>lost</code>. When the exclusion removes only some endpoints (range as a union, several domains), the loss is partial: A03 notes it as &quot;Partly&quot;, the rest is generated and the finding keeps its level. &quot;Keep with flag&quot; generates the entity marked <code>[DEPRECATED]</code>: <code>&lt;summary&gt;</code> comment in <code>Schema.cs</code> and edge comment in <code>Edges.cs</code> (Curiosity); <code>// [DEPRECATED]</code> comments in <code>schema.cypher</code> and <code>ingest.cypher</code>, a mention in <code>README-neo4j.md</code> and the <code>&lt;&lt;deprecated&gt;&gt;</code> stereotype in <code>model.mmd</code> (Neo4j). The transposition report has a &quot;Deprecated entities&quot; section (replacement, handling, losses). Generated SHACL shapes of a deprecated class or property are deactivated (<code>sh:deactivated true</code>), even when it is kept with a flag, because shape generation does not depend on the target. To validate it anyway, remove <code>sh:deactivated</code> in the Files screen. &quot;Undeprecate&quot; reverts it.</li><li>Ontology header: title and purpose (fr, en), version (<code>owl:versionInfo</code>), version IRI (<code>owl:versionIRI</code>), creation and modification dates, authors, contributors, reused vocabularies (<code>dcterms:references</code>), keywords (<code>dcterms:subject</code>), sources and license (<code>dcterms:license</code>). Everything goes into the Turtle export.</li><li>Ontology versions: the card compares the current state with the last recorded version and proposes a SemVer number. Major when a class, relationship, attribute or datatype is removed, or when an axiom defining them changes (hierarchy, domain, range, characteristics, restrictions, keys…); minor for an addition (class, relationship, attribute, datatype, individual), labels, definitions, comments and deprecations; patch for other annotations and the header. &quot;Record the version&quot; sets <code>owl:versionInfo</code>, <code>owl:versionIRI</code> (the ontology IRI followed by <code>/1.2.0</code>), <code>owl:priorVersion</code> and <code>dcterms:modified</code>, then keeps the generated release note in the history. Undoing the recording (Ctrl+Z in the editor, or Undo) removes the annotations and the version from the history, so it can be recorded again; Redo puts it back. With no change since the last version, the screen proposes no level and recording stays disabled until you type a number. A number lower than the level of the changes is accepted but flagged in the note. The last 30 versions are kept.</li></ul>
+        <p>Findings: BP08 missing definition · BP09 missing author, source or status (a single line when no entity has any) · BP10 unknown status, or deprecated entity with a stable or testing status · BP11 characteristic without justification · BP12 deprecated without replacement, replacement not found or deprecated too · BP13 deprecated entity still used as domain, range or restriction · BP14 <code>owl:versionInfo</code> missing or not SemVer · BP15 <code>owl:versionIRI</code> equal to the ontology IRI, or version number in the terms' namespace · BP16 incomplete header.</p>
+        <h4 id="controles-de-conception">Design checks: BP17 to BP28</h4>
+        <p>Twelve design checks complete BP01 to BP16. They show up on the Conformance screen like the other best practices, with no new screen: warning or information, never a blocking error, and without effect on the OWL 2 DL profile or on generation. Each message explains the flaw and, when the fix is risk-free, proposes it; the OOPS! catalogue (<code>oops.linkeddata.es/catalogue.jsp</code>) describes pitfalls P05, P13, P19, P25, P26 and P27. P06 (class cycle) and P11 (missing domain or range) remain covered by BP03 and BP02. For BP26, a single child is never a SKOS or OWL requirement; BP27 and BP28 are real deviations from the SKOS Reference (S14, S27), flagged as such but non-blocking.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table class="wide"><thead><tr><th scope="col">Code</th><th scope="col">OOPS!/source</th><th scope="col">Title</th><th scope="col">Severity</th><th scope="col">Safe fix</th><th scope="col">Why</th></tr></thead><tbody><tr><td>BP17</td><td>P25</td><td>Property declared as its own inverse</td><td>warning</td><td>yes: declare it symmetric</td><td>A property equal to its own inverse is symmetric (SS §9.2.11).</td></tr><tr><td>BP18</td><td>P26</td><td>Inverse of a symmetric or transitive property</td><td>warning (symmetric), information (transitive)</td><td>no</td><td>The inverse of a symmetric property is equivalent to it; that of a transitive one is transitive, hence not simple (SS §11.1, §11.2).</td></tr><tr><td>BP19</td><td>P05</td><td>Inverses whose domain and range do not match</td><td>warning</td><td>no</td><td>An intersection, not an inconsistency, unless the classes are disjoint (then no value is possible).</td></tr><tr><td>BP20</td><td>P27</td><td>Doubtful property equivalence</td><td>information (heuristic)</td><td>no</td><td>Disjoint domains or ranges, or symmetric versus asymmetric.</td></tr><tr><td>BP21</td><td>P19</td><td>Several domains or ranges</td><td>warning</td><td>no</td><td>Several domain axioms add up as an intersection (SS §9.2.5).</td></tr><tr><td>BP22</td><td>P13</td><td>Object properties without a declared inverse</td><td>information (one grouped line)</td><td>no</td><td>Not an error: OWL 2 expresses the inverse without naming it.</td></tr><tr><td>BP23</td><td>·</td><td>Class union in a domain or a range</td><td>information</td><td>no</td><td>Often a missing common superclass.</td></tr><tr><td>BP24</td><td>·</td><td>“min 0” restriction</td><td>warning</td><td>yes: remove it</td><td>Tautology, a consequence of the semantics (SS §8.3.1 object, §8.5.1 data).</td></tr><tr><td>BP25</td><td>·</td><td>“only” restriction repeating the range</td><td>information</td><td>yes: remove it</td><td>Only the range is repeated; a domain is never repeated by a class restriction.</td></tr><tr><td>BP26</td><td>·</td><td>Taxonomy: a single child</td><td>information</td><td>no</td><td>Method tip, not a SKOS or OWL requirement.</td></tr><tr><td>BP27</td><td>·</td><td>SKOS: several prefLabel for one language</td><td>warning (deviation from the standard)</td><td>no</td><td>Integrity condition S14 (§5.4).</td></tr><tr><td>BP28</td><td>·</td><td>SKOS: related between concepts linked by broaderTransitive</td><td>warning (deviation from the standard)</td><td>no</td><td>Integrity condition S27 (§8.4).</td></tr></tbody></table></div>
+        <h3 id="raisonner-avec-hermit">Reasoning with HermiT</h3>
+        <p>The &quot;Reason with HermiT&quot; button (Conformance screen, Check step) runs the OWL 2 DL reasoner HermiT 1.3.8 on the project ontology. The result card shows:</p>
+        <ul><li>A Consistent or Inconsistent badge. If the ontology is inconsistent, HermiT gives no justification. OntoForge only offers leads to check: an individual placed in two disjoint classes (including through a property's domain or range), or <code>sameAs</code> against <code>differentFrom</code>. An inconsistency caused by a cardinality, a functional property or an <code>owl:hasKey</code> key has no lead, and the card says so. For a minimal justification, use &quot;Explain inconsistent ontology&quot; in Protégé.</li><li>Unsatisfiable classes, meaning classes equivalent to <code>owl:Nothing</code>: they cannot have any instance. A click on one opens the editor, where all unsatisfiable classes are red (same look as a refused operation) until you close the banner.</li><li>Useful inferences: subclasses that are missing from the ontology and deduced from a definition (<code>equivalentClass</code>), and equivalent classes. &quot;Add to the model&quot; writes the <code>subClassOf</code> relation as an undoable operation (undo the last addition, or Undo in the editor). An equivalence is declared in the file editor, because the graphical editor has no operation for it. A subclass that only follows from an inferred equivalence (C ⊑ B declared, A ≡ B inferred) is not proposed again as C ⊑ A. An inferred class equivalent to <code>owl:Thing</code> triggers a warning.</li><li>Reclassified individuals: new types deduced for an individual.</li></ul>
+        <p>The card shows the duration and the HermiT version. The computation runs in a Java subprocess limited to 30 s and 1 GB of memory. Beyond that it is interrupted and no result is kept.</p>
+        <p>If the ontology goes beyond OWL 2 DL (see the profiles), a warning appears and HermiT still runs. The result is then indicative, because HermiT may ignore axioms it does not understand. Outside OWL 2 DL it may also reject the ontology (for example a transitive property inside a cardinality). The card then shows its error message.</p>
+        <p><code>owl:imports</code> are not followed. HermiT reasons on the project content only, and a warning lists the imports.</p>
+        <p>What HermiT guarantees. For an OWL 2 DL ontology, consistency, unsatisfiability and the deduced subsumptions are sound and complete under the OWL 2 direct semantics, for the project content (without imported ontologies).</p>
+        <p>What it does not guarantee.</p>
+        <ul><li>It reasons under the open-world assumption: missing information is not an error. A <code>Voiture</code> class with a <code>someValuesFrom</code> restriction on <code>aPourMoteur</code> is not &quot;violated&quot; by a car with no known engine. We simply do not know yet.</li><li>There is no unique name assumption: two individual names do not necessarily denote two different individuals, and a maximum cardinality causes an inconsistency only if the individuals are declared different.</li><li>It does not validate data the way SHACL does. To check that data respects a model (required fields, values, formats), use the SHACL screen.</li><li>It says nothing about what the transposition to a property graph loses. See the Analysis screen.</li></ul>
+        <p>Krakie offers the same reasoning: <code>raisonne</code>, <code>vérifie la cohérence</code>, &quot;run the reasoner&quot;, &quot;check consistency&quot;. She runs HermiT and summarises the result, with a button to open the detailed card.</p>
+        <h2 id="shacl">SHACL</h2>
+        <p>The SHACL screen has two tabs: shapes and validation. The &quot;Shapes&quot; menu entry (Design) opens the first one, the &quot;SHACL&quot; entry (Check) the second.</p>
+        <p>Shape list. Search, groups by target class (with its icon), number of constraints, validation state (not validated / OK / n violations).</p>
+        <p>Shape detail. A readable title, compact IRI, &quot;Applies to every ...&quot;, closed or open shape, severity. A grid lines up, for each property: label and CURIE, plain-language cardinality, type or class, other constraints as bullets (pattern, range, length, list, nodeKind...), severity and message.</p>
+        <p>Inline editing. You change the cardinality (presets or free values), the type or class, the severity, the message and the closed flag, and you add or remove a property (those of the class first). An &quot;Unsaved changes&quot; bar saves everything. Messages are edited in the interface language. Pattern, range and list constraints can be read but not yet edited inline.</p>
+        <p>Generate from ontology. A diff first shows the additions (new shapes, constraints added to existing shapes). Shapes without constraints (types, collections) are dropped and counted. Apply merges them into the draft, then Save. The generation states &quot;what it does not reproduce exactly&quot; (an OWL axiom is not a SHACL constraint).</p>
+        <p>Validate an RDF data file. A dedicated tab: drop or choose a file. The check runs against the project shapes, with no inference by default. Violations are grouped by shape and then by node, with the constraint type in plain words. Open shape selects the shape and highlights the constraint.</p>
+        <p>Krakie. A button in the shape header, suggestions (&quot;Add a constraint...&quot;, &quot;Explain this shape&quot;) and &quot;Why this violation?&quot; on each violation row.</p>
+        <p>Shapes then enrich the transposition (required property, scalar, enumeration, pattern, validations). An OWL/SHACL conflict becomes an S01 finding.</p>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/business-map.html"><span>Previous</span><b>Business map</b></a><a class="next" href="../docs/decisions.html"><span>Next</span><b>Decisions</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/checks.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

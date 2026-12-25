@@ -106,10 +106,6 @@ def _msg(lang: str, fr: str, en: str) -> str:
     return en if lang == "en" else fr
 
 
-def _label_of(it: _Item) -> str:
-    return it.label_fr or it.label_en or it.name
-
-
 # ----------------------------------------------------------------------------- plan et estimation
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 

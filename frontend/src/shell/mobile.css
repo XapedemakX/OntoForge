@@ -127,17 +127,14 @@
 .is-mobile .proj .stats { flex-wrap: wrap; }
 .is-mobile .page .page-head h1 { font-size: 20px; }
 .is-mobile .page-head .sub { flex-basis: 100%; }
-.is-mobile .newproj-fab { position: fixed; right: 16px; bottom: calc(var(--safe-bottom) + 16px); z-index: 30; }
 
 /* ---------- Krakie : bouton fixe, jamais l'aquarium ---------- */
 .is-mobile .ag-fab { right: 12px; left: auto; bottom: calc(max(var(--safe-bottom), var(--ag-lift, 0px)) + 14px); width: 56px; height: 56px; border-radius: 50%; background: var(--panel);
   border: 2px solid var(--accent); box-shadow: 0 4px 14px rgba(20, 33, 61, .3); display: grid; place-items: center; pointer-events: auto; z-index: 35; overflow: visible; }
 .is-mobile body:has(.mtabs) .ag-fab { bottom: calc(max(var(--tabbar-h) + var(--safe-bottom), var(--ag-lift, 0px)) + 14px); }   /* sans barre d'onglets (Projets, Paramètres) : 14 px du bord */
 .is-mobile .ag-fab canvas { display: none; }
-.is-mobile .ag-fab .ag-fab-k { display: block; }
 .is-mobile .ag-fab .ag-badge { top: -6px; right: -6px; }
 .kb-open .ag-fab, .is-mobile .ag-fab.hide { display: none; }
-.is-mobile body.sheet-open .ag-fab { display: none; }
 @media (prefers-reduced-motion: reduce) { .is-mobile .ag-fab * { animation: none !important; } }
 
 /* tablette portrait (701-900 px, pointeur grossier) : la barre du haut reste sur une ligne malgré les cibles de 44 px */

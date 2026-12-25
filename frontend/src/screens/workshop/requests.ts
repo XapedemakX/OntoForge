@@ -25,7 +25,6 @@ export interface RequestsList {
 }
 export interface ProjectionRequests { counts: RequestCounts; queue: QueueItem[]; floor: QueueItem | null; tip: { id: string; waiting_s: number } | null }
 
-export const EMPTY_COUNTS: RequestCounts = { pause: 0, resume: 0, clarification: 0, raise_hand: 0, open: 0 }
 export const isActive = (r: Pick<RequestView, 'status'>) => r.status === 'open' || r.status === 'acknowledged'
 
 /** Nombre de demandes actives (pastille du scribe) : somme des types, `open` du serveur en secours. */

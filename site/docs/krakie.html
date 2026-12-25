@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krakie | OntoForge docs</title>
+<meta name="description" content="OntoForge user guide: Krakie, the assistant. She drafts an ontology from a document and proposes changes as cards you accept or reject.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:title" content="Krakie | OntoForge docs">
+<meta property="og:description" content="OntoForge user guide: Krakie, the assistant. She drafts an ontology from a document and proposes changes as cards you accept or reject.">
+<meta property="og:image" content="../assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OntoForge: editor screenshot and Krakie, the mascot.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../docs/krakie.html">
+<link rel="alternate" hreflang="fr" href="../fr/docs/krakie.html">
+<link rel="alternate" hreflang="x-default" href="../docs/krakie.html">
+<link rel="icon" href="../assets/krakie/accueil.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="OntoForge, home">
+      <img src="../assets/krakie/accueil.svg" alt="" width="32" height="32">
+      <span>Onto<b>Forge</b></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../about.html">About</a>
+    </nav>
+    <div class="tools">
+      <a class="icon-btn" href="../fr/docs/krakie.html" hreflang="fr" lang="fr" aria-label="Version française">FR</a>
+      <button class="icon-btn" type="button" id="theme-btn" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap wide-wrap doc">
+    <aside class="doc-side"><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html" aria-current="page">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></aside>
+    <article>
+      <details class="doc-menu"><summary>Documentation pages</summary><nav aria-label="Documentation pages"><p>User guide</p><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/data-therapy.html">Data Therapy</a></li><li><a href="../docs/ontology-editor.html">Ontology editor</a></li><li><a href="../docs/business-map.html">Business map</a></li><li><a href="../docs/checks.html">Checks</a></li><li><a href="../docs/decisions.html">Decisions</a></li><li><a href="../docs/exports.html">Exports</a></li><li><a href="../docs/queries.html">Queries</a></li><li><a href="../docs/krakie.html" aria-current="page">Krakie</a></li><li><a href="../docs/mobile.html">Phone and tablet</a></li></ul><p>Reference</p><ul><li><a href="../docs/rules.html">The 66 transposition rules</a></li><li><a href="../docs/glossary.html">Glossary</a></li></ul></nav></details>
+      <h1>Krakie</h1>
+      <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#amorcer-depuis-un-document">Start from a document</a></li><li><a href="#krakie-l-assistant-global">Krakie, the global assistant</a></li></ul></nav>
+      
+      <div class="prose">
+        <div id="assistant-plein-ecran">
+        <p>The Assistant (in the &quot;Tools&quot; menu) is a conversation per project (history kept in the browser, 80 messages), with Krakie as the avatar. She thinks while the call runs, is pleased by a proposal and worried by an error.</p>
+        <ul><li>Provider: chosen in the conversation (a list taken from Settings; the default is the one from Settings).</li><li>File upload: drag and drop or button; CSV, SQL, text and Markdown formats (2 MB maximum), with a preview (columns, tables, first 20 lines) and the option to remove the file.</li><li>Quick actions: ontology draft from the file; shapes (&quot;Apply&quot; card: merge with existing shapes); explain a finding; SKOS / schema.org alignments.</li><li>Proposal: shown on the right as a mini-graph (green = addition, orange = change, dotted = existing) and as a list. You get ✓ / ✕ per element, Accept all / Reject all and View in editor. Acceptance goes through the same validated operations as the editor (all or nothing) and first accepts the classes an element depends on. Nothing changes in the ontology before you accept. On mobile: Conversation / Proposal tabs.</li></ul>
+        </div>
+        <h2 id="amorcer-depuis-un-document">Start from a document</h2>
+        <p>From a requirements document, a note or an article, the assistant proposes an ontology draft in which every element cites its source excerpt. Nothing is applied until you accept.</p>
+        <ol><li>In the Assistant, click Start from a document (in the Krakie panel: the file icon next to &quot;Send&quot;), or drop a PDF into the conversation. To try it without a file, the &quot;Try the demo requirements document&quot; link loads the sample PDF in one click. Formats: PDF with native text, <code>.txt</code>, <code>.md</code>. A scanned PDF is refused (no character recognition).</li><li>The tool reads the document locally and shows the number of pages, characters and planned calls. With a hosted provider (Anthropic, OpenAI-compatible), a privacy warning appears and you must tick the confirmation before sending.</li><li>Run the analysis. The result starts with 5 to 10 competency questions taken from the document. Each carries a Covered or Not covered badge. A question that is not covered finds no term in the draft, so a class or a property is probably missing.</li><li>The proposal is grouped into Classes, Relations and Data properties, with a counter per group. All elements carry the &quot;To confirm&quot; hourglass. Click a name to expand its source excerpt (original sentence and page). Accept ✓ or reject ✕ element by element, use Accept all in a group header, or the one at the bottom to take everything. From 8 elements, a filter field searches names, details and excerpts. The W3C lint is summarised above the list: labels missing in the other language (the normal case for a document written in one language) form a collapsible information line with no alert, and a real warning is shown in orange. The graph preview is collapsed under &quot;Graph preview&quot;.</li><li>View in editor: the accepted elements are there, undoable like any other change.</li></ol>
+        <p>Long documents are split into chunks, then the proposals are merged. The same term (accents, singular or plural) appears only once, and what already exists in the ontology is not proposed again. Elements whose excerpt cannot be found in the document are dropped with a warning.</p>
+        <p>Without an LLM, a deterministic fallback spots frequent capitalised terms and phrasings such as <code>un X est un Y</code> or <code>un X a un Y</code>, in French and English. The draft is then labelled Approximate. It is enough for a demonstration, so check every excerpt.</p>
+        <h2 id="krakie-l-assistant-global">Krakie, the global assistant</h2>
+        <p>Krakie is present on every project screen, in addition to the full-screen view above, and on the Settings screen (see Krakie in Settings).</p>
+        <ul><li>Open: floating button at the bottom right, or Ctrl+K (Cmd+K on Mac). The side panel resizes with the mouse or with the left/right arrows on the handle. Below 900 px it goes full screen. It stays open when you change screens. Esc in the input area closes it.</li><li>Context: a &quot;Context: [screen] [selection]&quot; line shows what Krakie sees. She receives the screen, the selected element (class with its properties and restrictions, shape, property) and, in Queries, the current query. You can remove the selection or the whole context, then restore it. Suggestion chips specific to the screen fill the input. The Krakie buttons on the sheets (List view, Shapes) open the panel with their element as context.</li><li>Action cards: Krakie never changes anything on her own. Her reply contains cards with a preview in plain language. Apply runs the operations (same validated path as the editor). Undo reverts the change, but only while it is the latest one. Depending on the card: View in editor, Open in Queries (the guided query is loaded into the builder), shapes to apply. An invalid operation or an unknown reference is dropped with a warning. Nothing is invented.</li><li>Conversation: shared with the Assistant screen (same history per project). You choose the provider in the panel.</li><li>Intents understood without an LLM, in French:<ul><li><code>ajoute la classe X [sous Y] [avec une propriété p [en unité] [de type T]]</code>;</li><li><code>ajoute la propriété p à X</code> (<code>cette classe</code> = the selection);</li><li><code>rends p obligatoire</code>;</li><li><code>supprime X</code>;</li><li><code>contrainte min / max / motif v sur p dans la shape S</code> (on a numeric or date property, min and max become value bounds);</li><li><code>cherche / trouve / liste / combien …</code>: a guided query is proposed in Queries;</li><li><code>raisonne</code>, <code>vérifie la cohérence</code>, &quot;run the reasoner&quot;: runs HermiT and summarises the result;</li><li><code>ouvre les shapes / requêtes / l'éditeur / le tableau de bord / exports / analyse / conformité / paramètres</code>;</li><li><code>aide</code>, <code>doc</code>, <code>comment ça marche ici</code>: a Help card that opens the guide section for the current screen (see Built-in documentation and help).</li></ul><p>Any other sentence falls back to the old chat.</p></li><li>With a real provider, the model proposes actions (operations, proposal, shapes, guided query, navigation) validated in the same way. This path has not been tried on a real model.</li></ul>
+      </div>
+      <nav class="near" aria-label="Previous / Next"><a class="prev" href="../docs/queries.html"><span>Previous</span><b>Queries</b></a><a class="next" href="../docs/mobile.html"><span>Next</span><b>Phone and tablet</b></a></nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>OntoForge. No tracker, no cookie.</p>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="../how-it-works.html">How it works</a>
+      <a href="../docs.html">Docs</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../about.html">About</a>
+      <a href="../limits.html">Known limits</a>
+      <a href="../fr/docs/krakie.html" hreflang="fr" lang="fr">Français</a>
+    </nav>
+  </div>
+</footer>
+<script type="application/json" id="kk-data">{"open":"Questions","close":"Close","title":"Krakie","hello":"Hi, I'm Krakie. Pick a question.","note":"Answers written in advance. Nothing is sent.","qa":[{"q":"What is OntoForge for?","a":"Designing an OWL 2 ontology and turning it into a Curiosity or Neo4j model. What gets lost is flagged, and you decide.","label":"How it works","href":"../how-it-works.html"},{"q":"Can I start from existing data?","a":"Yes. Import RDF, SQL, CSV or JSON Schema, look at the preview, then edit the ontology on the canvas.","label":"Getting started","href":"../docs/getting-started.html"},{"q":"What gets lost from OWL to a property graph?","a":"A transitive relationship, for example, has no native equivalent. OntoForge flags it and proposes a derived edge or a query.","label":"The 66 rules","href":"../docs/rules.html"},{"q":"What do I get at the end?","a":"C# files for Curiosity or Cypher files for Neo4j, a GraphQL schema, and a report of what was transposed, compensated or lost.","label":"Exports","href":"../docs/exports.html"},{"q":"Is the generated code reliable?","a":"Not verified end to end: the C# has not been compiled and the Cypher has not been run on a real database.","label":"Known limits","href":"../limits.html"}],"img":"../assets/krakie/"}</script>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/krakie.js" defer></script>
+</body>
+</html>

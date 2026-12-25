@@ -1,7 +1,7 @@
 // Autocomplétion pure (port de frontend/src/lib/vocabComplete.ts aligné sur le serveur) et utilitaires de compatibilité Python.
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { applySuggestion, currentWord, fold, osa, suggest, tolerance, tryInstead, vocabItems } from '../dist/index.js'
+import { applySuggestion, currentWord, fold, osa, suggest, tolerance, tryInstead, vocabContext, vocabItems } from '../dist/index.js'
 import { cmpStr, pyFloat, pyInt, reprFloat } from '../dist/py.js'
 import { vocab } from './helpers.js'
 
@@ -35,6 +35,32 @@ describe('suggestions', () => {
     assert.ok(tryInstead(items, ['vehicels']).length > 0)
     const none = tryInstead(items, ['zzzzzz'])
     assert.ok(none.every((x) => x.word === null && x.item.kind === 'class'))
+  })
+})
+
+describe('L97 : classement selon les classes déjà écrites', () => {
+  const en = vocabItems(vocab, 'en').items
+  const top = (text: string, max = 8) => {
+    const w = currentWord(text, text.length)
+    return suggest(en, w.word, { max, context: vocabContext(en, text.slice(0, w.start)) }).map((s) => s.item.label)
+  }
+  test('sans classe écrite, ordre inchangé', () => {
+    assert.equal(vocabContext(en, 'show me the '), null)
+    assert.deepEqual(top('part', 4), ['Part', 'Party', 'Part reference', 'part of'])
+  })
+  test('les relations et attributs de la classe écrite passent devant, les autres restent proposés', () => {
+    assert.equal(top('Part part')[0], 'part of')
+    assert.equal(top('Vehicle eng')[0], 'has engine')
+    assert.equal(top('Model mad')[0], 'made by')
+    const v = top('Vehicle part', 20)
+    assert.ok(v.indexOf('part of') > v.indexOf('Part reference'), 'partOf ne part pas de Vehicle : après les classes')
+  })
+  test('juste après une relation, la classe attendue ; une fois la valeur donnée, la classe de départ', () => {
+    assert.equal(top('Model made by bra')[0], 'Brand')
+    for (const s of ['Model made by Renault mod', 'Model not made by zorglub mod']) assert.deepEqual(top(s, 2), ['model name', 'model year'])
+  })
+  test('une ou deux lettres : pas de bruit devant un début de terme', () => {
+    assert.equal(top('Vehicle p')[0], 'Part')
   })
 })
 

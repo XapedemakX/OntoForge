@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .limits import MAX_IDENT, MAX_STRING, MAX_TOKENS, Budget, ImportRefused
 

@@ -51,3 +51,9 @@ test('SEC-L96-03 et 04 : valeur incherchable jamais niée ; « over 1000 » est 
   assert.ok(a.widened && a.unmatched.includes('not') && !a.sparql!.includes('NOT EXISTS'))
   assert.ok(!run('vehicle mileage over 1000').sparql!.includes('covers'))
 })
+
+test('L97 : la même relation affirmée deux fois part de la classe cherchée, pas de la première valeur', () => {
+  const a = run('Model made by renault and made by renault or toyota')
+  assert.deepEqual(a.tree!.steps.map((x) => [x.from_var, x.inverse]), [['vehicleModel', false], ['vehicleModel', false]])
+  assert.equal(run('Brand made by model').tree!.steps[0].inverse, true)
+})

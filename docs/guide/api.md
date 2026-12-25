@@ -1278,6 +1278,7 @@ Routes non détaillées plus haut. Les corps et les réponses complets sont dans
 | POST | `/api/projects/{pid}/query/search/parse` · `/search/live` | `{text (300 caractères au plus), lang?, endpoint_id? \| endpoint?, picks?, refresh_individuals?}` : analyse seule, ou analyse puis exécution en lecture seule (200 lignes, 3 s ; erreur dans `run_error`) |
 | GET / POST | `/api/projects/{pid}/query/individuals` | individus d'une classe à la demande (`class`, `q`, `limit` 1 à 50, L75) |
 | POST | `/api/projects/{pid}/query/akinator/step` | Devinette : question suivante (404 si le drapeau est coupé) |
+| POST | `/api/projects/{pid}/query/object` | détails d'un objet : types, attributs, liens ; avec `property`, la suite d'une relation (L100) |
 | POST | `/api/projects/{pid}/query/endpoint-test` | `ASK {}` sur un endpoint temporaire, sans l'enregistrer |
 | GET | `/api/projects/{pid}/query/endpoints` | endpoints nommés de la configuration d'instance (sans URL) |
 | GET | `/api/projects/{pid}/query/predefined` | requêtes prédéfinies visibles (sans le SPARQL) |

@@ -571,7 +571,7 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
           onGroupDrop={(g, x, y) => { if (!isTmp(g.id)) void write('group:' + g.id, bp.moveGroup(g.id, x, y), () => wapi.updateGroup(pid, g.id, { x, y })) }}
           onNoteClick={(n, m) => toggleSel(n, m || multi)} onNoteKey={onKey} groupHead={groupHead} links_={linkOps}
           pick={pick} setPick={setPick} raised={prov}
-          footer={<PendingBin pid={pid} board={board} scribe={scribe} act={act} write={write} />} />
+          footer={<PendingBin pid={pid} board={board} scribe={scribe} write={write} />} />
       </section>
       <div className="ws-col wb-side">
         {one && <NoteActions pid={pid} note={one} board={board} scribe={scribe} act={act} write={write} session={session} clear={() => setSel(new Set())} linkFrom={() => { setPick({ from: { kind: 'note', id: one.id } }); setSel(new Set()) }} />}
@@ -587,7 +587,7 @@ export function BaBoard({ pid, view, session, rev, scribe, act, aside }: {
 }
 
 /** Bac des arrivées : post-it de Krakie en attente de l'accord du scribe (D-L58-01), au poste du BA seulement. */
-function PendingBin({ pid, board, scribe, act, write }: { pid: string; board: BoardView; scribe: boolean; act: Act; write: BoardWrite }) {
+function PendingBin({ pid, board, scribe, write }: { pid: string; board: BoardView; scribe: boolean; write: BoardWrite }) {
   const { t } = useI18n()
   const toast = useToast()
   if (!board.pending.length) return null

@@ -28,7 +28,6 @@ import os
 import re
 import secrets
 import threading
-import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,10 +215,6 @@ class AccountDirectory:
 
     def active_logins(self) -> frozenset:
         return frozenset(a.login for a in self.accounts() if a.active)
-
-    def lang_of(self, login: Optional[str]) -> Optional[str]:
-        a = self.get(login)
-        return a.lang if a else None
 
     def session_ok(self, login: str, gen: str) -> Optional[Account]:
         """Compte à qui appartient une session valide, ``None`` si la session doit être coupée (compte supprimé, désactivé, mot de passe changé)."""

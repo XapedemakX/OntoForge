@@ -18,7 +18,7 @@ import re
 from urllib.parse import urlsplit
 from typing import Any, Iterable, Optional
 
-from ..core.onto_model import OWL, RDFS, Annotation, Entity, OntoModel, local_name
+from ..core.onto_model import OWL, Annotation, Entity, OntoModel, local_name
 from .report import Issue
 
 SKOS = "http://www.w3.org/2004/02/skos/core#"

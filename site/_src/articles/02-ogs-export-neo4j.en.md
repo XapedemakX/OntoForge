@@ -1,13 +1,13 @@
-<!-- Copy of edito's draft (lot L80, docs/editorial/articles/), humanizer pass done. Do not edit here: copy again after review. -->
+<!-- Copy of docs/editorial/articles/ without the front matter and the review notes. Edit both. -->
 # The OGS export: what it is, what OntoForge does with it, what it leaves out
 
 For a Neo4j target, OntoForge writes a Cypher DDL and can now also export the same schema in the Neo4j Ontology Graph Specification, OGS. The DDL is `schema.cypher`, plus ingestion and validation queries. This article says what that format is, what the export contains, what it loses from OWL and SHACL, and why it sits next to the DDL without replacing it.
 
-Two limits first. The export is one-way: OntoForge has no OGS import. And OntoForge has no affiliation with Neo4j. The rules cited (`C07`, `O06`) come from the transposition catalogue, in `docs/guide/regles.en.md`.
+Two limits first. The export is one-way: OntoForge has no OGS import. And OntoForge has no affiliation with Neo4j. The rules cited (`C07`, `O06`) come from the [transposition catalogue](../docs/rules.html).
 
 ## What OGS is
 
-OGS is a YAML or JSON document that describes a property graph schema: nodes, relationships, typed properties, constraints and indexes. Neo4j publishes it as a specification. OntoForge targets version 3.0.0, which the repository of the specification distributes under the Apache 2.0 licence (we read its `LICENSE` file on 19 December 2026).
+OGS is a YAML or JSON document that describes a property graph schema: nodes, relationships, typed properties, constraints and indexes. Neo4j publishes it as a specification. OntoForge targets version 3.0.0, distributed under the Apache 2.0 licence (we read its `LICENSE` file on 19 December 2026).
 
 It is a schema for a property graph. It is neither RDF nor OWL, so it has no field for an equivalent class or a transitive property. It is also strict: the documentation says a field it does not define is "not allowed". The format moves quickly. The announcement of 5 November cited versions 1.0.0 and 1.1.0, and the current one is 3.0.0. The version number is a single constant in our code.
 
@@ -24,7 +24,7 @@ The mapping is short:
 
 The names are the same as in `schema.cypher`, so both files describe one model. One exception: a full-text index over several labels is split per label, because the format requires it. A warning says so.
 
-Here is an excerpt from the automaint example, in `docs/exemples/ogs/automaint.ogs.yaml`:
+Here is an excerpt from the automaint example:
 
 ```yaml
 applies-to-model:
@@ -63,13 +63,13 @@ Last, a point from our first article: a `KEY` or `EXISTS` constraint is stricter
 
 ## What we have not verified
 
-Three points are open. Each is marked `À VÉRIFIER` in the export or in `docs/guide/limites.en.md`.
+Three points are open. Each is marked `À VÉRIFIER` in the export or in [the known limits](../limits.html).
 
 - The official JSON Schema was not used. We could not retrieve its text, and we did not rebuild it from memory. Our examples are checked against a schema we wrote from the documentation. It is stricter than the official one on some points and does not replace it. Before any public use, validate an export with an official validator.
 - The direction of `from` and `to` is deduced. The documentation does not explain it. We read it from one example, "every movie has at least one actor": the count is seen from each node at that end. If Neo4j reads it the other way, our counts are swapped. Every export carries a warning about it, `OGS-CARDINALITY`.
 - The editions. `KEY`, `EXISTS` and `PROPERTY_TYPE` are Enterprise constraints on Neo4j 5. The format says nothing about editions, so a Community tool may fail to create them. The DDL keeps them in a separate, commented section. The OGS export writes them all, and the warning `OGS-ENTERPRISE` says so.
 
-Two more facts. The repository records no test of an OntoForge export with a Neo4j tool. And the generated Cypher has not been run on a real database.
+Two more facts. No OntoForge export has been tried with a Neo4j tool yet. And the generated Cypher has not been run on a real database.
 
 ## Why keep it next to the DDL
 
@@ -86,4 +86,4 @@ We do not promise that a Neo4j tool will accept the file. The format describes w
 
 ## Try it
 
-Choose the Neo4j target, open the panel under the justification file, and generate the preview. The generated examples are in `docs/exemples/ogs/`. The user guide describes the panel in its "OGS export" section.
+Choose the Neo4j target, open the panel under the justification file, and generate the preview. The user guide describes this panel in [OGS export](../docs/exports.html#export-ogs).
