@@ -1,5 +1,12 @@
 # Notes de version
 
+## 0.2.1 (non publiée)
+
+- Sécurité : le contrôle « lecture seule » du relais et du composant laissait passer certaines écritures de `SERVICE` et `FROM`. Remplacez la 0.2.0 dès que possible, surtout si vous utilisez le relais.
+- Requêtes libres : un nom échappé (`ex:a\-b`) est refusé, écrivez l'IRI complète ; une chaîne non fermée aussi.
+
+Aucun changement à faire dans l'application hôte.
+
 ## 0.2.0 (non publiée)
 
 - Cliquer sur un objet ouvre ses détails : attributs, liens et objets qui pointent vers lui. Depuis le tableau, les cartes, le graphe, la phrase, la recherche guidée et la Devinette. Rien à configurer.

@@ -100,6 +100,9 @@ for (const [name, query, status = 403, code = 'read-only'] of [
   ['échappement \\u', '\\u0049NSERT DATA { <a:a> <a:b> <a:c> }', 400, 'invalid-query'],
   ['SERVICE', 'SELECT * WHERE { SERVICE <http://169.254.169.254/> { ?s ?p ?o } }'],
   ['SERVICE SILENT collé', 'SELECT * WHERE { ?s ?p true.SERVICE SILENT <http://pirate.invalid/> { ?a ?b ?c } }'],
+  ['SERVICE collé à un nombre', 'SELECT * WHERE { ?s ?p 1SERVICE <http://pirate.invalid/> { ?a ?b ?c } }'],
+  ['SERVICE collé à un nom préfixé', 'PREFIX : <http://pirate.invalid/> SELECT * WHERE { SERVICE:x { ?a ?b ?c } }'],
+  ['SERVICE caché par un échappement', "PREFIX ex: <a:> SELECT * WHERE { ?s ?p ex:a\\' . SERVICE <http://pirate.invalid/> { ?a ?b ?c } }", 400, 'invalid-query'],
   ['FROM', 'SELECT * FROM <file:///etc/passwd> WHERE { ?s ?p ?o }'],
   ['FROM NAMED', 'SELECT * FROM NAMED <http://pirate.invalid/g> WHERE { ?s ?p ?o }'],
 ]) {

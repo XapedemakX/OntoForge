@@ -4,7 +4,7 @@
 
 L'écran Requêtes d'OntoForge, utilisable dans n'importe quelle application. On lui donne l'adresse d'une base SPARQL : il lit la source, se configure, puis répond aux questions en langage courant. C'est le même code que dans OntoForge, sans son serveur.
 
-> Paquet privé, version 0.2.0. Il n'est publié sur aucun registre : il s'installe depuis un fichier `.tgz`.
+> Paquet privé, version 0.2.1. Il n'est publié sur aucun registre : il s'installe depuis un fichier `.tgz`.
 
 ## Démarrer en 5 minutes
 
@@ -12,7 +12,7 @@ L'écran Requêtes d'OntoForge, utilisable dans n'importe quelle application. On
 
 ```bash
 # dans votre application, avec le fichier reçu
-npm install ./qgi-0.2.0.tgz
+npm install ./qgi-0.2.1.tgz
 ```
 
 Le paquet n'installe aucune autre dépendance. Pour un premier essai guidé, suivez [`docs/ESSAI.md`](docs/ESSAI.md).
@@ -154,7 +154,7 @@ app.use('/sparql', createRelay({
 Il fonctionne aussi avec un serveur `node:http`. Il ne laisse passer que les requêtes de lecture, vers la seule adresse configurée, avec des tailles et des délais bornés.
 
 - **Le relais n'est pas une authentification.** Sans `authorize`, toute personne qui atteint votre serveur peut lire la base.
-- Donnez-lui un compte en lecture seule : c'est votre deuxième protection.
+- Donnez-lui un compte en lecture seule : c'est votre deuxième protection. Si votre base sait interroger d'autres serveurs (`SERVICE`), coupez cette fonction ou limitez ses sorties réseau.
 - Derrière un mandataire qui réécrit l'en-tête `Host`, ajoutez l'adresse publique de la page dans `allowedOrigins`.
 - `default-graph-uri` et `named-graph-uri` sont refusés.
 - Les autres réglages sont `maxBodyBytes`, `timeoutMs` et `maxResponseBytes`.
@@ -190,7 +190,7 @@ Les types TypeScript sont inclus. L'import est possible en rendu serveur ; appel
 ```bash
 # dans le dépôt OntoForge, dossier qgi/
 npm ci && npm run build
-npm pack -w packages/qgi          # produit qgi-0.2.0.tgz
+npm pack -w packages/qgi          # produit qgi-0.2.1.tgz
 ```
 
 ## Voir la démonstration

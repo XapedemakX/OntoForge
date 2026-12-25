@@ -4,7 +4,7 @@
 
 OntoForge's Queries screen, usable in any application. Give it the address of a SPARQL database: it reads the source, configures itself, then answers questions in plain language. It is the same code as in OntoForge, without its server.
 
-> Private package, version 0.2.0. It is not published on any registry: install it from a `.tgz` file.
+> Private package, version 0.2.1. It is not published on any registry: install it from a `.tgz` file.
 
 ## Start in 5 minutes
 
@@ -12,7 +12,7 @@ OntoForge's Queries screen, usable in any application. Give it the address of a 
 
 ```bash
 # in your application, with the file you received
-npm install ./qgi-0.2.0.tgz
+npm install ./qgi-0.2.1.tgz
 ```
 
 The package installs no other dependency. For a guided first trial, follow [`docs/ESSAI.en.md`](docs/ESSAI.en.md).
@@ -154,7 +154,7 @@ app.use('/sparql', createRelay({
 It also works with a `node:http` server. It only lets read queries through, to the single configured address, with bounded sizes and delays.
 
 - **The relay is not authentication.** Without `authorize`, anyone who reaches your server can read the database.
-- Give it a read-only account: that is your second protection.
+- Give it a read-only account: that is your second protection. If your database can query other servers (`SERVICE`), turn that off or restrict its outbound network.
 - Behind a proxy that rewrites the `Host` header, add the page's public address to `allowedOrigins`.
 - `default-graph-uri` and `named-graph-uri` are refused.
 - Other settings are `maxBodyBytes`, `timeoutMs` and `maxResponseBytes`.
@@ -190,7 +190,7 @@ TypeScript types are included. Importing works in server rendering; call `mountQ
 ```bash
 # in the OntoForge repository, qgi/ folder
 npm ci && npm run build
-npm pack -w packages/qgi          # produces qgi-0.2.0.tgz
+npm pack -w packages/qgi          # produces qgi-0.2.1.tgz
 ```
 
 ## See the demo

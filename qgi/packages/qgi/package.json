@@ -1,6 +1,6 @@
 {
   "name": "qgi",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Recherche en langage naturel, recherche guidée, Devinette et SPARQL sur n'importe quel endpoint SPARQL : un composant web, une adresse.",
   "license": "UNLICENSED",
@@ -23,8 +23,8 @@
     "demo": "node demo/server.mjs"
   },
   "devDependencies": {
-    "@qgi/core": "0.2.0",
-    "@qgi/ui": "0.2.0",
+    "@qgi/core": "0.2.1",
+    "@qgi/ui": "0.2.1",
     "esbuild": "0.21.5",
     "oxigraph": "0.5.14",
     "typescript": "5.6.3"

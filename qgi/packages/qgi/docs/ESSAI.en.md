@@ -9,7 +9,7 @@ You need Node 20 or later, and the address of your database.
 ## 1. Check the database (1 minute)
 
 ```bash
-npm install ./qgi-0.2.0.tgz
+npm install ./qgi-0.2.1.tgz
 npx qgi init https://your-database/sparql -o qgi.setup.json
 ```
 

@@ -2,6 +2,10 @@
 
 Versions of the `@qgi/core` and `@qgi/ui` packages (names TO BE CONFIRMED, D-L72-01, D-L83-01) and of the contracts (`contract_version`). Version rule: [ARCHITECTURE.en.md](ARCHITECTURE.en.md#versions). OntoForge changelog: `docs/guide/CHANGELOG.en.md`.
 
+## Packages 0.2.1 (L101, Dec 2026) {#l101}
+
+Security (SEC-L101-01): `queryForm` splits the query the way the most permissive parsers do, which need no separator around a keyword. An escape outside strings, an unclosed string and an ambiguous IRI are refused (`invalid-query`). Contracts unchanged.
+
 ## @qgi/ui and qgi (L99, Dec 2026) {#l99}
 
 The component is now OntoForge's Queries screen itself (D-L99-04): `frontend/src/screens/queries/embed.tsx` is embedded, and `src/host/backend.ts` answers its calls in the page. The separate interface of L83 and L84 is gone, with its acceptance runs. New installable `qgi` package: `mountQgi`, setup from a SPARQL address, guessing game, relay, `qgi init` command. Removed theme variables: `--qgi-focus` and `--qgi-role-*`.

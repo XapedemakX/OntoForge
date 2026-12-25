@@ -9,7 +9,7 @@ Il vous faut : Node 20 ou plus récent, et l'adresse de votre base.
 ## 1. Vérifier la base (1 minute)
 
 ```bash
-npm install ./qgi-0.2.0.tgz
+npm install ./qgi-0.2.1.tgz
 npx qgi init https://votre-base/sparql -o qgi.setup.json
 ```
 

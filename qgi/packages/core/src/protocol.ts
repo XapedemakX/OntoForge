@@ -20,7 +20,7 @@ const FORMS = new Set(['SELECT', 'ASK', 'CONSTRUCT', 'DESCRIBE'])
 const UPDATE = new Set(['INSERT', 'DELETE', 'LOAD', 'CLEAR', 'CREATE', 'DROP', 'COPY', 'MOVE', 'ADD', 'WITH'])
 export const MAX_QUERY_CHARS = 100_000
 
-interface Scan { words: { w: string; at: number; depth: number }[]; mask: string; badEscape: boolean }
+interface Scan { words: { w: string; at: number; depth: number }[]; mask: string; badEscape: boolean; malformed: boolean }
 /** Caractères qu'un échappement `\u` d'une chaîne ne doit jamais produire (sortie de la chaîne ou d'une IRI, fin de ligne). */
 const DELIMITERS = new Set(['"', "'", '<', '>', '{', '}', '\\', '\n', '\r'])
 const isEscape = (q: string, i: number): boolean => q[i] === '\\' && (q[i + 1] === 'u' || q[i + 1] === 'U')
@@ -33,12 +33,19 @@ function escaped(q: string, i: number): string | null {
   return cp <= 0x10ffff ? String.fromCodePoint(cp) : null
 }
 
+/** Caractères de nom de SPARQL (PN_CHARS et VARNAME) : un autre caractère termine le mot. */
+const PN = /[A-Za-z0-9_\-\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uDFFF\uF900-\uFDCF\uFDF0-\uFFFD]/
+const isVar = (c: string): boolean => c !== '-' && PN.test(c)
+
 /** Parcours lexical : mots nus (hors variables, noms préfixés, chaînes, IRI, commentaires) avec leur profondeur d'accolades, et
  * copie de la requête où tout ce qui n'est pas au niveau 0 est blanchi. */
 function scan(q: string): Scan {
   const words: Scan['words'] = []
   const mask: string[] = new Array(q.length).fill(' ')
   let badEscape = false
+  let malformed = false
+  // SEC-L101-01 : certains analyseurs (PEG) n'exigent pas de séparateur : « trueSERVICE:x { » se lit true, SERVICE, :x
+  let pending = false // nom préfixé dont le préfixe contient SERVICE : refusé si une accolade suit
   let depth = 0
   let i = 0
   const n = q.length
@@ -61,6 +68,8 @@ function scan(q: string): Scan {
         }
         j += q[j] === '\\' ? 2 : 1
       }
+      if (!q.startsWith(quote, j)) malformed = true // chaîne jamais fermée : un autre analyseur la couperait ailleurs
+      pending = false
       i = Math.min(n, j + quote.length)
       continue
     }
@@ -69,46 +78,68 @@ function scan(q: string): Scan {
       let j = i + 1
       while (j < n && !/[\s<>"{}|^`\\]/.test(q[j])) j++
       if (j < n && q[j] === '>') {
+        // « ?a<1)SERVICE:x#> » : comparaison pour l'analyseur, IRI d'apparence ici
+        const close = q.slice(i, j).indexOf(')')
+        if (close >= 0 && /SERVICE|FROM/i.test(q.slice(i + close, j))) malformed = true
+        pending = false
         i = j + 1
         continue
       }
     }
-    if (isEscape(q, i)) badEscape = true // hors chaîne (une IRI qui contient « \ » n'est pas lue comme IRI : même refus)
+    // tout antislash hors chaîne : \u, mais aussi ex:a\' ou ex:a\#, qui ouvriraient ici une chaîne ou un commentaire
+    if (c === '\\') badEscape = true
+    if (c === '{' && pending) words.push({ w: 'SERVICE', at: i, depth })
+    // un point suivi d'un caractère de nom reste dans le nom préfixé (« x:a.b »)
+    if (!/[\s:%]/.test(c) && !PN.test(c) && !(c === '.' && /[.:%]/.test(q[i + 1] ?? '')) && !(c === '.' && PN.test(q[i + 1] ?? ''))) pending = false
     if (c === '{') depth++
     if (c === '}') depth = Math.max(0, depth - 1)
     if (depth === 0 && c !== '{' && c !== '}') mask[i] = c
-    if ((c === '?' || c === '$') && i + 1 < n && /[A-Za-z0-9_·À-￿]/.test(q[i + 1])) {
+    if ((c === '?' || c === '$') && i + 1 < n && isVar(q[i + 1])) {
       let j = i + 1
-      while (j < n && /[A-Za-z0-9_·À-￿]/.test(q[j])) j++
+      while (j < n && isVar(q[j])) j++
+      for (let k = i; k < j; k++) if (depth === 0) mask[k] = q[k]
+      i = j
+      continue
+    }
+    if (c === ':') {
+      // partie locale d'un nom préfixé (« ex:1service ») : lue d'un bloc, sans le point (SEC-L84-01 : le mot qui suit est examiné)
+      let j = i + 1
+      while (j < n && PN.test(q[j])) j++
       for (let k = i; k < j; k++) if (depth === 0) mask[k] = q[k]
       i = j
       continue
     }
     if (/[A-Za-z_]/.test(c)) {
       let j = i + 1
-      // SEC-L84-01 : pas de « . » dans un mot nu (« true.SERVICE » est « true », « . », « SERVICE ») ; le point d'un nom préfixé
-      // (« ex:a.b ») est lu après « : » et un mot qui suit un point est de toute façon examiné (faux positif accepté).
-      while (j < n && /[A-Za-z0-9_\-·À-￿]/.test(q[j])) j++
-      const prev = i > 0 ? q[i - 1] : ''
-      const isPname = q[j] === ':' || prev === ':' || /[A-Za-z0-9_\-]/.test(prev)
-      if (!isPname) words.push({ w: q.slice(i, j).toUpperCase(), at: i, depth })
+      // SEC-L84-01 : pas de « . » dans un mot nu (« true.SERVICE » est « true », « . », « SERVICE »)
+      while (j < n && PN.test(q[j])) j++
+      const w = q.slice(i, j).toUpperCase()
+      if (q[j] === ':') {
+        if (w.includes('SERVICE')) pending = true
+        // jeu de données : au niveau 0 seulement, hors déclaration « PREFIX from: »
+        if (w.includes('FROM') && depth === 0 && words[words.length - 1]?.w !== 'PREFIX') words.push({ w: 'FROM', at: i, depth })
+      } else {
+        // aucun autre mot de SPARQL ne contient SERVICE ni FROM : « 1SERVICE », « trueSERVICE », « FROMNAMED »
+        words.push({ w: w.includes('SERVICE') ? 'SERVICE' : w.includes('FROM') ? 'FROM' : w, at: i, depth })
+      }
       for (let k = i; k < j; k++) if (depth === 0) mask[k] = q[k]
       i = j
       continue
     }
     i++
   }
-  return { words, mask: mask.join(''), badEscape }
+  return { words, mask: mask.join(''), badEscape, malformed }
 }
 
 /** Forme de la requête ; lève QgiError `read-only` pour une mise à jour, `invalid-query` pour un texte qui n'est pas une requête. */
 export function queryForm(sparql: string): QueryForm {
   if (typeof sparql !== 'string' || !sparql.trim()) throw new QgiError('invalid-query', 'Requête vide.')
   if (sparql.length > MAX_QUERY_CHARS) throw new QgiError('too-large', `Requête de plus de ${MAX_QUERY_CHARS} caractères.`)
-  const { words, badEscape } = scan(sparql)
+  const { words, badEscape, malformed } = scan(sparql)
   if (badEscape) {
-    throw new QgiError('invalid-query', 'Requête refusée : échappement \\u ou \\U hors chaîne, ou produisant un délimiteur dans une chaîne.')
+    throw new QgiError('invalid-query', 'Requête refusée : échappement hors chaîne (écrire l’IRI complète), ou produisant un délimiteur dans une chaîne.')
   }
+  if (malformed) throw new QgiError('invalid-query', 'Requête refusée : chaîne non fermée ou IRI ambiguë (séparer les comparaisons par des espaces).')
   if (words.some((x) => UPDATE.has(x.w))) {
     throw new QgiError('read-only', 'Requête refusée : seules les requêtes en lecture (SELECT, ASK, CONSTRUCT, DESCRIBE) sont autorisées.')
   }
