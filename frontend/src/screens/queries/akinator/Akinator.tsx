@@ -15,7 +15,7 @@ const ICON: Record<Ans, string> = { yes: 'check', no: 'xmark', unknown: 'circle-
 
 export function Akinator({ pid, lang, version, roots, source, onGuided }: {
   pid: string; lang: string; version?: string; roots: RootClass[]; source: Source & { label: string }
-  onGuided: (g: Guided) => void
+  onGuided?: (g: Guided) => void
 }) {
   const t = useT()
   const mob = useMobile()
@@ -44,7 +44,10 @@ export function Akinator({ pid, lang, version, roots, source, onGuided }: {
   useEffect(() => { if (started) void run(cls, answers) }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // un bouton désactivé pendant le calcul perd le focus : on le rend à la zone pour que les touches continuent de marcher
-  useEffect(() => { if (res && document.activeElement === document.body) root.current?.focus({ preventScroll: true }) }, [res])
+  useEffect(() => {
+    const el = root.current; const on = (el?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement   // vaut aussi dans un Shadow DOM (composant QGI)
+    if (res && (!on || on === document.body)) el?.focus({ preventScroll: true })
+  }, [res])
   const go = (a: AnswerIn[]) => { setAnswers(a); void run(cls, a) }
   const start = () => { setStarted(true); setAnswers([]); void run(cls, []) }
   const restart = () => { seq.current++; setStarted(false); setAnswers([]); setRes(null); setErr(null); setBusy(false) }
@@ -128,7 +131,7 @@ export function Akinator({ pid, lang, version, roots, source, onGuided }: {
               <summary>{t('ak.sparql')}</summary>
               <pre className="mono">{res.sparql}</pre>
               {res.inexpressible.length > 0 && <p className="muted">{t('ak.partial', { n: res.inexpressible.length })}</p>}
-              {res.guided && <Button icon="diagram-project" onClick={() => onGuided(res.guided!)} data-testid="ak-to-guided">{t('ak.guided')}</Button>}
+              {onGuided && res.guided && <Button icon="diagram-project" onClick={() => onGuided(res.guided!)} data-testid="ak-to-guided">{t('ak.guided')}</Button>}
             </details>)}
         </>)}
     </section>

@@ -18,9 +18,9 @@ const SRC = files(join(UI, 'src'))
 
 const DYNAMIC = [/\beval\(/, /new Function\b/, /\bFunction\(\s*["'`]/, /document\.write\(/, /importScripts\(/, /setTimeout\(\s*["'`]/]
 
-// L84 : seuils de poids (minifié, gzip) ; complet = React + CodeMirror 6 + cœur ; léger = sans CodeMirror (135 -> 138 en L97, D-L97-02)
+// Seuils de poids (minifié, gzip) : écran d'OntoForge entier, avec l'aperçu en graphe (cytoscape) ; léger = sans CodeMirror (D-L99-03)
 for (const [name, file, maxMin, maxGz, cm] of [
-  ['full', BUNDLE, 760, 245, true], ['lite', LITE, 430, 138, false], ['split main', join(SPLIT, 'qgi-view.js'), 430, 138, false],
+  ['full', BUNDLE, 1560, 480, true], ['lite', LITE, 1130, 350, false], ['split main', join(SPLIT, 'qgi-view.js'), 1130, 350, false],
 ] as const) {
   test(`${name} bundle: no dynamic evaluation, weight bounded, CodeMirror ${cm ? 'included' : 'absent'}`, () => {
     assert.ok(existsSync(file), 'npm run build')
@@ -29,7 +29,7 @@ for (const [name, file, maxMin, maxGz, cm] of [
     const gz = gzipSync(Buffer.from(js)).length
     assert.ok(js.length < maxMin * 1024, `minifié ${js.length}`)
     assert.ok(gz < maxGz * 1024, `gzip ${gz}`)
-    assert.equal(js.includes('cm-lineNumbers'), cm) // classe propre à CodeMirror (absente de styles.ts)
+    assert.equal(js.includes('cm-lineNumbers'), cm) // classe propre à CodeMirror (absente des feuilles d'OntoForge)
     assert.ok(existsSync(file + '.LEGAL.txt'), 'avis de licence des dépendances')
   })
 }

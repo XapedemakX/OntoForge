@@ -1,0 +1,16 @@
+/* Les couleurs du composant prennent celles du portail, en clair comme en sombre. */
+qgi-view {
+  --qgi-bg: var(--panel);
+  --qgi-surface: var(--bg);
+  --qgi-surface-2: var(--line);
+  --qgi-ink: var(--ink);
+  --qgi-muted: var(--muted);
+  --qgi-border: var(--line);
+  --qgi-border-strong: var(--line-strong);
+  --qgi-accent: var(--accent);
+  --qgi-accent-ink: var(--accent-ink);
+  --qgi-accent-soft: var(--accent-soft);
+  --qgi-mascot: var(--accent);
+  --qgi-code-bg: var(--panel);
+  --qgi-radius: 6px;
+}

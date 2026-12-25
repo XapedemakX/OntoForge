@@ -40,3 +40,20 @@ test('SEC-L84-01 : un mot nu suivi d\'un point ne cache pas SERVICE ni FROM', ()
     'SELECT * WHERE { ?s ?p ?o.SERVICE <http://e.example/> { ?a ?b ?c } }', 'SELECT * WHERE { ?s ?p true.FROM <http://e.example/> }']) refused(q, 'read-only')
   for (const q of ['SELECT * WHERE { ?s ?p true }', 'SELECT * WHERE { ?s ex:a.b ?o }']) assert.doesNotThrow(() => queryForm(q), q)
 })
+
+const X = '<http://e.example/>'
+const G = '{ ?a ?b ?c }'
+test('SEC-L101-01 : mot clé collé à un nombre, à un mot ou à un nom préfixé', () => {
+  for (const q of [`SELECT * { ?s ?p 1SERVICE ${X} ${G} }`, `SELECT * { ?s ?p trueSERVICE ${X} ${G} }`, `SELECT * { ?s ?p trueSERVICE:x ${G} }`, `SELECT * { SERVICE:x ${G} }`,
+    `SELECT * { SERVICEex:a.b # note\n ${G} }`, `SELECT * { SERVICESILENT${X} ${G} }`, `SELECT * FROM:g ${G}`, `SELECT * FROMex:g ${G}`, `SELECT * FROMNAMED${X} ${G}`]) refused(q, 'read-only')
+})
+
+test('SEC-L101-01 : échappement d\'un nom préfixé, chaîne non fermée et IRI d\'apparence ne cachent plus la suite', () => {
+  for (const q of [`SELECT * { ?s ?p ex:a\\' . SERVICE ${X} ${G} }`, `SELECT * { ?s ?p ex:a\\# . SERVICE ${X} ${G}\n }`, `DESCRIBE ex:a\\# FROM ${X}\n`,
+    `SELECT * { VALUES ?x { """x" } SERVICE ${X} ${G} }`, `SELECT * { ?s ?p ?o FILTER(?o<1)SERVICE:x#>\n${G} }`]) refused(q, 'invalid-query')
+})
+
+test('SEC-L101-01 : pas de faux positif', () => {
+  for (const q of ['SELECT * { ?s <http://e/service> ?o . ?s ex:from-x ex:1service }', 'PREFIX service: <http://s/> PREFIX from: <http://f/> SELECT * { ?s a service:Thing. { ?s from:x 1.5e3 } UNION { ?s service:y ?o } }',
+    `SELECT * { ?s ?p 'it\\'s from SERVICE' ; ?q """a"b""" # from\n }`, 'SELECT * { ?s ?p ?o FILTER(?o<5&&?o>1) }', 'SELECT * { ?s ex:caf\u00e9 ?o }']) assert.doesNotThrow(() => queryForm(q), q)
+})

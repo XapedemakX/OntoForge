@@ -22,7 +22,7 @@ Relevé au 21/12/2026, vérifié contre le code, les contrats (`qgi/contracts/co
 | Export OGS | L78 | sans lien avec QGI | export Neo4j, voir le journal d'OntoForge |
 | Repli texte lisible de la recherche guidée | L86 | fait (cœur et écran) | `qgi/packages/core/src/parse.ts`, `tree.ts` : une valeur de texte devient un critère « contient » avec le texte tapé, jamais un motif d'accents ; fixtures régénérées, 0 écart TypeScript / Python ; décision D-L86-01 (tranchée en L87 et L96) |
 | Drapeaux Devinette et Krakie unique | L85 | fait (écran d'OntoForge seulement) | actifs par défaut depuis le 20/12, coupables par `ONTOFORGE_AKINATOR=0` et `ONTOFORGE_KRAKIE_UNIQUE=0` |
-| Composant `<qgi-view>` (`qgi/packages/ui`) | L83, L84 | fait (composant), montage dans OntoForge non fait | `qgi/packages/ui` (108 tests), contrat 0.4.0 (politique d'endpoints fournie par l'hôte), recettes `tools/recette/l83_qgi_view.mjs` et `l84_qgi_view.mjs` ; le composant reste sur sa branche et l'écran d'OntoForge n'est pas migré (D-L83-01, étape 7 de l'[ordre d'extraction](COUPLAGE.md#ordre)) |
+| Composant `<qgi-view>` (`qgi/packages/ui`) | L83, L84, L99 | fait : l'écran Requêtes d'OntoForge, même code | `qgi/packages/ui` (96 tests), contrat 0.4.0, `test/studio_browser.test.mjs` |
 | Valeurs mixtes, puis motif de repli borné | L87, L89 | fait (cœur et référence) | connues en individus exacts, inconnues en texte (D-L87-01) ; correctifs de revue D-L89-01 à 05 ([individus](#individus)) |
 | Valeurs regroupées et libellés surlignés | L95 | fait (cœur, référence, composant) | un seul critère « est l'un de » pour des valeurs connues d'une même variable ; libellés de plusieurs mots (« made by ») surlignés d'un bloc (`qgi/packages/ui/src/reading.ts`) |
 | Négation et mots ambigus | L96 | fait (cœur et référence) | « without », « not », « sans », « pas », « non » devant une relation avec valeurs (`NOT EXISTS`) ; mot à la fois classe et individu lu selon la portée de la relation ; libellé de relation écrit en entier (D-L96-01 à 03) ; limites : `journal/L96/defauts.md` |
@@ -140,6 +140,8 @@ Exemples complets : `qgi/packages/core/README.md`, section « Intégration minim
 
 ### Composant web livré (L83) {#composant-l83}
 
+> **Depuis L99**, le composant est l'écran Requêtes d'OntoForge, même code (D-L99-04). Le tableau ci-dessous décrit L83 et L84, gardé pour l'historique. État actuel : `qgi/packages/ui/README.md` ; installation : `qgi/packages/qgi/README.md`.
+
 Paquet `qgi/packages/ui` (nom `@qgi/ui`, gardé, D-L83-01) : un module ES unique (`dist/qgi-view.js`, React 18 et le cœur empaquetés), mode d'emploi dans `qgi/packages/ui/README.md`. Il ne réimplémente aucune règle : analyse, arbre, SPARQL, autocomplétion, requêtes prédéfinies, endpoints et exécuteur viennent de `@qgi/core` ; l'édition guidée (`qgi/packages/ui/src/guided.ts`) ne fait que déplacer des nœuds de l'arbre du contrat.
 
 | Point | État en L83 |
@@ -153,7 +155,7 @@ Paquet `qgi/packages/ui` (nom `@qgi/ui`, gardé, D-L83-01) : un module ES unique
 | Taille | 369,3 Kio minifiés, 116,8 Kio gzip (dont React 137,7 Kio et le cœur 138,9 Kio minifiés) ; L84 : complet 742,5 Kio (237,5 gzip), léger 415,8 Kio (130,2 gzip), découpé 415,0 + 325,1 Kio à la demande (D-L84-01 : complet, confirmé par Jerem le 21/12) ; mesure du 21/12 après L96 : complet 751,8 Kio (241,0 gzip) |
 | Non livré | L84 a ajouté bibliothèque, sorties de l'hôte, aperçu en graphe, éditeur SPARQL CodeMirror, valeurs proposées et corrections des revues mobile et sécurité ; restent l'assistant et le montage dans OntoForge (plus tard, décision de Jerem du 20/12) |
 
-Validation : `qgi/packages/ui/test/` (108 tests au 21/12, dont l'aller-retour des 17 arbres L69 au caractère près) ; recette `tools/recette/l83_qgi_view.mjs` sur la page de démonstration (`qgi/packages/ui/demo/`, exécuteur simulé à partir des fixtures).
+Validation : `cd qgi && npm test`, puis `qgi/packages/ui/test/studio_browser.test.mjs` dans Chromium.
 
 ### Adaptateurs {#adaptateurs}
 
@@ -297,7 +299,7 @@ Tests : `backend/tests/test_l71_predefined_queries.py` (schéma, documents refus
 | URL choisie par l'utilisateur final | pas de saisie d'URL, sauf option d'administration `user_urls` de la politique de l'hôte | liste blanche `allowed_hosts` appliquée à chaque appel |
 | Un mot nu suivi d'un point cachait `SERVICE` (SEC-L84-01), marques invisibles et libellés non filtrés dans le graphe, les valeurs, la bibliothèque et les sorties de l'hôte (SEC-L84-02), jeton envoyé sur un endpoint non `https:` (SEC-L84-03) | 0.4.0 : `scan` ne garde plus `.` dans un mot nu ; `safeText` partout et filtre étendu ; le cœur refuse `auth_ref` hors `https:` ; l'`AuthProvider` contrôle aussi le schéma de `ctx.origin` | `protocol.ts`, `results.ts`, `endpoints.ts` |
 | Liste blanche déclarée par la configuration elle-même (SEC-L83-01) | 0.4.0 : la politique vient de l'hôte (adaptateur `endpointPolicy`), une configuration qui porte `endpoint_policy` est refusée ; l'`AuthProvider` contrôle `ctx.origin` | configuration d'instance du serveur (`$defs/endpoint_policy`) |
-| Requête fédérée ou jeu de données par IRI (SEC-L83-03) | `SERVICE`, `FROM`, `FROM NAMED`, échappements `\u` hors chaîne refusés par `queryForm` du cœur | `SERVICE` refusé (403) par `localstore/runner.py::guard` |
+| Requête fédérée ou jeu de données par IRI (SEC-L83-03) | `SERVICE`, `FROM`, `FROM NAMED`, tout échappement hors chaîne, chaîne non fermée (SEC-L101-01) refusés par `queryForm` du cœur | `SERVICE` refusé (403) par `localstore/runner.py::guard` |
 | SSRF | adresses internes littérales refusées (localhost, 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, IPv6 entre crochets, métadonnées cloud) | contrôle après résolution DNS, redirections comprises (OntoForge : `backend/ontoforge/netguard.py`) ; `deny_private_networks` non désactivable en v1 |
 | CORS | le composant n'appelle pas un endpoint tiers directement | le proxy de l'hôte est la seule origine de `connect-src` |
 | Mise à jour SPARQL | `read_only` constant | revalidation de la forme (SELECT, ASK) et des bornes même si le composant l'a fait (`backend/ontoforge/queries/endpoint.py::query_form`) |

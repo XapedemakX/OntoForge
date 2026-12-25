@@ -3,13 +3,14 @@
  * NOMS de ce registre : jamais d'URL ni de secret dans un attribut HTML. Un élément monté se recharge quand un jeu d'adaptateurs
  * qu'il utilise est (ré)enregistré.
  */
-import type { AuthProvider, EndpointPolicy, Executor, VocabularyDocument } from '@qgi/core'
+import type { InitProgress, AuthProvider, EndpointPolicy, Executor, VocabularyDocument } from '@qgi/core'
 
 export type Lang = string
 export type Iri = string
 
 export interface VocabularyProvider {
-  load(opts: { lang: Lang; signal?: AbortSignal }): Promise<VocabularyDocument | Record<string, unknown>>
+  /** `onProgress` : avancement affiché par l'écran d'initialisation (facultatif) */
+  load(opts: { lang: Lang; signal?: AbortSignal; onProgress?: (p: InitProgress) => void }): Promise<VocabularyDocument | Record<string, unknown>>
   values?(opts: { classIri?: Iri; propertyIri?: Iri; q: string; signal?: AbortSignal }):
     Promise<{ values: { value: string; label: string; is_iri: boolean; lang?: string }[]; truncated: boolean }>
   version?(): string

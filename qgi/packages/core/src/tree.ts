@@ -467,8 +467,11 @@ class Group {
  * SPARQL 1.1 (SELECT) d'un arbre. Accepte un arbre complet ou un document du contrat (valeurs par défaut appliquées).
  * `vocab` : préfixes, types de valeur des attributs, datatypes déclarés ; null = règles par défaut. Lève GuidedError.
  */
+/** D'où vient une colonne du SPARQL produit : variable de l'arbre, attribut ou libellé (sert à titrer les résultats). */
+export interface ColumnInfo { var: string; property_iri: string | null; label: boolean }
+
 export function toSparql(input: QueryTree | unknown, vocab: Vocabulary | null = null,
-  prefixes?: Map<string, string> | Record<string, string> | null): string {
+  prefixes?: Map<string, string> | Record<string, string> | null, columns?: Map<string, ColumnInfo>): string {
   let q = readTree(input)
   validateStructure(q)
   q = lowerLogic(q)
@@ -541,7 +544,11 @@ export function toSparql(input: QueryTree | unknown, vocab: Vocabulary | null = 
         }
       }
       cols.push(v)
-    } else cols.push(it.var)
+      columns?.set(v, { var: it.var, property_iri: it.property_iri, label: false })
+    } else {
+      cols.push(it.var)
+      columns?.set(it.var, { var: it.var, property_iri: null, label: false })
+    }
     if (it.label) {
       let lv = labelVar.get(it.var)
       if (lv === undefined) {
@@ -553,6 +560,7 @@ export function toSparql(input: QueryTree | unknown, vocab: Vocabulary | null = 
         g.opt.push(sub)
       }
       cols.push(lv)
+      columns?.set(lv, { var: it.var, property_iri: null, label: true })
     }
   }
   cols = Array.from(new Set(cols))

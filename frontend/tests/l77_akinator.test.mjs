@@ -44,14 +44,15 @@ test('i18n : toutes les clés ak.* et l\'onglet existent en fr et en, avec les m
 })
 test('isolement : onglet derrière le drapeau serveur, autres onglets et qapi.ts inchangés', () => {
   const idx = src('screens/queries/index.tsx')
-  assert.match(idx, /akOn \? \[\['akinator'/); assert.match(idx, /akTab && akOn/)
+  const st = src('screens/queries/Studio.tsx')
+  assert.match(idx, /akOn \? \['akinator'/); assert.match(st, /akTab: akTab && akOn/)
   const api = src('screens/queries/akinator/api.ts')
   assert.match(api, /\/api\/features\/akinator/)
   assert.match(api, /j\?\.enabled === true/, 'seul { enabled: true } allume')
   assert.match(api, /catch\(\(\) => false\)/, 'erreur (réseau, 401, 404) : onglet absent')
   assert.match(api, /useState\(\(\) => flagValue \?\? false\)/, 'valeur déjà lue reprise au montage : pas d\'onglet qui apparaît après coup')
   assert.doesNotMatch(src('screens/queries/qapi.ts'), /akinator/i)
-  assert.match(idx, /\['search', t\('q.mode.search'\)\], \['guided', t\('q.mode.guided'\)\], \['free', t\('q.mode.free'\)\]/)
+  assert.match(idx, /\['search', 'guided', 'free', \.\.\./)
 })
 test('accessibilité : boutons de réponse >= 56 px, focus visible, mouvement réduit, texte serveur jamais en HTML brut', () => {
   const css = src('screens/queries/akinator/akinator.css'), tsx = src('screens/queries/akinator/Akinator.tsx')

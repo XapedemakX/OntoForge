@@ -50,7 +50,7 @@ export function ObjLink({ iri, label, children, className = '', title }: { iri: 
 }
 
 const memo = new Map<string, ObjCard>()   // retour instantané ; vidé à la fermeture du panneau
-export function ObjectPanel({ pid, version, nav, onGuided }: { pid: string; version?: string; nav: ObjectTrail; onGuided: (g: Guided) => void }) {
+export function ObjectPanel({ pid, version, nav, onGuided }: { pid: string; version?: string; nav: ObjectTrail; onGuided?: (g: Guided) => void }) {
   const t = useT(); const { lang } = useI18n(); const toast = useToast(); const mob = useMobile()
   const step = nav.trail[nav.trail.length - 1]
   const prev = nav.trail[nav.trail.length - 2]
@@ -75,7 +75,7 @@ export function ObjectPanel({ pid, version, nav, onGuided }: { pid: string; vers
   useEffect(() => { box.current?.scrollTo({ top: 0 }); box.current?.focus({ preventScroll: true }) }, [key])
   const label = card?.found ? card.label : step.label
   const cls = card?.types[0]
-  const guided = useMemo(() => (card ? guidedFrom(card) : null), [card])
+  const guided = useMemo(() => (card && onGuided ? guidedFrom(card) : null), [card, !onGuided])
   const known = (x: { known: boolean }) => x.known
   const attrs = card?.attributes.filter(a => !(a.iri === LABEL && a.values.length === 1 && a.values[0].value === label)) ?? []
   const out = card?.links.filter(l => l.direction === 'out') ?? []
@@ -102,7 +102,7 @@ export function ObjectPanel({ pid, version, nav, onGuided }: { pid: string; vers
         </div>
         <p className="qobj-iri"><code title={step.iri}>{step.iri}</code>
           <IconButton icon="copy" label={t('q.obj.copy')} onClick={async () => toast((await copy(step.iri)) ? t('q.obj.copied') : t('q.copy.fail'))} /></p>
-        {guided && <Button size="sm" icon="diagram-project" data-testid="qobj-guided" onClick={() => { rememberValueLabels([[step.iri, label]]); nav.close(); onGuided(guided) }}>{t('q.obj.guided')}</Button>}
+        {guided && <Button size="sm" icon="diagram-project" data-testid="qobj-guided" onClick={() => { rememberValueLabels([[step.iri, label]]); nav.close(); onGuided?.(guided) }}>{t('q.obj.guided')}</Button>}
       </header>
       {err && <div className="notice error" role="alert"><Icon name="circle-exclamation" /><div><b>{t('q.obj.err')}</b><div>{err}</div><Button size="sm" icon="rotate" onClick={() => setAgain(n => n + 1)}>{t('q.obj.retry')}</Button></div></div>}
       {!card && !err && <p className="muted" role="status"><Icon name="spinner" className="fa-spin" /> {t('q.obj.loading')}</p>}

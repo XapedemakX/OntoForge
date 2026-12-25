@@ -1,61 +1,15 @@
-// L84 : résultats gardés, sorties de l'hôte, bibliothèque, aperçu en graphe, valeurs proposées, configuration et adaptateurs.
+// L84 : sorties de l'hôte, bibliothèque, valeurs proposées, configuration et adaptateurs.
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parse, stepsToLogic, toSparql } from '@qgi/core'
+import { toSparql } from '@qgi/core'
 import { registerAdapters, unregisterAdapters } from '../src/adapters.js'
 import { readConfig } from '../src/config.js'
 import { detail } from '../src/events.js'
-import { buildGraph, MAX_EDGES, MAX_NODES } from '../src/graph.js'
 import { safeOutput, shownOutputs, MAX_NOTES, MAX_OUTPUT_TEXT } from '../src/hostout.js'
-import { isGood, keptReason } from '../src/kept.js'
 import { MAX_SAVED, readLibrary, readSaved, saveBody } from '../src/library.js'
-import { fromTree } from '../src/guided.js'
 import { readValues, MAX_VALUES } from '../src/values.js'
 import { validateEvent } from '@qgi/core/schema'
-import { AM, readJson, vocab } from './helpers.js'
-
-describe('kept results (L68 R6 behaviour)', () => {
-  const good = { text: 'models made by Renault' }
-  const run = { ran: true, busy: false, rows: 3, forText: 'x' }
-  test('nothing kept without a previous good result or for the same sentence', () => {
-    assert.equal(keptReason(null, { text: 'a', tree: null, widened: false }, run), null)
-    assert.equal(keptReason(good, { text: good.text, tree: null, widened: true }, run), null)
-  })
-  test('sentence not understood (no tree, or widened): kept', () => {
-    assert.equal(keptReason(good, { text: 'models made by Ren', tree: null, widened: false }, run), 'nomatch')
-    assert.equal(keptReason(good, { text: 'models made by Renault xx', tree: {}, widened: true }, run), 'nomatch')
-  })
-  test('understood but empty run for this very sentence: kept; still running or another sentence: not kept', () => {
-    const an = { text: 'models made by Renault and Fiat', tree: {}, widened: false }
-    assert.equal(keptReason(good, an, { ran: true, busy: false, rows: 0, forText: an.text }), 'empty')
-    assert.equal(keptReason(good, an, { ran: true, busy: true, rows: 0, forText: an.text }), null)
-    assert.equal(keptReason(good, an, { ran: true, busy: false, rows: 0, forText: 'other' }), null)
-    assert.equal(keptReason(good, an, { ran: true, busy: false, rows: 2, forText: an.text }), null)
-  })
-  test('a good result needs a full tree and at least one row', () => {
-    assert.equal(isGood({ tree: {}, widened: false }, 1), true)
-    assert.equal(isGood({ tree: {}, widened: true }, 4), false)
-    assert.equal(isGood({ tree: null, widened: false }, 4), false)
-    assert.equal(isGood({ tree: {}, widened: false }, 0), false)
-  })
-})
-
-describe('free search tree opened in guided search', () => {
-  test('every fixture sentence with a tree opens in the guided editor (core stepsToLogic, then fromTree)', () => {
-    const v = vocab('en')
-    let n = 0
-    for (const c of readJson('fixtures/free-sentences.automaint.json').cases) {
-      const a = parse(c.text, v, { lang: c.lang })
-      if (!a.tree) continue
-      const lf = stepsToLogic(a.tree_logic) ?? stepsToLogic(a.tree)
-      assert.ok(lf, c.id)
-      const d = fromTree(lf.tree, v)
-      assert.ok(d, c.id)
-      n += 1
-    }
-    assert.ok(n >= 60)
-  })
-})
+import { readJson, vocab } from './helpers.js'
 
 describe('host outputs', () => {
   const cfg: { id: string; labels: Record<string, string>; syntax: string }[] = [{ id: 'cypher', labels: { fr: 'Cypher FR', en: 'Cypher' }, syntax: 'cypher' }, { id: 'graphql', labels: {}, syntax: 'graphql' }]
@@ -106,25 +60,6 @@ describe('library', () => {
     const d = detail.save('q1', b.name, g.tree, null)
     assert.deepEqual(validateEvent({ contract_version: '0.3.0', type: 'qgi-save', detail: d }), [])
     assert.equal(readSaved({ id: 'x', name: 'n' }), null)
-  })
-})
-
-describe('graph preview', () => {
-  const uri = (v: string) => ({ type: 'uri' as const, value: AM + v })
-  test('layers by column, edges between neighbouring IRIs of a row, deduplicated', () => {
-    const g = buildGraph(['m', 'b', 'n'], [{ m: uri('m1'), b: uri('b1'), n: { type: 'literal', value: 'x' } }, { m: uri('m2'), b: uri('b1') }, { m: uri('m1'), b: uri('b1') }])!
-    assert.deepEqual(g.columns, ['m', 'b'])
-    assert.equal(g.nodes.length, 3)
-    assert.equal(g.edges.length, 2)
-    assert.ok(g.nodes.every((n) => n.x >= 0 && n.y >= 0 && n.x <= g.width && n.y <= g.height))
-  })
-  test('no IRI: no graph; bounded nodes and edges', () => {
-    assert.equal(buildGraph(['x'], [{ x: { type: 'literal', value: 'a' } }]), null)
-    const rows = [...Array(500)].map((_, i) => ({ a: uri('a' + i), b: uri('b' + (i % 300)) }))
-    const g = buildGraph(['a', 'b'], rows)!
-    assert.equal(g.nodes.length, MAX_NODES)
-    assert.ok(g.edges.length <= MAX_EDGES)
-    assert.equal(g.truncated, true)
   })
 })
 

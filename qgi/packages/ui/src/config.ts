@@ -6,8 +6,8 @@
 import { CONTRACT_VERSION } from '@qgi/core'
 import { validateConfig } from '@qgi/core/schema'
 
-export type Mode = 'search' | 'guided' | 'free'
-export const MODES: readonly Mode[] = ['search', 'guided', 'free']
+export type Mode = 'search' | 'guided' | 'free' | 'guess'
+export const MODES: readonly Mode[] = ['search', 'guided', 'free', 'guess']
 /** Taille maximale de l'attribut `config` (texte JSON). */
 export const MAX_CONFIG_CHARS = 256 * 1024
 

@@ -55,9 +55,11 @@ test('SPARQL libre : noms préfixés, PREFIX, mots-clés', () => {
 const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8')
 test('écran : recherche libre par défaut, triplestore local par défaut, plus de classe CSS partagée', () => {
   const s = src('screens/queries/index.tsx')
-  assert.match(s, /useState<'search' \| 'guided' \| 'free'>\('search'\)/)
+  const st = src('screens/queries/Studio.tsx')   // L99 : corps de l'écran, commun avec le composant QGI
+  assert.match(s, /useMemo<StudioMode\[\]>\(\(\) => \['search', 'guided', 'free'/)
+  assert.match(st, /: 'search'\)\)/)
   assert.match(s, /const fallbackLocal = !local && !using && !savedActive/)
-  assert.match(s, /\{mode === 'search' && <SearchBar/)
+  assert.match(st, /\{mode === 'search' && <SearchBar/)
   const b = src('screens/queries/SearchBar.tsx')
   assert.match(b, /className="qfind"/)
   assert.doesNotMatch(src('screens/queries/queries.css'), /\.qsearch \{ display: flex; flex-direction: column/)

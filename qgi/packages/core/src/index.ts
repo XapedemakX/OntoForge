@@ -12,7 +12,7 @@ export {
   CONTRACT_VERSION, type Analysis, type Token, type Note, type NoteCode, type TokenRole, type TokenUse, type ParseOptions,
 } from './parse.js'
 export {
-  toSparql, readTree, validateTree, validateStructure, lowerLogic, defaultFreeSparql, defaultPrefixes, Terms, num, validIri,
+  toSparql, type ColumnInfo, readTree, validateTree, validateStructure, lowerLogic, defaultFreeSparql, defaultPrefixes, Terms, num, validIri,
   isVar, KINDS, FILTER_KINDS, MAX_LIMIT, MAX_LOGIC_DEPTH, MAX_LOGIC_NODES, MAX_PATH_HOPS, MAX_LOGIC_VALUE, MAX_LOGIC_VALUES,
   type QueryTree, type Root, type Step, type Filter, type FilterKind, type Cond, type PathHop, type SelectItem, type OrderItem, type Json,
 } from './tree.js'
@@ -35,3 +35,10 @@ export { PredefinedRegistry, MAX_OPTIONS, type QuerySummary, type QueryForm, typ
 export { pickLabel, type Labels } from './labels.js'
 export { stepsToLogic, type LogicForm } from './logicform.js'
 export { sparqlHints, SPARQL_KEYWORDS, type SparqlHint, type SparqlHintType } from './sparqlhints.js'
+export { openEndpoint, directUrl, type DirectOptions } from './direct.js'
+export { introspect, valueKind, prefixesFor, INIT_STEPS, INIT_QUERIES, type InitStep, type InitProgress, type InitReport, type InitWarning, type InitWarningCode, type IntrospectOptions } from './introspect.js'
+export { sparqlVocabulary, type ProviderOptions } from './provider.js'
+export { createSetup, readSetup, SETUP_VERSION, LIVE_MAX_LATENCY_MS, type Setup } from './setup.js'
+export { GuessTable, GuessError, normalizeQ, step as guessStep, toGuided as guessToGuided, guessKey, guessQuestionText, guessQuestionView, maskCount, maskHas, parseGuessNumber, parseGuessDate, GUESS_MAX_CANDIDATES, GUESS_FEW, GUESS_LAST_RESORT, GUESS_STUCK_LIST, GUESS_MAX_ANSWERS, GUESS_MAX_DISTINCT, type GuessKind, type GuessReply, type GuessQ, type GuessAnswer, type GuessCand, type GuessQuestionView, type GuessDescription, type GuessStep, type GuessStateName, type GuessErrorReason, type Mask } from './guess.js'
+export { buildGuessTable, guessFeatures, guessPageQuery, guessLabelsQuery, GUESS_PAGE_ROWS, GUESS_START_PAGE, GUESS_MIN_PAGE, GUESS_MAX_ROWS, GUESS_DEADLINE_MS, type GuessLoadOptions, type GuessFeatures } from './guessload.js'
+export { objectCard, objectPage, objectIri, OBJECT_PAGE, OBJECT_ITEMS_PER_GROUP, OBJECT_GROUPS_LIMIT, OBJECT_FACTS_LIMIT, type ObjectCard, type ObjectPageResult, type ObjectLinks, type ObjectRef, type ObjectAttribute, type ObjectValue, type ObjectType, type ObjectDirection, type ObjectExecute } from './objects.js'

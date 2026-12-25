@@ -17,11 +17,11 @@ type Analysis = SearchAnalysis<Guided, RunResult> & { text: string }
 const MAX = 300
 
 /** `source` : où exécuter (L67 : triplestore local par défaut quand aucun endpoint n'est choisi) ; `text` est tenu par l'écran. */
-export function SearchBar({ pid, lang, version, source, text, setText, onStore, onGuided, onSparql }: {
+export function SearchBar({ pid, lang, version, source, text, setText, runNow = false, onRan, live, onStore, onGuided, onSparql }: {
   pid: string; lang: string; version?: string
   source: { endpoint_id?: string; endpoint?: InlineOrLocal; label: string; local: boolean; fallback: boolean }
-  text: string; setText: (s: string) => void; onStore?: () => void
-  onGuided: (g: Guided) => void; onSparql: (s: string) => void
+  text: string; setText: (s: string) => void; /** exécuter la phrase affichée sans attendre Entrée (phrase ouverte par l'hôte) ; `onRan` : demande prise */ runNow?: boolean; onRan?: () => void; /** réglage de départ des résultats en direct donné par l'hôte (sinon celui de l'utilisateur) */ live?: { live: boolean; delay: number }; onStore?: () => void
+  onGuided?: (g: Guided) => void; onSparql?: (s: string) => void
 }) {
   const t = useT()
   const [store, setStore] = useState<StoreStats | null>(null)
@@ -29,7 +29,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   // L67 : dernière requête qui a donné des lignes ; gardée à l'écran tant que la phrase en cours n'en donne pas (résultats progressifs)
   const [good, setGood] = useState<{ an: Analysis; res: RunResult } | null>(null)
   useEffect(() => { if (!text.trim()) setGood(null) }, [text])
-  const [prefs, setPrefs] = useState(loadLivePrefs)
+  const [prefs, setPrefs] = useState(() => live ?? loadLivePrefs())
   const [an, setAn] = useState<Analysis | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -47,7 +47,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   const anKey = useRef('')   // L86 : phrase, choix et source de l'analyse affichée (`an`)
   const items = useMemo(() => (indItems.length ? [...indItems, ...baseItems] : baseItems), [indItems, baseItems])
   const combo = useVocabCombo({ items, value: text, setValue: setText, ref })
-  useEffect(() => saveLivePrefs(prefs), [prefs])
+  useEffect(() => { if (!live) saveLivePrefs(prefs) }, [prefs]) // eslint-disable-line react-hooks/exhaustive-deps
   const ep = source.endpoint ? { endpoint: source.endpoint } : source.endpoint_id ? { endpoint_id: source.endpoint_id } : {}
   const epKey = JSON.stringify(ep)
   const picksKey = JSON.stringify(picks)
@@ -81,8 +81,12 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
   }, [pid, lang, epKey, picksKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const typing = useRef(0)   // L100 : Entrée tapée avant la fin de l'anti-rebond : l'analyse en attente ne doit pas annuler l'exécution
+  const asked = useRef<string | null>(null)   // phrase déjà lancée par `runNow` : l'analyse à la pause de frappe ne doit pas l'interrompre
+  useEffect(() => { if (runNow) { asked.current = text; void go(text, true); onRan?.() } }, [runNow]) // eslint-disable-line react-hooks/exhaustive-deps
   // anti-rebond : analyse à chaque pause de frappe ; exécution seulement si « Résultats en direct » est coché
   useEffect(() => {
+    if (asked.current === text) { asked.current = null; return }
+    asked.current = null
     typing.current = window.setTimeout(() => void go(text, prefs.live), prefs.delay)
     return () => window.clearTimeout(typing.current)
   }, [text, prefs.live, prefs.delay, go])
@@ -109,7 +113,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
    *  pas encore arrivée, choix qui vient de changer), on relance l'analyse et on attend : jamais l'arbre d'une phrase plus courte (« … ren »
    *  qui n'est encore qu'un motif), et le serveur a eu le temps de charger les individus. */
   const toGuidedFrom = (a: Analysis | null) => {
-    if (!a?.guided) return
+    if (!a?.guided || !onGuided) return
     const tokens = a.tokens.filter(k => k.role === 'value' && k.iri && k.label)
     rememberValueLabels(tokens.map(k => [k.iri as string, k.label as string] as const))
     onGuided((a.guided_tree ?? a.guided) as Guided)
@@ -145,7 +149,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           <VocabList combo={combo} />
         </div>
         <Button variant="primary" icon="play" type="submit" disabled={!text.trim()}>{t('q.run')}</Button>
-        <Button icon="diagram-project" disabled={!text.trim() || !an?.guided} onClick={() => void toGuided()} data-testid="qs-ai">{t('qs.goGuided')}</Button>
+        {onGuided && <Button icon="diagram-project" disabled={!text.trim() || !an?.guided} onClick={() => void toGuided()} data-testid="qs-ai">{t('qs.goGuided')}</Button>}
       </form>
       <div className="qs-opts">
         <label className="qt"><input type="checkbox" checked={prefs.live} onChange={e => setPrefs(p => ({ ...p, live: e.target.checked }))} data-testid="qs-live" />{t('qs.live')}</label>
@@ -156,7 +160,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           <output aria-hidden="true">{t('qs.delay.ms', { n: prefs.delay })}</output>
         </label>
         <button type="button" className="qo add" onClick={refreshIndividuals} disabled={!text.trim()} title={t('qs.ind.refresh.tip')} data-testid="qs-ind-refresh"><Icon name="rotate" /> {t('qs.ind.refresh')}</button>
-        <span className="qs-src" data-testid="qs-source"><Icon name={source.local ? 'database' : 'plug'} /> {t('qs.source', { s: source.label })}{source.fallback && <span className="muted"> {t('qs.source.default')}</span>}</span>
+        {source.label && <span className="qs-src" data-testid="qs-source"><Icon name={source.local ? 'database' : 'plug'} /> {t('qs.source', { s: source.label })}{source.fallback && <span className="muted"> {t('qs.source.default')}</span>}</span>}
         <span id="qs-help" className="muted tiny">{t('qs.help')}</span>
       </div>
       {err && <div className="notice error" role="alert">{err}</div>}
@@ -181,8 +185,8 @@ export function SearchBar({ pid, lang, version, source, text, setText, onStore, 
           </div>
           <div className="qs-code">
             <div className="qcode-hd"><b>SPARQL</b><span className="grow" />
-              {view.guided && <Button size="sm" icon="diagram-project" onClick={() => toGuidedFrom(view)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
-              <Button size="sm" icon="pen" onClick={() => onSparql(view.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button></div>
+              {onGuided && view.guided && <Button size="sm" icon="diagram-project" onClick={() => toGuidedFrom(view)} data-testid="qs-to-guided">{t('qs.toGuided')}</Button>}
+              {onSparql && <Button size="sm" icon="pen" onClick={() => onSparql(view.sparql!)} data-testid="qs-to-editor">{t('qs.toEditor')}</Button>}</div>
             <div className="qs-code-ed" data-testid="qs-sparql"><CodeEditor key={view.sparql.length + view.sparql.slice(-40)} value={view.sparql} readOnly filename="q.sparql" /></div>
           </div>
         </div>)}

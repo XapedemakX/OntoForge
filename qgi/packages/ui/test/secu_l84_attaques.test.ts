@@ -11,7 +11,7 @@ import { registerAdapters, unregisterAdapters, getAdapter } from '../src/adapter
 import { readValues } from '../src/values.js'
 import { readLibrary, readSaved } from '../src/library.js'
 import { safeOutput } from '../src/hostout.js'
-import { buildGraph, MAX_NODES, MAX_EDGES } from '../src/graph.js'
+import { graphPreview } from '../src/host/backend.js'
 
 const SECRET = ['sk', 'FAKE', 'SECRET', String(4321)].join('-')
 const sparqlOk = 'SELECT ?s WHERE { ?s ?p ?o }'
@@ -214,14 +214,11 @@ test('L84 sortie de l\'hôte : texte borné à 200 000, notes bornées, types ho
   assert.equal(safeOutput({ text: { toString: () => 'x' } }, 'c').text, null)
 })
 
-test('L84 graphe : bornes de nœuds et d\'arêtes, colonnes identiques, clés hostiles', () => {
+test('L84 graphe : nœuds bornés, colonnes identiques, clés hostiles', () => {
   const cols = Array.from({ length: 200 }, (_, c) => 'c' + c)
   const rows = Array.from({ length: 5000 }, (_, i) => Object.fromEntries(cols.map((c, k) => [c, { type: 'uri' as const, value: 'https://x/' + i + '_' + k }])))
-  const t0 = Date.now()
-  const g = buildGraph(cols, rows)!
-  assert.ok(g.nodes.length <= MAX_NODES && g.edges.length <= MAX_EDGES && Date.now() - t0 < 3000)
-  assert.ok(g.width < 100000 && g.height < 100000)
-  const g2 = buildGraph(['__proto__', 'constructor'], [{ ['__proto__']: { type: 'uri', value: 'a' } } as never, JSON.parse('{"constructor":{"type":"uri","value":"b"}}')])
-  assert.ok(g2 === null || g2.nodes.length <= 2)
-  assert.equal(buildGraph(['a'], []), null)
+  assert.equal(graphPreview(cols, rows, [['c0', 'c1', 'https://x/p']]).nodes.length, 300)
+  const g = graphPreview(['__proto__', 'constructor'], [JSON.parse('{"constructor":{"type":"uri","value":"b"}}')], [['__proto__', 'constructor', 'p']])
+  assert.ok(g.nodes.length <= 1 && g.edges.length === 0)
+  assert.deepEqual(graphPreview(['a'], [], []), { nodes: [], edges: [] })
 })

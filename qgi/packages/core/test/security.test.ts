@@ -18,7 +18,9 @@ describe('code livré', () => {
       assert.doesNotMatch(s, /\beval\s*\(|new\s+Function\s*\(|\bFunction\s*\(/, f)
       assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|\brequire\s*\(|\bimport\s*\(/, f)
       // réseau : seulement l'exécuteur SPARQL (fetch injectable) ; système de fichiers : seulement @qgi/core/node
-      if (f !== 'executor.js') assert.doesNotMatch(s, /\bfetch\b/, f)
+      // direct.js transmet l'option `fetch` de l'hôte à l'exécuteur, sans jamais l'appeler ni lire celle de la page
+      if (f === 'direct.js') assert.doesNotMatch(s, /\bfetch\s*\(|globalThis/, f)
+      else if (f !== 'executor.js') assert.doesNotMatch(s, /\bfetch\b/, f)
       if (f !== 'node.js') assert.doesNotMatch(s, /node:/, f)
       assert.doesNotMatch(s, /(?<!this\.)\bdocument\.|\bwindow\.|localStorage/, f)
       if (f !== 'schema.js') assert.doesNotMatch(s, /new\s+RegExp\s*\(/, f)

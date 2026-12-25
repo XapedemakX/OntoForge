@@ -509,6 +509,13 @@ Décision de Jerem (21/12) : corriger SEC-L93-01 à 03 ; les faibles 04 à 07 da
 
 - **D-L98-01** — Jerem : le dépôt Git ne restera pas public. Le site n'y renvoie plus et n'invite plus à essayer en local ; la documentation visiteur est hébergée sur le site. Restent à décider : adresse de contact, lien vers l'instance en ligne, publication des articles, ouverture aux moteurs de recherche.
 
+## D-L99-01 à D-L99-04 (22/12, Jerem, lot L99) : QGI en paquet
+
+- **D-L99-01** — Jerem : paquet privé, nom QGI gardé, sur une branche dédiée, avec sa documentation.
+- **D-L99-02** — Jerem : on fournit une adresse SPARQL, une phase d'initialisation configure le composant.
+- **D-L99-03** — session, À CONFIRMER : seuils de taille du bundle portés à 1 560 Kio (480 gzip) pour le complet et 1 130 Kio (350 gzip) pour le léger. L'écran d'OntoForge apporte l'aperçu en graphe et la mascotte.
+- **D-L99-04** — Jerem : « Je veux faire la partie requêtage d'OntoForge un composant utilisable ailleurs. Pas un autre composant ». Le composant embarque donc le code de l'écran ; l'interface séparée est supprimée. Remplace le report de la migration décidé en D-L83-01.
+
 ## D-L100-01 à D-L100-03 (25/12, Jerem, lot L100) : détails d'un objet
 
 - **D-L100-01** — Jerem : un panneau de détails au clic sur un objet, partout où un objet apparaît ; d'abord dans OntoForge (hors de la branche QGI), puis dans le paquet.

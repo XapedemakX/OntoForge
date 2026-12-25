@@ -6,14 +6,14 @@ import { qapi, type Competency, type SavedQuery } from './qapi'
 
 const when = (iso: string, lang: string) => { try { return new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short' }) } catch { return '' } }
 
-export function Library({ pid, lang, target, reloadKey, onOpen, onRun, onFree, canSave, onSave, activeId }: {
-  pid: string; lang: string; target: string; reloadKey: number; activeId: string | null
+export function Library({ pid, lang, target, reloadKey, onOpen, onRun, onFree, canSave, onSave, activeId, editable = true }: {
+  pid: string; lang: string; /** null : pas de questions de compétence (composant QGI) */ target: string | null; reloadKey: number; activeId: string | null
   onOpen: (q: SavedQuery) => void; onRun: (q: SavedQuery) => void; onFree: (sparql: string) => void
-  canSave: boolean; onSave: (name: string) => Promise<void>
+  /** faux : bibliothèque de l'hôte en lecture seule */ editable?: boolean; canSave: boolean; onSave: (name: string) => Promise<void>
 }) {
   const t = useT(); const toast = useToast()
   const saved = useLoad(() => qapi.saved(pid), [pid, reloadKey])
-  const comp = useLoad(() => qapi.competency(pid, target), [pid, target, reloadKey])
+  const comp = useLoad(() => (target === null ? Promise.resolve([]) : qapi.competency(pid, target)), [pid, target, reloadKey])
   const [name, setName] = useState(''); const [naming, setNaming] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null); const [rname, setRname] = useState('')
   const [del, setDel] = useState<string | null>(null)
@@ -57,15 +57,15 @@ export function Library({ pid, lang, target, reloadKey, onOpen, onRun, onFree, c
                 </button>
                 <span className="qlib-act">
                   <span className="desk"><IconButton icon="pen-to-square" label={t('q.lib.open')} onClick={() => onOpen(q)} />
-                  <IconButton icon="i-cursor" label={t('q.lib.rename')} onClick={() => { setRenaming(q.id); setRname(q.name) }} />
-                  <IconButton icon="trash" label={t('common.delete')} onClick={() => setDel(q.id)} /></span>
+                  {editable && <><IconButton icon="i-cursor" label={t('q.lib.rename')} onClick={() => { setRenaming(q.id); setRname(q.name) }} />
+                  <IconButton icon="trash" label={t('common.delete')} onClick={() => setDel(q.id)} /></>}</span>
                 </span>
               </>
             )}
           </li>
         ))}
       </ul>
-      <div className="qlib-hd"><h2>{t('q.lib.comp')}</h2></div>
+      {target !== null && <><div className="qlib-hd"><h2>{t('q.lib.comp')}</h2></div>
       <ErrorView error={comp.error} what={t('q.lib.comp')} />
       {comp.data && comp.data.length === 0 && <p className="muted qlib-none">{t('q.lib.comp.none')}</p>}
       <ul className="qlib-list comp">
@@ -77,7 +77,7 @@ export function Library({ pid, lang, target, reloadKey, onOpen, onRun, onFree, c
             </button>
           </li>
         ))}
-      </ul>
+      </ul></>}
     </section>
   )
 }

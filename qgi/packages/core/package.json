@@ -1,6 +1,6 @@
 {
   "name": "@qgi/core",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Cœur sans interface de QGI (TypeScript, ESM) : vocabulaire, analyse de phrase libre, arbre de requête, SPARQL, autocomplétion, requêtes prédéfinies. Nom du paquet À CONFIRMER par Jerem (D-L72-01).",
   "type": "module",

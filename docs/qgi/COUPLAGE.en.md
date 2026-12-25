@@ -4,6 +4,8 @@ This document lists, file by file, what the current query code borrows from Onto
 
 Action legend: **cut** (the dependency disappears from the component), **adapter** (abstracted behind an interface of `qgi/contracts/adapters.md`, OntoForge supplies the implementation), **host** (the function stays in OntoForge, outside the component). Effort: S (under a day), M (a few days), L (a week or more); estimates TO BE CONFIRMED.
 
+> **L99**: the coupling is cut at build time. Four OntoForge modules (`lib/http.ts`, `api.ts`, `shell/sidePref.ts`, `krakie/assets.ts`) are replaced by those of `qgi/packages/ui/src/host/`; the rest of the screen is embedded as is. The inventory below predates this.
+
 ## Overview {#vue}
 
 ```mermaid

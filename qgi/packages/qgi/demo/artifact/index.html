@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QGI dans un portail</title>
+<meta name="claude:search" content="Mockup manipulable du composant de recherche QGI intégré dans Atelier Nord, un portail fictif de maintenance de véhicules. On pose une question en français, on construit une recherche guidée, on joue à la Devinette ou on écrit du SPARQL, sur une vraie base embarquée dans la page. Barre latérale brune, accent rouille.">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="qgi-theme.css">
+<style>
+nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: inherit; text-align: left; white-space: nowrap; }
+nav button:hover { background: rgb(255 255 255 / .07); }
+nav button[aria-current] { background: rgb(255 255 255 / .11); box-shadow: inset 3px 0 0 #e2773f; font-weight: 600; }
+.view[hidden] { display: none; }
+.load { padding: 28px 20px; }
+.load progress { width: 100%; height: 8px; margin-top: 12px; accent-color: var(--accent); }
+.init { margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.init p { flex: 1 1 280px; color: var(--muted); font-size: .9rem; }
+.init button { min-height: 44px; padding: 6px 14px; background: transparent; border: 1px solid var(--line-strong); border-radius: 6px; }
+@media (min-width: 1100px) { .explore .init { grid-column: 1; grid-row: 2; } .explore .code { grid-row: 3; } .explore { grid-template-rows: auto auto 1fr; } .explore .examples { grid-row: 1 / span 3; } }
+@media (max-width: 760px) {
+  nav button { width: auto; font-size: .9rem; }
+  nav button[aria-current] { box-shadow: inset 0 -3px 0 #e2773f; border-radius: 4px 4px 0 0; }
+  .init { padding: 14px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M8 23V9l16 14V9"/></svg>
+      <div><strong>Atelier Nord</strong><small>Maintenance de flotte</small></div>
+    </div>
+    <nav aria-label="Portail"><ul>
+      <li><button type="button" data-go="explorer" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4"/></svg><span>Explorer les données</span></button></li>
+      <li><button type="button" data-go="vehicules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V9l2-4h10l3 4 3 1v6M7 18a2 2 0 1 0 0-.1M17 18a2 2 0 1 0 0-.1M9 16h6"/></svg><span>Véhicules</span></button></li>
+    </ul></nav>
+    <p class="fiction">Portail fictif. Données de démonstration.</p>
+  </aside>
+  <div class="page">
+    <header class="top">
+      <div>
+        <h1 id="titre">Explorer les données</h1>
+        <p class="lead" id="intro">Posez une question sur les véhicules, les ordres de réparation et les garages.</p>
+      </div>
+      <dl class="figures" id="figures" aria-label="Contenu de la base"></dl>
+    </header>
+    <main>
+      <div class="view explore" id="vue-explorer">
+        <section class="examples" aria-labelledby="ex-title">
+          <h2 id="ex-title">Questions de l’atelier</h2>
+          <ul id="examples"></ul>
+        </section>
+        <section class="tool" aria-label="Recherche dans les données">
+          <div id="qgi"><div class="load" id="load"><p id="load-text" role="status">Chargement de la base…</p><progress id="load-bar" max="100" value="0" aria-labelledby="load-text"></progress></div></div>
+        </section>
+        <div class="init">
+          <p>QGI n’a reçu qu’une adresse SPARQL. Il a lu la source, puis s’est configuré seul. Ici, la base tourne dans la page, avec un délai réseau simulé de 40 ms.</p>
+          <button type="button" id="replay" disabled>Revoir l’initialisation</button>
+        </div>
+        <details class="code">
+          <summary>Le code d’intégration</summary>
+          <p>C’est tout ce que le portail écrit pour afficher QGI.</p>
+          <pre tabindex="0"><code>import { mountQgi } from 'qgi'
+
+await mountQgi('#qgi', {
+  endpoint: '/sparql',
+  lang: 'fr',
+  modes: ['search', 'guided', 'free', 'guess'],
+})</code></pre>
+        </details>
+      </div>
+      <div class="view" id="vue-vehicules" hidden>
+        <div class="bar"><button type="button" class="primary" id="open-drawer" aria-haspopup="dialog" disabled>Interroger les données</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Véhicule</th><th scope="col">Mise en circulation</th></tr></thead>
+            <tbody id="vehicles"><tr><td colspan="2">Chargement…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <dialog id="drawer" aria-labelledby="drawer-title">
+        <div class="drawer-head">
+          <h2 id="drawer-title">Interroger les données</h2>
+          <button type="button" class="close" id="close-drawer">Fermer</button>
+        </div>
+        <ul id="examples-drawer" class="examples-inline" aria-label="Questions de l’atelier"></ul>
+        <div id="qgi-drawer"></div>
+      </dialog>
+    </main>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

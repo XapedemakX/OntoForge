@@ -7,10 +7,13 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { adapterEvents } from './adapters.js'
 import { readConfig, type ResolvedConfig } from './config.js'
+import { attachEndpoint } from './mount.js'
 import { emit, type QgiEventType } from './events.js'
-import { CSS } from './styles.js'
+import CSS from 'qgi:css'
+import { installIcons } from './icons.js'
 import { safeTokens } from './theme.js'
-import { App, type AppApi, type OpenRequest } from './ui/App.js'
+import type { AppApi, OpenRequest } from './open.js'
+import { App } from './ui/App.js'
 import { VERSION } from './version.js'
 
 let sheet: CSSStyleSheet | null = null
@@ -31,7 +34,7 @@ function styleSheet(): CSSStyleSheet | null {
 const HTMLElementBase: typeof HTMLElement = typeof HTMLElement === 'undefined' ? (class {} as unknown as typeof HTMLElement) : HTMLElement
 
 export class QgiViewElement extends HTMLElementBase {
-  static get observedAttributes(): string[] { return ['config'] }
+  static get observedAttributes(): string[] { return ['config', 'endpoint'] }
 
   private root: Root | null = null
   private mount: HTMLDivElement
@@ -74,7 +77,9 @@ export class QgiViewElement extends HTMLElementBase {
   }
 
   connectedCallback(): void {
+    installIcons()
     adapterEvents.addEventListener('change', this.onAdapters)
+    this.fromAttribute()
     this.render()
   }
 
@@ -86,7 +91,17 @@ export class QgiViewElement extends HTMLElementBase {
     if (r) queueMicrotask(() => r.unmount())
   }
 
+  private attached: string | null = null
+  /** `<qgi-view endpoint="/sparql">` sans configuration : se branche seul, sur le site de la page uniquement (voir mount.ts). */
+  private fromAttribute(): void {
+    const url = this.getAttribute('endpoint')
+    if (!url || this.attached === url || (this.attached === null && (this.configProp !== undefined || this.hasAttribute('config')))) return
+    this.attached = url
+    attachEndpoint(this, { endpoint: url }, true).ready.catch(() => undefined) // l'échec est affiché par le composant
+  }
+
   attributeChangedCallback(name: string, oldV: string | null, newV: string | null): void {
+    if (name === 'endpoint' && oldV !== newV && this.isConnected) this.fromAttribute()
     if (name === 'config' && oldV !== newV && this.configProp === undefined) { this.generation++; this.render() }
   }
 

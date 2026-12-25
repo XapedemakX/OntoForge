@@ -521,7 +521,7 @@ function ColumnsBar({ ctx }: { ctx: Ctx }) {
           </select></label>
         {state.order && <button type="button" className="qo on" onClick={() => set(s => ({ ...s, order: s.order ? { ...s.order, desc: !s.order.desc } : null }))}><Icon name={state.order.desc ? 'arrow-down-wide-short' : 'arrow-up-short-wide'} />{state.order.desc ? t('q.order.desc') : t('q.order.asc')}</button>}
         <label className="f"><span>{t('q.limit')}</span>
-          <select value={state.limit} onChange={e => set(s => ({ ...s, limit: Number(e.target.value) }))}>{[10, 50, 100, 500, 1000, 5000].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          <select value={state.limit} onChange={e => set(s => ({ ...s, limit: Number(e.target.value) }))}>{[...new Set([10, 50, 100, 500, 1000, 5000, state.limit])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select></label>
         <label className="qt sub" title={t('q.sub.tip')}><input type="checkbox" checked={state.subclasses} onChange={e => set(s => ({ ...s, subclasses: e.target.checked }))} />{t('q.sub')}</label>
       </div>
       </div>
@@ -535,7 +535,10 @@ export function ValueChecklist({ items, value, onChange, extra, objects }: { /**
   const obj = useOpenObject()
   const [q, setQ] = useState('')
   const sel = useMemo(() => new Set(value.split('\n').map(x => x.trim()).filter(Boolean)), [value])
-  const shown = items.filter(i => !q.trim() || i.label.toLowerCase().includes(q.trim().toLowerCase()))
+  // déjà cochées à l'ouverture : en tête, sinon elles se cachent plus bas dans la liste ; cocher ensuite ne déplace rien
+  const first = useRef(sel).current
+  const ordered = useMemo(() => [...items.filter(i => first.has(i.value)), ...items.filter(i => !first.has(i.value))], [items, first])
+  const shown = ordered.filter(i => !q.trim() || i.label.toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (v: string) => { const n = new Set(sel); if (n.has(v)) n.delete(v); else n.add(v); onChange([...n].join('\n')) }
   const orphan = [...sel].filter(v => !items.some(i => i.value === v))
   return (

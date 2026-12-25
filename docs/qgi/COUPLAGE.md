@@ -4,6 +4,8 @@ Ce document liste, fichier par fichier, ce que le code actuel des requêtes empr
 
 Légende des actions : **couper** (la dépendance disparaît du composant), **adaptateur** (abstraite derrière une interface de `qgi/contracts/adapters.md`, OntoForge en fournit l'implémentation), **hôte** (la fonction reste dans OntoForge, hors composant). Effort : S (moins d'une journée), M (quelques jours), L (une semaine ou plus) ; estimations À CONFIRMER.
 
+> **L99** : le couplage est coupé à la construction. Quatre modules d'OntoForge (`lib/http.ts`, `api.ts`, `shell/sidePref.ts`, `krakie/assets.ts`) sont remplacés par ceux de `qgi/packages/ui/src/host/` ; le reste de l'écran est embarqué tel quel. L'inventaire ci-dessous est antérieur.
+
 ## Vue d'ensemble {#vue}
 
 ```mermaid

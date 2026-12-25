@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { frameUrl, loadManifest, posterUrl } from './assets'
 import draft from './krakie-draft-20px.json'
 import { useKrakiePresence } from './Presence'
 import { fallbackIcon, fallbackIconPx, type PresenceRole } from './presenceRule'
@@ -14,18 +15,7 @@ const BASE = draft.base as string[]
  * ou onglet caché (visibilitychange) ; image statique si prefers-reduced-motion.
  */
 
-// ---------------------------------------------------------------- manifest + préchargement
-type Manifest = Partial<Record<Pose, number[]>>
-let manifestPromise: Promise<Manifest> | null = null
-function loadManifest(): Promise<Manifest> {
-  if (!manifestPromise) {
-    manifestPromise = fetch('/krakie/anim/manifest.json')
-      .then((r) => (r.ok ? (r.json() as Promise<Manifest>) : {}))
-      .catch(() => ({}))
-  }
-  return manifestPromise
-}
-const frameUrl = (pose: Pose, n: number) => `/krakie/anim/${pose}-${n}.svg`
+// ---------------------------------------------------------------- préchargement
 const preloaded = new Set<string>()
 function preload(pose: Pose, count: number) {
   for (let n = 1; n <= count; n++) {
@@ -160,7 +150,7 @@ export function Krakie({ pose = 'accueil', size = 64, title, float = true, anima
   const cls = `krakie ${float && frame < 0 && !reduced ? 'float' : ''} ${className}`
   const common = { width: size, height: size, className: cls, title: hint, role: title ? 'img' : undefined, 'aria-label': title, 'aria-hidden': title ? undefined : true } as const
   if (svgOk) {
-    const src = frame >= 0 ? frameUrl(pose, frame + 1) : `/krakie/${pose}.svg`
+    const src = frame >= 0 ? frameUrl(pose, frame + 1) : posterUrl(pose)
     return <img {...common} data-pose={pose} data-krakie="on" data-presence={presence} ref={ref} src={src} alt={title ?? ''} draggable={false}
       onError={() => (frame >= 0 ? setAnimOk(false) : setSvgOk(false))} style={{ imageRendering: 'pixelated' }} />
   }

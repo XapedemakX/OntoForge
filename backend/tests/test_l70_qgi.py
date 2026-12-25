@@ -230,7 +230,7 @@ def test_fixtures_are_deterministic_across_hash_seeds():
 
 def test_monorepo_skeleton_has_no_functional_code_and_no_license():
     pkg = json.loads((QGI / "package.json").read_text(encoding="utf-8"))
-    assert pkg["private"] is True and sorted(pkg["workspaces"]) == ["packages/core", "packages/server", "packages/ui"]
+    assert pkg["private"] is True and sorted(pkg["workspaces"]) == ["packages/core", "packages/qgi", "packages/server", "packages/ui"]
     for p in ("core", "ui", "server"):
         d = QGI / "packages" / p
         assert (d / "README.md").exists() and (d / "package.json").exists()

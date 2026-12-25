@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Explorer les données · Atelier Nord</title>
+<link rel="stylesheet" href="/portal.css">
+<link rel="stylesheet" href="/qgi-theme.css">
+<script type="module" src="/explorer.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M8 23V9l16 14V9"/></svg>
+      <div><strong>Atelier Nord</strong><small>Maintenance de flotte</small></div>
+    </div>
+    <nav aria-label="Portail"><ul>
+      <li><a href="/index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4"/></svg><span>Explorer les données</span></a></li>
+      <li><a href="/tiroir.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V9l2-4h10l3 4 3 1v6M7 18a2 2 0 1 0 0-.1M17 18a2 2 0 1 0 0-.1M9 16h6"/></svg><span>Véhicules</span></a></li>
+      <li class="off"><span title="Hors démonstration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z"/></svg><span>Interventions</span></span></li>
+      <li class="off"><span title="Hors démonstration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M8 20v-7h8v7M8 16h8"/></svg><span>Garages</span></span></li>
+    </ul></nav>
+    <p class="fiction">Portail fictif. Données de démonstration.</p>
+  </aside>
+  <div class="page">
+    <header class="top">
+      <div>
+        <h1>Explorer les données</h1>
+        <p class="lead">Posez une question sur les véhicules, les ordres de réparation et les garages.</p>
+      </div>
+      <dl class="figures" id="figures" aria-label="Contenu de la base"></dl>
+    </header>
+    <main id="contenu" class="explore">
+      <section class="examples" aria-labelledby="ex-title">
+        <h2 id="ex-title">Questions de l’atelier</h2>
+        <ul id="examples"></ul>
+      </section>
+      <section class="tool" aria-label="Recherche dans les données">
+        <div id="qgi"></div>
+      </section>
+      <details class="code" id="code">
+        <summary>Le code de cette page</summary>
+        <p>Ce sont les fichiers réellement chargés par ce portail.</p>
+        <h3>integration.js</h3>
+        <pre tabindex="0"><code data-source="/integration.js"></code></pre>
+        <h3>qgi-theme.css : les couleurs du portail</h3>
+        <pre tabindex="0"><code data-source="/qgi-theme.css"></code></pre>
+      </details>
+    </main>
+  </div>
+</div>
+</body>
+</html>

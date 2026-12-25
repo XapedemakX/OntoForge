@@ -363,3 +363,11 @@ def test_off_table_questions_do_not_grow_the_shared_table():
     for x in range(50):
         t.mask(Q("num", POWER, str(x + 0.5)))
     assert len(t._by) == n
+
+
+def test_relation_questions_read_naturally():
+    from ontoforge.queries.akinator import _predicate
+    assert _predicate("est une instance de") == "une instance de"
+    assert _predicate("is part of") == "part of"
+    assert _predicate("fabriqué par") == "fabriqué par" and _predicate("made by") == "made by"
+    assert _predicate("appartient à") is None and _predicate("belongs to") is None and _predicate("a pour modèle") is None
