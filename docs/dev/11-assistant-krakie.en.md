@@ -96,7 +96,7 @@ The `mock` provider is the test default; no test depends on a key (D-021).
 | Library | Version | Why |
 |---|---|---|
 | httpx | 0.28.1 | HTTP calls to providers (through `netguard`) |
-| pypdf | 7.0.0 | PDF text (bootstrapping from a document) |
+| pypdf | 7.2.0 | PDF text (bootstrapping from a document) |
 | pydantic | 2.10.3 | provider configuration, proposal models |
 
 No provider SDK: the APIs are called directly over HTTP JSON.

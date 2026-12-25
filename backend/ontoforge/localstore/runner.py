@@ -23,8 +23,15 @@ WORKER = Path(__file__).with_name("_worker.py")
 _LITERALS = re.compile(r"""(\"\"\"(?:.|\n)*?\"\"\"|'''(?:.|\n)*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|<[^\s<>"{}|^`\\]*>|\#[^\n]*)""")
 
 
+# L101 (SEC-L101-01): some SPARQL parsers need no separator before a keyword, so "trueSERVICE:x {" reads as true, SERVICE, :x there
+# while rdflib sees one prefixed name. Checked on the raw text: only a SERVICE clause (or a rare missing dot) has "{" right after a name.
+_GLUED_SERVICE = re.compile(r"(?<![\w.-])(?=[\w.-]*SERVICE)[\w.-]*+:[^\s{}]*+(?:\s++|#[^\n]*+)*+\{", re.I)
+
+
 def _has_service(sparql: str) -> bool:
     """`SERVICE` (fédération) : détecté dans l'algèbre rdflib, avec un second filet lexical hors chaînes, IRI et commentaires."""
+    if _GLUED_SERVICE.search(sparql):
+        return True
     stripped = _LITERALS.sub(" ", sparql)
     # mot-clé seul : pas une variable (?service, $service) ni un nom préfixé (am:Service) — faux positifs relevés en revue it1
     if re.search(r"(?<![\w?$:])SERVICE(?![\w:-])", stripped, re.I):
@@ -36,8 +43,8 @@ def _has_service(sparql: str) -> bool:
         algebra.traverse(sparql_lock.translate_parsed(sparql).algebra,
                          visitPost=lambda n: found.append(True) if getattr(n, "name", "") in ("Service", "ServiceGraphPattern") else None)
         return bool(found)
-    except Exception:  # noqa: BLE001 - une requête illisible est déjà refusée par query_form
-        return False
+    except Exception:  # noqa: BLE001 - syntaxe déjà validée par query_form, mais préfixe non déclaré : l'algèbre ne tranche pas
+        return bool(re.search(r"(?<![\w?$:])SERVICE", sparql, re.I))
 
 
 def guard(sparql: str) -> str:

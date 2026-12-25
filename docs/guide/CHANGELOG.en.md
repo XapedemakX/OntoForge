@@ -2,6 +2,11 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L101: security fixes (Dec 2026) {#l101-securite}
+
+- Stronger read-only check on queries: a federated query (`SERVICE`) is refused however it is written.
+- PDF reading: pypdf library updated (7.2.0, CVE-2026-150312).
+
 ## L100: details of an object in queries (Dec 2026) {#l100-objet}
 
 - **Clicking an object opens its details**: attributes, links and the objects that point to it, to the right of the results; full screen on a phone. From the table, the cards, the graph, the sentence, guided search and the guessing game. See [Details of an object](utilisateur.en.md#requetes-objet).
