@@ -55,18 +55,18 @@ export function ObjectPanel({ pid, version, nav, onGuided }: { pid: string; vers
   const step = nav.trail[nav.trail.length - 1]
   const prev = nav.trail[nav.trail.length - 2]
   const key = [pid, version ?? '', lang, stepKey(step)].join('|')
-  const [card, setCard] = useState<ObjCard | null>(null)
+  const [read, setRead] = useState<{ key: string; card: ObjCard } | null>(null)
+  const card = read?.key === key ? read.card : memo.get(key) ?? null   // jamais la fiche de l'objet précédent sous le nom du suivant
   const [err, setErr] = useState<string | null>(null)
   const [again, setAgain] = useState(0)
   const box = useRef<HTMLElement>(null)
   useEffect(() => {
     setErr(null)
     const hit = memo.get(key)
-    if (hit) { setCard(hit); return }
-    setCard(null)
+    if (hit) { setRead({ key, card: hit }); return }
     let live = true
     qapi.object(pid, { iri: step.iri, lang, ...step.source })
-      .then(c => { if (memo.size > 60) memo.clear(); memo.set(key, c); if (live) { setCard(c); remember(c) } })
+      .then(c => { if (memo.size > 60) memo.clear(); memo.set(key, c); if (live) { setRead({ key, card: c }); remember(c) } })
       .catch(e => { if (live) setErr((e as Error).message) })
     return () => { live = false }
   }, [key, again]) // eslint-disable-line react-hooks/exhaustive-deps
