@@ -9,7 +9,7 @@ You need Node 20 or later, and the address of your database.
 ## 1. Check the database (1 minute)
 
 ```bash
-npm install ./qgi-0.1.0.tgz
+npm install ./qgi-0.2.0.tgz
 npx qgi init https://your-database/sparql -o qgi.setup.json
 ```
 
@@ -75,7 +75,8 @@ qgi-view { --qgi-accent: #a8431a; --qgi-bg: #fff; --qgi-radius: 4px; }
 1. Write a question in your own words: two classes and a value, such as “orders of customers in Lyon”. Enter runs it.
 2. Open it as a guided sentence, add a relation, run it.
 3. The guessing game on a class with a few dozen items.
-4. The same screen on a phone, or in a narrow panel.
+4. Click an object in the results to see its details, then move from one linked object to another.
+5. The same screen on a phone, or in a narrow panel.
 
 ## Your feedback
 

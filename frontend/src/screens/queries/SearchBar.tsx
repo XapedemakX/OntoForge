@@ -9,6 +9,7 @@ import { rememberValueLabels } from './valueLabels'
 import { readingSpans } from './readingSpans'
 import { clampDelay, currentWord, DELAY_MAX, DELAY_MIN, DELAY_STEP, expectedIndividualClass, individualCacheKey, individualItems, iriTail, loadLivePrefs, replaceWord, saveLivePrefs, tryInstead, type VocabItem } from '../../lib/vocabComplete'
 import { Results } from './Results'
+import { ObjLink } from './ObjectPanel'
 import { qapi, type Guided, type InlineOrLocal, type RunResult, type StoreStats } from './qapi'
 import { ApiError } from '../../api'
 
@@ -79,14 +80,15 @@ export function SearchBar({ pid, lang, version, source, text, setText, runNow = 
     } finally { if (!c.signal.aborted) setBusy(false) }
   }, [pid, lang, epKey, picksKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const typing = useRef(0)   // L100 : Entrée tapée avant la fin de l'anti-rebond : l'analyse en attente ne doit pas annuler l'exécution
   const asked = useRef<string | null>(null)   // phrase déjà lancée par `runNow` : l'analyse à la pause de frappe ne doit pas l'interrompre
   useEffect(() => { if (runNow) { asked.current = text; void go(text, true); onRan?.() } }, [runNow]) // eslint-disable-line react-hooks/exhaustive-deps
   // anti-rebond : analyse à chaque pause de frappe ; exécution seulement si « Résultats en direct » est coché
   useEffect(() => {
     if (asked.current === text) { asked.current = null; return }
     asked.current = null
-    const h = window.setTimeout(() => void go(text, prefs.live), prefs.delay)
-    return () => window.clearTimeout(h)
+    typing.current = window.setTimeout(() => void go(text, prefs.live), prefs.delay)
+    return () => window.clearTimeout(typing.current)
   }, [text, prefs.live, prefs.delay, go])
   useEffect(() => () => ctl.current?.abort(), [])
   // autocomplétion des individus : après une relation (« made by ») ou une classe, les individus de la classe attendue commençant par le mot en cours
@@ -137,7 +139,7 @@ export function SearchBar({ pid, lang, version, source, text, setText, runNow = 
 
   return (
     <section className="qfind" aria-label={t('qs.title')} data-tour="q-nl" data-testid="qsearch">
-      <form className="qs-form" onSubmit={e => { e.preventDefault(); void go(text, true) }}>
+      <form className="qs-form" onSubmit={e => { e.preventDefault(); window.clearTimeout(typing.current); void go(text, true) }}>
         <span className="qnl-k" aria-hidden="true"><Krakie pose={busy ? 'reflechit' : 'loupe'} size={32} float={false} presence="decor" /></span>
         <div className="vc-wrap qs-input">
           <input ref={ref} type="search" value={text} maxLength={MAX} placeholder={t('qs.ph')} aria-label={t('qs.title')} aria-describedby="qs-help"
@@ -204,7 +206,7 @@ function Reading({ tokens, text }: { tokens: SearchToken[]; text: string }) {
     const shown = text.slice(start, end)
     const ind = k.role === 'value' && !!k.iri && !!k.label && k.use === 'filter'
     const tip = ind ? `${t('qs.role.individual')} : ${k.label}` : k.role === 'unknown' ? t('qs.role.unknown') : k.label ? `${t('qs.role.' + k.role)} : ${k.label}${k.use ? ' · ' + t('qs.use.' + k.use) : ''}` : t('qs.role.' + k.role)
-    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}${ind ? ' qs-ind' : ''}`} title={tip} aria-label={`${shown} (${tip})`}>{shown}</mark>)
+    out.push(<mark key={i} className={`qs-tok qs-r-${k.role}${k.use ? ' qs-u-' + k.use : ''}${ind ? ' qs-ind' : ''}`} title={tip} aria-label={`${shown} (${tip})`}>{ind ? <ObjLink iri={k.iri!} label={k.label!} title={tip}>{shown}</ObjLink> : shown}</mark>)
     pos = end
   })
   if (pos < text.length) out.push(<span key="end">{text.slice(pos)}</span>)

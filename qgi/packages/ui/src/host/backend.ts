@@ -5,7 +5,7 @@
  * de <qgi-view>. Formes : backend/ontoforge/api/queries.py et api/akinator.py. Aucun autre appel réseau ne part de l'écran.
  */
 import {
-  GuessError, KINDS, QgiError, Vocabulary, buildGuessTable, guessStep, guessToGuided, localName, normalizeQ, parse, toSparql, validateTree, validIri,
+  GuessError, KINDS, QgiError, Vocabulary, buildGuessTable, guessStep, guessToGuided, localName, normalizeQ, objectCard, objectPage, parse, toSparql, validateTree, validIri,
   vocabItems, type Analysis, type GuessAnswer, type GuessTable, type PredefinedRegistry, type QueryTree, type Row,
 } from '@qgi/core'
 import type { QueryStore, Translator, VocabularyProvider } from '../adapters.js'
@@ -101,6 +101,7 @@ export class Backend {
       case 'POST /query/search/parse': return this.analyse(b, signal).then((r) => r.out)
       case 'POST /query/search/live': return this.live(b, signal)
       case 'POST /query/individuals': return this.individuals(b, signal)
+      case 'POST /query/object': return this.object(b, signal)
       case 'POST /query/akinator/step': return this.guess(b, signal)
       case 'GET /query/predefined': return this.predefined()
       case 'GET /queries/saved': return this.list()
@@ -289,6 +290,17 @@ export class Backend {
     const all = (set?.items ?? []).map((i) => ({ iri: i.iri, label: v.itemLabel(i) }))
     const items = all.filter((i) => !needle || fold(i.label).split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(needle)) || fold(i.label).startsWith(needle)).slice(0, limit)
     return { class: c, items, total: set?.total ?? items.length, loaded: all.length, complete: !!set?.complete, truncated: items.length >= limit, cached: false, threshold: 0 }
+  }
+
+  /** Fiche d'un objet (queries.py::object_card) : textes nettoyés par le cœur ; aucun évènement d'exécution, ce n'est pas la requête de l'utilisateur. */
+  private async object(b: Json, signal?: AbortSignal) {
+    const v = this.view()
+    const iri = String(b.iri ?? '')
+    const ep = this.endpoint(b)
+    const run = (q: string, limit: number) => this.o.runner.run(q, { limit, timeoutMs: this.o.cfg.limits.timeout_s * 1000, endpointId: ep, signal })
+    if (b.property) return objectPage(v, iri, String(b.property), b.direction === 'in' ? 'in' : 'out', Number(b.offset) || 0, run)
+    const card = await objectCard(v, iri, run, (e) => { if (signal?.aborted) throw e; return this.error(e).message })
+    return { ...card, endpoint_id: ep ?? 'main' }
   }
 
   // ------------------------------------------------------------------------------------------------ Devinette

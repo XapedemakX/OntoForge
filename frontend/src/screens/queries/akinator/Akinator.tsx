@@ -1,5 +1,6 @@
 // L77 : prototype « Devinette » (Akinator). Questions fermées, une à la fois, calculées par le serveur (gain d'information) ;
 // fil des réponses modifiables, retour, SPARQL équivalent, reprise en recherche guidée. Rien ici ne touche aux autres onglets.
+import { ObjLink } from '../ObjectPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Icon, Krakie } from '../../../kit'
 import type { Pose } from '../../../krakie/Krakie'
@@ -140,7 +141,7 @@ export function Akinator({ pid, lang, version, roots, source, onGuided }: {
 function CandCard({ c, t }: { c: Cand; t: ReturnType<typeof useT> }) {
   return (
     <li className="ak-cand" data-testid="ak-cand" data-iri={c.iri}>
-      <strong>{c.label}</strong>
+      <strong><ObjLink iri={c.iri} label={c.label}>{c.label}</ObjLink></strong>
       {c.types.length > 0 && <span className="muted"> · {c.types.join(', ')}</span>}
       {c.props.length > 0 ? <dl>{c.props.map((p, i) => <div key={i}><dt>{p.label}</dt><dd>{p.values.join(' ; ')}</dd></div>)}</dl> : <p className="muted">{t('ak.noprops')}</p>}
     </li>)

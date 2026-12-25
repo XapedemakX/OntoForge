@@ -66,7 +66,7 @@ function Inner({ pid, version, lang, modes, sources, defaultSource, prefixes, in
     <div className="qpage embed">
       {sources.length > 1 && <div className="page-head"><span className="grow" /><label className="qep"><span>{t('qp.endpoint')}</span>
         <select value={sid} onChange={e => setSid(e.target.value)}>{sources.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label></div>}
-      <Studio st={st} live={live} top={<Predefined pid={pid} lang={lang} version={version} admin={false} />}
+      <Studio st={st} live={live} top={<Predefined nav={st.nav} pid={pid} lang={lang} version={version} admin={false} />}
         aside={library && <Fold screen="requetes" id="saved" bare title={t('q.lib.saved')} desc={t('fold.requetes.saved')}>
           <Library pid={pid} lang={lang} target={null} editable={library.editable} reloadKey={libKey} activeId={st.activeSaved} canSave={canSave}
             onSave={save} onOpen={q => load(q, false)} onRun={q => load(q, true)} onFree={st.openSparql} />

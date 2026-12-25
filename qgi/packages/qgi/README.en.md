@@ -4,7 +4,7 @@
 
 OntoForge's Queries screen, usable in any application. Give it the address of a SPARQL database: it reads the source, configures itself, then answers questions in plain language. It is the same code as in OntoForge, without its server.
 
-> Private package, version 0.1.0. It is not published on any registry: install it from a `.tgz` file.
+> Private package, version 0.2.0. It is not published on any registry: install it from a `.tgz` file.
 
 ## Start in 5 minutes
 
@@ -12,7 +12,7 @@ OntoForge's Queries screen, usable in any application. Give it the address of a 
 
 ```bash
 # in your application, with the file you received
-npm install ./qgi-0.1.0.tgz
+npm install ./qgi-0.2.0.tgz
 ```
 
 The package installs no other dependency. For a guided first trial, follow [`docs/ESSAI.en.md`](docs/ESSAI.en.md).
@@ -88,6 +88,8 @@ Run the command again when the schema changes. The file contains the names of yo
 | `guided` | Build the question step by step |
 | `guess` | Guess mode: QGI finds an item by asking yes / no questions |
 | `free` | Write SPARQL, with completion. Hidden when the component is under 700 px wide |
+
+In every mode, clicking an object opens its details: attributes, links and the objects that point to it. The panel sits next to the results, or covers the screen when the component is under 720 px wide. It needs no setting; each opening sends four or five read queries to the database.
 
 The promise returns an object:
 
@@ -188,7 +190,7 @@ TypeScript types are included. Importing works in server rendering; call `mountQ
 ```bash
 # in the OntoForge repository, qgi/ folder
 npm ci && npm run build
-npm pack -w packages/qgi          # produces qgi-0.1.0.tgz
+npm pack -w packages/qgi          # produces qgi-0.2.0.tgz
 ```
 
 ## See the demo

@@ -2,6 +2,12 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L100 : détails d'un objet dans les requêtes (déc. 2026) {#l100-objet}
+
+- **Cliquer sur un objet ouvre ses détails** : attributs, liens et objets qui pointent vers lui, à droite des résultats ; plein écran sur téléphone. Depuis le tableau, les cartes, le graphe, la phrase, la recherche guidée et la Devinette. Voir [Détails d'un objet](utilisateur.md#requetes-objet).
+- On passe d'un objet à l'autre avec un bouton retour, et « Chercher à partir de cet objet » remplit la recherche guidée.
+- **Corrigé** : Entrée tapée juste après la phrase n'exécutait pas la requête (l'analyse en attente l'annulait) ; la liste de suggestions restait ouverte sur les résultats.
+
 ## L98 : refonte du site vitrine (déc. 2026) {#l98-site}
 
 - Le site n'a plus de lien vers le dépôt ni d'invitation à installer en local : le dépôt ne restera pas public.

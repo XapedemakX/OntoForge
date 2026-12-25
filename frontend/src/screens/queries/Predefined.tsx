@@ -3,10 +3,11 @@ import { Button, Icon } from '../../kit'
 import { useT } from '../../i18n'
 import { qapi, type RunResult } from './qapi'
 import { Results } from './Results'
+import { ObjectScope, type ObjectTrail } from './ObjectPanel'
 import { canAutoRun, checkAll, endpointFor, groupQueries, initialValues, toPayload, type PList, type PParam, type PQuery } from './predefined'
 
 /** L74 : requêtes prédéfinies de la configuration d'instance. Rien n'est rendu sans configuration (écran inchangé). */
-export function Predefined({ pid, lang, version, admin }: { pid: string; lang: string; version?: string; admin: boolean }) {
+export function Predefined({ nav, pid, lang, version, admin }: { /** L100 : fiche des objets, lue dans la source nommée */ nav: ObjectTrail; pid: string; lang: string; version?: string; admin: boolean }) {
   const t = useT()
   const [list, setList] = useState<PList | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -81,7 +82,7 @@ export function Predefined({ pid, lang, version, admin }: { pid: string; lang: s
           <Button variant="primary" type="submit" icon="play" data-testid="qp-run" disabled={busy}>{t('q.run')}</Button>
         </div>
       </form>}
-      {q && (ranOnce || busy) && <Results res={res} busy={busy} error={err} ranOnce={ranOnce} />}
+      {q && (ranOnce || busy) && <ObjectScope nav={nav} source={{ config_endpoint: res?.endpoint_id }}><Results res={res} busy={busy} error={err} ranOnce={ranOnce} /></ObjectScope>}
     </section>
   )
 }

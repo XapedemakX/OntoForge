@@ -9,7 +9,7 @@ Il vous faut : Node 20 ou plus récent, et l'adresse de votre base.
 ## 1. Vérifier la base (1 minute)
 
 ```bash
-npm install ./qgi-0.1.0.tgz
+npm install ./qgi-0.2.0.tgz
 npx qgi init https://votre-base/sparql -o qgi.setup.json
 ```
 
@@ -75,7 +75,8 @@ qgi-view { --qgi-accent: #a8431a; --qgi-bg: #fff; --qgi-radius: 4px; }
 1. Écrire une question avec vos mots : deux classes et une valeur, par exemple « commandes des clients de Lyon ». Entrée l'exécute.
 2. « Reprendre en phrase guidée », ajouter une relation, exécuter.
 3. La Devinette sur une classe de quelques dizaines d'éléments.
-4. Le même écran sur un téléphone, ou dans un volet étroit.
+4. Cliquer sur un objet des résultats pour voir ses détails, puis passer d'un objet lié à l'autre.
+5. Le même écran sur un téléphone, ou dans un volet étroit.
 
 ## Vos retours
 

@@ -321,6 +321,14 @@ cap('requetes', 'requetes-question', async c => {
   await search(c, c.lang === 'fr' ? 'modèles fabriqués par Renault ou Toyota' : 'models made by Renault or Toyota')
   await c.snap('requetes-question', { ann: [{ at: '[data-testid=qs-input]', n: 1, box: true, pos: 'tr', out: true }, { at: '[data-testid=qs-reading]', n: 2, box: true, pos: 'tr', out: true }, { at: '[data-testid=qs-ai]', n: 3, box: true, pos: 'tr', out: true }] })
 })
+cap('requetes', 'requetes-objet', async c => {   // L100
+  await openQueries(c); await useLocalStore(c); await loadDemo(c)
+  await search(c, c.lang === 'fr' ? 'ordres de réparation sur véhicules fabriqués par Toyota' : 'repair orders on vehicles made by Toyota')
+  await c.click(c.btn(c.t('q.run')))
+  await c.page.locator('.qtable tbody tr').first().locator('[data-testid=qobj-link]').nth(1).click()
+  await c.page.locator('[data-testid=qobj][aria-busy=false]').waitFor(); await c.sleep(400)
+  await c.snap('requetes-objet', { target: '.qmain', pad: 10 })
+})
 cap('requetes', 'requetes-valeurs-possibles', async c => {
   await openQueries(c)
   await ask(c, c.lang === 'fr' ? 'véhicules et carburant' : 'vehicles and fuel')

@@ -97,7 +97,7 @@ export function Queries({ p, target }: ScreenProps) {
       {useLocal && <LocalStorePanel key={storeKey} pid={p.id} version={p.updated_at} />}
       {tmpOpen && <TempEndpointForm pid={p.id} initial={temp} onClose={() => setTmpOpen(false)} onSaved={id => void savedAsActive(id)} />}
       <Studio st={st} onStore={() => setStoreKey(k => k + 1)}
-        top={<Predefined pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />}
+        top={<Predefined nav={st.nav} pid={p.id} lang={lang} version={p.updated_at} admin={!auth.enabled || !!auth.admin} />}
         aside={<Fold screen="requetes" id="saved" bare title={t('q.lib.saved')} desc={t('fold.requetes.saved')}>
           <Library pid={p.id} lang={lang} target={target} reloadKey={libKey} activeId={st.activeSaved} canSave={mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()}
             onSave={save} onOpen={q => load(q, false)} onRun={q => load(q, true)} onFree={s => { setMode('free'); setFree(s) }} />

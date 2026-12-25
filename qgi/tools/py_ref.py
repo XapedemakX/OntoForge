@@ -7,7 +7,7 @@ comparaisons si Python ou le backend ne sont pas installés.
 
 Requêtes : {"op": "parse", "text", "lang", "individuals"?, "picks"?} | {"op": "sparql", "tree"} | {"op": "bind", "entry", "values"} |
 {"op": "check", "doc", "endpoints"} | {"op": "guard", "sparql"} (L84) | {"op": "schema", "kind", "doc"} | {"op": "unicode"} | {"op": "unassigned", "text"} | {"op": "ping"} |
-{"op": "guess_table" | "guess_step" | "guess_load", …} (Devinette, queries/akinator.py et akinator_load.py).
+{"op": "guess_table" | "guess_step" | "guess_load", …} (Devinette, queries/akinator.py et akinator_load.py) | {"op": "object", …} (L100, queries/objects.py).
 """
 from __future__ import annotations
 
@@ -124,6 +124,24 @@ def _guess_load(req: dict[str, Any]) -> Any:
     return {"queries": queries, "cands": t.cands, "kinds": t.kinds, "labels": t.labels}
 
 
+def _object(req: dict[str, Any]) -> Any:
+    """Fiche d'un objet (queries/objects.py) face à des réponses scénarisées, dans l'ordre des appels ; `null` = échec de la source."""
+    from ontoforge.queries import objects as ob
+    from ontoforge.queries.endpoint import EndpointError, QueryResult
+    queries: list[Any] = []
+
+    def execute(sparql: str, limit: int) -> QueryResult:
+        r = req["responses"][len(queries)]
+        queries.append([sparql, limit])
+        if r is None:
+            raise EndpointError("échec")
+        return QueryResult(columns=[], rows=r["rows"], truncated=r.get("truncated", False), elapsed_ms=1)
+    voc = Vocabulary(VOCAB.doc, req["lang"])
+    p = req.get("page")
+    out = ob.page(voc, req["iri"], p["property"], p["direction"], p["offset"], execute) if p else ob.card(voc, req["iri"], execute, EndpointError)
+    return {"queries": queries, "out": out}
+
+
 def handle(req: dict[str, Any]) -> Any:
     op = req["op"]
     if op == "ping":
@@ -134,6 +152,8 @@ def handle(req: dict[str, Any]) -> Any:
         return _guess_step(req)
     if op == "guess_load":
         return _guess_load(req)
+    if op == "object":
+        return _object(req)
     if op == "parse":
         return _parse(req["text"], req.get("lang", "fr"), req.get("individuals"), req.get("picks"))
     if op == "sparql":

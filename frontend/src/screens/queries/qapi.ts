@@ -2,6 +2,7 @@
 import { request } from '../../lib/http'
 import { ApiError } from '../../api'
 import type { PList } from './predefined'
+import type { ObjCard, ObjPage, ObjSource } from './objects'
 
 export type FilterKind = 'text_contains' | 'equals' | 'regex' | 'lang' | 'number_range' | 'date_range' | 'in_values'
 export type ValueKind = 'text' | 'number' | 'date' | 'boolean' | 'other'
@@ -79,6 +80,9 @@ export const qapi = {
   values: (id: string, cls: string, prop: string | null, text: string, endpoint_id?: string, endpoint?: InlineOrLocal | null) => endpoint
     ? call<{ values: ValueSuggestion[]; truncated: boolean }>('POST', P(id) + '/query/values', { class: cls, property: prop || undefined, q: text, endpoint })
     : call<{ values: ValueSuggestion[]; truncated: boolean }>('GET', P(id) + '/query/values' + q({ class: cls, property: prop ?? undefined, q: text, endpoint_id })),
+  /** L100 : fiche d'un objet, puis la suite d'une de ses relations. */
+  object: (id: string, b: { iri: string; lang?: string } & ObjSource) => call<ObjCard>('POST', P(id) + '/query/object', b),
+  objectPage: (id: string, b: { iri: string; property: string; direction: 'out' | 'in'; offset: number; lang?: string } & ObjSource) => call<ObjPage>('POST', P(id) + '/query/object', b),
   options: (id: string, cls: string, prop: string | null, text: string, lang?: string) => call<OptionsResult>('GET', P(id) + '/query/options' + q({ class: cls, property: prop ?? undefined, q: text, lang })),
   testInline: (id: string, e: InlineEndpoint) => call<{ ok: boolean; latency_ms?: number; message?: string }>('POST', P(id) + '/query/endpoint-test', e),
   saveEndpoint: (e: InlineEndpoint & { name: string }) => call<Endpoint>('POST', '/settings/endpoints', e),

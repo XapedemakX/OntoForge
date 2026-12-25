@@ -64,6 +64,16 @@ describe('Backend', () => {
     assert.ok(made.targets.some((x: any) => x.iri === AM + 'Brand'))
     assert.ok(v.data_properties.every((d: any) => d.filter_kinds.length > 0))
   })
+  test('object card: relayed to the source without run events, remote error text kept out', async () => {
+    const V = AM + 'veh_1'
+    const ok = setup({ reply: (q) => (/isLiteral\(\?v\)/.test(q) ? { columns: ['p', 'v'], rows: [{ p: { type: 'uri', value: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' }, v: uri('Vehicle') }, { p: uri('vin'), v: { type: 'literal', value: 'VF1' } }] } : { columns: [], rows: [] }) })
+    const c = await ok.call('POST', '/query/object', { iri: V })
+    assert.deepEqual([c.found, c.types[0].label, c.attributes[0].values[0].value], [true, 'Véhicule', 'VF1'])
+    assert.equal(ok.events.length, 0)
+    await assert.rejects(ok.call('POST', '/query/object', { iri: 'http://x/> }' }), (e: any) => e.status === 422)
+    const ko = setup({ fail: new Error('secret interne 10.0.0.4') })
+    await assert.rejects(ko.call('POST', '/query/object', { iri: V }), (e: any) => !/10\.0\.0\.4/.test(e.message))
+  })
   test('update forms are refused before the executor; remote error text never reaches the screen', async () => {
     const a = setup()
     await assert.rejects(a.call('POST', '/query/run', { sparql: 'DELETE WHERE { ?s ?p ?o }' }), (e: any) => e.status === 403 || e.status === 422)

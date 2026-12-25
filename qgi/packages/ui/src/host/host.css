@@ -30,3 +30,7 @@ li[data-state=now] .qgi-init-mark { border-color: var(--accent); border-width: 6
 .notice p { margin: 4px 0; } .notice .btn { margin-top: 8px; }
 .compact .qbuilder, .compact .qfind { padding: var(--s2) var(--s3); } .compact .qpage { gap: var(--s2); }
 .qgi-plain { flex: 1; min-width: 0; margin: 0; padding: 8px; border: 0; overflow: auto; background: var(--code-bg); white-space: pre-wrap; overflow-wrap: anywhere; resize: none; }
+/* fiche d'un objet : dans une page hôte assez large, elle reste dans le cadre du composant et suit le défilement de la page */
+.lt900:not(.lt720) .qmain.with-obj { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.qgi-app:not(.lt720) .qmain.with-obj .qright { align-self: stretch; overflow: visible; }
+.qgi-app:not(.lt720) .qobj { position: sticky; inset: auto; top: 8px; width: auto; max-height: calc(100vh - 16px); overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: none; }

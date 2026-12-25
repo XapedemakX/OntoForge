@@ -7,6 +7,7 @@ import { useT } from '../../i18n'
 import { Builder, useSuggestions, type Ctx } from './Builder'
 import { CodePanel } from './CodePanel'
 import { Results } from './Results'
+import { ObjectPanel, ObjectScope, useObjectTrail } from './ObjectPanel'
 import { FreeSparql } from './FreeSparql'
 import { SearchBar } from './SearchBar'
 import { useVocab } from '../../lib/vocabApi'
@@ -88,7 +89,10 @@ export function useStudio({ pid, lang, version, source, modes, target, prefixes,
   const openText = (s: string, run = false) => { setQtext(s); setMode('search'); setRunNow(run) }
   const reset = () => { setState(EMPTY); setRes(null); setActiveSaved(null) }
   const ctx: Ctx = { toSearch: modes.includes('search') ? q => openText(q) : undefined, pid, lang, endpointId: inline ? null : source.endpointId ?? null, inline, sug, roots, state, set: f => setState(f), openAdd, setOpenAdd, seed, setSeed }
-  return { pid, lang, version, source, modes, target, active, mode, setMode, setModeState, akTab: akTab && akOn, setAkTab, qtext, setQtext, runNow, setRunNow, state, setState, free, setFree, roots, build, buildErr, building,
+  // L100 : fiche de l'objet choisi, dans la colonne de droite
+  const objSource = useMemo(() => (inline ? { endpoint: inline } : { endpoint_id: source.endpointId }), [inline, source.endpointId])
+  const nav = useObjectTrail(pid, objSource)
+  return { nav, objSource, pid, lang, version, source, modes, target, active, mode, setMode, setModeState, akTab: akTab && akOn, setAkTab, qtext, setQtext, runNow, setRunNow, state, setState, free, setFree, roots, build, buildErr, building,
     res, setRes, runErr, busy, ranOnce, activeSaved, setActiveSaved, resRef, guided, guidedKey, exec, labelOf, sparqlCompletions, openGuided, openSparql, openText, reset, ctx }
 }
 export type StudioState = ReturnType<typeof useStudio>
@@ -102,12 +106,16 @@ export function Studio({ st, top, aside, onStore, live }: { st: StudioState; liv
   const canRun = mode === 'guided' ? !!guided : mode === 'free' && !!free.trim()
   const shown = st.modes.filter(m => m !== 'free' || !mob)
   const code = mode === 'guided' && !akTab
+  const objOpen = st.nav.trail.length > 0
+  const left = useRef<HTMLDivElement>(null)
+  useEffect(() => { left.current?.toggleAttribute('inert', objOpen && mob) }, [objOpen, mob])   // téléphone : la fiche couvre l'écran
   return (
     <>
       {shown.length > 1 && <div className="qmode"><Segmented label={t('q.mode')} value={akTab ? 'akinator' : mode} onChange={(v: StudioMode) => (v === 'akinator' ? (st.setModeState('guided'), st.setAkTab(true)) : st.setMode(v))}
         items={shown.map(m => [m, t('q.mode.' + m)] as [StudioMode, string])} /></div>}
-      <div className={'qmain' + (aside || code ? '' : ' solo')}>
-        <div className="qleft">
+      <ObjectScope nav={st.nav} source={st.objSource}>
+      <div className={'qmain' + (objOpen ? ' with-obj' : aside || code ? '' : ' solo')}>
+        <div className="qleft" ref={left}>
           {top}
           {mode === 'search' && <SearchBar pid={st.pid} lang={st.lang} version={st.version} text={st.qtext} setText={st.setQtext} runNow={st.runNow} onRan={() => st.setRunNow(false)} live={live} onStore={onStore}
             source={{ ...src, local: source.local, fallback: source.fallback }}
@@ -129,11 +137,15 @@ export function Studio({ st, top, aside, onStore, live }: { st: StudioState; liv
           <div ref={st.resRef} className="qres-anchor"><Results res={st.res} busy={st.busy} error={st.runErr} ranOnce={st.ranOnce} /></div>
           </>}
         </div>
-        {(aside || code) && <aside className="qright">
-          {code && !mob && <CodePanel build={st.build} error={st.buildErr} building={st.building} sparqlOnly={st.target === null} />}
-          {aside}
+        {(aside || code || objOpen) && <aside className="qright">
+          {objOpen && <ObjectPanel pid={st.pid} version={st.version} nav={st.nav} onGuided={st.modes.includes('guided') ? g => st.openGuided(g) : undefined} />}
+          <div className="qright-in" hidden={objOpen}>
+            {code && !mob && <CodePanel build={st.build} error={st.buildErr} building={st.building} sparqlOnly={st.target === null} />}
+            {aside}
+          </div>
         </aside>}
       </div>
+      </ObjectScope>
     </>
   )
 }

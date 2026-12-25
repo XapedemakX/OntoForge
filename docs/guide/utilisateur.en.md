@@ -708,6 +708,21 @@ Below the field, each word is coloured by its role (hover it to read it). What i
 - **One ticked group (L95).** "made by Renault or Toyota", continued in guided search, gives a single "is one of" criterion with both boxes ticked.
 - **Same name.** If a word matches several individuals, the bar does not guess: it asks "“…” matches N individuals: which one?". "Refresh individuals" reloads the individuals kept for the session, after the data changed.
 
+### Details of an object {#requetes-objet}
+
+Clicking an object opens its details to the right of the results: its label and class, its attributes, its links, and the objects that point to it.
+
+![Details of a vehicle to the right of the results table: attributes, links, repair orders](img/en/requetes-objet.png "The details of an object, next to the results.")
+
+- **Where to click**: an underlined value in the table (or on a card on a phone), a node of the graph, an individual recognised in the sentence, the information icon next to a value to tick in guided search, a candidate of the guessing game.
+- **Moving around**: each linked object opens in turn; the arrow at the top goes back to the previous one. Escape or the cross closes the panel.
+- **Search from this object** opens guided search with this object already chosen.
+- "See more" loads the rest of a relation, 30 objects at a time.
+- "Outside the ontology" gathers what the database holds about the object without the project's ontology describing it.
+- A link recorded in both directions ("concerns" and "has repair order") is shown only once.
+
+Details come from the source chosen at the top right, read-only. They may be refused on an instance endpoint where the administrator only allows predefined queries.
+
 ### Predefined queries {#requetes-predefinies}
 
 When the instance administrator has provided a configuration file (L74), a "Predefined queries" panel appears at the top of the Queries screen; without a file, nothing changes.

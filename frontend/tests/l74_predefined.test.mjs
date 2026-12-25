@@ -58,7 +58,7 @@ test('écran : rien sans configuration, sélecteur groupé, sélecteur d\'endpoi
   assert.match(s, /aria-invalid/)
   assert.match(s, /role="alert"/)
   assert.doesNotMatch(s, /url|secret|auth_ref/i)
-  assert.match(src('screens/queries/index.tsx'), /<Predefined pid=\{p\.id\}/)
+  assert.match(src('screens/queries/index.tsx'), /<Predefined nav=\{st\.nav\} pid=\{p\.id\}/)
 })
 
 test('i18n : clés qp.* et adm.q.* présentes en fr et en', () => {

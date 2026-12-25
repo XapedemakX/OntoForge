@@ -4,7 +4,7 @@
 
 L'écran Requêtes d'OntoForge, utilisable dans n'importe quelle application. On lui donne l'adresse d'une base SPARQL : il lit la source, se configure, puis répond aux questions en langage courant. C'est le même code que dans OntoForge, sans son serveur.
 
-> Paquet privé, version 0.1.0. Il n'est publié sur aucun registre : il s'installe depuis un fichier `.tgz`.
+> Paquet privé, version 0.2.0. Il n'est publié sur aucun registre : il s'installe depuis un fichier `.tgz`.
 
 ## Démarrer en 5 minutes
 
@@ -12,7 +12,7 @@ L'écran Requêtes d'OntoForge, utilisable dans n'importe quelle application. On
 
 ```bash
 # dans votre application, avec le fichier reçu
-npm install ./qgi-0.1.0.tgz
+npm install ./qgi-0.2.0.tgz
 ```
 
 Le paquet n'installe aucune autre dépendance. Pour un premier essai guidé, suivez [`docs/ESSAI.md`](docs/ESSAI.md).
@@ -88,6 +88,8 @@ Relancez la commande quand le schéma change. Le fichier contient les noms des c
 | `guided` | Construire la question pas à pas |
 | `guess` | La Devinette : QGI retrouve un élément en posant des questions oui / non |
 | `free` | Écrire du SPARQL, avec complétion. Masqué si le composant fait moins de 700 px de large |
+
+Dans tous les modes, cliquer sur un objet ouvre ses détails : attributs, liens et objets qui pointent vers lui. Le panneau se place à côté des résultats, ou en plein écran si le composant fait moins de 720 px de large. Il ne demande aucun réglage ; chaque ouverture envoie quatre ou cinq requêtes de lecture à la base.
 
 La promesse renvoie un objet :
 
@@ -188,7 +190,7 @@ Les types TypeScript sont inclus. L'import est possible en rendu serveur ; appel
 ```bash
 # dans le dépôt OntoForge, dossier qgi/
 npm ci && npm run build
-npm pack -w packages/qgi          # produit qgi-0.1.0.tgz
+npm pack -w packages/qgi          # produit qgi-0.2.0.tgz
 ```
 
 ## Voir la démonstration

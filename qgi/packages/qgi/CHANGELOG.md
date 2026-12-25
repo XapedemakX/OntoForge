@@ -1,5 +1,14 @@
 # Notes de version
 
+## 0.2.0 (non publiée)
+
+- Cliquer sur un objet ouvre ses détails : attributs, liens et objets qui pointent vers lui. Depuis le tableau, les cartes, le graphe, la phrase, la recherche guidée et la Devinette. Rien à configurer.
+- Navigation d'un objet à l'autre avec retour ; « Chercher à partir de cet objet » si l'onglet `guided` est actif.
+- `qgi/core` : `objectCard` et `objectPage`.
+- Corrigé : Entrée tapée juste après la phrase n'exécutait pas toujours la requête.
+
+Aucun changement à faire dans l'application hôte.
+
 ## 0.1.0 (non publiée)
 
 Première version installable.
