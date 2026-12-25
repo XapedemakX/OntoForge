@@ -86,8 +86,19 @@ def service_variants(u: str) -> dict[str, str]:
         # échappement \\u (SPARQL 1.1 §19.2) : invisible au filet lexical ; rdflib le développe, l'algèbre doit l'attraper
         "échappement unicode": f"SELECT * WHERE {{ \\u0053ERVICE <{u}/k> {{ ?s ?p ?o }} }}",
         # \\# dans un nom local (PN_LOCAL_ESC) : le filet lexical y voit un commentaire ; rdflib la refuse (422) — refusée quand même
+        # L101 : analyseurs sans séparateur (true, SERVICE, r:x) alors que rdflib lit un nom préfixé
+        "collé à true": f"PREFIX trueSERVICE: <{EX}> PREFIX r: <{u}/> SELECT * WHERE {{ ?s ?p trueSERVICE:x # n\n {{ ?a ?b ?c }} }}",
+        "collé, préfixe non déclaré": f"PREFIX : <{u}/> SELECT * WHERE {{ ?s ?p trueSERVICE:x {{ ?a ?b ?c }} }}",
+        "préfixe non déclaré ailleurs": f"PREFIX : <{u}/> SELECT * WHERE {{ ?s zz:p ?o . SERVICE:x {{ ?a ?b ?c }} }}",
         "nom local échappé": f"PREFIX ex: <{EX}> SELECT * WHERE {{ ?s ex:a\\#b ?o . SERVICE <{u}/l> {{ ?s ?p ?o }} }}",
     }
+
+
+def test_service_guard_keeps_legitimate_names():
+    from ontoforge.localstore.runner import guard
+    for q in ("PREFIX service: <http://s/> SELECT * { ?s a service:Thing . { ?s service:from ?o } UNION { ?s ?p 'SERVICE' } }",
+              "SELECT * { ?service zz:serviceDate ?o }"):
+        assert guard(q) == "SELECT"
 
 
 def test_service_bypass_attempts_all_refused_without_network(client, pid, spy):

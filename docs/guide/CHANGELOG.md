@@ -2,6 +2,11 @@
 
 Format : par version, ce qui change pour l'utilisateur, puis le détail par lot. Sources : rapports `journal/L*/rapport*.md`, revues, `journal/decisions.md`. Les lots sont décrits dans `lots/`.
 
+## L101 : correctifs de sécurité (déc. 2026) {#l101-securite}
+
+- Contrôle de lecture seule des requêtes renforcé : une requête fédérée (`SERVICE`) est refusée quelle que soit son écriture.
+- Lecture des PDF : bibliothèque pypdf mise à jour (7.2.0, CVE-2026-150312).
+
 ## L100 : détails d'un objet dans les requêtes (déc. 2026) {#l100-objet}
 
 - **Cliquer sur un objet ouvre ses détails** : attributs, liens et objets qui pointent vers lui, à droite des résultats ; plein écran sur téléphone. Depuis le tableau, les cartes, le graphe, la phrase, la recherche guidée et la Devinette. Voir [Détails d'un objet](utilisateur.md#requetes-objet).
