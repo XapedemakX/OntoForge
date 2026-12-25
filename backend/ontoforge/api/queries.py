@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .. import localize
 from ..core.onto_model import RDFS, local_name
-from ..queries import builder, endpoint as ep_mod, individuals as ind_mod, individuals_load as ind_load, instance_config, named_endpoints, options as opt_mod, predefined as predef, saved, search as search_mod
+from ..queries import builder, endpoint as ep_mod, individuals as ind_mod, individuals_load as ind_load, instance_config, named_endpoints, objects as obj_mod, options as opt_mod, predefined as predef, saved, search as search_mod
 from ..localstore import runner as local_runner, store as local_store
 from ..queries.builder import GuidedError, GuidedQuery
 from ..settings import store as settings_store
@@ -612,6 +612,44 @@ def individuals_get(pid: str, class_: str = Query(..., alias="class", max_length
     """Variante sans corps (aucun secret dans l'URL) : triplestore local (`local=true`), endpoint enregistré ou endpoint nommé."""
     return _individuals(pid, IndividualsRequest(**{"class": class_}, q=q, limit=limit, lang=lang, refresh=refresh, endpoint_id=endpoint_id,
                                                   config_endpoint=config_endpoint, endpoint=LocalEndpoint(kind="local") if local else None))
+
+
+# ---- fiche d'un objet (L100) ------------------------------------------------------------------------------------------------
+
+class ObjectRequest(BaseModel):
+    """Objet `iri` ; avec `property` et `direction`, la suite des objets liés par cette relation à partir de `offset`."""
+    iri: str = Field(..., max_length=ind_mod.MAX_IRI)
+    property: Optional[str] = Field(None, max_length=ind_mod.MAX_IRI)
+    direction: Literal["out", "in"] = "out"
+    offset: int = Field(0, ge=0, le=obj_mod.MAX_OFFSET)
+    lang: Optional[str] = Field(None, max_length=10)
+    endpoint_id: Optional[str] = Field(None, max_length=200)
+    endpoint: Optional[Union[LocalEndpoint, InlineEndpoint]] = None
+    config_endpoint: Optional[str] = Field(None, max_length=64)
+
+
+@router.post("/query/object")
+def object_card(pid: str, body: ObjectRequest) -> Any:
+    """Types, attributs et liens d'un objet dans la source choisie. Mêmes contrôles que ``/query/run`` : projet lisible, source de la liste
+    blanche, locale ou temporaire, requêtes libres refusées sur un endpoint à identifiant serveur (S-03), lecture seule, bornes, SSRF."""
+    p = load_shared(pid)
+    if not obj_mod.safe_iri(body.iri) or (body.property is not None and not obj_mod.safe_iri(body.property)):
+        raise HTTPException(status_code=422, detail="Identifiant d'objet invalide.")
+    if body.config_endpoint is not None:
+        if body.endpoint is not None or body.endpoint_id is not None:
+            raise HTTPException(status_code=422, detail="« config_endpoint » exclut « endpoint » et « endpoint_id ».")
+        ep_id, execute = _named_executor(p, body.config_endpoint)
+        if not instance_config.free_sparql_allowed(instance_config.current(), ep_id, pid, _role(pid)):
+            raise HTTPException(status_code=403, detail=f"Détails non disponibles : requêtes libres non autorisées sur l'endpoint « {ep_id} ».")
+    else:
+        ep_id, execute = _executor(p, body.endpoint_id, body.endpoint, IND_TIMEOUT_S)
+    v = _vocabulary(pid, body.lang)
+    try:
+        if body.property is not None:
+            return obj_mod.page(v, body.iri, body.property, body.direction, body.offset, execute)
+        return {**obj_mod.card(v, body.iri, execute, ep_mod.EndpointError), "endpoint_id": ep_id}
+    except ep_mod.EndpointError as exc:
+        raise _ep_error(exc) from None
 
 
 # ---- configuration d'instance : endpoints nommés et requêtes prédéfinies (L74) -----------------------------------------------

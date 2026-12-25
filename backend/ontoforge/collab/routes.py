@@ -48,6 +48,7 @@ ROUTES: dict[tuple[str, str], tuple[str, str]] = {
     ("GET", P + "/query/predefined"): (R, ""), ("POST", P + "/query/predefined/{qid}/run"): (R, ""), ("GET", P + "/query/endpoints"): (R, ""),
     ("GET", P + "/query/qgi-config"): (R, ""),
     ("GET", P + "/query/individuals"): (R, ""), ("POST", P + "/query/individuals"): (R, ""),   # L75 : lecture seule, même niveau que /query/run
+    ("POST", P + "/query/object"): (R, ""),   # L100 : fiche d'un objet, lecture seule, même niveau que /query/run
     ("POST", P + "/query/akinator/step"): (R, ""),   # L77 : prototype Devinette, lecture seule, même niveau que /query/run
     ("GET", P + "/queries/saved"): (R, ""), ("POST", P + "/queries/saved"): (W, "queries"),
     ("GET", P + "/queries/saved/{qid}"): (R, ""), ("PUT", P + "/queries/saved/{qid}"): (W, "queries"),

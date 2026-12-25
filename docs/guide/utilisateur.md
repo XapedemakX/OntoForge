@@ -720,6 +720,21 @@ Sous le champ, chaque mot est coloré selon son rôle (survolez-le pour le lire)
 - **Un seul groupe coché (L95).** « made by Renault or Toyota », repris en recherche guidée, donne un seul critère « est l'un de » avec les deux cases cochées.
 - **Homonymes.** Si un mot désigne plusieurs individus, la barre ne devine pas : elle demande « « … » désigne N individus : lequel ? ». « Rafraîchir les individus » recharge les individus gardés pour la session, après une modification des données.
 
+### Détails d'un objet {#requetes-objet}
+
+Cliquer sur un objet ouvre ses détails à droite des résultats : son libellé et sa classe, ses attributs, ses liens, et les objets qui pointent vers lui.
+
+![Détails d'un véhicule à droite du tableau de résultats : attributs, liens, ordres de réparation](img/fr/requetes-objet.png "Les détails d'un objet, à côté des résultats.")
+
+- **Où cliquer** : une valeur soulignée du tableau (ou d'une carte sur téléphone), un nœud du graphe, un individu reconnu dans la phrase, l'icône d'information à côté d'une valeur à cocher de la recherche guidée, un candidat de la Devinette.
+- **Naviguer** : chaque objet lié s'ouvre à son tour ; la flèche en haut revient au précédent. Échap ou la croix ferme.
+- **Chercher à partir de cet objet** ouvre la recherche guidée avec cet objet déjà choisi.
+- « Voir plus » charge la suite d'une relation, 30 objets à la fois.
+- « Hors de l'ontologie » regroupe ce que la base contient sur l'objet sans que l'ontologie du projet le décrive.
+- Un lien enregistré dans les deux sens (« concerne » et « a pour ordre de réparation ») n'est montré qu'une fois.
+
+Les détails viennent de la source choisie en haut à droite, en lecture seule. Ils peuvent être refusés sur un endpoint de l'instance où l'administrateur n'autorise que les requêtes prédéfinies.
+
 ### Requêtes prédéfinies {#requetes-predefinies}
 
 Quand l'administrateur de l'instance a fourni un fichier de configuration (L74), un panneau « Requêtes prédéfinies » s'affiche en haut de l'écran Requêtes ; sans fichier, rien ne change.

@@ -5,12 +5,16 @@ import { useT, tr } from '../../i18n'
 import { useMobile } from '../../shell/sidePref'
 import { download } from '../../ui'
 import type { Cell, RunResult } from './qapi'
+import { ObjLink, useOpenObject } from './ObjectPanel'
 
 const short = (c: Cell | null | undefined) => (c ? (c.type === 'uri' ? c.value.replace(/^.*[#/]/, '') : c.value) : '')
 function csvOf(r: RunResult): string {
   const q = (s: string) => (/[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
   return [r.columns.map(q).join(','), ...r.rows.map(row => r.columns.map(c => q(row[c]?.value ?? '')).join(','))].join('\n')
 }
+
+/** Contenu d'une cellule : un objet ouvre sa fiche (L100), une valeur reste du texte. */
+const CellText = ({ v }: { v: Cell }) => (v.type === 'uri' ? <ObjLink iri={v.value}>{short(v)}</ObjLink> : <>{short(v)}</>)
 
 export function Results({ res, busy, error, ranOnce }: { res: RunResult | null; busy: boolean; error: string | null; ranOnce: boolean }) {
   const t = useT()
@@ -44,12 +48,12 @@ export function Results({ res, busy, error, ranOnce }: { res: RunResult | null; 
       {busy && <p className="muted qres-empty"><Icon name="spinner" className="fa-spin" /> {t('q.running')}</p>}
       {!error && res && view === 'table' && (res.rows.length === 0
         ? <EmptyState pose="loupe" title={t('q.res.none.title')}>{t('q.res.none.body')}</EmptyState>
-        : mob ? <ul className="qcards" data-testid="qcards">{rows.slice(0, 200).map((r, i) => <li key={i} className="qcard"><dl>{res.columns.map(c => { const v = r[c]; return <div key={c}><dt>{c}</dt><dd className={v?.type === 'uri' ? 'uri' : ''} title={v?.value}>{short(v) || '—'}{v?.['xml:lang'] && <sup>{v['xml:lang']}</sup>}</dd></div> })}</dl></li>)}
+        : mob ? <ul className="qcards" data-testid="qcards">{rows.slice(0, 200).map((r, i) => <li key={i} className="qcard"><dl>{res.columns.map(c => { const v = r[c]; return <div key={c}><dt>{c}</dt><dd className={v?.type === 'uri' ? 'uri' : ''} title={v?.value}>{v && short(v) ? <CellText v={v} /> : '—'}{v?.['xml:lang'] && <sup>{v['xml:lang']}</sup>}</dd></div> })}</dl></li>)}
             {rows.length > 200 && <li className="muted">{t('mob.q.more', { n: rows.length - 200 })}</li>}</ul>
         : <div className="qtable-wrap"><table className="qtable"><thead><tr>
             {res.columns.map(c => <th key={c} aria-sort={sort?.col === c ? (sort.desc ? 'descending' : 'ascending') : 'none'}><button type="button" onClick={() => setSort(s => (s?.col === c ? { col: c, desc: !s.desc } : { col: c, desc: false }))}>{c}<Icon name={sort?.col === c ? (sort.desc ? 'sort-down' : 'sort-up') : 'sort'} /></button></th>)}
           </tr></thead><tbody>
-            {rows.map((r, i) => <tr key={i}>{res.columns.map(c => { const v = r[c]; return <td key={c} title={v?.value} className={v?.type === 'uri' ? 'uri' : ''}>{short(v)}{v?.['xml:lang'] && <sup>{v['xml:lang']}</sup>}</td> })}</tr>)}
+            {rows.map((r, i) => <tr key={i}>{res.columns.map(c => { const v = r[c]; return <td key={c} title={v?.value} className={v?.type === 'uri' ? 'uri' : ''}>{v && <CellText v={v} />}{v?.['xml:lang'] && <sup>{v['xml:lang']}</sup>}</td> })}</tr>)}
           </tbody></table></div>)}
       {!error && res && view === 'graph' && (hasGraph ? <GraphView res={res} /> : <p className="muted qres-empty">{t('q.res.nograph')}</p>)}
     </section>
@@ -58,6 +62,8 @@ export function Results({ res, busy, error, ranOnce }: { res: RunResult | null; 
 
 function GraphView({ res }: { res: RunResult }) {
   const host = useRef<HTMLDivElement>(null)
+  const obj = useOpenObject()
+  const open = useRef(obj?.open); open.current = obj?.open
   useEffect(() => {
     if (!host.current) return
     const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
@@ -77,6 +83,9 @@ function GraphView({ res }: { res: RunResult }) {
       ] as unknown) as cytoscape.StylesheetStyle[],
       layout: { name: 'cose', animate: false, padding: 24, nodeRepulsion: () => 40000, idealEdgeLength: () => 140 } as cytoscape.LayoutOptions,
     })
+    cy.on('tap', 'node', ev => open.current?.(ev.target.id(), ev.target.data('label')))   // L100 : fiche de l'objet
+    const at = (c: string) => () => { if (host.current) host.current.style.cursor = c }
+    cy.on('mouseover', 'node', at('pointer')); cy.on('mouseout', 'node', at(''))
     return () => cy.destroy()
   }, [res])
   return <div className="qgraph" ref={host} role="img" aria-label={tr('q.graph.aria')} />

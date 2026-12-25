@@ -508,3 +508,9 @@ Décision de Jerem (21/12) : corriger SEC-L93-01 à 03 ; les faibles 04 à 07 da
 ## D-L98-01 (21/12, Jerem, lot L98) : site vitrine
 
 - **D-L98-01** — Jerem : le dépôt Git ne restera pas public. Le site n'y renvoie plus et n'invite plus à essayer en local ; la documentation visiteur est hébergée sur le site. Restent à décider : adresse de contact, lien vers l'instance en ligne, publication des articles, ouverture aux moteurs de recherche.
+
+## D-L100-01 à D-L100-03 (25/12, Jerem, lot L100) : détails d'un objet
+
+- **D-L100-01** — Jerem : un panneau de détails au clic sur un objet, partout où un objet apparaît ; d'abord dans OntoForge (hors de la branche QGI), puis dans le paquet.
+- **D-L100-02** — session, À CONFIRMER : le panneau remplace la colonne de droite et ne couvre pas les résultats ; plein écran sur téléphone.
+- **D-L100-03** — session, À CONFIRMER : un lien enregistré dans les deux sens n'est montré qu'une fois, du côté sortant. Six objets par relation, puis 30 à la fois.

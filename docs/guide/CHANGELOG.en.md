@@ -2,6 +2,12 @@
 
 Format: by version, what changes for the user, then the detail per work package. Sources: reports `journal/L*/rapport*.md`, reviews, `journal/decisions.md`. Work packages are described in `lots/`.
 
+## L100: details of an object in queries (Dec 2026) {#l100-objet}
+
+- **Clicking an object opens its details**: attributes, links and the objects that point to it, to the right of the results; full screen on a phone. From the table, the cards, the graph, the sentence, guided search and the guessing game. See [Details of an object](utilisateur.en.md#requetes-objet).
+- Move from one object to another with a back button; "Search from this object" fills in guided search.
+- **Fixed**: Enter typed right after the sentence did not run the query (the pending analysis cancelled it); the suggestion list stayed open over the results.
+
 ## L98: website redesign (Dec 2026) {#l98-site}
 
 - The website no longer links to the repository nor invites visitors to install locally: the repository will not stay public.
